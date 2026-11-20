@@ -1,0 +1,58 @@
+{
+  "z01": {
+    "answer": "B",
+    "explanation": "createStoreImpl 内 const listeners: Set<Listener> = new Set()。subscribe 向 Set 添加监听器，退订函数将其删除，setState 用 forEach 通知。"
+  },
+  "z02": {
+    "answer": "false",
+    "explanation": "恰好相反：if (!Object.is(nextState, state)) 不成立时整个更新分支被跳过，不合并、不通知。这是 zustand 避免无效渲染的第一道闸门。"
+  },
+  "z03": {
+    "answer": "B",
+    "explanation": "未传 replace 且新状态是对象时，走 Object.assign({}, state, nextState) 浅合并；只有 replace:true 或新状态非对象才整体替换。"
+  },
+  "z04": {
+    "answer": "B",
+    "explanation": "useStore 调用 React.useSyncExternalStore(api.subscribe, getSnapshot, getServerSnapshot)，这是 React 18 为外部状态源提供的官方订阅原语，保证并发渲染一致性。"
+  },
+  "z05": {
+    "answer": "true",
+    "explanation": "createImpl 里 Object.assign(useBoundStore, api) 把整个 store API 挂到 hook 函数上，所以 useBearStore.getState() 与 useBearStore(selector) 都合法。"
+  },
+  "z06": {
+    "answer": "B",
+    "explanation": "const prev = React.useRef<U>(undefined)。每次调用比较 shallow(prev.current, next)，浅相等就复用旧引用，避免 useSyncExternalStore 把新引用当成变化。"
+  },
+  "z07": {
+    "answer": "true",
+    "explanation": "Object.is 失败后进入对象分支：原型相同、都无 entries，compareEntries 比较两个 size 为 0 的 Map，循环不执行直接返回 true。浅比较只看结构，不看引用。"
+  },
+  "z08": {
+    "answer": "B",
+    "explanation": "persistImpl 的默认 options：storage: createJSONStorage(() => window.localStorage)。可以通过 storage 选项换成任意同步/异步存储。"
+  },
+  "z09": {
+    "answer": "false",
+    "explanation": "源码只 console.error(\"State loaded from storage couldn't be migrated...\")，随后按未迁移处理继续流程，不抛异常。这是「降级而非崩溃」的设计。"
+  },
+  "z10": {
+    "answer": "false",
+    "explanation": "if (!extensionConnector) { return fn(set, get, api) }——检测不到扩展就原样执行 initializer，静默降级， store 功能完全不受影响。"
+  },
+  "z11": {
+    "answer": "B",
+    "explanation": "store.setState 被重写：typeof updater === 'function' ? produce(updater) : updater。函数 updater 变成 immer recipe，可以用可变写法产出不可变结果。"
+  },
+  "z12": {
+    "answer": "A",
+    "explanation": "api.dispatch = (action) => { set((state) => reducer(state, action), false, action); return action }。reducer 负责计算，set 负责落地，动作名传给 devtools。"
+  },
+  "z13": {
+    "answer": "true",
+    "explanation": "const equalityFn = options?.equalityFn || Object.is。切片引用不变就不触发监听器；需要结构比较时可显式传 shallow。"
+  },
+  "z14": {
+    "answer": "A",
+    "explanation": "import useSyncExternalStoreExports from 'use-sync-external-store/shim/with-selector'。该 shim 提供带 selector + equalityFn 的订阅能力，是 v4 行为的保留入口。"
+  }
+}

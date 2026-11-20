@@ -1,0 +1,3153 @@
+{
+  "schemaVersion": "1",
+  "repo": {
+    "owner": "pmndrs",
+    "name": "zustand",
+    "url": "https://github.com/pmndrs/zustand",
+    "commit": "9fed2eb2f3af672da9f7bf694b996df3831fc207",
+    "version": "5.1.0",
+    "tag": "v5.1.0"
+  },
+  "generator": {
+    "deterministic": "web-tree-sitter@0.25 (typescript wasm)",
+    "semantic": "fixture-handwritten",
+    "indexedAt": "2026-11-20T02:49:32.963Z"
+  },
+  "files": [
+    {
+      "path": "src/index.ts",
+      "size": 56,
+      "lineCount": 2
+    },
+    {
+      "path": "src/middleware.ts",
+      "size": 502,
+      "lineCount": 17
+    },
+    {
+      "path": "src/middleware/combine.ts",
+      "size": 478,
+      "lineCount": 15
+    },
+    {
+      "path": "src/middleware/devtools.ts",
+      "size": 24213,
+      "lineCount": 740
+    },
+    {
+      "path": "src/middleware/immer.ts",
+      "size": 2523,
+      "lineCount": 87
+    },
+    {
+      "path": "src/middleware/persist.ts",
+      "size": 12037,
+      "lineCount": 401
+    },
+    {
+      "path": "src/middleware/redux.ts",
+      "size": 1329,
+      "lineCount": 50
+    },
+    {
+      "path": "src/middleware/ssrSafe.ts",
+      "size": 847,
+      "lineCount": 25
+    },
+    {
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "size": 2409,
+      "lineCount": 73
+    },
+    {
+      "path": "src/react.ts",
+      "size": 1770,
+      "lineCount": 64
+    },
+    {
+      "path": "src/react/shallow.ts",
+      "size": 354,
+      "lineCount": 12
+    },
+    {
+      "path": "src/shallow.ts",
+      "size": 95,
+      "lineCount": 2
+    },
+    {
+      "path": "src/traditional.ts",
+      "size": 2565,
+      "lineCount": 88
+    },
+    {
+      "path": "src/types.d.ts",
+      "size": 64,
+      "lineCount": 5
+    },
+    {
+      "path": "src/vanilla.ts",
+      "size": 3338,
+      "lineCount": 100
+    },
+    {
+      "path": "src/vanilla/shallow.ts",
+      "size": 1979,
+      "lineCount": 74
+    }
+  ],
+  "symbols": [
+    {
+      "name": "Write",
+      "kind": "type",
+      "path": "src/middleware/combine.ts",
+      "line": 3,
+      "endLine": 3,
+      "exported": false
+    },
+    {
+      "name": "combine",
+      "kind": "function",
+      "path": "src/middleware/combine.ts",
+      "line": 5,
+      "endLine": 15,
+      "exported": true
+    },
+    {
+      "name": "Config",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 8,
+      "endLine": 12,
+      "exported": false
+    },
+    {
+      "name": "StoreMutators",
+      "kind": "interface",
+      "path": "src/middleware/devtools.ts",
+      "line": 16,
+      "endLine": 18,
+      "exported": true
+    },
+    {
+      "name": "Message",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 22,
+      "endLine": 26,
+      "exported": false
+    },
+    {
+      "name": "WithDispatch",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 28,
+      "endLine": 31,
+      "exported": false
+    },
+    {
+      "name": "shouldDispatchFromDevtools",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 33,
+      "endLine": 35,
+      "exported": false
+    },
+    {
+      "name": "Cast",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 37,
+      "endLine": 37,
+      "exported": false
+    },
+    {
+      "name": "Write",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 38,
+      "endLine": 38,
+      "exported": false
+    },
+    {
+      "name": "TakeTwo",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 39,
+      "endLine": 57,
+      "exported": false
+    },
+    {
+      "name": "WithDevtools",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 59,
+      "endLine": 59,
+      "exported": false
+    },
+    {
+      "name": "Action",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 61,
+      "endLine": 66,
+      "exported": false
+    },
+    {
+      "name": "StoreDevtools",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 67,
+      "endLine": 81,
+      "exported": false
+    },
+    {
+      "name": "Join",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 83,
+      "endLine": 85,
+      "exported": false
+    },
+    {
+      "name": "NextPrefix",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 87,
+      "endLine": 89,
+      "exported": false
+    },
+    {
+      "name": "FunctionPaths",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 91,
+      "endLine": 101,
+      "exported": false
+    },
+    {
+      "name": "ActionCreators",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 103,
+      "endLine": 110,
+      "exported": false
+    },
+    {
+      "name": "ActionCreatorObject",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 113,
+      "endLine": 117,
+      "exported": false
+    },
+    {
+      "name": "DropdownAction",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 120,
+      "endLine": 124,
+      "exported": false
+    },
+    {
+      "name": "DevtoolsOptions",
+      "kind": "interface",
+      "path": "src/middleware/devtools.ts",
+      "line": 126,
+      "endLine": 134,
+      "exported": true
+    },
+    {
+      "name": "Devtools",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 136,
+      "endLine": 144,
+      "exported": false
+    },
+    {
+      "name": "DevtoolsImpl",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 146,
+      "endLine": 149,
+      "exported": false
+    },
+    {
+      "name": "NamedSet",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 151,
+      "endLine": 151,
+      "exported": true
+    },
+    {
+      "name": "Connection",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 153,
+      "endLine": 155,
+      "exported": false
+    },
+    {
+      "name": "ConnectionName",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 156,
+      "endLine": 156,
+      "exported": false
+    },
+    {
+      "name": "StoreName",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 157,
+      "endLine": 157,
+      "exported": false
+    },
+    {
+      "name": "StoreInformation",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 158,
+      "endLine": 158,
+      "exported": false
+    },
+    {
+      "name": "ConnectionInformation",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 159,
+      "endLine": 162,
+      "exported": false
+    },
+    {
+      "name": "trackedConnections",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 164,
+      "endLine": 164,
+      "exported": false
+    },
+    {
+      "name": "getTrackedConnectionState",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 166,
+      "endLine": 174,
+      "exported": false
+    },
+    {
+      "name": "api",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 169,
+      "endLine": 169,
+      "exported": false
+    },
+    {
+      "name": "extractConnectionInformation",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 176,
+      "endLine": 202,
+      "exported": false
+    },
+    {
+      "name": "existingConnection",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 192,
+      "endLine": 192,
+      "exported": false
+    },
+    {
+      "name": "newConnection",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 196,
+      "endLine": 199,
+      "exported": false
+    },
+    {
+      "name": "removeStoreFromTrackedConnections",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 204,
+      "endLine": 216,
+      "exported": false
+    },
+    {
+      "name": "connectionInfo",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 210,
+      "endLine": 210,
+      "exported": false
+    },
+    {
+      "name": "v8StackLineRe",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 219,
+      "endLine": 219,
+      "exported": false
+    },
+    {
+      "name": "geckoStackLineRe",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 221,
+      "endLine": 221,
+      "exported": false
+    },
+    {
+      "name": "findCallerName",
+      "kind": "function",
+      "path": "src/middleware/devtools.ts",
+      "line": 223,
+      "endLine": 235,
+      "exported": false
+    },
+    {
+      "name": "traceLines",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 225,
+      "endLine": 225,
+      "exported": false
+    },
+    {
+      "name": "apiSetStateLineIndex",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 226,
+      "endLine": 228,
+      "exported": false
+    },
+    {
+      "name": "callerLine",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 230,
+      "endLine": 230,
+      "exported": false
+    },
+    {
+      "name": "devtoolsImpl",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 237,
+      "endLine": 561,
+      "exported": false
+    },
+    {
+      "name": "S",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 243,
+      "endLine": 245,
+      "exported": false
+    },
+    {
+      "name": "PartialState",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 246,
+      "endLine": 246,
+      "exported": false
+    },
+    {
+      "name": "extensionConnector",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 248,
+      "endLine": 249,
+      "exported": false
+    },
+    {
+      "name": "connection",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 264,
+      "endLine": 264,
+      "exported": false
+    },
+    {
+      "name": "isRecording",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 266,
+      "endLine": 266,
+      "exported": false
+    },
+    {
+      "name": "r",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 268,
+      "endLine": 268,
+      "exported": false
+    },
+    {
+      "name": "action",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 270,
+      "endLine": 280,
+      "exported": false
+    },
+    {
+      "name": "unsubscribeFromStore",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 297,
+      "endLine": 297,
+      "exported": false
+    },
+    {
+      "name": "setStateFromDevtools",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 313,
+      "endLine": 318,
+      "exported": false
+    },
+    {
+      "name": "originalIsRecording",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 314,
+      "endLine": 314,
+      "exported": false
+    },
+    {
+      "name": "initialState",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 320,
+      "endLine": 320,
+      "exported": false
+    },
+    {
+      "name": "actionCreatorObjects",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 322,
+      "endLine": 323,
+      "exported": false
+    },
+    {
+      "name": "connectionInformation",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 324,
+      "endLine": 328,
+      "exported": false
+    },
+    {
+      "name": "findActionCreator",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 331,
+      "endLine": 342,
+      "exported": false
+    },
+    {
+      "name": "actionCreator",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 332,
+      "endLine": 334,
+      "exported": false
+    },
+    {
+      "name": "didWarnAboutReservedActionType",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 361,
+      "endLine": 361,
+      "exported": false
+    },
+    {
+      "name": "originalDispatch",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 362,
+      "endLine": 362,
+      "exported": false
+    },
+    {
+      "name": "reviver",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 387,
+      "endLine": 390,
+      "exported": false
+    },
+    {
+      "name": "actionCreator",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 408,
+      "endLine": 408,
+      "exported": false
+    },
+    {
+      "name": "args",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 410,
+      "endLine": 410,
+      "exported": false
+    },
+    {
+      "name": "action",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 416,
+      "endLine": 420,
+      "exported": false
+    },
+    {
+      "name": "errorMessage",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 424,
+      "endLine": 425,
+      "exported": false
+    },
+    {
+      "name": "stateFromDevtools",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 467,
+      "endLine": 467,
+      "exported": false
+    },
+    {
+      "name": "actionCreator",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 485,
+      "endLine": 485,
+      "exported": false
+    },
+    {
+      "name": "args",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 487,
+      "endLine": 487,
+      "exported": false
+    },
+    {
+      "name": "lastComputedState",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 538,
+      "endLine": 539,
+      "exported": false
+    },
+    {
+      "name": "devtools",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 562,
+      "endLine": 562,
+      "exported": true
+    },
+    {
+      "name": "parseJsonThen",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 564,
+      "endLine": 579,
+      "exported": false
+    },
+    {
+      "name": "parsed",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 569,
+      "endLine": 569,
+      "exported": false
+    },
+    {
+      "name": "maskToRegex",
+      "kind": "function",
+      "path": "src/middleware/devtools.ts",
+      "line": 581,
+      "endLine": 588,
+      "exported": false
+    },
+    {
+      "name": "escaped",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 582,
+      "endLine": 585,
+      "exported": false
+    },
+    {
+      "name": "isPlainObject",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 590,
+      "endLine": 593,
+      "exported": false
+    },
+    {
+      "name": "StateFunction",
+      "kind": "type",
+      "path": "src/middleware/devtools.ts",
+      "line": 595,
+      "endLine": 595,
+      "exported": false
+    },
+    {
+      "name": "getStateFunctions",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 600,
+      "endLine": 622,
+      "exported": false
+    },
+    {
+      "name": "known",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 605,
+      "endLine": 605,
+      "exported": false
+    },
+    {
+      "name": "functions",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 608,
+      "endLine": 608,
+      "exported": false
+    },
+    {
+      "name": "value",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 611,
+      "endLine": 611,
+      "exported": false
+    },
+    {
+      "name": "sourceTokenRe",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 625,
+      "endLine": 626,
+      "exported": false
+    },
+    {
+      "name": "getParamNames",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 631,
+      "endLine": 661,
+      "exported": false
+    },
+    {
+      "name": "tokens",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 632,
+      "endLine": 634,
+      "exported": false
+    },
+    {
+      "name": "arrowParam",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 635,
+      "endLine": 635,
+      "exported": false
+    },
+    {
+      "name": "params",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 638,
+      "endLine": 638,
+      "exported": false
+    },
+    {
+      "name": "depth",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 639,
+      "endLine": 639,
+      "exported": false
+    },
+    {
+      "name": "inDefaultValue",
+      "kind": "variable",
+      "path": "src/middleware/devtools.ts",
+      "line": 640,
+      "endLine": 640,
+      "exported": false
+    },
+    {
+      "name": "createActionCreatorObject",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 663,
+      "endLine": 666,
+      "exported": false
+    },
+    {
+      "name": "getActionCreatorObjects",
+      "kind": "function",
+      "path": "src/middleware/devtools.ts",
+      "line": 668,
+      "endLine": 718,
+      "exported": false
+    },
+    {
+      "name": "actions",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 672,
+      "endLine": 672,
+      "exported": false
+    },
+    {
+      "name": "matchers",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 675,
+      "endLine": 695,
+      "exported": false
+    },
+    {
+      "name": "aIsDoubleWildcard",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 682,
+      "endLine": 682,
+      "exported": false
+    },
+    {
+      "name": "bIsDoubleWildcard",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 683,
+      "endLine": 683,
+      "exported": false
+    },
+    {
+      "name": "aIsSingleWildcard",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 688,
+      "endLine": 688,
+      "exported": false
+    },
+    {
+      "name": "bIsSingleWildcard",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 689,
+      "endLine": 689,
+      "exported": false
+    },
+    {
+      "name": "parseDropdownArgs",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 722,
+      "endLine": 740,
+      "exported": false
+    },
+    {
+      "name": "parse",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 726,
+      "endLine": 727,
+      "exported": false
+    },
+    {
+      "name": "restArgs",
+      "kind": "const",
+      "path": "src/middleware/devtools.ts",
+      "line": 729,
+      "endLine": 729,
+      "exported": false
+    },
+    {
+      "name": "Immer",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 5,
+      "endLine": 12,
+      "exported": false
+    },
+    {
+      "name": "StoreMutators",
+      "kind": "interface",
+      "path": "src/middleware/immer.ts",
+      "line": 16,
+      "endLine": 18,
+      "exported": true
+    },
+    {
+      "name": "Write",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 21,
+      "endLine": 21,
+      "exported": false
+    },
+    {
+      "name": "SkipTwo",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 22,
+      "endLine": 34,
+      "exported": false
+    },
+    {
+      "name": "SetStateType",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 36,
+      "endLine": 36,
+      "exported": false
+    },
+    {
+      "name": "WithImmer",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 38,
+      "endLine": 38,
+      "exported": false
+    },
+    {
+      "name": "StoreImmer",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 40,
+      "endLine": 67,
+      "exported": false
+    },
+    {
+      "name": "ImmerImpl",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 69,
+      "endLine": 71,
+      "exported": false
+    },
+    {
+      "name": "immerImpl",
+      "kind": "const",
+      "path": "src/middleware/immer.ts",
+      "line": 73,
+      "endLine": 85,
+      "exported": false
+    },
+    {
+      "name": "T",
+      "kind": "type",
+      "path": "src/middleware/immer.ts",
+      "line": 74,
+      "endLine": 74,
+      "exported": false
+    },
+    {
+      "name": "nextState",
+      "kind": "const",
+      "path": "src/middleware/immer.ts",
+      "line": 77,
+      "endLine": 79,
+      "exported": false
+    },
+    {
+      "name": "immer",
+      "kind": "const",
+      "path": "src/middleware/immer.ts",
+      "line": 87,
+      "endLine": 87,
+      "exported": true
+    },
+    {
+      "name": "StateStorage",
+      "kind": "interface",
+      "path": "src/middleware/persist.ts",
+      "line": 7,
+      "endLine": 11,
+      "exported": true
+    },
+    {
+      "name": "StorageValue",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 13,
+      "endLine": 16,
+      "exported": true
+    },
+    {
+      "name": "PersistStorage",
+      "kind": "interface",
+      "path": "src/middleware/persist.ts",
+      "line": 18,
+      "endLine": 24,
+      "exported": true
+    },
+    {
+      "name": "JsonStorageOptions",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 26,
+      "endLine": 29,
+      "exported": false
+    },
+    {
+      "name": "createJSONStorage",
+      "kind": "function",
+      "path": "src/middleware/persist.ts",
+      "line": 31,
+      "endLine": 61,
+      "exported": true
+    },
+    {
+      "name": "storage",
+      "kind": "variable",
+      "path": "src/middleware/persist.ts",
+      "line": 35,
+      "endLine": 35,
+      "exported": true
+    },
+    {
+      "name": "persistStorage",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 42,
+      "endLine": 59,
+      "exported": true
+    },
+    {
+      "name": "parse",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 44,
+      "endLine": 49,
+      "exported": true
+    },
+    {
+      "name": "str",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 50,
+      "endLine": 50,
+      "exported": true
+    },
+    {
+      "name": "PersistOptions",
+      "kind": "interface",
+      "path": "src/middleware/persist.ts",
+      "line": 63,
+      "endLine": 121,
+      "exported": true
+    },
+    {
+      "name": "PersistListener",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 123,
+      "endLine": 123,
+      "exported": false
+    },
+    {
+      "name": "StorePersist",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 125,
+      "endLine": 146,
+      "exported": false
+    },
+    {
+      "name": "isPromiseLike",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 148,
+      "endLine": 149,
+      "exported": false
+    },
+    {
+      "name": "toSyncThenable",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 151,
+      "endLine": 157,
+      "exported": false
+    },
+    {
+      "name": "toThenable",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 159,
+      "endLine": 174,
+      "exported": false
+    },
+    {
+      "name": "result",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 163,
+      "endLine": 163,
+      "exported": false
+    },
+    {
+      "name": "persistImpl",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 176,
+      "endLine": 374,
+      "exported": false
+    },
+    {
+      "name": "S",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 177,
+      "endLine": 177,
+      "exported": false
+    },
+    {
+      "name": "options",
+      "kind": "variable",
+      "path": "src/middleware/persist.ts",
+      "line": 178,
+      "endLine": 187,
+      "exported": false
+    },
+    {
+      "name": "hasHydrated",
+      "kind": "variable",
+      "path": "src/middleware/persist.ts",
+      "line": 189,
+      "endLine": 189,
+      "exported": false
+    },
+    {
+      "name": "hydrationVersion",
+      "kind": "variable",
+      "path": "src/middleware/persist.ts",
+      "line": 192,
+      "endLine": 192,
+      "exported": false
+    },
+    {
+      "name": "hydrationListeners",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 193,
+      "endLine": 193,
+      "exported": false
+    },
+    {
+      "name": "finishHydrationListeners",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 194,
+      "endLine": 194,
+      "exported": false
+    },
+    {
+      "name": "storage",
+      "kind": "variable",
+      "path": "src/middleware/persist.ts",
+      "line": 195,
+      "endLine": 195,
+      "exported": false
+    },
+    {
+      "name": "setItem",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 210,
+      "endLine": 216,
+      "exported": false
+    },
+    {
+      "name": "state",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 211,
+      "endLine": 211,
+      "exported": false
+    },
+    {
+      "name": "savedSetState",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 218,
+      "endLine": 218,
+      "exported": false
+    },
+    {
+      "name": "configResult",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 225,
+      "endLine": 232,
+      "exported": false
+    },
+    {
+      "name": "stateFromStorage",
+      "kind": "variable",
+      "path": "src/middleware/persist.ts",
+      "line": 239,
+      "endLine": 239,
+      "exported": false
+    },
+    {
+      "name": "hydrate",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 242,
+      "endLine": 327,
+      "exported": false
+    },
+    {
+      "name": "currentVersion",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 251,
+      "endLine": 251,
+      "exported": false
+    },
+    {
+      "name": "postRehydrationCallback",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 255,
+      "endLine": 256,
+      "exported": false
+    },
+    {
+      "name": "migration",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 267,
+      "endLine": 270,
+      "exported": false
+    },
+    {
+      "name": "Persist",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 376,
+      "endLine": 384,
+      "exported": false
+    },
+    {
+      "name": "StoreMutators",
+      "kind": "interface",
+      "path": "src/middleware/persist.ts",
+      "line": 387,
+      "endLine": 389,
+      "exported": true
+    },
+    {
+      "name": "Write",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 392,
+      "endLine": 392,
+      "exported": false
+    },
+    {
+      "name": "WithPersist",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 394,
+      "endLine": 394,
+      "exported": false
+    },
+    {
+      "name": "PersistImpl",
+      "kind": "type",
+      "path": "src/middleware/persist.ts",
+      "line": 396,
+      "endLine": 399,
+      "exported": false
+    },
+    {
+      "name": "persist",
+      "kind": "const",
+      "path": "src/middleware/persist.ts",
+      "line": 401,
+      "endLine": 401,
+      "exported": true
+    },
+    {
+      "name": "Write",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 4,
+      "endLine": 4,
+      "exported": false
+    },
+    {
+      "name": "Action",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 6,
+      "endLine": 6,
+      "exported": false
+    },
+    {
+      "name": "StoreRedux",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 8,
+      "endLine": 11,
+      "exported": false
+    },
+    {
+      "name": "ReduxState",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 13,
+      "endLine": 15,
+      "exported": false
+    },
+    {
+      "name": "WithRedux",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 17,
+      "endLine": 17,
+      "exported": false
+    },
+    {
+      "name": "Redux",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 19,
+      "endLine": 26,
+      "exported": false
+    },
+    {
+      "name": "StoreMutators",
+      "kind": "interface",
+      "path": "src/middleware/redux.ts",
+      "line": 29,
+      "endLine": 31,
+      "exported": true
+    },
+    {
+      "name": "ReduxImpl",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 34,
+      "endLine": 37,
+      "exported": false
+    },
+    {
+      "name": "reduxImpl",
+      "kind": "const",
+      "path": "src/middleware/redux.ts",
+      "line": 39,
+      "endLine": 49,
+      "exported": false
+    },
+    {
+      "name": "S",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 40,
+      "endLine": 40,
+      "exported": false
+    },
+    {
+      "name": "A",
+      "kind": "type",
+      "path": "src/middleware/redux.ts",
+      "line": 41,
+      "endLine": 42,
+      "exported": false
+    },
+    {
+      "name": "redux",
+      "kind": "const",
+      "path": "src/middleware/redux.ts",
+      "line": 50,
+      "endLine": 50,
+      "exported": true
+    },
+    {
+      "name": "ssrSafe",
+      "kind": "function",
+      "path": "src/middleware/ssrSafe.ts",
+      "line": 6,
+      "endLine": 25,
+      "exported": true
+    },
+    {
+      "name": "ssrSet",
+      "kind": "const",
+      "path": "src/middleware/ssrSafe.ts",
+      "line": 19,
+      "endLine": 21,
+      "exported": true
+    },
+    {
+      "name": "SubscribeWithSelector",
+      "kind": "type",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 3,
+      "endLine": 13,
+      "exported": false
+    },
+    {
+      "name": "Write",
+      "kind": "type",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 15,
+      "endLine": 15,
+      "exported": false
+    },
+    {
+      "name": "WithSelectorSubscribe",
+      "kind": "type",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 17,
+      "endLine": 19,
+      "exported": false
+    },
+    {
+      "name": "StoreMutators",
+      "kind": "interface",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 23,
+      "endLine": 25,
+      "exported": true
+    },
+    {
+      "name": "StoreSubscribeWithSelector",
+      "kind": "type",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 28,
+      "endLine": 40,
+      "exported": false
+    },
+    {
+      "name": "SubscribeWithSelectorImpl",
+      "kind": "type",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 42,
+      "endLine": 44,
+      "exported": false
+    },
+    {
+      "name": "subscribeWithSelectorImpl",
+      "kind": "const",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 46,
+      "endLine": 71,
+      "exported": false
+    },
+    {
+      "name": "S",
+      "kind": "type",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 48,
+      "endLine": 48,
+      "exported": false
+    },
+    {
+      "name": "Listener",
+      "kind": "type",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 49,
+      "endLine": 49,
+      "exported": false
+    },
+    {
+      "name": "origSubscribe",
+      "kind": "const",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 50,
+      "endLine": 50,
+      "exported": false
+    },
+    {
+      "name": "listener",
+      "kind": "variable",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 52,
+      "endLine": 52,
+      "exported": false
+    },
+    {
+      "name": "equalityFn",
+      "kind": "const",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 54,
+      "endLine": 54,
+      "exported": false
+    },
+    {
+      "name": "currentSlice",
+      "kind": "variable",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 55,
+      "endLine": 55,
+      "exported": false
+    },
+    {
+      "name": "nextSlice",
+      "kind": "const",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 57,
+      "endLine": 57,
+      "exported": false
+    },
+    {
+      "name": "previousSlice",
+      "kind": "const",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 59,
+      "endLine": 59,
+      "exported": false
+    },
+    {
+      "name": "initialState",
+      "kind": "const",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 69,
+      "endLine": 69,
+      "exported": false
+    },
+    {
+      "name": "subscribeWithSelector",
+      "kind": "const",
+      "path": "src/middleware/subscribeWithSelector.ts",
+      "line": 72,
+      "endLine": 73,
+      "exported": true
+    },
+    {
+      "name": "ReadonlyStoreApi",
+      "kind": "type",
+      "path": "src/react.ts",
+      "line": 11,
+      "endLine": 14,
+      "exported": false
+    },
+    {
+      "name": "identity",
+      "kind": "const",
+      "path": "src/react.ts",
+      "line": 16,
+      "endLine": 16,
+      "exported": false
+    },
+    {
+      "name": "useStore",
+      "kind": "function",
+      "path": "src/react.ts",
+      "line": 17,
+      "endLine": 19,
+      "exported": true
+    },
+    {
+      "name": "useStore",
+      "kind": "function",
+      "path": "src/react.ts",
+      "line": 21,
+      "endLine": 24,
+      "exported": true
+    },
+    {
+      "name": "useStore",
+      "kind": "function",
+      "path": "src/react.ts",
+      "line": 26,
+      "endLine": 37,
+      "exported": true
+    },
+    {
+      "name": "slice",
+      "kind": "const",
+      "path": "src/react.ts",
+      "line": 30,
+      "endLine": 34,
+      "exported": true
+    },
+    {
+      "name": "UseBoundStore",
+      "kind": "type",
+      "path": "src/react.ts",
+      "line": 39,
+      "endLine": 42,
+      "exported": true
+    },
+    {
+      "name": "Create",
+      "kind": "type",
+      "path": "src/react.ts",
+      "line": 44,
+      "endLine": 51,
+      "exported": false
+    },
+    {
+      "name": "createImpl",
+      "kind": "const",
+      "path": "src/react.ts",
+      "line": 53,
+      "endLine": 61,
+      "exported": false
+    },
+    {
+      "name": "api",
+      "kind": "const",
+      "path": "src/react.ts",
+      "line": 54,
+      "endLine": 54,
+      "exported": false
+    },
+    {
+      "name": "useBoundStore",
+      "kind": "const",
+      "path": "src/react.ts",
+      "line": 56,
+      "endLine": 56,
+      "exported": false
+    },
+    {
+      "name": "create",
+      "kind": "const",
+      "path": "src/react.ts",
+      "line": 63,
+      "endLine": 64,
+      "exported": true
+    },
+    {
+      "name": "useShallow",
+      "kind": "function",
+      "path": "src/react/shallow.ts",
+      "line": 4,
+      "endLine": 12,
+      "exported": true
+    },
+    {
+      "name": "prev",
+      "kind": "const",
+      "path": "src/react/shallow.ts",
+      "line": 5,
+      "endLine": 5,
+      "exported": true
+    },
+    {
+      "name": "next",
+      "kind": "const",
+      "path": "src/react/shallow.ts",
+      "line": 7,
+      "endLine": 7,
+      "exported": true
+    },
+    {
+      "name": "ReadonlyStoreApi",
+      "kind": "type",
+      "path": "src/traditional.ts",
+      "line": 14,
+      "endLine": 17,
+      "exported": false
+    },
+    {
+      "name": "identity",
+      "kind": "const",
+      "path": "src/traditional.ts",
+      "line": 19,
+      "endLine": 19,
+      "exported": false
+    },
+    {
+      "name": "useStoreWithEqualityFn",
+      "kind": "function",
+      "path": "src/traditional.ts",
+      "line": 21,
+      "endLine": 23,
+      "exported": true
+    },
+    {
+      "name": "useStoreWithEqualityFn",
+      "kind": "function",
+      "path": "src/traditional.ts",
+      "line": 25,
+      "endLine": 29,
+      "exported": true
+    },
+    {
+      "name": "useStoreWithEqualityFn",
+      "kind": "function",
+      "path": "src/traditional.ts",
+      "line": 31,
+      "endLine": 45,
+      "exported": true
+    },
+    {
+      "name": "slice",
+      "kind": "const",
+      "path": "src/traditional.ts",
+      "line": 36,
+      "endLine": 42,
+      "exported": true
+    },
+    {
+      "name": "UseBoundStoreWithEqualityFn",
+      "kind": "type",
+      "path": "src/traditional.ts",
+      "line": 47,
+      "endLine": 53,
+      "exported": true
+    },
+    {
+      "name": "CreateWithEqualityFn",
+      "kind": "type",
+      "path": "src/traditional.ts",
+      "line": 55,
+      "endLine": 64,
+      "exported": false
+    },
+    {
+      "name": "createWithEqualityFnImpl",
+      "kind": "const",
+      "path": "src/traditional.ts",
+      "line": 66,
+      "endLine": 80,
+      "exported": false
+    },
+    {
+      "name": "api",
+      "kind": "const",
+      "path": "src/traditional.ts",
+      "line": 70,
+      "endLine": 70,
+      "exported": false
+    },
+    {
+      "name": "useBoundStoreWithEqualityFn",
+      "kind": "const",
+      "path": "src/traditional.ts",
+      "line": 72,
+      "endLine": 75,
+      "exported": false
+    },
+    {
+      "name": "createWithEqualityFn",
+      "kind": "const",
+      "path": "src/traditional.ts",
+      "line": 82,
+      "endLine": 88,
+      "exported": true
+    },
+    {
+      "name": "ImportMeta",
+      "kind": "interface",
+      "path": "src/types.d.ts",
+      "line": 1,
+      "endLine": 5,
+      "exported": true
+    },
+    {
+      "name": "SetStateInternal",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 1,
+      "endLine": 7,
+      "exported": false
+    },
+    {
+      "name": "StoreApi",
+      "kind": "interface",
+      "path": "src/vanilla.ts",
+      "line": 9,
+      "endLine": 14,
+      "exported": true
+    },
+    {
+      "name": "ExtractState",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 16,
+      "endLine": 16,
+      "exported": true
+    },
+    {
+      "name": "Get",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 18,
+      "endLine": 18,
+      "exported": false
+    },
+    {
+      "name": "Mutate",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 20,
+      "endLine": 26,
+      "exported": true
+    },
+    {
+      "name": "StateCreator",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 28,
+      "endLine": 37,
+      "exported": true
+    },
+    {
+      "name": "StoreMutators",
+      "kind": "interface",
+      "path": "src/vanilla.ts",
+      "line": 40,
+      "endLine": 40,
+      "exported": true
+    },
+    {
+      "name": "StoreMutatorIdentifier",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 41,
+      "endLine": 41,
+      "exported": true
+    },
+    {
+      "name": "CreateStore",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 43,
+      "endLine": 51,
+      "exported": false
+    },
+    {
+      "name": "CreateStoreImpl",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 53,
+      "endLine": 58,
+      "exported": false
+    },
+    {
+      "name": "createStoreImpl",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 60,
+      "endLine": 97,
+      "exported": false
+    },
+    {
+      "name": "TState",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 61,
+      "endLine": 61,
+      "exported": false
+    },
+    {
+      "name": "Listener",
+      "kind": "type",
+      "path": "src/vanilla.ts",
+      "line": 62,
+      "endLine": 62,
+      "exported": false
+    },
+    {
+      "name": "state",
+      "kind": "variable",
+      "path": "src/vanilla.ts",
+      "line": 63,
+      "endLine": 63,
+      "exported": false
+    },
+    {
+      "name": "listeners",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 64,
+      "endLine": 64,
+      "exported": false
+    },
+    {
+      "name": "setState",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 66,
+      "endLine": 81,
+      "exported": false
+    },
+    {
+      "name": "nextState",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 69,
+      "endLine": 72,
+      "exported": false
+    },
+    {
+      "name": "previousState",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 74,
+      "endLine": 74,
+      "exported": false
+    },
+    {
+      "name": "getState",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 83,
+      "endLine": 83,
+      "exported": false
+    },
+    {
+      "name": "getInitialState",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 85,
+      "endLine": 86,
+      "exported": false
+    },
+    {
+      "name": "subscribe",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 88,
+      "endLine": 92,
+      "exported": false
+    },
+    {
+      "name": "api",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 94,
+      "endLine": 94,
+      "exported": false
+    },
+    {
+      "name": "initialState",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 95,
+      "endLine": 95,
+      "exported": false
+    },
+    {
+      "name": "createStore",
+      "kind": "const",
+      "path": "src/vanilla.ts",
+      "line": 99,
+      "endLine": 100,
+      "exported": true
+    },
+    {
+      "name": "isIterable",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 1,
+      "endLine": 2,
+      "exported": false
+    },
+    {
+      "name": "hasIterableEntries",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 4,
+      "endLine": 10,
+      "exported": false
+    },
+    {
+      "name": "compareEntries",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 12,
+      "endLine": 27,
+      "exported": false
+    },
+    {
+      "name": "mapA",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 16,
+      "endLine": 16,
+      "exported": false
+    },
+    {
+      "name": "mapB",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 17,
+      "endLine": 17,
+      "exported": false
+    },
+    {
+      "name": "compareIterables",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 30,
+      "endLine": 46,
+      "exported": false
+    },
+    {
+      "name": "iteratorA",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 34,
+      "endLine": 34,
+      "exported": false
+    },
+    {
+      "name": "iteratorB",
+      "kind": "const",
+      "path": "src/vanilla/shallow.ts",
+      "line": 35,
+      "endLine": 35,
+      "exported": false
+    },
+    {
+      "name": "nextA",
+      "kind": "variable",
+      "path": "src/vanilla/shallow.ts",
+      "line": 36,
+      "endLine": 36,
+      "exported": false
+    },
+    {
+      "name": "nextB",
+      "kind": "variable",
+      "path": "src/vanilla/shallow.ts",
+      "line": 37,
+      "endLine": 37,
+      "exported": false
+    },
+    {
+      "name": "shallow",
+      "kind": "function",
+      "path": "src/vanilla/shallow.ts",
+      "line": 48,
+      "endLine": 74,
+      "exported": true
+    }
+  ],
+  "depEdges": [
+    {
+      "from": "src/index.ts",
+      "to": "src/vanilla.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/index.ts",
+      "to": "src/react.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/middleware.ts",
+      "to": "src/middleware/redux.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/middleware.ts",
+      "to": "src/middleware/devtools.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/middleware.ts",
+      "to": "src/middleware/subscribeWithSelector.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/middleware.ts",
+      "to": "src/middleware/combine.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/middleware.ts",
+      "to": "src/middleware/persist.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/middleware.ts",
+      "to": "src/middleware/ssrSafe.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/middleware/combine.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/middleware/devtools.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/middleware/immer.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/middleware/persist.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/middleware/redux.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/middleware/redux.ts",
+      "to": "src/middleware/devtools.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/middleware/ssrSafe.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/middleware/subscribeWithSelector.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/react.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": false
+    },
+    {
+      "from": "src/react.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    },
+    {
+      "from": "src/react/shallow.ts",
+      "to": "src/vanilla/shallow.ts",
+      "kind": "import",
+      "typeOnly": false
+    },
+    {
+      "from": "src/shallow.ts",
+      "to": "src/vanilla/shallow.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/shallow.ts",
+      "to": "src/react/shallow.ts",
+      "kind": "reexport",
+      "typeOnly": false
+    },
+    {
+      "from": "src/traditional.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": false
+    },
+    {
+      "from": "src/traditional.ts",
+      "to": "src/vanilla.ts",
+      "kind": "import",
+      "typeOnly": true
+    }
+  ],
+  "modules": [
+    {
+      "id": "vanilla-core",
+      "name": "Vanilla 核心",
+      "tagline": "与框架无关的状态容器：闭包 + 监听器集合",
+      "layer": "core",
+      "summary": "zustand 的心脏。createStoreImpl 用一个闭包变量保存 state，用 Set 保存监听器，暴露 setState / getState / getInitialState / subscribe 四个 API。没有依赖、没有类、没有 this——整个核心不到 100 行。",
+      "details": [
+        "setState 先用 Object.is 比较新旧状态，引用相同则直接跳过，不通知任何监听器。",
+        "默认合并策略是 Object.assign 浅合并；传 replace:true 或新状态不是对象时整体替换。",
+        "subscribe 返回一个取消函数，调用即从 Set 中删除监听器。",
+        "初始化时立即执行 createState(setState, getState, api)，返回值成为 initialState。"
+      ],
+      "entry": {
+        "path": "src/vanilla.ts",
+        "startLine": 60,
+        "endLine": 97,
+        "anchor": "const createStoreImpl",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "StoreApi",
+          "path": "src/vanilla.ts",
+          "line": 9
+        },
+        {
+          "name": "createStoreImpl",
+          "path": "src/vanilla.ts",
+          "line": 60
+        },
+        {
+          "name": "setState",
+          "path": "src/vanilla.ts",
+          "line": 66
+        },
+        {
+          "name": "subscribe",
+          "path": "src/vanilla.ts",
+          "line": 88
+        },
+        {
+          "name": "createStore",
+          "path": "src/vanilla.ts",
+          "line": 99
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "react-binding",
+      "name": "React 绑定",
+      "tagline": "useSyncExternalStore 把 store 接进 React",
+      "layer": "binding",
+      "summary": "create() = createStore + useStore 的组合。useStore 通过 React 18 的 useSyncExternalStore 订阅 store，selector 决定组件消费哪一片状态；createImpl 再把 store API 直接挂到 hook 函数上，所以 useBearStore.getState() 也能用。",
+      "details": [
+        "useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot) 保证并发渲染下的一致性。",
+        "不传 selector 时使用 identity，返回整个 state 对象。",
+        "Object.assign(useBoundStore, api) 让 hook 同时是 store API。",
+        "src/index.ts 只有两行：re-export vanilla 与 react。"
+      ],
+      "entry": {
+        "path": "src/react.ts",
+        "startLine": 26,
+        "endLine": 37,
+        "anchor": "export function useStore<TState",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "identity",
+          "path": "src/react.ts",
+          "line": 16
+        },
+        {
+          "name": "useStore",
+          "path": "src/react.ts",
+          "line": 26
+        },
+        {
+          "name": "createImpl",
+          "path": "src/react.ts",
+          "line": 53
+        },
+        {
+          "name": "create",
+          "path": "src/react.ts",
+          "line": 63
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "traditional-binding",
+      "name": "传统等值绑定",
+      "tagline": "用 use-sync-external-store shim 支持自定义 equalityFn",
+      "layer": "binding",
+      "summary": "v5 主绑定改用 useSyncExternalStore 后不再接受 equalityFn 参数；traditional.ts 保留了 v4 风格：基于 use-sync-external-store/shim/with-selector，允许传自定义相等函数，适合 selector 返回新对象又需要精确去重的场景。",
+      "details": [
+        "依赖外部 shim：use-sync-external-store/shim/with-selector。",
+        "useStoreWithEqualityFn 把 equalityFn 透传给 useSyncExternalStoreWithSelector。",
+        "createWithEqualityFn 可设置默认 equalityFn。"
+      ],
+      "entry": {
+        "path": "src/traditional.ts",
+        "startLine": 31,
+        "endLine": 45,
+        "anchor": "export function useStoreWithEqualityFn<TState",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "useStoreWithEqualityFn",
+          "path": "src/traditional.ts",
+          "line": 31
+        },
+        {
+          "name": "createWithEqualityFnImpl",
+          "path": "src/traditional.ts",
+          "line": 66
+        },
+        {
+          "name": "createWithEqualityFn",
+          "path": "src/traditional.ts",
+          "line": 82
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "shallow-utils",
+      "name": "浅比较工具",
+      "tagline": "shallow + useShallow：selector 返回新对象也不重渲染",
+      "layer": "utility",
+      "summary": "vanilla/shallow.ts 实现结构浅比较：先 Object.is，再比原型，Map/可迭代对象走 entries 比较，普通对象逐键 Object.is。react/shallow.ts 的 useShallow 用 useRef 缓存上一次结果，浅相等就复用旧引用，从而避免 useSyncExternalStore 因新引用触发重渲染。",
+      "details": [
+        "shallow 对两个不同但内容相同的普通对象返回 true。",
+        "原型不同直接判不相等。",
+        "useShallow 用 useRef 而非 useMemo 缓存上一次结果。"
+      ],
+      "entry": {
+        "path": "src/vanilla/shallow.ts",
+        "startLine": 48,
+        "endLine": 74,
+        "anchor": "export function shallow",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "compareEntries",
+          "path": "src/vanilla/shallow.ts",
+          "line": 12
+        },
+        {
+          "name": "shallow",
+          "path": "src/vanilla/shallow.ts",
+          "line": 48
+        },
+        {
+          "name": "useShallow",
+          "path": "src/react/shallow.ts",
+          "line": 4
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "mw-persist",
+      "name": "persist 持久化",
+      "tagline": "状态写进 storage，刷新后自动水合",
+      "layer": "middleware",
+      "summary": "包装 setState：每次更新后把 partialize 后的状态连同 version 写入 storage；启动时 hydrate 读回、校验版本、必要时 migrate，再 merge 进当前状态。默认 localStorage + JSON 序列化，支持异步 storage，并用自增版本号防止并发水合竞态。",
+      "details": [
+        "默认 storage 是 createJSONStorage(() => window.localStorage)。",
+        "写入内容包含 state 与 version 两个字段。",
+        "hydrate 用自增 hydrationVersion 使旧的水合请求失效。",
+        "版本不匹配且无 migrate 时只 console.error，不抛异常。",
+        "水合结果通过 set(state, true) 整体替换当前状态。"
+      ],
+      "entry": {
+        "path": "src/middleware/persist.ts",
+        "startLine": 176,
+        "endLine": 176,
+        "anchor": "const persistImpl",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "createJSONStorage",
+          "path": "src/middleware/persist.ts",
+          "line": 31
+        },
+        {
+          "name": "persistImpl",
+          "path": "src/middleware/persist.ts",
+          "line": 176
+        },
+        {
+          "name": "setItem",
+          "path": "src/middleware/persist.ts",
+          "line": 210
+        },
+        {
+          "name": "hydrate",
+          "path": "src/middleware/persist.ts",
+          "line": 242
+        },
+        {
+          "name": "persist",
+          "path": "src/middleware/persist.ts",
+          "line": 401
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "mw-devtools",
+      "name": "devtools 调试",
+      "tagline": "接入 Redux DevTools 扩展，动作可回放",
+      "layer": "middleware",
+      "summary": "把每次 setState 包装成带名字的动作发送给 Redux DevTools 扩展，支持时间旅行（从扩展 dispatch 回 store）。检测不到扩展时原样返回、不报错；生产构建默认关闭。",
+      "details": [
+        "通过 window.__REDUX_DEVTOOLS_EXTENSION__ 获取连接器。",
+        "无连接器时直接 return fn(set, get, api)，静默降级。",
+        "包装后的 set 是 NamedSet，第三个参数可传动作名。"
+      ],
+      "entry": {
+        "path": "src/middleware/devtools.ts",
+        "startLine": 237,
+        "endLine": 237,
+        "anchor": "const devtoolsImpl",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "NamedSet",
+          "path": "src/middleware/devtools.ts",
+          "line": 151
+        },
+        {
+          "name": "devtoolsImpl",
+          "path": "src/middleware/devtools.ts",
+          "line": 237
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "mw-immer",
+      "name": "immer 不可变更新",
+      "tagline": "用「可变写法」写不可变更新",
+      "layer": "middleware",
+      "summary": "重写 store.setState：函数形式的 updater 交给 immer 的 produce 包装，于是可以直接 draft.count++ 而仍得到不可变的新状态。非函数 updater 原样透传。",
+      "details": [
+        "produce 来自 immer 包。",
+        "只包装函数 updater：typeof updater === 'function' ? produce(updater) : updater。",
+        "通过替换 store.setState 生效，再交给原始 initializer。"
+      ],
+      "entry": {
+        "path": "src/middleware/immer.ts",
+        "startLine": 73,
+        "endLine": 85,
+        "anchor": "const immerImpl",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "immerImpl",
+          "path": "src/middleware/immer.ts",
+          "line": 73
+        },
+        {
+          "name": "immer",
+          "path": "src/middleware/immer.ts",
+          "line": 87
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "mw-redux",
+      "name": "redux 风格",
+      "tagline": "reducer + dispatch 的写法迁移",
+      "layer": "middleware",
+      "summary": "给 store 增加 dispatch(action)：内部用 reducer(state, action) 计算新状态再走 set，同时标记 dispatchFromDevtools 让 devtools 中间件识别。适合从 Redux 迁移或偏好 action 描述变更的团队。",
+      "details": [
+        "dispatch = set(state => reducer(state, action), false, action)。",
+        "api.dispatchFromDevtools = true 是与 devtools 的约定。",
+        "初始状态与 dispatch 一起返回。"
+      ],
+      "entry": {
+        "path": "src/middleware/redux.ts",
+        "startLine": 39,
+        "endLine": 49,
+        "anchor": "const reduxImpl",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "reduxImpl",
+          "path": "src/middleware/redux.ts",
+          "line": 39
+        },
+        {
+          "name": "redux",
+          "path": "src/middleware/redux.ts",
+          "line": 50
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "mw-subscribe",
+      "name": "subscribeWithSelector",
+      "tagline": "按 selector 订阅状态切片",
+      "layer": "middleware",
+      "summary": "重写 api.subscribe，支持 subscribe(selector, listener, { equalityFn, fireImmediately })：只有选中切片变化（默认 Object.is 比较）才触发监听器，避免整棵状态树的无关更新打扰订阅者。",
+      "details": [
+        "默认 equalityFn 是 Object.is。",
+        "fireImmediately 会立即以当前切片回调一次。",
+        "不传 selector 时退化为原始 subscribe。"
+      ],
+      "entry": {
+        "path": "src/middleware/subscribeWithSelector.ts",
+        "startLine": 46,
+        "endLine": 71,
+        "anchor": "const subscribeWithSelectorImpl",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "subscribeWithSelectorImpl",
+          "path": "src/middleware/subscribeWithSelector.ts",
+          "line": 46
+        },
+        {
+          "name": "subscribeWithSelector",
+          "path": "src/middleware/subscribeWithSelector.ts",
+          "line": 72
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "mw-combine",
+      "name": "combine 类型推断",
+      "tagline": "initialState 与 creator 合并，自动推断类型",
+      "layer": "middleware",
+      "summary": "把 initialState 和 creator 返回值 Object.assign 合并，免去手写状态类型注解。它更像类型工具而非运行时功能——运行时只有一行合并。",
+      "details": [
+        "运行时实现仅一行：Object.assign({}, initialState, create(...args))。",
+        "类型层面用 Write<T, U> 合并两侧类型。"
+      ],
+      "entry": {
+        "path": "src/middleware/combine.ts",
+        "startLine": 5,
+        "endLine": 15,
+        "anchor": "export function combine",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "combine",
+          "path": "src/middleware/combine.ts",
+          "line": 5
+        }
+      ],
+      "fixture": true
+    },
+    {
+      "id": "mw-ssrsafe",
+      "name": "ssrSafe（实验性）",
+      "tagline": "SSR 期间禁止 setState",
+      "layer": "middleware",
+      "summary": "实验性中间件：服务端渲染时把 setState 替换为抛错函数，防止在服务端意外修改共享 store；客户端原样执行。以 unstable_ssrSafe 名字导出。",
+      "details": [
+        "isSSR 默认 typeof window === 'undefined'。",
+        "SSR 时 setState 抛 'Cannot set state of Zustand store in SSR'。",
+        "经 middleware.ts 以 unstable_ssrSafe 导出。"
+      ],
+      "entry": {
+        "path": "src/middleware/ssrSafe.ts",
+        "startLine": 6,
+        "endLine": 25,
+        "anchor": "export function ssrSafe",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "ssrSafe",
+          "path": "src/middleware/ssrSafe.ts",
+          "line": 6
+        }
+      ],
+      "fixture": true
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "vanilla-core",
+        "moduleId": "vanilla-core",
+        "x": 520,
+        "y": 0
+      },
+      {
+        "id": "react-binding",
+        "moduleId": "react-binding",
+        "x": 120,
+        "y": 250
+      },
+      {
+        "id": "traditional-binding",
+        "moduleId": "traditional-binding",
+        "x": 430,
+        "y": 250
+      },
+      {
+        "id": "shallow-utils",
+        "moduleId": "shallow-utils",
+        "x": 760,
+        "y": 250
+      },
+      {
+        "id": "mw-persist",
+        "moduleId": "mw-persist",
+        "x": 0,
+        "y": 540
+      },
+      {
+        "id": "mw-devtools",
+        "moduleId": "mw-devtools",
+        "x": 290,
+        "y": 540
+      },
+      {
+        "id": "mw-immer",
+        "moduleId": "mw-immer",
+        "x": 580,
+        "y": 540
+      },
+      {
+        "id": "mw-redux",
+        "moduleId": "mw-redux",
+        "x": 870,
+        "y": 540
+      },
+      {
+        "id": "mw-subscribe",
+        "moduleId": "mw-subscribe",
+        "x": 145,
+        "y": 800
+      },
+      {
+        "id": "mw-combine",
+        "moduleId": "mw-combine",
+        "x": 435,
+        "y": 800
+      },
+      {
+        "id": "mw-ssrsafe",
+        "moduleId": "mw-ssrsafe",
+        "x": 725,
+        "y": 800
+      }
+    ],
+    "edges": [
+      {
+        "id": "react-binding->vanilla-core",
+        "from": "react-binding",
+        "to": "vanilla-core",
+        "label": "createStore",
+        "typeOnly": false
+      },
+      {
+        "id": "traditional-binding->vanilla-core",
+        "from": "traditional-binding",
+        "to": "vanilla-core",
+        "label": "createStore",
+        "typeOnly": false
+      },
+      {
+        "id": "mw-persist->vanilla-core",
+        "from": "mw-persist",
+        "to": "vanilla-core",
+        "label": "StoreMutators",
+        "typeOnly": true
+      },
+      {
+        "id": "mw-devtools->vanilla-core",
+        "from": "mw-devtools",
+        "to": "vanilla-core",
+        "label": "StoreMutators",
+        "typeOnly": true
+      },
+      {
+        "id": "mw-immer->vanilla-core",
+        "from": "mw-immer",
+        "to": "vanilla-core",
+        "label": "StoreMutators",
+        "typeOnly": true
+      },
+      {
+        "id": "mw-redux->vanilla-core",
+        "from": "mw-redux",
+        "to": "vanilla-core",
+        "label": "StoreMutators",
+        "typeOnly": true
+      },
+      {
+        "id": "mw-redux->mw-devtools",
+        "from": "mw-redux",
+        "to": "mw-devtools",
+        "label": "NamedSet",
+        "typeOnly": true
+      },
+      {
+        "id": "mw-subscribe->vanilla-core",
+        "from": "mw-subscribe",
+        "to": "vanilla-core",
+        "label": "StoreMutators",
+        "typeOnly": true
+      },
+      {
+        "id": "mw-combine->vanilla-core",
+        "from": "mw-combine",
+        "to": "vanilla-core",
+        "label": "StateCreator",
+        "typeOnly": true
+      },
+      {
+        "id": "mw-ssrsafe->vanilla-core",
+        "from": "mw-ssrsafe",
+        "to": "vanilla-core",
+        "label": "StateCreator",
+        "typeOnly": true
+      }
+    ]
+  },
+  "challenges": [
+    {
+      "id": "z01",
+      "moduleId": "vanilla-core",
+      "type": "choice",
+      "prompt": "zustand 的 vanilla store 用什么数据结构保存订阅监听器？",
+      "options": [
+        {
+          "id": "A",
+          "text": "Array（数组）"
+        },
+        {
+          "id": "B",
+          "text": "Set（集合）"
+        },
+        {
+          "id": "C",
+          "text": "Map（键值映射）"
+        },
+        {
+          "id": "D",
+          "text": "WeakMap（弱键映射）"
+        }
+      ],
+      "answer": "B",
+      "explanation": "createStoreImpl 内 const listeners: Set<Listener> = new Set()。subscribe 向 Set 添加监听器，退订函数将其删除，setState 用 forEach 通知。",
+      "evidence": [
+        {
+          "path": "src/vanilla.ts",
+          "startLine": 64,
+          "endLine": 64,
+          "anchor": "const listeners: Set<Listener> = new Set()",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 1,
+      "fixture": true
+    },
+    {
+      "id": "z02",
+      "moduleId": "vanilla-core",
+      "type": "judge",
+      "prompt": "setState 时若新状态与旧状态 Object.is 相等，zustand 仍会通知所有监听器。",
+      "answer": "false",
+      "explanation": "恰好相反：if (!Object.is(nextState, state)) 不成立时整个更新分支被跳过，不合并、不通知。这是 zustand 避免无效渲染的第一道闸门。",
+      "evidence": [
+        {
+          "path": "src/vanilla.ts",
+          "startLine": 73,
+          "endLine": 80,
+          "anchor": "if (!Object.is(nextState, state))",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z03",
+      "moduleId": "vanilla-core",
+      "type": "choice",
+      "prompt": "默认情况下 setState({ count: 1 }) 如何合并进已有状态？",
+      "options": [
+        {
+          "id": "A",
+          "text": "深递归合并"
+        },
+        {
+          "id": "B",
+          "text": "Object.assign 浅合并"
+        },
+        {
+          "id": "C",
+          "text": "整体替换旧状态"
+        },
+        {
+          "id": "D",
+          "text": "交给 immer produce"
+        }
+      ],
+      "answer": "B",
+      "explanation": "未传 replace 且新状态是对象时，走 Object.assign({}, state, nextState) 浅合并；只有 replace:true 或新状态非对象才整体替换。",
+      "evidence": [
+        {
+          "path": "src/vanilla.ts",
+          "startLine": 75,
+          "endLine": 78,
+          "anchor": "Object.assign({}, state, nextState)",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z04",
+      "moduleId": "react-binding",
+      "type": "choice",
+      "prompt": "useStore 借助哪个 React API 订阅外部 store？",
+      "options": [
+        {
+          "id": "A",
+          "text": "useEffect + useState"
+        },
+        {
+          "id": "B",
+          "text": "useSyncExternalStore"
+        },
+        {
+          "id": "C",
+          "text": "useReducer"
+        },
+        {
+          "id": "D",
+          "text": "useContext"
+        }
+      ],
+      "answer": "B",
+      "explanation": "useStore 调用 React.useSyncExternalStore(api.subscribe, getSnapshot, getServerSnapshot)，这是 React 18 为外部状态源提供的官方订阅原语，保证并发渲染一致性。",
+      "evidence": [
+        {
+          "path": "src/react.ts",
+          "startLine": 30,
+          "endLine": 34,
+          "anchor": "React.useSyncExternalStore",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 1,
+      "fixture": true
+    },
+    {
+      "id": "z05",
+      "moduleId": "react-binding",
+      "type": "judge",
+      "prompt": "create() 返回的 hook 上可以直接调用 getState() / setState() 等 store API。",
+      "answer": "true",
+      "explanation": "createImpl 里 Object.assign(useBoundStore, api) 把整个 store API 挂到 hook 函数上，所以 useBearStore.getState() 与 useBearStore(selector) 都合法。",
+      "evidence": [
+        {
+          "path": "src/react.ts",
+          "startLine": 56,
+          "endLine": 58,
+          "anchor": "Object.assign(useBoundStore, api)",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z06",
+      "moduleId": "shallow-utils",
+      "type": "choice",
+      "prompt": "useShallow 用什么缓存上一次 selector 的结果？",
+      "options": [
+        {
+          "id": "A",
+          "text": "useMemo"
+        },
+        {
+          "id": "B",
+          "text": "useRef"
+        },
+        {
+          "id": "C",
+          "text": "useState"
+        },
+        {
+          "id": "D",
+          "text": "模块级 WeakMap"
+        }
+      ],
+      "answer": "B",
+      "explanation": "const prev = React.useRef<U>(undefined)。每次调用比较 shallow(prev.current, next)，浅相等就复用旧引用，避免 useSyncExternalStore 把新引用当成变化。",
+      "evidence": [
+        {
+          "path": "src/react/shallow.ts",
+          "startLine": 5,
+          "endLine": 5,
+          "anchor": "React.useRef<U>(undefined)",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z07",
+      "moduleId": "shallow-utils",
+      "type": "judge",
+      "prompt": "shallow({}, {}) 对两个不同的空对象字面量返回 true。",
+      "answer": "true",
+      "explanation": "Object.is 失败后进入对象分支：原型相同、都无 entries，compareEntries 比较两个 size 为 0 的 Map，循环不执行直接返回 true。浅比较只看结构，不看引用。",
+      "evidence": [
+        {
+          "path": "src/vanilla/shallow.ts",
+          "startLine": 48,
+          "endLine": 74,
+          "anchor": "export function shallow",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 3,
+      "fixture": true
+    },
+    {
+      "id": "z08",
+      "moduleId": "mw-persist",
+      "type": "choice",
+      "prompt": "persist 中间件默认使用哪种存储？",
+      "options": [
+        {
+          "id": "A",
+          "text": "sessionStorage"
+        },
+        {
+          "id": "B",
+          "text": "localStorage"
+        },
+        {
+          "id": "C",
+          "text": "IndexedDB"
+        },
+        {
+          "id": "D",
+          "text": "Cookie"
+        }
+      ],
+      "answer": "B",
+      "explanation": "persistImpl 的默认 options：storage: createJSONStorage(() => window.localStorage)。可以通过 storage 选项换成任意同步/异步存储。",
+      "evidence": [
+        {
+          "path": "src/middleware/persist.ts",
+          "startLine": 179,
+          "endLine": 179,
+          "anchor": "window.localStorage",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 1,
+      "fixture": true
+    },
+    {
+      "id": "z09",
+      "moduleId": "mw-persist",
+      "type": "judge",
+      "prompt": "持久化状态版本不匹配且未提供 migrate 时，persist 会抛出异常中断水合。",
+      "answer": "false",
+      "explanation": "源码只 console.error(\"State loaded from storage couldn't be migrated...\")，随后按未迁移处理继续流程，不抛异常。这是「降级而非崩溃」的设计。",
+      "evidence": [
+        {
+          "path": "src/middleware/persist.ts",
+          "startLine": 263,
+          "endLine": 279,
+          "anchor": "couldn't be migrated",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 3,
+      "fixture": true
+    },
+    {
+      "id": "z10",
+      "moduleId": "mw-devtools",
+      "type": "judge",
+      "prompt": "未检测到 Redux DevTools 扩展时，devtools 中间件会抛出错误。",
+      "answer": "false",
+      "explanation": "if (!extensionConnector) { return fn(set, get, api) }——检测不到扩展就原样执行 initializer，静默降级， store 功能完全不受影响。",
+      "evidence": [
+        {
+          "path": "src/middleware/devtools.ts",
+          "startLine": 258,
+          "endLine": 260,
+          "anchor": "if (!extensionConnector)",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z11",
+      "moduleId": "mw-immer",
+      "type": "choice",
+      "prompt": "immer 中间件如何处理函数形式的 updater？",
+      "options": [
+        {
+          "id": "A",
+          "text": "直接执行该函数"
+        },
+        {
+          "id": "B",
+          "text": "用 immer 的 produce 包装"
+        },
+        {
+          "id": "C",
+          "text": "JSON 序列化克隆"
+        },
+        {
+          "id": "D",
+          "text": "Object.freeze 冻结"
+        }
+      ],
+      "answer": "B",
+      "explanation": "store.setState 被重写：typeof updater === 'function' ? produce(updater) : updater。函数 updater 变成 immer recipe，可以用可变写法产出不可变结果。",
+      "evidence": [
+        {
+          "path": "src/middleware/immer.ts",
+          "startLine": 76,
+          "endLine": 81,
+          "anchor": "produce(updater as any)",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z12",
+      "moduleId": "mw-redux",
+      "type": "choice",
+      "prompt": "redux 中间件的 dispatch(action) 内部做什么？",
+      "options": [
+        {
+          "id": "A",
+          "text": "用 reducer(state, action) 计算新状态后调用 set"
+        },
+        {
+          "id": "B",
+          "text": "直接替换整个 state"
+        },
+        {
+          "id": "C",
+          "text": "只向 DevTools 发送动作"
+        },
+        {
+          "id": "D",
+          "text": "触发 subscribe 监听器"
+        }
+      ],
+      "answer": "A",
+      "explanation": "api.dispatch = (action) => { set((state) => reducer(state, action), false, action); return action }。reducer 负责计算，set 负责落地，动作名传给 devtools。",
+      "evidence": [
+        {
+          "path": "src/middleware/redux.ts",
+          "startLine": 42,
+          "endLine": 45,
+          "anchor": "reducer(state, action)",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z13",
+      "moduleId": "mw-subscribe",
+      "type": "judge",
+      "prompt": "subscribeWithSelector 未指定 equalityFn 时，默认用 Object.is 比较选中切片。",
+      "answer": "true",
+      "explanation": "const equalityFn = options?.equalityFn || Object.is。切片引用不变就不触发监听器；需要结构比较时可显式传 shallow。",
+      "evidence": [
+        {
+          "path": "src/middleware/subscribeWithSelector.ts",
+          "startLine": 54,
+          "endLine": 54,
+          "anchor": "options?.equalityFn || Object.is",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 2,
+      "fixture": true
+    },
+    {
+      "id": "z14",
+      "moduleId": "traditional-binding",
+      "type": "choice",
+      "prompt": "traditional.ts 的 useStoreWithEqualityFn 基于哪个外部 shim？",
+      "options": [
+        {
+          "id": "A",
+          "text": "use-sync-external-store/shim/with-selector"
+        },
+        {
+          "id": "B",
+          "text": "react-dom/server"
+        },
+        {
+          "id": "C",
+          "text": "scheduler"
+        },
+        {
+          "id": "D",
+          "text": "redux"
+        }
+      ],
+      "answer": "A",
+      "explanation": "import useSyncExternalStoreExports from 'use-sync-external-store/shim/with-selector'。该 shim 提供带 selector + equalityFn 的订阅能力，是 v4 行为的保留入口。",
+      "evidence": [
+        {
+          "path": "src/traditional.ts",
+          "startLine": 2,
+          "endLine": 2,
+          "anchor": "use-sync-external-store/shim/with-selector",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "difficulty": 3,
+      "fixture": true
+    }
+  ],
+  "source": {
+    "src/index.ts": "export * from './vanilla.ts'\nexport * from './react.ts'\n",
+    "src/middleware.ts": "export { redux } from './middleware/redux.ts'\nexport {\n  devtools,\n  type DevtoolsOptions,\n  type NamedSet,\n} from './middleware/devtools.ts'\nexport { subscribeWithSelector } from './middleware/subscribeWithSelector.ts'\nexport { combine } from './middleware/combine.ts'\nexport {\n  persist,\n  createJSONStorage,\n  type StateStorage,\n  type StorageValue,\n  type PersistStorage,\n  type PersistOptions,\n} from './middleware/persist.ts'\nexport { ssrSafe as unstable_ssrSafe } from './middleware/ssrSafe.ts'\n",
+    "src/middleware/combine.ts": "import type { StateCreator, StoreMutatorIdentifier } from '../vanilla.ts'\n\ntype Write<T, U> = Omit<T, keyof U> & U\n\nexport function combine<\n  T extends object,\n  U extends object,\n  Mps extends [StoreMutatorIdentifier, unknown][] = [],\n  Mcs extends [StoreMutatorIdentifier, unknown][] = [],\n>(\n  initialState: T,\n  create: StateCreator<T, Mps, Mcs, U>,\n): StateCreator<Write<T, U>, Mps, Mcs> {\n  return (...args) => Object.assign({}, initialState, (create as any)(...args))\n}\n",
+    "src/middleware/devtools.ts": "import type {} from '@redux-devtools/extension'\nimport type {\n  StateCreator,\n  StoreApi,\n  StoreMutatorIdentifier,\n} from '../vanilla.ts'\n\ntype Config = Parameters<\n  (Window extends { __REDUX_DEVTOOLS_EXTENSION__?: infer T }\n    ? T\n    : { connect: (param: any) => unknown })['connect']\n>[0]\n\ndeclare module '../vanilla' {\n  // eslint-disable-next-line @typescript-eslint/no-unused-vars\n  interface StoreMutators<S, A> {\n    'zustand/devtools': WithDevtools<S>\n  }\n}\n\n// FIXME https://github.com/reduxjs/redux-devtools/issues/1097\ntype Message = {\n  type: string\n  payload?: any\n  state?: any\n}\n\ntype WithDispatch = {\n  dispatch: (...args: unknown[]) => void\n  dispatchFromDevtools: unknown\n}\n\nconst shouldDispatchFromDevtools = (api: unknown): api is WithDispatch =>\n  !!(api as WithDispatch).dispatchFromDevtools &&\n  typeof (api as WithDispatch).dispatch === 'function'\n\ntype Cast<T, U> = T extends U ? T : U\ntype Write<T, U> = Omit<T, keyof U> & U\ntype TakeTwo<T> = T extends { length: 0 }\n  ? [undefined, undefined]\n  : T extends { length: 1 }\n    ? [...args0: Cast<T, unknown[]>, arg1: undefined]\n    : T extends { length: 0 | 1 }\n      ? [...args0: Cast<T, unknown[]>, arg1: undefined]\n      : T extends { length: 2 }\n        ? T\n        : T extends { length: 1 | 2 }\n          ? T\n          : T extends { length: 0 | 1 | 2 }\n            ? T\n            : T extends [infer A0, infer A1, ...unknown[]]\n              ? [A0, A1]\n              : T extends [infer A0, (infer A1)?, ...unknown[]]\n                ? [A0, A1?]\n                : T extends [(infer A0)?, (infer A1)?, ...unknown[]]\n                  ? [A0?, A1?]\n                  : never\n\ntype WithDevtools<S> = Write<S, StoreDevtools<S>>\n\ntype Action =\n  | string\n  | {\n      type: string\n      [x: string | number | symbol]: unknown\n    }\ntype StoreDevtools<S> = S extends {\n  setState: {\n    // capture both overloads of setState\n    (...args: infer Sa1): infer Sr1\n    (...args: infer Sa2): infer Sr2\n  }\n}\n  ? {\n      setState(...args: [...args: TakeTwo<Sa1>, action?: Action]): Sr1\n      setState(...args: [...args: TakeTwo<Sa2>, action?: Action]): Sr2\n      devtools: {\n        cleanup: () => void\n      }\n    }\n  : never\n\ntype Join<Prefix extends string, K extends string> = Prefix extends ''\n  ? K\n  : `${Prefix}${K}`\n\ntype NextPrefix<Prefix extends string, K extends string> = Prefix extends ''\n  ? `${K}.`\n  : `${Prefix}${K}.`\n\ntype FunctionPaths<T, Prefix extends string = ''> = {\n  [K in keyof T & string]: T[K] extends (...args: any[]) => any\n    ? Join<Prefix, K>\n    : T[K] extends Record<string, any>\n      ? FunctionPaths<T[K], NextPrefix<Prefix, K>> extends infer P\n        ? P extends string\n          ? P | `${Prefix}${K}.*` | `${Prefix}${K}.**`\n          : never\n        : never\n      : never\n}[keyof T & string]\n\ntype ActionCreators<T extends Record<string, any>> = {\n  [K in FunctionPaths<T> | '*' | '**' | (string & {})]?:\n    | boolean\n    // Allow overriding leafs\n    | (K extends '*' | '**' | `${string}.*` | `${string}.**`\n        ? never\n        : (...args: any[]) => void)\n}\n\n// What the extension reads, though its `Config` type only knows functions\ntype ActionCreatorObject = {\n  name: string\n  func: (...args: any[]) => unknown\n  args: string[]\n}\n\n// What the action dropdown sends, `args` and `rest` hold the text that was typed\ntype DropdownAction = {\n  name: string\n  args: (string | null | undefined)[]\n  rest: string\n}\n\nexport interface DevtoolsOptions<\n  T extends Record<string, unknown> = Record<string, unknown>,\n> extends Omit<Config, 'actionCreators'> {\n  name?: string\n  enabled?: boolean\n  anonymousActionType?: string\n  store?: string\n  actionCreators?: ActionCreators<T>\n}\n\ntype Devtools = <\n  T,\n  Mps extends [StoreMutatorIdentifier, unknown][] = [],\n  Mcs extends [StoreMutatorIdentifier, unknown][] = [],\n  U = T,\n>(\n  initializer: StateCreator<T, [...Mps, ['zustand/devtools', never]], Mcs, U>,\n  devtoolsOptions?: DevtoolsOptions<T & {}>,\n) => StateCreator<T, Mps, [['zustand/devtools', never], ...Mcs], U>\n\ntype DevtoolsImpl = <T>(\n  storeInitializer: StateCreator<T, [], []>,\n  devtoolsOptions?: DevtoolsOptions,\n) => StateCreator<T, [], []>\n\nexport type NamedSet<T> = WithDevtools<StoreApi<T>>['setState']\n\ntype Connection = ReturnType<\n  NonNullable<Window['__REDUX_DEVTOOLS_EXTENSION__']>['connect']\n>\ntype ConnectionName = string | undefined\ntype StoreName = string\ntype StoreInformation = StoreApi<unknown>\ntype ConnectionInformation = {\n  connection: Connection\n  stores: Record<StoreName, StoreInformation>\n}\n\nconst trackedConnections: Map<ConnectionName, ConnectionInformation> = new Map()\n\nconst getTrackedConnectionState = (\n  name: string | undefined,\n): Record<string, any> => {\n  const api = trackedConnections.get(name)\n  if (!api) return {}\n  return Object.fromEntries(\n    Object.entries(api.stores).map(([key, api]) => [key, api.getState()]),\n  )\n}\n\nconst extractConnectionInformation = (\n  store: string | undefined,\n  extensionConnector: NonNullable<\n    (typeof window)['__REDUX_DEVTOOLS_EXTENSION__']\n  >,\n  options: Omit<\n    DevtoolsOptions,\n    'enabled' | 'anonymousActionType' | 'store' | 'actionCreators'\n  > & { actionCreators: ActionCreatorObject[] | undefined },\n) => {\n  if (store === undefined) {\n    return {\n      type: 'untracked' as const,\n      connection: extensionConnector.connect(options as never),\n    }\n  }\n  const existingConnection = trackedConnections.get(options.name)\n  if (existingConnection) {\n    return { type: 'tracked' as const, store, ...existingConnection }\n  }\n  const newConnection: ConnectionInformation = {\n    connection: extensionConnector.connect(options as never),\n    stores: {},\n  }\n  trackedConnections.set(options.name, newConnection)\n  return { type: 'tracked' as const, store, ...newConnection }\n}\n\nconst removeStoreFromTrackedConnections = (\n  name: string | undefined,\n  store: string | undefined,\n  api: StoreInformation,\n) => {\n  if (store === undefined) return\n  const connectionInfo = trackedConnections.get(name)\n  if (connectionInfo?.stores[store] !== api) return\n  delete connectionInfo.stores[store]\n  if (Object.keys(connectionInfo.stores).length === 0) {\n    trackedConnections.delete(name)\n  }\n}\n\n// V8 (Chrome/Edge/Node): \"at [async|new] <name> (<source>)\"\nconst v8StackLineRe = /^at (?:new |async )?(.+?) \\(/\n// SpiderMonkey (Firefox) / JavaScriptCore (Safari): \"<name>@<source>\"\nconst geckoStackLineRe = /^([^@]+)@/\n\nfunction findCallerName(stack: string | undefined) {\n  if (!stack) return undefined\n  const traceLines = stack.split('\\n')\n  const apiSetStateLineIndex = traceLines.findIndex((traceLine) =>\n    traceLine.includes('api.setState'),\n  )\n  if (apiSetStateLineIndex < 0) return undefined\n  const callerLine = traceLines[apiSetStateLineIndex + 1]?.trim() || ''\n  return (\n    v8StackLineRe.exec(callerLine)?.[1] ||\n    geckoStackLineRe.exec(callerLine)?.[1]\n  )\n}\n\nconst devtoolsImpl: DevtoolsImpl =\n  (fn, devtoolsOptions = {}) =>\n  (set, get, api) => {\n    const { enabled, anonymousActionType, store, actionCreators, ...options } =\n      devtoolsOptions\n\n    type S = ReturnType<typeof fn> & {\n      [store: string]: ReturnType<typeof fn>\n    }\n    type PartialState = Partial<S> | ((s: S) => Partial<S>)\n\n    let extensionConnector:\n      (typeof window)['__REDUX_DEVTOOLS_EXTENSION__'] | false\n    try {\n      extensionConnector =\n        (enabled ?? import.meta.env?.MODE !== 'production') &&\n        window.__REDUX_DEVTOOLS_EXTENSION__\n    } catch {\n      // ignored\n    }\n\n    if (!extensionConnector) {\n      return fn(set, get, api)\n    }\n\n    // Set once the initial state exists, as the action creators are in it. A\n    // `setState` in the initializer is not sent, `init` would discard it anyway.\n    let connection: Connection | undefined = undefined\n\n    let isRecording = true\n    api.setState = ((state, replace, nameOrAction: Action) => {\n      const r = set(state, replace as any)\n      if (!isRecording) return r\n      const action: { type: string } =\n        nameOrAction === undefined\n          ? {\n              type:\n                anonymousActionType ||\n                findCallerName(new Error().stack) ||\n                'anonymous',\n            }\n          : typeof nameOrAction === 'string'\n            ? { type: nameOrAction }\n            : nameOrAction\n      if (store === undefined) {\n        connection?.send(action, get())\n        return r\n      }\n      connection?.send(\n        {\n          ...action,\n          type: `${store}/${action.type}`,\n        },\n        {\n          ...getTrackedConnectionState(options.name),\n          [store]: api.getState(),\n        },\n      )\n      return r\n    }) as NamedSet<S>\n    let unsubscribeFromStore: (() => void) | undefined\n    ;(api as StoreApi<S> & StoreDevtools<S>).devtools = {\n      cleanup: () => {\n        unsubscribeFromStore?.()\n        unsubscribeFromStore = undefined\n        removeStoreFromTrackedConnections(options.name, store, api)\n        if (\n          (store === undefined || !trackedConnections.has(options.name)) &&\n          connection &&\n          typeof (connection as any).unsubscribe === 'function'\n        ) {\n          ;(connection as any).unsubscribe()\n        }\n      },\n    }\n\n    const setStateFromDevtools: StoreApi<S>['setState'] = (...a) => {\n      const originalIsRecording = isRecording\n      isRecording = false\n      set(...(a as Parameters<typeof set>))\n      isRecording = originalIsRecording\n    }\n\n    const initialState = fn(api.setState, get, api)\n\n    const actionCreatorObjects =\n      actionCreators && getActionCreatorObjects(initialState, actionCreators)\n    const connectionInformation = extractConnectionInformation(\n      store,\n      extensionConnector,\n      { ...options, actionCreators: actionCreatorObjects },\n    )\n    connection = connectionInformation.connection\n\n    const findActionCreator = (name: string) => {\n      const actionCreator = actionCreatorObjects?.find(\n        (candidate) => candidate.name === name,\n      )\n      // With the `store` option, it may be the function of another store\n      if (!actionCreator && actionCreators && store === undefined) {\n        console.error(\n          `[zustand devtools middleware] Action type \"${name}\" not found in actionCreators`,\n        )\n      }\n      return actionCreator\n    }\n\n    if (connectionInformation.type === 'untracked') {\n      connection?.init(initialState)\n    } else {\n      connectionInformation.stores[connectionInformation.store] = api\n      connection?.init(\n        Object.fromEntries(\n          Object.entries(connectionInformation.stores).map(([key, store]) => [\n            key,\n            key === connectionInformation.store\n              ? initialState\n              : store.getState(),\n          ]),\n        ),\n      )\n    }\n\n    if (shouldDispatchFromDevtools(api)) {\n      let didWarnAboutReservedActionType = false\n      const originalDispatch = api.dispatch\n      api.dispatch = (...args: any[]) => {\n        if (\n          import.meta.env?.MODE !== 'production' &&\n          args[0].type === '__setState' &&\n          !didWarnAboutReservedActionType\n        ) {\n          console.warn(\n            '[zustand devtools middleware] \"__setState\" action type is reserved ' +\n              'to set state from the devtools. Avoid using it.',\n          )\n          didWarnAboutReservedActionType = true\n        }\n        originalDispatch(...args)\n      }\n    }\n\n    unsubscribeFromStore = (\n      connection as unknown as {\n        // FIXME https://github.com/reduxjs/redux-devtools/issues/1097\n        subscribe: (\n          listener: (message: Message) => void,\n        ) => (() => void) | undefined\n      }\n    ).subscribe((message) => {\n      const reviver =\n        typeof options.serialize === 'object'\n          ? options.serialize.reviver\n          : undefined\n      switch (message.type) {\n        case 'ACTION': {\n          // When using the action dropdown we get an object with the selected action\n          if (typeof message.payload !== 'string') {\n            if (shouldDispatchFromDevtools(api)) {\n              console.error(\n                '[zustand devtools middleware] The action dropdown is not supported with the redux middleware. ' +\n                  'Dispatch a custom action in JSON format instead, e.g. { \"type\": \"increment\" }',\n              )\n              return\n            }\n            if (!actionCreators) {\n              console.error(\n                '[zustand devtools middleware] Unsupported action format',\n              )\n              return\n            }\n            const actionCreator = findActionCreator(message.payload.name)\n            if (!actionCreator) return\n            const args = parseDropdownArgs(message.payload, reviver)\n            if (!args) return\n            // Action creators are expected to cause the state change themselves.\n            return actionCreator.func(...args)\n          }\n\n          let action: {\n            type: string\n            state?: PartialState\n            [key: string]: unknown\n          }\n          try {\n            action = JSON.parse(message.payload, reviver)\n          } catch {\n            let errorMessage = `[zustand devtools middleware] Malformed JSON. When dispatching custom actions, please format the payload as a JSON string.\n              Examples:`\n            if (shouldDispatchFromDevtools(api)) {\n              errorMessage += `\n              - { \"type\": \"increment\", \"amount\": 1 }\n              - { \"type\": \"reset\" }\n              `\n            } else {\n              errorMessage += `\n              - { \"type\": \"increment\" }\n              - { \"type\": \"increment\", \"args\": [1] }\n              If you have args with default values or want to be \\`undefined\\`, prefer using the object syntax so you can omit them.\n              - { \"type\": \"increment\", \"args\": { \"amount\": 1 } }\n              `\n            }\n            console.error(errorMessage.replace(/\\n\\s+/g, '\\n'))\n            return\n          }\n\n          if (action.type === '__setState') {\n            if (store === undefined) {\n              if (!('state' in action)) {\n                console.warn(\n                  `\n                  [zustand devtools middleware] Calling __setState without a state property.\n                  This may not be what you intended, you should explicitly set the state you want to set.\n                  Example: { \"type\": \"__setState\", \"state\": { \"foo\": \"bar\" } }\n                  `.replace(/\\n\\s+/g, '\\n'),\n                )\n                return\n              }\n              setStateFromDevtools(action.state as PartialState)\n              return\n            }\n            if (Object.keys(action.state as S).length !== 1) {\n              console.error(\n                `\n                [zustand devtools middleware] Unsupported __setState action format.\n                When using 'store' option in devtools(), the 'state' should have only one key, which is a value of 'store' that was passed in devtools(),\n                and value of this only key should be a state object. Example: { \"type\": \"__setState\", \"state\": { \"abc123Store\": { \"foo\": \"bar\" } } }\n                `.replace(/\\n\\s+/g, '\\n'),\n              )\n            }\n            const stateFromDevtools = (action.state as S)[store]\n            if (stateFromDevtools === undefined || stateFromDevtools === null) {\n              return\n            }\n            if (\n              JSON.stringify(api.getState()) !==\n              JSON.stringify(stateFromDevtools)\n            ) {\n              setStateFromDevtools(stateFromDevtools)\n            }\n            return\n          }\n\n          if (shouldDispatchFromDevtools(api)) {\n            api.dispatch(action)\n            return\n          }\n\n          const actionCreator = findActionCreator(action.type)\n          if (!actionCreator) return\n          const args = action.args as unknown[] | Record<string, unknown>\n          return actionCreator.func(\n            ...(Array.isArray(args)\n              ? args\n              : actionCreator.args.map((name) => args?.[name])),\n          )\n        }\n        case 'DISPATCH':\n          switch (message.payload.type) {\n            case 'RESET':\n              setStateFromDevtools(initialState as S)\n              if (store === undefined) {\n                return connection?.init(api.getState())\n              }\n              return connection?.init(getTrackedConnectionState(options.name))\n\n            case 'COMMIT':\n              if (store === undefined) {\n                connection?.init(api.getState())\n                return\n              }\n              return connection?.init(getTrackedConnectionState(options.name))\n\n            case 'ROLLBACK':\n              return parseJsonThen<S>(message.state, reviver, (state) => {\n                if (store === undefined) {\n                  setStateFromDevtools(state)\n                  connection?.init(api.getState())\n                  return\n                }\n                setStateFromDevtools(state[store] as S)\n                connection?.init(getTrackedConnectionState(options.name))\n              })\n\n            case 'JUMP_TO_STATE':\n            case 'JUMP_TO_ACTION':\n              return parseJsonThen<S>(message.state, reviver, (state) => {\n                if (store === undefined) {\n                  setStateFromDevtools(state)\n                  return\n                }\n                if (\n                  JSON.stringify(api.getState()) !==\n                  JSON.stringify(state[store])\n                ) {\n                  setStateFromDevtools(state[store] as S)\n                }\n              })\n\n            case 'IMPORT_STATE': {\n              const { nextLiftedState } = message.payload\n              const lastComputedState =\n                nextLiftedState.computedStates.slice(-1)[0]?.state\n              if (!lastComputedState) return\n              if (store === undefined) {\n                setStateFromDevtools(lastComputedState)\n              } else {\n                setStateFromDevtools(lastComputedState[store])\n              }\n              connection?.send(\n                null as any, // FIXME no-any\n                nextLiftedState,\n              )\n              return\n            }\n\n            case 'PAUSE_RECORDING':\n              return (isRecording = !isRecording)\n          }\n          return\n      }\n    })\n\n    return initialState\n  }\nexport const devtools = devtoolsImpl as unknown as Devtools\n\nconst parseJsonThen = <T>(\n  stringified: string,\n  reviver: ((key: string, value: unknown) => unknown) | undefined,\n  fn: (parsed: T) => void,\n) => {\n  let parsed: T | undefined\n  try {\n    parsed = JSON.parse(stringified, reviver)\n  } catch (e) {\n    console.error(\n      '[zustand devtools middleware] Could not parse the received json',\n      e,\n    )\n  }\n  if (parsed !== undefined) fn(parsed as T)\n}\n\nfunction maskToRegex(mask: string): RegExp {\n  const escaped = mask\n    .replace(/[.+?^${}()|[\\]\\\\]/g, '\\\\$&')\n    // `*` matches one level, `**` matches any depth\n    .replace(/\\*\\*|\\*/g, (wildcard) => (wildcard === '**' ? '.*' : '[^.]*'))\n\n  return new RegExp(`^${escaped}$`)\n}\n\nconst isPlainObject = (value: unknown): value is Record<string, unknown> =>\n  typeof value === 'object' &&\n  value !== null &&\n  Object.getPrototypeOf(value) === Object.prototype\n\ntype StateFunction = [path: string, func: ActionCreatorObject['func']]\n\n// Functions in the state with their dot notation paths. Each object is walked\n// once and counts as empty during its own walk, which stops circular references.\n// An object shared between paths is still found under each of them.\nconst getStateFunctions = (\n  state: unknown,\n  walked = new Map<unknown, StateFunction[]>(),\n): StateFunction[] => {\n  if (!isPlainObject(state)) return []\n  const known = walked.get(state)\n  if (known) return known\n  walked.set(state, [])\n  const functions: StateFunction[] = []\n  for (const key of Object.keys(state)) {\n    // Getters are skipped, as they may need a state that does not exist yet\n    const value = Object.getOwnPropertyDescriptor(state, key)?.value\n    if (typeof value === 'function') {\n      functions.push([key, value])\n    } else {\n      for (const [path, func] of getStateFunctions(value, walked)) {\n        functions.push([`${key}.${path}`, func])\n      }\n    }\n  }\n  walked.set(state, functions)\n  return functions\n}\n\n// A string or a comment as one token, any other character as its own\nconst sourceTokenRe =\n  /\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|`(?:\\\\.|[^`\\\\])*`|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/.*|[\\s\\S]/g\n\n// Parameter names of a function, for the inputs of the action dropdown and for\n// custom actions passing `args` by name. Only its source has them. Strings stay\n// whole, as a `//`, `,` or `)` in a default value is not syntax.\nconst getParamNames = (func: ActionCreatorObject['func']): string[] => {\n  const tokens = (func.toString().match(sourceTokenRe) ?? []).filter(\n    (token) => !/^\\/[/*]/.test(token),\n  )\n  const arrowParam = /^(?:async\\s+)?([^\\s(=]+)\\s*=>/.exec(tokens.join(''))?.[1]\n  if (arrowParam) return [arrowParam]\n\n  const params = ['']\n  let depth = 0\n  let inDefaultValue = false\n  for (const token of tokens.slice(tokens.indexOf('(') + 1)) {\n    if (depth === 0) {\n      if (token === ')') break\n      if (token === ',') {\n        params.push('')\n        inDefaultValue = false\n        continue\n      }\n      if (token === '=') inDefaultValue = true\n    }\n    if ('([{'.includes(token)) depth++\n    if (')]}'.includes(token)) depth--\n    if (!inDefaultValue) params[params.length - 1] += token\n  }\n  return (\n    params\n      .map((param) => param.trim())\n      // The action dropdown has its own input for `...rest`\n      .filter((param) => param && !param.startsWith('...'))\n  )\n}\n\nconst createActionCreatorObject = (\n  name: string,\n  func: ActionCreatorObject['func'],\n): ActionCreatorObject => ({ name, func, args: getParamNames(func) })\n\nfunction getActionCreatorObjects(\n  state: unknown,\n  actionCreators: ActionCreators<Record<string, unknown>>,\n): ActionCreatorObject[] {\n  const actions = new Map<string, ActionCreatorObject>()\n\n  // Sort matchers by specificity\n  const matchers = Object.entries(actionCreators)\n    .map(([key, picked]) => ({\n      matcher: maskToRegex(key),\n      picked,\n      key,\n    }))\n    .sort((a, b) => {\n      const aIsDoubleWildcard = a.key.includes('**')\n      const bIsDoubleWildcard = b.key.includes('**')\n      if (aIsDoubleWildcard !== bIsDoubleWildcard) {\n        return aIsDoubleWildcard ? -1 : 1\n      }\n\n      const aIsSingleWildcard = a.key.includes('*') && !aIsDoubleWildcard\n      const bIsSingleWildcard = b.key.includes('*') && !bIsDoubleWildcard\n      if (aIsSingleWildcard !== bIsSingleWildcard) {\n        return aIsSingleWildcard ? -1 : 1\n      }\n\n      return a.key.length - b.key.length\n    })\n\n  for (const [name, func] of getStateFunctions(state)) {\n    for (const { matcher, picked } of matchers) {\n      if (matcher.test(name)) {\n        if (picked === false) {\n          actions.delete(name)\n          continue\n        }\n\n        actions.set(name, createActionCreatorObject(name, func))\n      }\n    }\n  }\n\n  // Functions in the option replace the ones in the state or add new ones\n  for (const [name, picked] of Object.entries(actionCreators)) {\n    if (typeof picked === 'function') {\n      actions.set(name, createActionCreatorObject(name, picked))\n    }\n  }\n\n  return Array.from(actions.values())\n}\n\n// An argument left empty arrives as `undefined`, or as `null` if it went through\n// JSON on the way from the extension\nconst parseDropdownArgs = (\n  { args, rest }: DropdownAction,\n  reviver: ((key: string, value: unknown) => unknown) | undefined,\n): unknown[] | undefined => {\n  const parse = (arg: string | null | undefined): unknown =>\n    arg ? JSON.parse(arg, reviver) : undefined\n  try {\n    const restArgs = parse(rest) ?? []\n    if (!Array.isArray(restArgs)) throw new Error('...rest is not an array')\n    return [...args.map(parse), ...restArgs]\n  } catch (e) {\n    console.error(\n      '[zustand devtools middleware] Could not parse the arguments from the action dropdown. ' +\n        'Each one must be JSON, e.g. 5, \"foo\" or { \"by\": 5 }, and ...rest a JSON array.',\n      e,\n    )\n    return undefined\n  }\n}\n",
+    "src/middleware/immer.ts": "import { produce } from 'immer'\nimport type { Draft } from 'immer'\nimport type { StateCreator, StoreMutatorIdentifier } from '../vanilla.ts'\n\ntype Immer = <\n  T,\n  Mps extends [StoreMutatorIdentifier, unknown][] = [],\n  Mcs extends [StoreMutatorIdentifier, unknown][] = [],\n  U = T,\n>(\n  initializer: StateCreator<T, [...Mps, ['zustand/immer', never]], Mcs, U>,\n) => StateCreator<T, Mps, [['zustand/immer', never], ...Mcs], U>\n\ndeclare module '../vanilla' {\n  // eslint-disable-next-line @typescript-eslint/no-unused-vars\n  interface StoreMutators<S, A> {\n    ['zustand/immer']: WithImmer<S>\n  }\n}\n\ntype Write<T, U> = Omit<T, keyof U> & U\ntype SkipTwo<T> = T extends { length: 0 }\n  ? []\n  : T extends { length: 1 }\n    ? []\n    : T extends { length: 0 | 1 }\n      ? []\n      : T extends [unknown, unknown, ...infer A]\n        ? A\n        : T extends [unknown, unknown?, ...infer A]\n          ? A\n          : T extends [unknown?, unknown?, ...infer A]\n            ? A\n            : never\n\ntype SetStateType<T extends unknown[]> = Exclude<T[0], (...args: any[]) => any>\n\ntype WithImmer<S> = Write<S, StoreImmer<S>>\n\ntype StoreImmer<S> = S extends {\n  setState: infer SetState\n}\n  ? SetState extends {\n      (...args: infer A1): infer Sr1\n      (...args: infer A2): infer Sr2\n    }\n    ? {\n        // Ideally, we would want to infer the `nextStateOrUpdater` `T` type from the\n        // `A1` type, but this is infeasible since it is an intersection with\n        // a partial type.\n        setState(\n          nextStateOrUpdater:\n            | SetStateType<A2>\n            | Partial<SetStateType<A2>>\n            | ((state: Draft<SetStateType<A2>>) => void),\n          shouldReplace?: false,\n          ...args: SkipTwo<A1>\n        ): Sr1\n        setState(\n          nextStateOrUpdater:\n            SetStateType<A2> | ((state: Draft<SetStateType<A2>>) => void),\n          shouldReplace: true,\n          ...args: SkipTwo<A2>\n        ): Sr2\n      }\n    : never\n  : never\n\ntype ImmerImpl = <T>(\n  storeInitializer: StateCreator<T, [], []>,\n) => StateCreator<T, [], []>\n\nconst immerImpl: ImmerImpl = (initializer) => (set, get, store) => {\n  type T = ReturnType<typeof initializer>\n\n  store.setState = (updater, replace, ...args) => {\n    const nextState = (\n      typeof updater === 'function' ? produce(updater as any) : updater\n    ) as ((s: T) => T) | T | Partial<T>\n\n    return set(nextState, replace as any, ...args)\n  }\n\n  return initializer(store.setState, get, store)\n}\n\nexport const immer = immerImpl as unknown as Immer\n",
+    "src/middleware/persist.ts": "import type {\n  StateCreator,\n  StoreApi,\n  StoreMutatorIdentifier,\n} from '../vanilla.ts'\n\nexport interface StateStorage<R = unknown> {\n  getItem: (name: string) => string | null | PromiseLike<string | null>\n  setItem: (name: string, value: string) => R\n  removeItem: (name: string) => R\n}\n\nexport type StorageValue<S> = {\n  state: S\n  version?: number\n}\n\nexport interface PersistStorage<S, R = unknown> {\n  getItem: (\n    name: string,\n  ) => StorageValue<S> | null | PromiseLike<StorageValue<S> | null>\n  setItem: (name: string, value: StorageValue<S>) => R\n  removeItem: (name: string) => R\n}\n\ntype JsonStorageOptions = {\n  reviver?: (key: string, value: unknown) => unknown\n  replacer?: (key: string, value: unknown) => unknown\n}\n\nexport function createJSONStorage<S, R = unknown>(\n  getStorage: () => StateStorage<R>,\n  options?: JsonStorageOptions,\n): PersistStorage<S, unknown> | undefined {\n  let storage: StateStorage<R> | undefined\n  try {\n    storage = getStorage()\n  } catch {\n    // prevent error if the storage is not defined (e.g. when server side rendering a page)\n    return\n  }\n  const persistStorage: PersistStorage<S, R> = {\n    getItem: (name) => {\n      const parse = (str: string | null) => {\n        if (str === null) {\n          return null\n        }\n        return JSON.parse(str, options?.reviver) as StorageValue<S>\n      }\n      const str = storage.getItem(name) ?? null\n      if (isPromiseLike(str)) {\n        return str.then(parse)\n      }\n      return parse(str)\n    },\n    setItem: (name, newValue) =>\n      storage.setItem(name, JSON.stringify(newValue, options?.replacer)),\n    removeItem: (name) => storage.removeItem(name),\n  }\n  return persistStorage\n}\n\nexport interface PersistOptions<\n  S,\n  PersistedState = S,\n  PersistReturn = unknown,\n> {\n  /** Name of the storage (must be unique) */\n  name: string\n  /**\n   * Use a custom persist storage.\n   *\n   * Combining `createJSONStorage` helps creating a persist storage\n   * with JSON.parse and JSON.stringify.\n   *\n   * @default createJSONStorage(() => window.localStorage)\n   */\n  storage?: PersistStorage<PersistedState, PersistReturn> | undefined\n  /**\n   * Filter the persisted value.\n   *\n   * @params state The state's value\n   */\n  partialize?: (state: S) => PersistedState\n  /**\n   * A function returning another (optional) function.\n   * The main function will be called before the state rehydration.\n   * The returned function will be called after the state rehydration or when an error occurred.\n   */\n  onRehydrateStorage?: (\n    state: S,\n  ) => ((state?: S, error?: unknown) => void) | void\n  /**\n   * If the stored state's version mismatch the one specified here, the storage will not be used.\n   * This is useful when adding a breaking change to your store.\n   */\n  version?: number\n  /**\n   * A function to perform persisted state migration.\n   * This function will be called when persisted state versions mismatch with the one specified here.\n   */\n  migrate?: (\n    persistedState: unknown,\n    version: number,\n  ) => PersistedState | PromiseLike<PersistedState>\n  /**\n   * A function to perform custom hydration merges when combining the stored state with the current one.\n   * By default, this function does a shallow merge.\n   */\n  merge?: (persistedState: unknown, currentState: S) => S\n\n  /**\n   * An optional boolean that will prevent the persist middleware from triggering hydration on initialization,\n   * This allows you to call `rehydrate()` at a specific point in your apps rendering life-cycle.\n   *\n   * This is useful in SSR application.\n   *\n   * @default false\n   */\n  skipHydration?: boolean\n}\n\ntype PersistListener<S> = (state: S) => void\n\ntype StorePersist<S, Ps, Pr> = S extends {\n  getState: () => infer T\n  setState: {\n    // capture both overloads of setState\n    (...args: infer Sa1): infer Sr1\n    (...args: infer Sa2): infer Sr2\n  }\n}\n  ? {\n      setState(...args: Sa1): Sr1 | Pr\n      setState(...args: Sa2): Sr2 | Pr\n      persist: {\n        setOptions: (options: Partial<PersistOptions<T, Ps, Pr>>) => void\n        clearStorage: () => void\n        rehydrate: () => Promise<void>\n        hasHydrated: () => boolean\n        onHydrate: (fn: PersistListener<T>) => () => void\n        onFinishHydration: (fn: PersistListener<T>) => () => void\n        getOptions: () => Partial<PersistOptions<T, Ps, Pr>>\n      }\n    }\n  : never\n\nconst isPromiseLike = (value: unknown): value is PromiseLike<unknown> =>\n  typeof (value as PromiseLike<unknown>)?.then === 'function'\n\nconst toSyncThenable = <Value>(value: Value): PromiseLike<Value> => ({\n  then(onFulfilled) {\n    return onFulfilled\n      ? toThenable(onFulfilled)(value)\n      : (this as PromiseLike<any>)\n  },\n})\n\nconst toThenable =\n  <Result, Input>(fn: (input: Input) => Result | PromiseLike<Result>) =>\n  (input: Input): PromiseLike<Result> => {\n    try {\n      const result = fn(input)\n      return isPromiseLike(result) ? result : toSyncThenable(result as Result)\n    } catch (error) {\n      return {\n        then(_onFulfilled, onRejected) {\n          return onRejected\n            ? toThenable(onRejected)(error)\n            : (this as PromiseLike<any>)\n        },\n      }\n    }\n  }\n\nconst persistImpl: PersistImpl = (config, baseOptions) => (set, get, api) => {\n  type S = ReturnType<typeof config>\n  let options = {\n    storage: createJSONStorage<S, void>(() => window.localStorage),\n    partialize: (state: S) => state,\n    version: 0,\n    merge: (persistedState: unknown, currentState: S) => ({\n      ...currentState,\n      ...(persistedState as object),\n    }),\n    ...baseOptions,\n  }\n\n  let hasHydrated = false\n  // Counter to track hydration versions and prevent race conditions\n  // when multiple rehydrate() calls happen concurrently\n  let hydrationVersion = 0\n  const hydrationListeners = new Set<PersistListener<S>>()\n  const finishHydrationListeners = new Set<PersistListener<S>>()\n  let storage = options.storage\n\n  if (!storage) {\n    return config(\n      (...args) => {\n        console.warn(\n          `[zustand persist middleware] Unable to update item '${options.name}', the given storage is currently unavailable.`,\n        )\n        set(...(args as Parameters<typeof set>))\n      },\n      get,\n      api,\n    )\n  }\n\n  const setItem = () => {\n    const state = options.partialize({ ...get() })\n    return (storage as PersistStorage<S, unknown>).setItem(options.name, {\n      state,\n      version: options.version,\n    })\n  }\n\n  const savedSetState = api.setState\n\n  api.setState = (...args) => {\n    savedSetState(...(args as Parameters<typeof savedSetState>))\n    return setItem()\n  }\n\n  const configResult = config(\n    (...args) => {\n      set(...(args as Parameters<typeof set>))\n      return setItem()\n    },\n    get,\n    api,\n  )\n\n  api.getInitialState = () => configResult\n\n  // a workaround to solve the issue of not storing rehydrated state in sync storage\n  // the set(state) value would be later overridden with initial state by create()\n  // to avoid this, we merge the state from localStorage into the initial state.\n  let stateFromStorage: S | undefined\n\n  // rehydrate initial state with existing stored state\n  const hydrate = () => {\n    if (!storage) return\n\n    // On the first invocation of 'hydrate', state will not yet be defined (this is\n    // true for both the 'asynchronous' and 'synchronous' case). Pass 'configResult'\n    // as a backup  to 'get()' so listeners and 'onRehydrateStorage' are called with\n    // the latest available state.\n\n    // Increment version to invalidate any in-flight hydration\n    const currentVersion = ++hydrationVersion\n    hasHydrated = false\n    hydrationListeners.forEach((cb) => cb(get() ?? configResult))\n\n    const postRehydrationCallback =\n      options.onRehydrateStorage?.(get() ?? configResult) || undefined\n\n    // bind is used to avoid `TypeError: Illegal invocation` error\n    return toThenable(storage.getItem.bind(storage))(options.name)\n      .then((deserializedStorageValue) => {\n        if (deserializedStorageValue) {\n          if (\n            typeof deserializedStorageValue.version === 'number' &&\n            deserializedStorageValue.version !== options.version\n          ) {\n            if (options.migrate) {\n              const migration = options.migrate(\n                deserializedStorageValue.state,\n                deserializedStorageValue.version,\n              )\n              if (isPromiseLike(migration)) {\n                return migration.then((result) => [true, result] as const)\n              }\n              return [true, migration] as const\n            }\n            console.error(\n              `State loaded from storage couldn't be migrated since no migrate function was provided`,\n            )\n          } else {\n            return [false, deserializedStorageValue.state] as const\n          }\n        }\n        return [false, undefined] as const\n      })\n      .then((migrationResult) => {\n        // Abort if a newer hydration has started\n        if (currentVersion !== hydrationVersion) {\n          return\n        }\n        const [migrated, migratedState] = migrationResult\n        stateFromStorage = options.merge(\n          migratedState as S,\n          get() ?? configResult,\n        )\n\n        set(stateFromStorage as S, true)\n        if (migrated) {\n          return setItem()\n        }\n      })\n      .then(() => {\n        // Abort if a newer hydration has started\n        if (currentVersion !== hydrationVersion) {\n          return\n        }\n        postRehydrationCallback?.(get(), undefined)\n\n        // It's possible that 'postRehydrationCallback' updated the state. To ensure\n        // that isn't overwritten when returning 'stateFromStorage' below\n        // (synchronous-case only), update 'stateFromStorage' to point to the latest\n        // state. In the asynchronous case, 'stateFromStorage' isn't used after this\n        // callback, so there's no harm in updating it to match the latest state.\n        stateFromStorage = get()\n        hasHydrated = true\n        finishHydrationListeners.forEach((cb) => cb(stateFromStorage as S))\n      })\n      .then(\n        () => undefined,\n        (e: unknown) => {\n          // Abort if a newer hydration has started\n          if (currentVersion !== hydrationVersion) {\n            return\n          }\n          postRehydrationCallback?.(undefined, e)\n        },\n      )\n  }\n\n  ;(api as StoreApi<S> & StorePersist<StoreApi<S>, S, unknown>).persist = {\n    setOptions: (newOptions) => {\n      options = {\n        ...options,\n        ...newOptions,\n      }\n\n      if (newOptions.storage) {\n        storage = newOptions.storage\n      }\n    },\n    clearStorage: () => {\n      ++hydrationVersion\n      storage?.removeItem(options.name)\n    },\n    getOptions: () => options,\n    rehydrate: () => {\n      try {\n        return Promise.resolve(hydrate())\n      } catch (error) {\n        return Promise.reject(error)\n      }\n    },\n    hasHydrated: () => hasHydrated,\n    onHydrate: (cb) => {\n      hydrationListeners.add(cb)\n\n      return () => {\n        hydrationListeners.delete(cb)\n      }\n    },\n    onFinishHydration: (cb) => {\n      finishHydrationListeners.add(cb)\n\n      return () => {\n        finishHydrationListeners.delete(cb)\n      }\n    },\n  }\n\n  if (!options.skipHydration) {\n    hydrate()\n  }\n\n  return stateFromStorage || configResult\n}\n\ntype Persist = <\n  T,\n  Mps extends [StoreMutatorIdentifier, unknown][] = [],\n  Mcs extends [StoreMutatorIdentifier, unknown][] = [],\n  U = T,\n>(\n  initializer: StateCreator<T, [...Mps, ['zustand/persist', unknown]], Mcs>,\n  options: PersistOptions<T, U>,\n) => StateCreator<T, Mps, [['zustand/persist', U], ...Mcs]>\n\ndeclare module '../vanilla' {\n  interface StoreMutators<S, A> {\n    'zustand/persist': WithPersist<S, A>\n  }\n}\n\ntype Write<T, U> = Omit<T, keyof U> & U\n\ntype WithPersist<S, A> = Write<S, StorePersist<S, A, unknown>>\n\ntype PersistImpl = <T>(\n  storeInitializer: StateCreator<T, [], []>,\n  options: PersistOptions<T, T>,\n) => StateCreator<T, [], []>\n\nexport const persist = persistImpl as unknown as Persist\n",
+    "src/middleware/redux.ts": "import type { StateCreator, StoreMutatorIdentifier } from '../vanilla.ts'\nimport type { NamedSet } from './devtools.ts'\n\ntype Write<T, U> = Omit<T, keyof U> & U\n\ntype Action = { type: string }\n\ntype StoreRedux<A> = {\n  dispatch: (a: A) => A\n  dispatchFromDevtools: true\n}\n\ntype ReduxState<A> = {\n  dispatch: StoreRedux<A>['dispatch']\n}\n\ntype WithRedux<S, A> = Write<S, StoreRedux<A>>\n\ntype Redux = <\n  T,\n  A extends Action,\n  Cms extends [StoreMutatorIdentifier, unknown][] = [],\n>(\n  reducer: (state: T, action: A) => T,\n  initialState: T,\n) => StateCreator<Write<T, ReduxState<A>>, Cms, [['zustand/redux', A]]>\n\ndeclare module '../vanilla' {\n  interface StoreMutators<S, A> {\n    'zustand/redux': WithRedux<S, A>\n  }\n}\n\ntype ReduxImpl = <T, A extends Action>(\n  reducer: (state: T, action: A) => T,\n  initialState: T,\n) => StateCreator<T & ReduxState<A>, [], []>\n\nconst reduxImpl: ReduxImpl = (reducer, initial) => (set, _get, api) => {\n  type S = typeof initial\n  type A = Parameters<typeof reducer>[1]\n  ;(api as any).dispatch = (action: A) => {\n    ;(set as NamedSet<S>)((state: S) => reducer(state, action), false, action)\n    return action\n  }\n  ;(api as any).dispatchFromDevtools = true\n\n  return { dispatch: (...args) => (api as any).dispatch(...args), ...initial }\n}\nexport const redux = reduxImpl as unknown as Redux\n",
+    "src/middleware/ssrSafe.ts": "import type { StateCreator, StoreMutatorIdentifier } from '../vanilla.ts'\n\n// This is experimental middleware. It will be changed before finalizing it.\n// https://github.com/pmndrs/zustand/discussions/2740\n// TODO Not very happy with the middleware name. Will revisit it later.\nexport function ssrSafe<\n  T extends object,\n  U extends object,\n  Mps extends [StoreMutatorIdentifier, unknown][] = [],\n  Mcs extends [StoreMutatorIdentifier, unknown][] = [],\n>(\n  config: StateCreator<T, Mps, Mcs, U>,\n  isSSR: boolean = typeof window === 'undefined',\n): StateCreator<T, Mps, Mcs, U> {\n  return (set, get, api) => {\n    if (!isSSR) {\n      return config(set, get, api)\n    }\n    const ssrSet = () => {\n      throw new Error('Cannot set state of Zustand store in SSR')\n    }\n    api.setState = ssrSet\n    return config(ssrSet as never, get, api)\n  }\n}\n",
+    "src/middleware/subscribeWithSelector.ts": "import type { StateCreator, StoreMutatorIdentifier } from '../vanilla.ts'\n\ntype SubscribeWithSelector = <\n  T,\n  Mps extends [StoreMutatorIdentifier, unknown][] = [],\n  Mcs extends [StoreMutatorIdentifier, unknown][] = [],\n>(\n  initializer: StateCreator<\n    T,\n    [...Mps, ['zustand/subscribeWithSelector', never]],\n    Mcs\n  >,\n) => StateCreator<T, Mps, [['zustand/subscribeWithSelector', never], ...Mcs]>\n\ntype Write<T, U> = Omit<T, keyof U> & U\n\ntype WithSelectorSubscribe<S> = S extends { getState: () => infer T }\n  ? Write<S, StoreSubscribeWithSelector<T>>\n  : never\n\ndeclare module '../vanilla' {\n  // eslint-disable-next-line @typescript-eslint/no-unused-vars\n  interface StoreMutators<S, A> {\n    ['zustand/subscribeWithSelector']: WithSelectorSubscribe<S>\n  }\n}\n\ntype StoreSubscribeWithSelector<T> = {\n  subscribe: {\n    (listener: (selectedState: T, previousSelectedState: T) => void): () => void\n    <U>(\n      selector: (state: T) => U,\n      listener: (selectedState: U, previousSelectedState: U) => void,\n      options?: {\n        equalityFn?: (a: U, b: U) => boolean\n        fireImmediately?: boolean\n      },\n    ): () => void\n  }\n}\n\ntype SubscribeWithSelectorImpl = <T extends object>(\n  storeInitializer: StateCreator<T, [], []>,\n) => StateCreator<T, [], []>\n\nconst subscribeWithSelectorImpl: SubscribeWithSelectorImpl =\n  (fn) => (set, get, api) => {\n    type S = ReturnType<typeof fn>\n    type Listener = (state: S, previousState: S) => void\n    const origSubscribe = api.subscribe as (listener: Listener) => () => void\n    api.subscribe = ((selector: any, optListener: any, options: any) => {\n      let listener: Listener = selector // if no selector\n      if (optListener) {\n        const equalityFn = options?.equalityFn || Object.is\n        let currentSlice = selector(api.getState())\n        listener = (state) => {\n          const nextSlice = selector(state)\n          if (!equalityFn(currentSlice, nextSlice)) {\n            const previousSlice = currentSlice\n            optListener((currentSlice = nextSlice), previousSlice)\n          }\n        }\n        if (options?.fireImmediately) {\n          optListener(currentSlice, currentSlice)\n        }\n      }\n      return origSubscribe(listener)\n    }) as any\n    const initialState = fn(set, get, api)\n    return initialState\n  }\nexport const subscribeWithSelector =\n  subscribeWithSelectorImpl as unknown as SubscribeWithSelector\n",
+    "src/react.ts": "import React from 'react'\nimport { createStore } from './vanilla.ts'\nimport type {\n  ExtractState,\n  Mutate,\n  StateCreator,\n  StoreApi,\n  StoreMutatorIdentifier,\n} from './vanilla.ts'\n\ntype ReadonlyStoreApi<T> = Pick<\n  StoreApi<T>,\n  'getState' | 'getInitialState' | 'subscribe'\n>\n\nconst identity = <T>(arg: T): T => arg\nexport function useStore<S extends ReadonlyStoreApi<unknown>>(\n  api: S,\n): ExtractState<S>\n\nexport function useStore<S extends ReadonlyStoreApi<unknown>, U>(\n  api: S,\n  selector: (state: ExtractState<S>) => U,\n): U\n\nexport function useStore<TState, StateSlice>(\n  api: ReadonlyStoreApi<TState>,\n  selector: (state: TState) => StateSlice = identity as any,\n) {\n  const slice = React.useSyncExternalStore(\n    api.subscribe,\n    React.useCallback(() => selector(api.getState()), [api, selector]),\n    () => selector(api.getInitialState()),\n  )\n  React.useDebugValue(slice)\n  return slice\n}\n\nexport type UseBoundStore<S extends ReadonlyStoreApi<unknown>> = {\n  (): ExtractState<S>\n  <U>(selector: (state: ExtractState<S>) => U): U\n} & S\n\ntype Create = {\n  <T, Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n  ): UseBoundStore<Mutate<StoreApi<T>, Mos>>\n  <T>(): <Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n  ) => UseBoundStore<Mutate<StoreApi<T>, Mos>>\n}\n\nconst createImpl = <T>(createState: StateCreator<T, [], []>) => {\n  const api = createStore(createState)\n\n  const useBoundStore: any = (selector?: any) => useStore(api, selector)\n\n  Object.assign(useBoundStore, api)\n\n  return useBoundStore\n}\n\nexport const create = (<T>(createState: StateCreator<T, [], []> | undefined) =>\n  createState ? createImpl(createState) : createImpl) as Create\n",
+    "src/react/shallow.ts": "import React from 'react'\nimport { shallow } from '../vanilla/shallow.ts'\n\nexport function useShallow<S, U>(selector: (state: S) => U): (state: S) => U {\n  const prev = React.useRef<U>(undefined)\n  return (state) => {\n    const next = selector(state)\n    return shallow(prev.current, next)\n      ? (prev.current as U)\n      : (prev.current = next)\n  }\n}\n",
+    "src/shallow.ts": "export { shallow } from './vanilla/shallow.ts'\nexport { useShallow } from './react/shallow.ts'\n",
+    "src/traditional.ts": "import React from 'react'\nimport useSyncExternalStoreExports from 'use-sync-external-store/shim/with-selector'\nimport { createStore } from './vanilla.ts'\nimport type {\n  ExtractState,\n  Mutate,\n  StateCreator,\n  StoreApi,\n  StoreMutatorIdentifier,\n} from './vanilla.ts'\n\nconst { useSyncExternalStoreWithSelector } = useSyncExternalStoreExports\n\ntype ReadonlyStoreApi<T> = Pick<\n  StoreApi<T>,\n  'getState' | 'getInitialState' | 'subscribe'\n>\n\nconst identity = <T>(arg: T): T => arg\n\nexport function useStoreWithEqualityFn<S extends ReadonlyStoreApi<unknown>>(\n  api: S,\n): ExtractState<S>\n\nexport function useStoreWithEqualityFn<S extends ReadonlyStoreApi<unknown>, U>(\n  api: S,\n  selector: (state: ExtractState<S>) => U,\n  equalityFn?: (a: U, b: U) => boolean,\n): U\n\nexport function useStoreWithEqualityFn<TState, StateSlice>(\n  api: ReadonlyStoreApi<TState>,\n  selector: (state: TState) => StateSlice = identity as any,\n  equalityFn?: (a: StateSlice, b: StateSlice) => boolean,\n) {\n  const slice = useSyncExternalStoreWithSelector(\n    api.subscribe,\n    api.getState,\n    api.getInitialState,\n    selector,\n    equalityFn,\n  )\n  React.useDebugValue(slice)\n  return slice\n}\n\nexport type UseBoundStoreWithEqualityFn<S extends ReadonlyStoreApi<unknown>> = {\n  (): ExtractState<S>\n  <U>(\n    selector: (state: ExtractState<S>) => U,\n    equalityFn?: (a: U, b: U) => boolean,\n  ): U\n} & S\n\ntype CreateWithEqualityFn = {\n  <T, Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n    defaultEqualityFn?: <U>(a: U, b: U) => boolean,\n  ): UseBoundStoreWithEqualityFn<Mutate<StoreApi<T>, Mos>>\n  <T>(): <Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n    defaultEqualityFn?: <U>(a: U, b: U) => boolean,\n  ) => UseBoundStoreWithEqualityFn<Mutate<StoreApi<T>, Mos>>\n}\n\nconst createWithEqualityFnImpl = <T>(\n  createState: StateCreator<T, [], []>,\n  defaultEqualityFn?: <U>(a: U, b: U) => boolean,\n) => {\n  const api = createStore(createState)\n\n  const useBoundStoreWithEqualityFn: any = (\n    selector?: any,\n    equalityFn = defaultEqualityFn,\n  ) => useStoreWithEqualityFn(api, selector, equalityFn)\n\n  Object.assign(useBoundStoreWithEqualityFn, api)\n\n  return useBoundStoreWithEqualityFn\n}\n\nexport const createWithEqualityFn = (<T>(\n  createState: StateCreator<T, [], []> | undefined,\n  defaultEqualityFn?: <U>(a: U, b: U) => boolean,\n) =>\n  createState\n    ? createWithEqualityFnImpl(createState, defaultEqualityFn)\n    : createWithEqualityFnImpl) as CreateWithEqualityFn\n",
+    "src/types.d.ts": "declare interface ImportMeta {\n  env?: {\n    MODE: string\n  }\n}\n",
+    "src/vanilla.ts": "type SetStateInternal<T> = {\n  _(\n    partial: T | Partial<T> | { _(state: T): T | Partial<T> }['_'],\n    replace?: false,\n  ): void\n  _(state: T | { _(state: T): T }['_'], replace: true): void\n}['_']\n\nexport interface StoreApi<T> {\n  setState: SetStateInternal<T>\n  getState: () => T\n  getInitialState: () => T\n  subscribe: (listener: (state: T, prevState: T) => void) => () => void\n}\n\nexport type ExtractState<S> = S extends { getState: () => infer T } ? T : never\n\ntype Get<T, K, F> = K extends keyof T ? T[K] : F\n\nexport type Mutate<S, Ms> = number extends Ms['length' & keyof Ms]\n  ? S\n  : Ms extends []\n    ? S\n    : Ms extends [[infer Mi, infer Ma], ...infer Mrs]\n      ? Mutate<StoreMutators<S, Ma>[Mi & StoreMutatorIdentifier], Mrs>\n      : never\n\nexport type StateCreator<\n  T,\n  Mis extends [StoreMutatorIdentifier, unknown][] = [],\n  Mos extends [StoreMutatorIdentifier, unknown][] = [],\n  U = T,\n> = ((\n  setState: Get<Mutate<StoreApi<T>, Mis>, 'setState', never>,\n  getState: Get<Mutate<StoreApi<T>, Mis>, 'getState', never>,\n  store: Mutate<StoreApi<T>, Mis>,\n) => U) & { $$storeMutators?: Mos }\n\n// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type\nexport interface StoreMutators<S, A> {}\nexport type StoreMutatorIdentifier = keyof StoreMutators<unknown, unknown>\n\ntype CreateStore = {\n  <T, Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n  ): Mutate<StoreApi<T>, Mos>\n\n  <T>(): <Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n  ) => Mutate<StoreApi<T>, Mos>\n}\n\ntype CreateStoreImpl = <\n  T,\n  Mos extends [StoreMutatorIdentifier, unknown][] = [],\n>(\n  initializer: StateCreator<T, [], Mos>,\n) => Mutate<StoreApi<T>, Mos>\n\nconst createStoreImpl: CreateStoreImpl = (createState) => {\n  type TState = ReturnType<typeof createState>\n  type Listener = (state: TState, prevState: TState) => void\n  let state: TState\n  const listeners: Set<Listener> = new Set()\n\n  const setState: StoreApi<TState>['setState'] = (partial, replace) => {\n    // TODO: Remove type assertion once https://github.com/microsoft/TypeScript/issues/37663 is resolved\n    // https://github.com/microsoft/TypeScript/issues/37663#issuecomment-759728342\n    const nextState =\n      typeof partial === 'function'\n        ? (partial as (state: TState) => TState)(state)\n        : partial\n    if (!Object.is(nextState, state)) {\n      const previousState = state\n      state =\n        (replace ?? (typeof nextState !== 'object' || nextState === null))\n          ? (nextState as TState)\n          : Object.assign({}, state, nextState)\n      listeners.forEach((listener) => listener(state, previousState))\n    }\n  }\n\n  const getState: StoreApi<TState>['getState'] = () => state\n\n  const getInitialState: StoreApi<TState>['getInitialState'] = () =>\n    initialState\n\n  const subscribe: StoreApi<TState>['subscribe'] = (listener) => {\n    listeners.add(listener)\n    // Unsubscribe\n    return () => listeners.delete(listener)\n  }\n\n  const api = { setState, getState, getInitialState, subscribe }\n  const initialState = (state = createState(setState, getState, api))\n  return api as any\n}\n\nexport const createStore = ((createState) =>\n  createState ? createStoreImpl(createState) : createStoreImpl) as CreateStore\n",
+    "src/vanilla/shallow.ts": "const isIterable = (obj: object): obj is Iterable<unknown> =>\n  Symbol.iterator in obj\n\nconst hasIterableEntries = (\n  value: Iterable<unknown>,\n): value is Iterable<unknown> & {\n  entries(): Iterable<[unknown, unknown]>\n} =>\n  // HACK: avoid checking entries type\n  'entries' in value\n\nconst compareEntries = (\n  valueA: { entries(): Iterable<[unknown, unknown]> },\n  valueB: { entries(): Iterable<[unknown, unknown]> },\n) => {\n  const mapA = valueA instanceof Map ? valueA : new Map(valueA.entries())\n  const mapB = valueB instanceof Map ? valueB : new Map(valueB.entries())\n  if (mapA.size !== mapB.size) {\n    return false\n  }\n  for (const [key, value] of mapA) {\n    if (!mapB.has(key) || !Object.is(value, mapB.get(key))) {\n      return false\n    }\n  }\n  return true\n}\n\n// Ordered iterables\nconst compareIterables = (\n  valueA: Iterable<unknown>,\n  valueB: Iterable<unknown>,\n) => {\n  const iteratorA = valueA[Symbol.iterator]()\n  const iteratorB = valueB[Symbol.iterator]()\n  let nextA = iteratorA.next()\n  let nextB = iteratorB.next()\n  while (!nextA.done && !nextB.done) {\n    if (!Object.is(nextA.value, nextB.value)) {\n      return false\n    }\n    nextA = iteratorA.next()\n    nextB = iteratorB.next()\n  }\n  return !!nextA.done && !!nextB.done\n}\n\nexport function shallow<T>(valueA: T, valueB: T): boolean {\n  if (Object.is(valueA, valueB)) {\n    return true\n  }\n  if (\n    typeof valueA !== 'object' ||\n    valueA === null ||\n    typeof valueB !== 'object' ||\n    valueB === null\n  ) {\n    return false\n  }\n  if (Object.getPrototypeOf(valueA) !== Object.getPrototypeOf(valueB)) {\n    return false\n  }\n  if (isIterable(valueA) && isIterable(valueB)) {\n    if (hasIterableEntries(valueA) && hasIterableEntries(valueB)) {\n      return compareEntries(valueA, valueB)\n    }\n    return compareIterables(valueA, valueB)\n  }\n  // assume plain objects\n  return compareEntries(\n    { entries: () => Object.entries(valueA) },\n    { entries: () => Object.entries(valueB) },\n  )\n}\n"
+  }
+}

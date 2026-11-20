@@ -1,0 +1,22 @@
+{
+  "name": "@repopilot/pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "index": "tsx src/index.ts",
+    "validate": "tsx src/validate.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repopilot/schema": "*",
+    "tree-sitter-wasms": "^0.1.11",
+    "web-tree-sitter": "^0.25.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

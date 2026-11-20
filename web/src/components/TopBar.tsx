@@ -1,0 +1,110 @@
+import { motion } from 'framer-motion'
+import { useApp, type View } from '../store'
+import { CodeIcon, MapIcon, TargetIcon } from './Icons'
+
+const TABS: { id: View; label: string; icon: typeof MapIcon }[] = [
+  { id: 'map', label: '学习地图', icon: MapIcon },
+  { id: 'source', label: '源码浏览', icon: CodeIcon },
+  { id: 'challenges', label: '学习挑战', icon: TargetIcon },
+]
+
+function ProgressRing() {
+  const pack = useApp((s) => s.pack)
+  const answers = useApp((s) => s.answers)
+  const answerKey = useApp((s) => s.answerKey)
+  const total = pack?.challenges.length ?? 0
+  let correct = 0
+  if (pack && answerKey) {
+    for (const ch of pack.challenges) {
+      const rec = answers[ch.id]
+      if (rec?.graded && answerKey[ch.id]?.answer === rec.selected) correct++
+    }
+  }
+  const r = 15
+  const circ = 2 * Math.PI * r
+  const frac = total > 0 ? correct / total : 0
+  return (
+    <div className="progress-ring" title={`挑战进度：答对 ${correct} / ${total}`}>
+      <svg width="38" height="38">
+        <circle className="ring-bg" cx="19" cy="19" r={r} fill="none" strokeWidth="3.5" />
+        <circle
+          className="ring-fg"
+          cx="19"
+          cy="19"
+          r={r}
+          fill="none"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={circ * (1 - frac)}
+        />
+      </svg>
+      <span className="progress-ring-label">
+        {correct}/{total}
+      </span>
+    </div>
+  )
+}
+
+export function TopBar() {
+  const view = useApp((s) => s.view)
+  const setView = useApp((s) => s.setView)
+  const pack = useApp((s) => s.pack)
+
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden>
+          <rect width="32" height="32" rx="8" fill="#241c14" />
+          <circle cx="16" cy="16" r="9" fill="none" stroke="#e8930c" strokeWidth="2.5" />
+          <path d="M16 7 L18.5 13.5 L16 16 L13.5 13.5 Z" fill="#e8930c" />
+          <circle cx="16" cy="16" r="2.4" fill="#f7f3ec" />
+        </svg>
+        <div>
+          <div className="brand-name">
+            Repo<em>Pilot</em>
+          </div>
+          <div className="brand-sub">开源项目学习教练</div>
+        </div>
+      </div>
+
+      <nav className="tabs" aria-label="主导航">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            className={`tab${view === id ? ' active' : ''}`}
+            onClick={() => setView(id)}
+            aria-current={view === id ? 'page' : undefined}
+          >
+            <Icon />
+            <span>{label}</span>
+            {view === id && (
+              <motion.div layoutId="tab-underline" className="tab-underline" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />
+            )}
+          </button>
+        ))}
+      </nav>
+
+      <div className="topbar-right">
+        {pack && (
+          <div className="repo-badge">
+            <a href={pack.repo.url} target="_blank" rel="noreferrer">
+              {pack.repo.owner}/{pack.repo.name}
+            </a>
+            <span className="mono">
+              {pack.repo.tag} · {pack.repo.commit.slice(0, 7)}
+            </span>
+          </div>
+        )}
+        <div
+          className="fixture-badge"
+          title="V0.1：符号/依赖/源码为 tree-sitter 真实解析；模块讲解与题库为手工 fixture（已逐条对照源码校验），V0.2 将由 QCA 管线生成。"
+        >
+          <span className="fixture-dot" />
+          <span>语义层 fixture · V0.1</span>
+        </div>
+        <ProgressRing />
+      </div>
+    </header>
+  )
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "exactOptionalPropertyTypes": false,
+    "types": ["vite/client"],
+    "paths": {
+      "@schema": ["../packages/schema/src/index.ts"],
+      "@schema/*": ["../packages/schema/src/*"]
+    }
+  },
+  "include": ["src", "../packages/schema/src", "vite.config.ts"]
+}
