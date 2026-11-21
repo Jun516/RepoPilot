@@ -52,6 +52,20 @@
 - **验收**：读 `artifacts/*/*/generation-report.json`，输出每仓库每段（modules/graph/challenges）credits、上下文 tokens、跳过文件数、attempts、合计；与 `docs/PROGRESS.md` V0.2 §6 手工记的 zustand 5.66 一致。
 - **备注**：解析时注意 usage 字段在事件顶层（HANDOFF 坑清单第 1 条）。
 
+### L5.5 · 模块卡局部重生成能力（为 L6 质量修复铺路）
+
+- **背景**：L6 抽检在 34 张模块卡里发现 9 条可疑项（Qoder 已独立验证其中 3 条为真实事实错误）。整段重跑 modules 会重复计费且会改掉本来正确的 25 张卡，因此需要"只重跑指定模块"的能力。
+- **目标**：CLI 支持 `--modules <id,id,...>`，只重跑指定模块卡并合并回既有工件。
+- **落点**：`pipeline/src/generate.ts`、`pipeline/src/index.ts`（CLI 参数）。
+- **验收**：
+  - `--modules immer-middleware --dry-run` 能列出将被重生成的模块 id、其上下文文件清单与预估 token，**不发起任何请求**；
+  - 合并语义：同 id 模块卡被替换，**其余模块卡与所有其他段字节级不变**（用 diff 证明）；
+  - 合并后仍走全量校验 + 防线自测，用例数不减少且全绿；
+  - 传入不存在的模块 id → 明确报错退出，不得静默跳过；
+  - `generator.semantic` 与 `indexedAt` 的刷新规则写进 HANDOFF「决策」，不许悄悄改元数据。
+- **红线**：**真实 QCA 调用由 Qoder 执行**。你只能用 `--dry-run` 验证，不得为了"看效果"跑不带 `--dry-run` 的命令（硬边界 4）。
+- **备注**：不许为了省事把整段重跑包装成"局部重生成"——那等于没做这条任务。
+
 ### L6 · 三仓库前端回归 + 抽检报告
 
 - **落点**：不改代码，产报告进 `docs/PROGRESS.md` V0.2 新增小节。

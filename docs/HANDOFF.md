@@ -19,7 +19,11 @@
 
 模型 `qfmodel`，三仓库均 1 次尝试通过、`finalIssues: []`，合计 **21.60 credits**。工件在 `artifacts/<repo>/<commit>/`，前端数据已同步 `web/public/data/<repo>/`，仓库切换清单 `web/public/data/index.json`。
 
-**V0.2 剩余**：Qoder/用户复核 L6 可疑项并决定是否重生成 → 开放题口径 → mapLayout 泛化 → 用户验收 → V0.2 检查点。任务见 `TASKS.md`。
+**V0.2 剩余**：L6 抽检已完成（commit `19e583e`，报告见 `docs/PROGRESS.md` §10）：34 张模块卡 → 9 条可疑项（6 高置信 / 3 待确认）。**Qoder 已独立验证 S1（immer `replace=true` 透传）、S4（下载后缀 `-0`）、S5（sessions 层级）三条为真实事实错误**，判定成立。
+
+**已定修复路线**：走**定向重生成**而非整段重跑 → 依赖新任务 **L5.5**（`--modules` 局部重生成，见 TASKS.md）。L5.5 落地后由 Qoder 只重跑错的 6 张卡（预估 1–2 credits），提示词加"每个论断必须落到具体行号，不确定就少写"。**L5.5 + 重生成完成前，L2 / L2.5 不要开工**——模块卡内容会变，布局与演示坐标会返工。
+
+其余：开放题口径 → 用户验收 → V0.2 检查点。
 
 **主干不变**：V0.2 → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
@@ -29,6 +33,8 @@
 - **超时后必须 `--resume <sessionId>` 复用会话**，重跑整段等于双倍计费。zustand 首轮 challenges 240s 超时就是靠这个救回来的。
 - **大上下文（>30k tokens）自动生成参数已升档**：25 credits 预算 / 25 分钟轮询超时。小仓库维持 5 credits / 10 分钟。别把它调小。
 - **`contextSkipped` 是质量风险点**：httpie 跳过 6 个文件（含 `sessions.py` / `uploads.py` / `utils.py`）、fastify 跳过 2 个。这些文件对应的模块卡内容可能缺证据支撑，**抽检时优先看它们**。
+- **L6 已证实的后果**：跳过文件确实导致文案出错——S5（`sessions.py` 被跳过 → 工件漏写 `sessions/` 层级）、S4（`downloads.py` → 后缀写成 `-0`，实际首个是 `-1`）、S1（`immer.ts` → 把 `replace=true` 说成原样透传）。**上下文预算砍掉的文件，其模块卡不可信**。
+- **`generation-report.contextSkipped` 里的路径本身可能不存在**：httpie 记的 `httpie/ssl.py` 实际是 `httpie/ssl_.py`，fastify 记的 `lib/http-methods.js` 在该 commit 中不存在。读这份报告时**不要假定路径有效**（L5 台账与任何后续上下文调整都要注意）。
 - **framer-motion 11 的 `layout` 属性会阻塞 `AnimatePresence mode="wait"` 的 exit 完成**，症状是切视图后空白。已用"移除题卡 layout"解决（V0.1 Fix-1），别再加回来。
 - **`--augment` 安全、`index` 不安全**。前者只补 learningPath 不碰语义层不触发 QCA；后者花 credits，属红线（见 AGENTS.md 硬边界 4）。
 - **schema 是三方共用契约**。web 与 pipeline 都直接 import `@repopilot/schema`（`main: ./src/index.ts`，无构建产物）。改它之前先看 AGENTS.md 硬边界 3。
