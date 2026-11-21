@@ -183,3 +183,113 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **浏览器全量验证**（puppeteer-core + Edge，桌面 1440×900 / 移动 390×844，`three-repo-check.mjs`）：三仓库 × 14 项 = **42/42 通过，0 控制台错误**——仓库切换 / QCA 徽标 / 模块节点数 / 导览步数=learningPath / 首步模块一致 / 协作关系行数=首步关系边数 / 挑战题数≥8 / 公开工件不含答案 / 判分进度 / 正确判定+证据区 / 证据跳转源码 / 移动端无横向溢出 / 时间轴可见。`tsc --noEmit`（pipeline+web）与 `vite build` 通过。
 
 **预览**：`npm run dev --workspace web` → http://127.0.0.1:5173（开发服务器已在运行）。右上角切换 zustand / httpie / fastify；「学习路径」模式逐步导览；「学习挑战」即时判分 + 证据跳转。待用户体验验收后建立 V0.2 正式 Git 检查点。
+
+## 10. V0.2 L6 · 三仓库前端回归 + 全模块质量抽检（2026-11-21）
+
+**范围**：只读核对 zustand@9fed2eb、httpie@2105caa、fastify@0c7413a 三份现有 QCA 工件；逐张检查 34 张模块卡的 summary/details，并对照 `pipeline/.cache/` 中同 commit 的真实源码。未修改任何代码、pack、answer-key 或 generation-report。
+
+### 10.1 前端回归证据
+
+| 检查 | zustand | httpie | fastify | 合计 | 结果 |
+|---|---:|---:|---:|---:|---|
+| 入库 L1 `three-repo-check` | 14/14 | 14/14 | 14/14 | 42/42 | 通过 |
+| L1 工具库只读补充全量实测 | 61/61 | 65/65 | 60/60 | 186/186 | 通过 |
+| 模块卡质量抽检 | 11 张 | 12 张 | 11 张 | 34 张 | 9 条可疑项 |
+
+- 入库总入口 `npm run verify`：7/7 脚本、180/180 检查通过；分项为 qca-check 7/7、three-repo-check 42/42、repo-switch 15/15、switch-matrix 55/55、learningpath-check 22/22、map-redesign-check 28/28、mobile-overflow-check 11/11，控制台错误 0。
+- 入库 42 项只覆盖每仓库首题、首个学习步骤及一次证据跳转。为补齐 L6 验收，使用同一 `scripts/verify/lib.mjs` 以只读内联命令补测，未新增或修改脚本：地图 3/3、34 张模块卡 34/34、模块卡源码跳转 34/34、35 道挑战题逐题判分 35/35（题数/完成进度另 6/6）、34 个学习步骤标题与关系边 68/68、退出导览 3/3、控制台错误检查 3/3。
+- 补充实测只采用最终按 L1 配方等待 600ms 的完整复跑结果；此前等待不足的中间结果不计入通过数。
+- `npm run typecheck --workspace=@repopilot/pipeline` 与 web workspace 均通过；防线自测 9/9 通过。未改 web 代码，未触发 build、QCA 生成、SQL 或平台操作。
+
+### 10.2 模块卡覆盖与跳过文件优先核对
+
+| 仓库 | 模块卡 | 本轮列出可疑项 | 其余卡核对结果 |
+|---|---:|---:|---|
+| zustand | 11 | 1 | 10 张未发现事实冲突 |
+| httpie | 12 | 5 | 7 张未发现事实冲突 |
+| fastify | 11 | 3 | 8 张未发现事实冲突 |
+
+- httpie/sessions.py → `sessions-config`：发现 S5；plugins/manager.py、plugins/builtin.py → `plugin-system`：未发现事实冲突；uploads.py → `http-client`：multipart、压缩与请求体讲解有实际调用链支撑。
+- generation-report 所列 httpie/ssl.py 在固定提交中不存在；实际文件为 `httpie/ssl_.py`。已补读实际文件并核对 `http-client` / `cli-parsing`，相关 SSL 讲解未发现事实冲突。
+- generation-report 所列 fastify/lib/http-methods.js 在固定提交中不存在；路由方法注册与校验已改从 `lib/route.js`、`fastify.js` 核对。
+- fastify/lib/errors.js → `error-handling`、`request-lifecycle`、`content-type-parsing`：相关 FST_ERR_* 状态码与讲解一致。
+
+### 10.3 可疑项清单（只报告，不修正文案）
+
+高置信 6 条；条件或措辞待确认 3 条。行号均指上游固定 commit 的源码。
+
+#### S1 · 高置信
+
+- **模块名**：zustand / `immer-middleware` / immer 可变式更新
+- **工件中的原句**：「它替换 store.setState：当 updater 是函数时用 immer 的 produce 包装，开发者可在 (state) => { state.foo = 1 } 里以可变方式书写，实际产出不可变的新状态；传入对象或 replace=true 时原样透传给底层 set。」
+- **对应源码路径:行号**：`zustand/src/middleware/immer.ts:76-81`
+- **判定理由**：分支只检查 `typeof nextState !== 'function'`；函数型 updater 即使 `replace=true` 仍进入 `produce`，replace 仅作为第三参数继续传递。原句把 `replace=true` 说成了独立的原样透传条件，与同一张卡 details 中「仅函数式 updater 经 produce」也相互矛盾。
+
+#### S2 · 条件待确认
+
+- **模块名**：httpie / `entry-runtime` / 程序入口与运行环境
+- **工件中的原句**：「按异常类型映射 ExitStatus，如超时=2、4xx=4、Ctrl-C=130」
+- **对应源码路径:行号**：`httpie/httpie/core.py:217-236`、`httpie/httpie/status.py:23-40`
+- **判定理由**：4xx/5xx 不是 raw_main 捕获的异常类型；`http_status_to_exit_status` 只在 `--check-status` 或 download 模式下调用。原句把条件性 HTTP 状态映射与异常映射并列，容易误导为 raw_main 对所有 4xx 一律返回 4。
+
+#### S3 · 高置信
+
+- **模块名**：httpie / `request-items` / 请求项语法解析
+- **工件中的原句**：「配套的各种 MultiValueOrderedDict 保证同名 header 与多值字段不丢失顺序。」
+- **对应源码路径:行号**：`httpie/httpie/cli/requestitems.py:61-66`、`httpie/httpie/cli/dicts.py:16-43`
+- **判定理由**：headers 使用的是 `HTTPHeadersDict`，其内部为 `CIMultiDict`；`MultiValueOrderedDict` 用于 data/params/files。同名 header 能保留这一点属实，但容器类名归属错误。
+
+#### S4 · 高置信
+
+- **模块名**：httpie / `downloads` / 下载模式与进度显示
+- **工件中的原句**：「get_unique_filename 循环追加 -0/-1 直到不存在为止」
+- **对应源码路径:行号**：`httpie/httpie/downloads.py:151-159`
+- **判定理由**：`suffix` 初始为空，首次尝试原文件名；从第二次起依次使用 `-1`、`-2`……，源码没有生成 `-0` 的路径。
+
+#### S5 · 高置信
+
+- **模块名**：httpie / `sessions-config` / 配置目录与会话持久化
+- **工件中的原句**：`会话按 <CONFIG>/<HOST>/<SESSION_NAME>.json 分目录存放`
+- **对应源码路径:行号**：`httpie/httpie/sessions.py:29-30`、`httpie/httpie/sessions.py:46-53`、`httpie/httpie/sessions.py:110`
+- **判定理由**：`Session.path` 在 hostname 目录之前明确加入 `sessions_dirname = 'sessions'`；实际结构包含 `<CONFIG>/sessions/<HOST>/<SESSION_NAME>.json`，原句漏掉了 `sessions` 层级。该文件正是本轮优先检查的 skipped file。
+
+#### S6 · 条件待确认
+
+- **模块名**：httpie / `manager-cli` / httpie 管理子命令
+- **工件中的原句**：「update_warnings 通过双 fork 守护进程异步拉取版本索引，按 WARN_INTERVAL 限速提示升级。」
+- **对应源码路径:行号**：`httpie/httpie/internal/daemons.py:32-52`、`httpie/httpie/internal/daemons.py:55-109`
+- **判定理由**：双 fork 仅位于 POSIX 分支；Windows 使用 `Popen` 和进程创建标志，macOS 在双 fork 后再启动子进程。原句未限定平台，跨平台行为被概括成单一双 fork 实现。
+
+#### S7 · 高置信
+
+- **模块名**：fastify / `request-lifecycle` / 请求生命周期编排
+- **工件中的原句**：「缺失或非法 content-type 直接走 400/415 错误路径」
+- **对应源码路径:行号**：`fastify/lib/handle-request.js:43-81`
+- **判定理由**：缺失 Content-Type 的 QUERY 才直接 400；其他带 body 方法若为空体会直接进入 handler，非空体则调用默认 parser 的 `run('')`，并非统一直接返回 400/415。非法 Content-Type 的 415 分支与原句一致，缺失分支被过度概括。
+
+#### S8 · 高置信
+
+- **模块名**：fastify / `request-reply` / Request 与 Reply 对象
+- **工件中的原句**：「Request 提供 id、params、query、headers、ip、host、signal 等只读视图与按需校验方法；Reply 管理 header、状态码、trailer，并把字符串、Buffer、流或 Response 序列化写出，还要处理 trailers 与 HTTP/2 分块写入。」
+- **对应源码路径:行号**：`fastify/lib/request.js:278-287`
+- **判定理由**：`headers` 除 getter 外还定义了 setter，会写入 `additionalHeaders` 并影响后续读取，因此把 headers 包含在「只读视图」中不准确。
+
+#### S9 · 措辞待确认
+
+- **模块名**：fastify / `content-type-parsing` / Content-Type 与请求体解析
+- **工件中的原句**：「ContentType.from 带共享缓存并规范化参数顺序」
+- **对应源码路径:行号**：`fastify/lib/content-type.js:95-100`、`fastify/lib/content-type.js:158-177`、`fastify/lib/content-type.js:197-210`
+- **判定理由**：`from` 只负责共享缓存；参数按输入出现顺序写入 Map，`toString` 也按 Map 插入顺序输出，未见排序或顺序规范化逻辑。若「规范化参数顺序」意指排序或 canonicalization，则与源码不符；若另有所指，需要 Qoder 明确口径。
+
+### 10.4 skipped_files 元数据异常（非模块卡判定）
+
+- `artifacts/httpie/2105caa/generation-report.json` 的 `skipped_files` 含 `httpie/ssl.py`，但 `git ls-tree` 在 httpie@2105caa 中只找到 `httpie/ssl_.py`。这不是跳过文件内容本身的质量结论，而是报告路径元数据异常。
+- `artifacts/fastify/0c7413a/generation-report.json` 的 `skipped_files` 含 `lib/http-methods.js`，但 fastify@0c7413a 的 git tree 与工作树均无此文件。模块卡未直接引用该路径，故不计入 S1–S9。
+
+### 10.5 最可疑 3 项（优先人工核对）
+
+1. **S5 · 配置目录与会话持久化**：原句 `会话按 <CONFIG>/<HOST>/<SESSION_NAME>.json 分目录存放`；证据 `httpie/httpie/sessions.py:46-53,110`；实际多一层 `sessions`，且来自本轮指定优先检查的跳过文件。
+2. **S4 · 下载模式与进度显示**：原句「get_unique_filename 循环追加 -0/-1 直到不存在为止」；证据 `httpie/httpie/downloads.py:151-159`；实际后缀从 `-1` 开始，没有 `-0`。
+3. **S1 · immer 可变式更新**：原句称「传入对象或 replace=true 时原样透传」；证据 `zustand/src/middleware/immer.ts:76-81`；函数型 updater 在 `replace=true` 时仍经过 `produce`。
+
+**处置建议**：以上仅作为 Qoder 与用户的人工复核清单；本轮不重生成、不修改工件文案。

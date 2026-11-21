@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-21 by 外部 agent（L1 完成：浏览器验证脚本入库）。
+> 最后更新：2026-11-21 by 外部 agent（L6 完成：三仓库回归 + 34 张模块卡抽检）。
 
 ---
 
@@ -19,7 +19,7 @@
 
 模型 `qfmodel`，三仓库均 1 次尝试通过、`finalIssues: []`，合计 **21.60 credits**。工件在 `artifacts/<repo>/<commit>/`，前端数据已同步 `web/public/data/<repo>/`，仓库切换清单 `web/public/data/index.json`。
 
-**V0.2 剩余**：用户抽检工件质量 → 开放题口径 → mapLayout 泛化 → 多仓库回归 → 用户验收 → V0.2 检查点。任务见 `TASKS.md`。
+**V0.2 剩余**：Qoder/用户复核 L6 可疑项并决定是否重生成 → 开放题口径 → mapLayout 泛化 → 用户验收 → V0.2 检查点。任务见 `TASKS.md`。
 
 **主干不变**：V0.2 → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
@@ -69,54 +69,50 @@ node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
 - [ ] V0.3 平台四步：开 Sites 后端 + 平台 PAT、DB 迁移、公开发布、真实 QCA 问答联调 — Qoder — 阻塞 V0.3 后半
+- [ ] L6 的 9 条模块卡可疑项与 2 条 skipped_files 路径异常复核，决定是否重生成对应语义段/报告 — Qoder + 用户 — 阻塞 V0.2 工件质量验收
 - [ ] httpie / fastify 各补 1–2 道 `open` 挑战题（重生成 challenges 段，约 3–5 credits/仓库） — Qoder — 阻塞 V0.2 验收项"含开放题"
 - [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
 
 ## 6. 变更
 
-**L1 · 浏览器验证脚本入库**（基线 `73f4339`）：
+**L6 · 三仓库前端回归 + 全模块质量抽检**：
 
-- 新增 `scripts/verify/lib.mjs`（Edge 探测 / 错误收集 / PASS n/n 报告器 / pack 数据读取 / 页面操作 / dev server 自动启停）、`scripts/verify/run-all.mjs`（总入口）。
-- 迁入并数据驱动化 6 个回归脚本：`qca-check` / `three-repo-check` / `repo-switch` / `switch-matrix` / `learningpath-check` / `map-redesign-check`。
-- 4 个移动端诊断脚本（`overflow-diag` / `mobile-t0-diag` / `mobile-transient-diag` / `mobile-overflow-diag`）整合为带断言的 `mobile-overflow-check.mjs`（诊断输出升级为 11 项断言，含导览滑入动画 t0/t300/t1200 瞬时溢出采样）。
-- **删除 4 个废弃脚本**（随 `_raw/` 一并删除）：`dbg-guided.mjs`（导览空白一次性调试，问题已修）、`new-shots.mjs`（纯截图无断言）、`ref-shot.mjs`（外部参考站 designed-to-scale 截图，非本项目回归）、`repro.mjs`（Fix-1 复现脚本，回归已由 switch-matrix 覆盖）。`_raw/` 目录已按任务要求删除。
-- 根 `package.json`：新增 devDependency `puppeteer-core@^24` 与 script `verify`；`.gitignore` 新增 `scripts/verify/.shots/`。
-- 未改任何 web / pipeline / schema 源码与工件。
+- `docs/PROGRESS.md` 新增 V0.2 §10：三仓库前端实测、34 张模块卡覆盖表、9 条可疑项、2 条 skipped_files 路径异常、「最可疑 3 项」。
+- 每条可疑项均记录模块名、工件原句、上游源码路径:行号与判定理由；高置信 6 条，条件/措辞待确认 3 条。
+- 优先核对了 httpie 的 sessions/manager/builtin/uploads/实际 ssl_ 文件，以及 fastify 的 errors 与相关路由方法实现。
+- 未修改任何 web / pipeline / schema 源码、pack、answer-key、generation-report 或测试脚本；本文件同步本轮状态。
 
 ## 7. 决策
 
-- puppeteer-core 放**根** devDependencies（脚本属仓库级资产，不进 web/pipeline workspace）。
-- Edge 路径：`RP_EDGE_PATH` 环境变量 > 常见安装位置自动探测（x86 / Program Files / LOCALAPPDATA / mac / linux），找不到则报错提示设 env。
-- dev server 生命周期：脚本探测 5173，已在跑复用、没跑自动起 vite dev 并在结束 taskkill 进程树；`RP_BASE_URL` 设置后视为外部服务器不自动启停。run-all 统一启停一次，单条脚本独立运行也自足。
-- 断言基准一律读真实 pack（数量/模块名/步数/层序/关系边数），替换 fixture 时代写死值（14 题、'Vanilla 核心' 等）；HUD 标题断言取 `pack.repo.name`（httpie 的 name 是 `cli`）。
-- `repo-switch` 原用临时仓库 testrepo（已清理）+ fixture 徽标断言，改为真实仓库对 zustand↔httpie（均 QCA），断言语义不变、13→15 项。
-- `learningpath-check` 原「首步为核心」宽松断言（title 非空即过）**收紧**为逐字比对模块名，并新增逐步标题比对（12→22 项）。
-- `qca-check` 原用 `.react-flow__node` 计全部节点（地图改版后含 4 个 band 节点会误判），改 `.react-flow__node-module` 只计模块节点。
-- `map-redesign-check` 层序断言改用 band 节点 `data-id` 的 top 递增（原按 zustand 层名文案找节点），为 L2 泛化铺路。
+- 质量结论只分「高置信」与「条件/措辞待确认」，后者不冒充已证实错误；所有条目交 Qoder/用户决定，不自行改文案或重生成。
+- 抽检源码以 `pipeline/.cache/<repo>` 的固定 commit 为准，三个本地缓存 HEAD 均与工件 commit 一致且工作树干净。
+- 入库 `three-repo-check` 的 42 项保留为基线；其未全覆盖的 34 张模块卡、35 道题与 34 个学习步骤，用同一 L1 `lib.mjs` 只读内联命令补测，不在本轮修改测试代码。
+- skipped_files 中不存在的路径单独记为元数据异常，不计入模块卡事实错误；httpie 按实际 `ssl_.py` 补核。
+- 最终补充通过数只采用按 L1 配方等待 600ms 的完整复跑，等待不足的中间结果全部作废。
 
 ## 8. 验证证据
 
-- `npm run verify`：**7/7 脚本全绿，合计 180/180 断言，0 控制台错误**——qca-check 7/7、three-repo-check 42/42、repo-switch 15/15、switch-matrix 55/55、learningpath-check 22/22、map-redesign-check 28/28、mobile-overflow-check 11/11。单条 `node scripts/verify/<x>.mjs` 亦逐一跑通。
-- `npm run typecheck`：pipeline + web 均通过；`vite build` 通过（js 592.65 kB / gzip 187.82 kB）。
-- 防线自测：zustand 真实工件 **9/9** 全绿（命令需带参数，见 §9）。
-- 截图样本在 `scripts/verify/.shots/`（gitignore，重跑即生成）。
+- `npm run verify`：**7/7 脚本、180/180 断言、0 控制台错误**——qca-check 7/7、three-repo-check 42/42、repo-switch 15/15、switch-matrix 55/55、learningpath-check 22/22、map-redesign-check 28/28、mobile-overflow-check 11/11。
+- L6 只读补充全量实测：**186/186、0 控制台错误**——zustand 61/61、httpie 65/65、fastify 60/60；覆盖地图 3/3、模块卡 34/34、模块卡源码跳转 34/34、挑战题逐题判分 35/35（题数/完成进度另 6/6）、学习步骤标题与关系边 68/68、退出导览 3/3、错误检查 3/3。
+- 质量抽检：34 张模块卡逐张对照真实源码；9 条可疑项（高置信 6 / 待确认 3）与 2 条 skipped_files 路径异常已写入 `docs/PROGRESS.md` V0.2 §10，未修改工件。
+- `npm run typecheck`：pipeline + web 均通过；防线自测 zustand 真实工件 **9/9**。未改 web 代码，未触发 build、QCA、SQL 或平台操作。
 
 ## 9. 顺手发现
 
-- `AGENTS.md` 的命令清单里 `npm run validate --workspace=@repopilot/pipeline` 缺参数，直接跑会 usage 报错 exit 2。实际用法：`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test`。未改 AGENTS.md（超 L1 范围）。
-- HUD 标题用 `pack.repo.name`，httpie 显示「cli 学习地图」而非「httpie 学习地图」，对用户可能有歧义。未改前端，留产品侧定夺。
-- 原始 `three-repo-check` 的移动端只断言溢出与时间轴，未覆盖移动端判分全流程；现有覆盖以 PROGRESS 记录口径为准，未扩断言（超范围）。
+- 入库 `three-repo-check` 虽名为全量，实际每仓库只点首题、首步与一次证据跳转，模块卡点击也未覆盖三仓库；本轮按只读边界用内联命令补测，后续可在独立任务中决定是否把这些断言入库。
+- §2 旧坑清单写 httpie 跳过 `utils.py`，generation-report 则写 `ssl.py`，而固定提交实际文件为 `ssl_.py`；本轮未改旧文案，已在 L6 报告记录路径异常，留 Qoder 统一口径。
+- 移动端判分全流程仍未覆盖；L6 补充全量实测为桌面 1440×900，移动端沿用入库脚本的溢出/时间轴检查。
 
 ## 10. 下一步
 
-- L2（mapLayout 分层规则泛化）：回归保护已就绪——`map-redesign-check`（zustand 不回退）+ `three-repo-check`（三仓库）+ `mobile-overflow-check`；L2 需新增 httpie/fastify 的层带/重叠/交叉断言与前后截图对比。
-- L6 抽检可直接复用 `three-repo-check` 全量实测部分。
+- Qoder/用户先核对 `docs/PROGRESS.md` §10.5 的 S5（sessions 路径）、S4（下载重名后缀）、S1（immer replace），再处理其余 6 条与 2 条元数据异常；是否重生成由 Qoder/用户决定。
+- 工件质量口径确认后继续 L2（mapLayout 分层规则泛化）；回归沿用 `map-redesign-check` + `three-repo-check` + `mobile-overflow-check`，按需把 L6 补充断言持久化。
 
 ## 11. 给 Qoder 的记忆更新
 
-- 浏览器回归已入库：`npm run verify`（7 脚本 180 断言）或单条 `node scripts/verify/<x>.mjs`；dev server 自动启停；`RP_EDGE_PATH` / `RP_BASE_URL` 可覆盖；截图在 `scripts/verify/.shots/`（gitignore）。`_raw/` 已删除，不要再引用会话临时目录脚本。
-- puppeteer-core 现为根 package.json devDependency（^24），`npm install` 即得。
-- 防线自测命令要带工件路径：`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test`（9/9）。
-- 回归断言全部数据驱动读 pack：QCA 重生成工件（如补 open 题）后脚本无需改数量；但 open 题会改变「挑战题数=pack.challenges.length」的构成，L3 的 fixture mock 题**不进 artifacts/public data**，不影响回归。
-- HUD 标题 = `pack.repo.name + ' 学习地图'`（httpie → 「cli 学习地图」），断言勿用仓库 id 拼标题。
-- 视图切换矩阵的筛选基准 = 前 4 个带挑战题的模块（按 pack.modules 顺序）；若工件模块顺序变化，矩阵筛选随之变化属预期。
+- L6 已完成：报告固定在 `docs/PROGRESS.md` V0.2 §10；入库回归 180/180、只读补充全量 186/186、typecheck 双通过、防线 9/9，均为 2026-11-21 实测。
+- 模块卡质量不是全绿：9 条可疑项（高置信 6 / 待确认 3）+ 2 条 skipped_files 路径异常。最可疑为 S5 sessions 路径漏 `sessions` 层、S4 下载后缀误写 `-0`、S1 immer 误写 `replace=true` 原样透传；未经用户确认不要改 pack 或触发 QCA。
+- httpie generation-report 的 `httpie/ssl.py` 与 fastify 的 `lib/http-methods.js` 在各自固定 commit 均不存在；httpie 实际 SSL 文件是 `httpie/ssl_.py`。
+- `three-repo-check` 的 42 项不是逐模块/逐题/逐步全量；本轮补充覆盖用同一 `lib.mjs` 内联执行且未入库，引用 186/186 时必须说明这一口径。
+- 浏览器断言等待时间沿用 L1 配方，模块卡到源码视图等待 600ms；缩短等待造成的中间失败不得记为产品回归。
+- 防线自测命令继续带工件路径：`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test`。
