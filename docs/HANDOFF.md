@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-21 by 外部 agent（L6 完成：三仓库回归 + 34 张模块卡抽检）。
+> 最后更新：2026-11-22 by 外部 agent（L5 完成：生成成本台账脚本化）。
 
 ---
 
@@ -81,44 +81,45 @@ node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/
 
 ## 6. 变更
 
-**L6 · 三仓库前端回归 + 全模块质量抽检**：
+**L5 · 生成成本台账脚本化**：
 
-- `docs/PROGRESS.md` 新增 V0.2 §10：三仓库前端实测、34 张模块卡覆盖表、9 条可疑项、2 条 skipped_files 路径异常、「最可疑 3 项」。
-- 每条可疑项均记录模块名、工件原句、上游源码路径:行号与判定理由；高置信 6 条，条件/措辞待确认 3 条。
-- 优先核对了 httpie 的 sessions/manager/builtin/uploads/实际 ssl_ 文件，以及 fastify 的 errors 与相关路由方法实现。
-- 未修改任何 web / pipeline / schema 源码、pack、answer-key、generation-report 或测试脚本；本文件同步本轮状态。
+- 新增 `scripts/cost-report.mjs`（只读、零依赖、Node ESM）：读 `artifacts/<repo>/<commit>/generation-report.json`，输出每仓库每段（modules/graph/challenges）credits、上下文 tokens、跳过文件数、attempts、合计的汇总表，附 contextSkipped 路径明细（标注"以报告原文为准，不假定路径存在"）。
+- 用法 `node scripts/cost-report.mjs [artifacts目录]`：缺省按脚本位置解析仓库根 `artifacts/`；参数支持相对（按 cwd）与绝对路径；无写死绝对路径。未找到报告或报告解析失败 → 明确报错 exit 1。
+- 同一 purpose 多次调用（重试 / resume）按段累加；出现未知 purpose 动态追加列，不静默丢弃。
+- 未修改任何 web / pipeline / schema 源码、工件、answer-key 或测试脚本；不触发 QCA / 网络 / SQL / 平台操作。
 
 ## 7. 决策
 
-- 质量结论只分「高置信」与「条件/措辞待确认」，后者不冒充已证实错误；所有条目交 Qoder/用户决定，不自行改文案或重生成。
-- 抽检源码以 `pipeline/.cache/<repo>` 的固定 commit 为准，三个本地缓存 HEAD 均与工件 commit 一致且工作树干净。
-- 入库 `three-repo-check` 的 42 项保留为基线；其未全覆盖的 34 张模块卡、35 道题与 34 个学习步骤，用同一 L1 `lib.mjs` 只读内联命令补测，不在本轮修改测试代码。
-- skipped_files 中不存在的路径单独记为元数据异常，不计入模块卡事实错误；httpie 按实际 `ssl_.py` 补核。
-- 最终补充通过数只采用按 L1 配方等待 600ms 的完整复跑，等待不足的中间结果全部作废。
+- 台账只消费 `generation-report.json` 的 `calls[].totalCredits` 聚合值——pipeline 已在 `qca.ts` 从 usage 事件**顶层** `total_credits` 聚合（坑清单第 1 条在源头已处理），脚本不重复解析原始事件流，也不读 `.cache/qca-usage.json`。model/sandbox 拆分不在报告里，如需拆分的台账需 Qoder 扩展报告字段（generation-report 非冻结契约，但不自行改）。
+- 金额用整数分（`Math.round(x*100)`）累加后格式化为两位小数，避免浮点尾差。
+- 数据驱动、无内置期望值：不把 5.66 / 21.60 写死进脚本断言，L5.5 局部重生成后无需改脚本；与手工账核对属验收动作而非脚本职责。
+- 坏报告（缺 calls / credits 非有限非负数）明确报错 exit 1，不静默跳过；缺目录同样 exit 1。
+- `contextSkipped` 按报告原文输出并标注不假定路径存在，沿用 L6 确立的口径。
 
 ## 8. 验证证据
 
-- `npm run verify`：**7/7 脚本、180/180 断言、0 控制台错误**——qca-check 7/7、three-repo-check 42/42、repo-switch 15/15、switch-matrix 55/55、learningpath-check 22/22、map-redesign-check 28/28、mobile-overflow-check 11/11。
-- L6 只读补充全量实测：**186/186、0 控制台错误**——zustand 61/61、httpie 65/65、fastify 60/60；覆盖地图 3/3、模块卡 34/34、模块卡源码跳转 34/34、挑战题逐题判分 35/35（题数/完成进度另 6/6）、学习步骤标题与关系边 68/68、退出导览 3/3、错误检查 3/3。
-- 质量抽检：34 张模块卡逐张对照真实源码；9 条可疑项（高置信 6 / 待确认 3）与 2 条 skipped_files 路径异常已写入 `docs/PROGRESS.md` V0.2 §10，未修改工件。
-- `npm run typecheck`：pipeline + web 均通过；防线自测 zustand 真实工件 **9/9**。未改 web 代码，未触发 build、QCA、SQL 或平台操作。
+- `node scripts/cost-report.mjs`：3 份报告全部解析成功——zustand **5.66**（2.31/0.35/3.00）、httpie **8.57**（3.24/0.47/4.86）、fastify **7.37**（3.72/0.36/3.29），合计 **21.60**；tokens 14,003/59,960/59,746、跳过 0/6/2、attempts 1/1/1，与 `docs/PROGRESS.md` V0.2 §6/§9 手工账**逐项一致**。
+- 冒烟 4/4：外部 cwd 运行 exit 0 且输出不变；相对路径参数 exit 0；不存在目录 exit 1；坏 credits 报告 exit 1（真拒绝，非跳过）。期间修掉一个真 bug：Windows 下 `path.join(cwd, 绝对路径)` 不重置路径，已改 `path.resolve`。
+- `npm run typecheck`：pipeline + web 均通过；防线自测 zustand 真实工件 **9/9**。
+- 未改 web 代码，按完成定义不触发 build / 浏览器回归；零 QCA、零 SQL、零平台操作、未读取 `.env`。
 
 ## 9. 顺手发现
 
-- 入库 `three-repo-check` 虽名为全量，实际每仓库只点首题、首步与一次证据跳转，模块卡点击也未覆盖三仓库；本轮按只读边界用内联命令补测，后续可在独立任务中决定是否把这些断言入库。
-- §2 旧坑清单写 httpie 跳过 `utils.py`，generation-report 则写 `ssl.py`，而固定提交实际文件为 `ssl_.py`；本轮未改旧文案，已在 L6 报告记录路径异常，留 Qoder 统一口径。
+- 入库 `three-repo-check` 虽名为全量，实际每仓库只点首题、首步与一次证据跳转，模块卡点击也未覆盖三仓库；L6 按只读边界用内联命令补测，后续可在独立任务中决定是否把这些断言入库。
+- **盘上 generation-report 的 contextSkipped 与旧记载不一致**：httpie 现为含 `httpie/ssl_.py` 的 6 条有效路径，fastify 现为 `lib/validation.js` / `lib/wrap-thenable.js`——§2 坑清单与 PROGRESS §10 记的「`ssl.py` / `lib/http-methods.js` 路径异常」在当前盘上报告里已不存在，报告疑似被平台侧更新过。本轮未改旧文案与工件，留 Qoder 统一口径（此条更新自 L6 的同类发现）。
 - 移动端判分全流程仍未覆盖；L6 补充全量实测为桌面 1440×900，移动端沿用入库脚本的溢出/时间轴检查。
 
 ## 10. 下一步
 
-- Qoder/用户先核对 `docs/PROGRESS.md` §10.5 的 S5（sessions 路径）、S4（下载重名后缀）、S1（immer replace），再处理其余 6 条与 2 条元数据异常；是否重生成由 Qoder/用户决定。
-- 工件质量口径确认后继续 L2（mapLayout 分层规则泛化）；回归沿用 `map-redesign-check` + `three-repo-check` + `mobile-overflow-check`，按需把 L6 补充断言持久化。
+- L5 已完成。按已定修复路线，下一条是 **L5.5**（`--modules` 局部重生成，外部 agent 只用 `--dry-run` 自证）→ Qoder 重生成已证实错误的模块卡 → 之后才开工 L2 / L2.5。
+- 每次生成 / 局部重生成后复跑 `node scripts/cost-report.mjs` 对账；L5.5 落地后可用它核对"只有目标段 credits 变化、其余段账目不动"。
+- Qoder/用户继续核对 PROGRESS §10.5 的 S5/S4/S1 与其余可疑项；「等平台侧」4 条不变。
 
 ## 11. 给 Qoder 的记忆更新
 
-- L6 已完成：报告固定在 `docs/PROGRESS.md` V0.2 §10；入库回归 180/180、只读补充全量 186/186、typecheck 双通过、防线 9/9，均为 2026-11-21 实测。
-- 模块卡质量不是全绿：9 条可疑项（高置信 6 / 待确认 3）+ 2 条 skipped_files 路径异常。最可疑为 S5 sessions 路径漏 `sessions` 层、S4 下载后缀误写 `-0`、S1 immer 误写 `replace=true` 原样透传；未经用户确认不要改 pack 或触发 QCA。
-- httpie generation-report 的 `httpie/ssl.py` 与 fastify 的 `lib/http-methods.js` 在各自固定 commit 均不存在；httpie 实际 SSL 文件是 `httpie/ssl_.py`。
-- `three-repo-check` 的 42 项不是逐模块/逐题/逐步全量；本轮补充覆盖用同一 `lib.mjs` 内联执行且未入库，引用 186/186 时必须说明这一口径。
-- 浏览器断言等待时间沿用 L1 配方，模块卡到源码视图等待 600ms；缩短等待造成的中间失败不得记为产品回归。
-- 防线自测命令继续带工件路径：`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test`。
+- L5 已完成：`scripts/cost-report.mjs` 入库，`node scripts/cost-report.mjs [artifacts目录]` 可复跑；输出与 PROGRESS V0.2 §6/§9 手工账逐项一致（zustand 5.66 / httpie 8.57 / fastify 7.37 / 合计 21.60，2026-11-22 实测）。
+- 台账口径：只消费 `calls[].totalCredits`（usage 事件顶层 `total_credits` 的聚合）；同 purpose 多次调用按段累加；金额整数分累加；坏报告 exit 1；**无内置期望 credits**，工件重生成后无需改脚本。
+- model/sandbox credits 拆分只在 `pipeline/.cache/qca-usage.json`，不在 generation-report；如需拆分台账请 Qoder 扩展报告字段，外部 agent 不自行改。
+- **盘上 contextSkipped 已是有效路径**：httpie 含 `ssl_.py`（6 条），fastify 为 `lib/validation.js` / `lib/wrap-thenable.js`（2 条）；§2 坑清单与 PROGRESS §10 的「路径异常」记载已过时，待 Qoder 统一修正。fastify 跳过清单里没有 `lib/http-methods.js`。
+- Windows 坑：`path.join(cwd, 绝对路径)` 不会重置路径，CLI 参数解析要用 `path.resolve`（本脚本已踩过并修复）。
+- L6 结论仍然有效：9 条可疑项（高置信 6 / 待确认 3）、「186/186 为只读内联补测口径」、防线自测命令带工件路径、浏览器断言等待 600ms——均未被本轮改变。
