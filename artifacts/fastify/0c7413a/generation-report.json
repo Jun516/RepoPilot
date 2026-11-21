@@ -1,0 +1,33 @@
+{
+  "repo": "fastify",
+  "commit": "0c7413a8332a7892e12dcc351c27a190fefc0053",
+  "model": "qfmodel",
+  "attempts": 1,
+  "contextTokens": 59746,
+  "contextSkipped": [
+    "lib/validation.js",
+    "lib/wrap-thenable.js"
+  ],
+  "suspiciousFiles": [],
+  "calls": [
+    {
+      "purpose": "modules",
+      "sessionId": "sess_00w61hsid1q80617jq7d",
+      "totalCredits": 3.72,
+      "at": "2026-11-21T13:05:59.487Z"
+    },
+    {
+      "purpose": "graph",
+      "sessionId": "sess_00w61sdzjczy88rcw8s0",
+      "totalCredits": 0.36,
+      "at": "2026-11-21T13:06:47.934Z"
+    },
+    {
+      "purpose": "challenges",
+      "sessionId": "sess_00w61uzcqn18g52j4rf1",
+      "totalCredits": 3.29,
+      "at": "2026-11-21T13:09:51.151Z"
+    }
+  ],
+  "finalIssues": []
+}

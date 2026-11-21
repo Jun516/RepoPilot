@@ -46,10 +46,32 @@ function ProgressRing() {
   )
 }
 
+const SEMANTIC_META: Record<string, { label: string; cls: string; title: string }> = {
+  'fixture-handwritten': {
+    label: '语义层 fixture',
+    cls: 'fixture',
+    title: '符号/依赖/源码为 tree-sitter 真实解析；模块讲解与题库为手工 fixture（已逐条对照源码校验）。',
+  },
+  qca: {
+    label: 'QCA 生成 · 已校验',
+    cls: 'qca',
+    title: '模块卡/架构图/挑战题由 QCA 从真实源码生成，全部 file:line 引用经程序校验后才发布。',
+  },
+  mock: {
+    label: '语义层 mock',
+    cls: 'fixture',
+    title: '语义层为占位 mock 数据，仅用于联调。',
+  },
+}
+
 export function TopBar() {
   const view = useApp((s) => s.view)
   const setView = useApp((s) => s.setView)
   const pack = useApp((s) => s.pack)
+  const repoId = useApp((s) => s.repoId)
+  const repos = useApp((s) => s.repos)
+  const switchRepo = useApp((s) => s.switchRepo)
+  const semantic = pack ? SEMANTIC_META[pack.generator.semantic] ?? SEMANTIC_META['fixture-handwritten']! : null
 
   return (
     <header className="topbar">
@@ -86,6 +108,20 @@ export function TopBar() {
       </nav>
 
       <div className="topbar-right">
+        {repos.length > 1 && (
+          <select
+            className="repo-switch"
+            value={repoId}
+            onChange={(e) => switchRepo(e.target.value)}
+            aria-label="切换演示仓库"
+          >
+            {repos.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.github}
+              </option>
+            ))}
+          </select>
+        )}
         {pack && (
           <div className="repo-badge">
             <a href={pack.repo.url} target="_blank" rel="noreferrer">
@@ -96,13 +132,12 @@ export function TopBar() {
             </span>
           </div>
         )}
-        <div
-          className="fixture-badge"
-          title="V0.1：符号/依赖/源码为 tree-sitter 真实解析；模块讲解与题库为手工 fixture（已逐条对照源码校验），V0.2 将由 QCA 管线生成。"
-        >
-          <span className="fixture-dot" />
-          <span>语义层 fixture · V0.1</span>
-        </div>
+        {semantic && (
+          <div className={`fixture-badge ${semantic.cls}`} title={semantic.title}>
+            <span className="fixture-dot" />
+            <span>{semantic.label}</span>
+          </div>
+        )}
         <ProgressRing />
       </div>
     </header>

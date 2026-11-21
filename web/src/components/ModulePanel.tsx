@@ -79,7 +79,9 @@ export function ModulePanel({ moduleId }: { moduleId: string }) {
         </div>
 
         <div className="panel-fixture-note">
-          本模块讲解为 V0.1 手工 fixture，已逐条对照源码并通过引用校验；V0.2 起由 QCA 管线生成并同样经证据校验。符号与行号来自真实 tree-sitter 解析。
+          {module.fixture
+            ? '本模块讲解为手工 fixture，已逐条对照源码并通过引用校验。符号与行号来自真实 tree-sitter 解析。'
+            : '本模块讲解由 QCA 从真实源码生成，入口引用与关键符号均经程序校验。符号与行号来自真实 tree-sitter 解析。'}
         </div>
       </div>
 

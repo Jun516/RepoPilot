@@ -8,6 +8,7 @@ import {
 } from '@schema'
 
 export type View = 'map' | 'source' | 'challenges'
+export type MapMode = 'free' | 'guided'
 
 export interface SourceTarget {
   path: string
@@ -22,20 +23,41 @@ export interface AnswerRecord {
   graded: boolean
 }
 
+export interface RepoEntry {
+  id: string
+  github: string
+  tag: string
+  semantic: string
+}
+
 interface AppState {
   loadState: 'loading' | 'ready' | 'error'
   error: string | null
   pack: PublicKnowledgePack | null
   answerKey: AnswerKey | null
+  repoId: string
+  repos: RepoEntry[]
   view: View
   selectedModuleId: string | null
+  hoveredModuleId: string | null
+  mapMode: MapMode
+  tourStep: number
+  replayNonce: number
   sourceTarget: SourceTarget | null
   challengeFilter: string
   answers: Record<string, AnswerRecord>
   mobileFilesOpen: boolean
-  load: () => Promise<void>
+  load: (repoId?: string) => Promise<void>
+  switchRepo: (id: string) => void
   setView: (v: View) => void
   selectModule: (id: string | null) => void
+  setHovered: (id: string | null) => void
+  startTour: () => void
+  exitTour: () => void
+  gotoStep: (i: number) => void
+  nextStep: () => void
+  prevStep: () => void
+  replay: () => void
   openSource: (t: { path: string; startLine?: number; endLine?: number; label?: string }) => void
   openChallenges: (moduleId?: string) => void
   answer: (challengeId: string, selected: string) => void
@@ -48,31 +70,65 @@ export const useApp = create<AppState>((set, get) => ({
   error: null,
   pack: null,
   answerKey: null,
+  repoId: 'zustand',
+  repos: [],
   view: 'map',
   selectedModuleId: null,
+  hoveredModuleId: null,
+  mapMode: 'free',
+  tourStep: 0,
+  replayNonce: 0,
   sourceTarget: null,
   challengeFilter: 'all',
   answers: {},
   mobileFilesOpen: false,
 
-  load: async () => {
-    set({ loadState: 'loading', error: null })
+  load: async (repoId) => {
+    const id = repoId ?? get().repoId
+    const switching = id !== get().repoId
+    set({ loadState: 'loading', error: null, repoId: id })
     try {
+      const manifestRes = await fetch('/data/index.json')
+      const repos: RepoEntry[] = manifestRes.ok ? ((await manifestRes.json()).repos ?? []) : []
       const [packRes, keyRes] = await Promise.all([
-        fetch('/data/pack.json'),
-        fetch('/data/answer-key.json'),
+        fetch(`/data/${id}/pack.json`),
+        fetch(`/data/${id}/answer-key.json`),
       ])
       if (!packRes.ok || !keyRes.ok) throw new Error(`工件请求失败 (${packRes.status}/${keyRes.status})`)
       const pack = PublicKnowledgePackSchema.parse(await packRes.json())
       const answerKey = AnswerKeySchema.parse(await keyRes.json())
-      set({ pack, answerKey, loadState: 'ready' })
+      set({
+        pack,
+        answerKey,
+        repos,
+        loadState: 'ready',
+        ...(switching
+          ? { answers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', view: 'map' as View }
+          : {}),
+      })
     } catch (e) {
       set({ loadState: 'error', error: e instanceof Error ? e.message : String(e) })
     }
   },
 
+  switchRepo: (id) => {
+    if (id !== get().repoId) void get().load(id)
+  },
+
   setView: (view) => set({ view, mobileFilesOpen: false }),
   selectModule: (selectedModuleId) => set({ selectedModuleId }),
+  setHovered: (hoveredModuleId) => set({ hoveredModuleId }),
+
+  startTour: () => set({ mapMode: 'guided', tourStep: 0, selectedModuleId: null, replayNonce: get().replayNonce + 1 }),
+  exitTour: () => set({ mapMode: 'free', selectedModuleId: null }),
+  gotoStep: (i) => {
+    const n = get().pack?.modules.length ?? 0
+    if (n === 0) return
+    set({ mapMode: 'guided', tourStep: Math.max(0, Math.min(n - 1, i)), selectedModuleId: null, replayNonce: get().replayNonce + 1 })
+  },
+  nextStep: () => get().gotoStep(get().tourStep + 1),
+  prevStep: () => get().gotoStep(get().tourStep - 1),
+  replay: () => set({ replayNonce: get().replayNonce + 1 }),
 
   openSource: (t) =>
     set({
@@ -117,7 +173,7 @@ export function citationLabel(c: Citation): string {
 
 export const LAYER_META: Record<string, { label: string; color: string; soft: string }> = {
   core: { label: '核心', color: 'var(--honey-deep)', soft: 'var(--honey-soft)' },
-  binding: { label: 'React 绑定', color: 'var(--blue)', soft: 'var(--blue-soft)' },
+  binding: { label: '绑定适配', color: 'var(--blue)', soft: 'var(--blue-soft)' },
   middleware: { label: '中间件', color: 'var(--violet)', soft: 'var(--violet-soft)' },
   utility: { label: '工具', color: 'var(--teal)', soft: 'var(--teal-soft)' },
 }

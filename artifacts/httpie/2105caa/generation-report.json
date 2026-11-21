@@ -1,0 +1,37 @@
+{
+  "repo": "httpie",
+  "commit": "2105caa49bae87c5809c274e407619a0de2639d1",
+  "model": "qfmodel",
+  "attempts": 1,
+  "contextTokens": 59960,
+  "contextSkipped": [
+    "httpie/plugins/builtin.py",
+    "httpie/plugins/manager.py",
+    "httpie/sessions.py",
+    "httpie/ssl_.py",
+    "httpie/uploads.py",
+    "httpie/utils.py"
+  ],
+  "suspiciousFiles": [],
+  "calls": [
+    {
+      "purpose": "modules",
+      "sessionId": "sess_00w60q3tk3gu8do3csqo",
+      "totalCredits": 3.24,
+      "at": "2026-11-21T12:56:18.726Z"
+    },
+    {
+      "purpose": "graph",
+      "sessionId": "sess_00w60xazse03kss6s920",
+      "totalCredits": 0.47,
+      "at": "2026-11-21T12:57:03.058Z"
+    },
+    {
+      "purpose": "challenges",
+      "sessionId": "sess_00w60zodydkowdspplgs",
+      "totalCredits": 4.86,
+      "at": "2026-11-21T13:02:23.913Z"
+    }
+  ],
+  "finalIssues": []
+}

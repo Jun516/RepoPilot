@@ -1,0 +1,82 @@
+# AGENTS.md — RepoPilot 协作规则
+
+> 任何 agent（Qoder / Claude Code / Cursor / Codex …）在本仓库工作前先读本文件。
+> 违反「硬边界」的改动会被要求回滚，请勿试探。
+
+## 项目一句话
+
+RepoPilot：开源项目**学习教练**（2026 Qoder StudyHack 参赛 PoC）。核心差异化是「理解 → 验证 → 动手」闭环 + 代码证据可溯源，不是搜索引擎也不是文档生成器。
+
+## 事实来源优先级
+
+1. `AGENTS.md`（仓库根，本文件）— 规则与边界
+2. `docs/HANDOFF.md` — **此刻状态**、坑清单、复跑配方（每轮必须更新）
+3. `TASKS.md` — 本轮任务编号与验收口径
+4. `docs/ROADMAP.md` — 版本范围与门控清单
+5. `docs/ARCHITECTURE.md` — 方案 C 架构决策（为何这么设计）
+6. `docs/PROGRESS.md` — 逐版本历史台账（只追加，不重写历史）
+
+代码与本仓库文档是唯一权威。**不要**假设存在外部设计稿或口头需求。
+
+## 硬边界（红线，违反即返工）
+
+1. **禁止任何 Qoder 平台操作**：开启 Sites 后端、创建/使用平台 PAT、数据库迁移（含执行 SQL）、公开发布、删除站点、Sites 日志诊断。这些工具不在你的环境里，也不要试图用 curl 绕过。需要平台配合时：写进 `docs/HANDOFF.md` 的「等平台侧」小节，然后**停下**，在回复里明确告知用户。
+2. **禁止编写或执行 SQL 迁移**。表结构由 Qoder 侧设计。
+3. **`packages/schema/src/index.ts` 契约冻结**（291 行，web + pipeline + 未来 functions 三方共用）。确实需要新增字段：先停下报备，说明加什么、为何向后兼容，等用户确认。SCHEMA_VERSION 不许动。
+4. **禁止触发 QCA 真实生成**（`npm run index --workspace=@repopilot/pipeline` 不带 `--dry-run` 的任何形式）。它花用户账户 credits。`--dry-run` 与 `--augment` 安全，可自由跑。
+5. **禁止读取、打印、提交 `pipeline/.env`**（含个人 PAT）。日志、报错、提示词、聊天里都不许出现其内容。
+6. **真实 / fixture 不得混淆**。工件里 `generator.semantic` 标的是事实来源；不许为了让界面好看而手写语义层冒充 QCA 产物，也不许删掉 fixture 标注。
+7. **提交范围**：只 `git add` 你改过的文件。禁止 `git add -A` / `git add .`。禁止 `--no-verify`、`git push --force`、`git reset --hard`、删分支。
+8. **不扩大范围**。只做 TASKS.md 里派给你的条目。看到顺手能改的地方，记进 HANDOFF 的「顺手发现」，别动。
+
+## 命令（已验证可用）
+
+```bash
+npm install                                   # 首次
+npm run typecheck --workspace=@repopilot/pipeline
+npm run typecheck --workspace=@repopilot/web
+npm run build --workspace=@repopilot/web      # vite build
+npm run dev --workspace=@repopilot/web        # 预览
+npm run validate --workspace=@repopilot/pipeline   # 防线自测（当前 9/9）
+npm run index --workspace=@repopilot/pipeline -- --repo zustand --dry-run   # 安全：只算上下文
+npm run index --workspace=@repopilot/pipeline -- --repo httpie --augment     # 安全：补 learningPath，不碰 QCA
+```
+
+Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`；`functions/` 是 Deno，**不进** workspace。
+
+## 完成的定义
+
+一个任务算完成，必须同时满足：
+
+- `npm run typecheck` 两个 workspace 通过；改动 web 时 `npm run build` 通过。
+- 防线自测（`npm run validate`）用例数不减少且全绿。
+- **前端改动**：用 puppeteer + 系统 Edge 实测并给通过条数（配方见 HANDOFF「验证复跑配方」）。没有实测证据不要说"已完成"。
+- `docs/HANDOFF.md` 已按下面格式更新。
+- 已提交 commit（消息格式见下）。
+
+## 每轮结束时必须产出
+
+**1. 更新 `docs/HANDOFF.md`**（覆盖对应小节，不要新建文件）：
+
+- `## 变更` — 做了什么，文件路径
+- `## 决策` — 你自行拍板的技术选择（尤其接口、命名、依赖），一条一行
+- `## 验证证据` — typecheck / build / 防线用例 / 浏览器实测条数、控制台错误数
+- `## 等平台侧` — 需要 Qoder 或用户才能推进的事
+- `## 顺手发现` — 看到但没改的问题
+- `## 下一步` — 你认为接下来该做什么
+- `## 给 Qoder 的记忆更新` — **重要**：你新确立的口径、约束、坑，写成条目。Qoder 的记忆独立于本仓库，不会自动同步，这段是它同步记忆的唯一来源。
+
+**2. commit**，消息格式：
+
+```
+V0.2 L<编号> <一句话做了什么>
+
+- 关键改动 1
+- 验证：<证据>
+```
+
+**3. 回复用户**时最后附一句：`HANDOFF 已更新，commit <hash>。等平台侧事项 N 条。`
+
+## 环境差异须知
+
+Qoder 侧有 Sites / QCA / 数据库的 MCP 工具链，你**没有**。所以本仓库被刻意切成两半：你负责本地可自证的部分，平台侧留桩 + 记事项。判断标准很简单——**这件事在断网的本地能验证完吗**？能就做，不能就记进「等平台侧」并停下。

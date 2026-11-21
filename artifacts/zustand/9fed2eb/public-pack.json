@@ -5,13 +5,13 @@
     "name": "zustand",
     "url": "https://github.com/pmndrs/zustand",
     "commit": "9fed2eb2f3af672da9f7bf694b996df3831fc207",
-    "version": "5.1.0",
+    "version": "v5.1.0",
     "tag": "v5.1.0"
   },
   "generator": {
-    "deterministic": "web-tree-sitter@0.25 (typescript wasm)",
-    "semantic": "fixture-handwritten",
-    "indexedAt": "2026-11-20T02:49:32.963Z"
+    "deterministic": "web-tree-sitter@0.25 + repomix TokenCounter/secretlint",
+    "semantic": "qca",
+    "indexedAt": "2026-11-21T08:04:33.048Z"
   },
   "files": [
     {
@@ -2183,112 +2183,106 @@
   ],
   "modules": [
     {
-      "id": "vanilla-core",
-      "name": "Vanilla 核心",
-      "tagline": "与框架无关的状态容器：闭包 + 监听器集合",
+      "id": "vanilla-store",
+      "name": "核心 Store（vanilla）",
+      "tagline": "无框架依赖的状态容器与订阅广播",
       "layer": "core",
-      "summary": "zustand 的心脏。createStoreImpl 用一个闭包变量保存 state，用 Set 保存监听器，暴露 setState / getState / getInitialState / subscribe 四个 API。没有依赖、没有类、没有 this——整个核心不到 100 行。",
+      "summary": "src/vanilla.ts 是整个库的地基。createStore 用一个变量保存 state、一个 Set 保存监听者：setState 先用 Object.is 比较，未变则直接返回，否则按 replace 语义合并或替换，再依次通知监听者；subscribe 返回闭包用于退订。StateCreator 规定 (set, get, api) 签名，空的 StoreMutators 接口加 Mutate 类型把「改写 store 类型」的能力开放给中间件。核心不含任何框架代码，因此可被 React、Vue 或纯 JS 复用。",
       "details": [
-        "setState 先用 Object.is 比较新旧状态，引用相同则直接跳过，不通知任何监听器。",
-        "默认合并策略是 Object.assign 浅合并；传 replace:true 或新状态不是对象时整体替换。",
-        "subscribe 返回一个取消函数，调用即从 Set 中删除监听器。",
-        "初始化时立即执行 createState(setState, getState, api)，返回值成为 initialState。"
+        "setState 以 Object.is 短路，状态未变不触发监听",
+        "listeners 用 Set 存放，subscribe 返回删除函数",
+        "StoreMutators 是空接口，靠中间件 declare module 追加",
+        "getInitialState 固定保存初次结果，供选择器回退使用"
       ],
       "entry": {
         "path": "src/vanilla.ts",
-        "startLine": 60,
-        "endLine": 97,
-        "anchor": "const createStoreImpl",
+        "startLine": 99,
+        "endLine": 100,
+        "anchor": "export const createStore = ((createState) =>",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
+        {
+          "name": "createStore",
+          "path": "src/vanilla.ts",
+          "line": 99
+        },
         {
           "name": "StoreApi",
           "path": "src/vanilla.ts",
           "line": 9
         },
         {
-          "name": "createStoreImpl",
+          "name": "StateCreator",
           "path": "src/vanilla.ts",
-          "line": 60
+          "line": 28
         },
         {
-          "name": "setState",
+          "name": "Mutate",
           "path": "src/vanilla.ts",
-          "line": 66
-        },
-        {
-          "name": "subscribe",
-          "path": "src/vanilla.ts",
-          "line": 88
-        },
-        {
-          "name": "createStore",
-          "path": "src/vanilla.ts",
-          "line": 99
+          "line": 20
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
       "id": "react-binding",
       "name": "React 绑定",
-      "tagline": "useSyncExternalStore 把 store 接进 React",
+      "tagline": "把 store 变成 Hook 与 Bound Store",
       "layer": "binding",
-      "summary": "create() = createStore + useStore 的组合。useStore 通过 React 18 的 useSyncExternalStore 订阅 store，selector 决定组件消费哪一片状态；createImpl 再把 store API 直接挂到 hook 函数上，所以 useBearStore.getState() 也能用。",
+      "summary": "react.ts 让核心 store 能安全地进入 React 渲染循环。useStore 调用 React.useSyncExternalStore，把 api.subscribe 作为订阅源、selector(api.getState()) 作为快照，从而自动规避并发渲染下的撕裂；selector 默认为 identity，无选择器时订阅整份状态。create 先 createStore 得到 api，再生成 useBoundStore 并用 Object.assign 把 api 方法挂到 hook 上，于是同一个返回值既能当 hook 调用又能读取 getState。",
       "details": [
-        "useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot) 保证并发渲染下的一致性。",
-        "不传 selector 时使用 identity，返回整个 state 对象。",
-        "Object.assign(useBoundStore, api) 让 hook 同时是 store API。",
-        "src/index.ts 只有两行：re-export vanilla 与 react。"
+        "useSyncExternalStore 保证订阅与渲染快照一致",
+        "create 返回的 hook 同时携带 getState/subscribe 方法",
+        "useDebugValue 让 slice 出现在 React DevTools 中"
       ],
       "entry": {
         "path": "src/react.ts",
         "startLine": 26,
         "endLine": 37,
-        "anchor": "export function useStore<TState",
+        "anchor": "  const slice = React.useSyncExternalStore(",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
-        {
-          "name": "identity",
-          "path": "src/react.ts",
-          "line": 16
-        },
         {
           "name": "useStore",
           "path": "src/react.ts",
           "line": 26
         },
         {
-          "name": "createImpl",
-          "path": "src/react.ts",
-          "line": 53
-        },
-        {
           "name": "create",
           "path": "src/react.ts",
           "line": 63
+        },
+        {
+          "name": "UseBoundStore",
+          "path": "src/react.ts",
+          "line": 39
+        },
+        {
+          "name": "slice",
+          "path": "src/react.ts",
+          "line": 30
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
       "id": "traditional-binding",
-      "name": "传统等值绑定",
-      "tagline": "用 use-sync-external-store shim 支持自定义 equalityFn",
+      "name": "传统 API（equalityFn）",
+      "tagline": "支持自定义相等函数的旧式 React 绑定",
       "layer": "binding",
-      "summary": "v5 主绑定改用 useSyncExternalStore 后不再接受 equalityFn 参数；traditional.ts 保留了 v4 风格：基于 use-sync-external-store/shim/with-selector，允许传自定义相等函数，适合 selector 返回新对象又需要精确去重的场景。",
+      "summary": "traditional.ts 是 React 绑定之外的兼容入口。原生 useSyncExternalStore 不支持相等函数，因此这里改用 use-sync-external-store/shim/with-selector 的 useSyncExternalStoreWithSelector，允许为每次 slice 传入 equalityFn 来决定是否重渲染，也能运行在 React 17 等较老版本上。createWithEqualityFn 额外接收默认相等函数，之后组件调用 hook 时可覆盖，逻辑与 create 平行。",
       "details": [
-        "依赖外部 shim：use-sync-external-store/shim/with-selector。",
-        "useStoreWithEqualityFn 把 equalityFn 透传给 useSyncExternalStoreWithSelector。",
-        "createWithEqualityFn 可设置默认 equalityFn。"
+        "equalityFn 控制派生对象 slice 是否触发渲染",
+        "依赖 shim 包，可兼容 React 17 环境",
+        "createWithEqualityFn 支持 store 级默认相等函数"
       ],
       "entry": {
         "path": "src/traditional.ts",
         "startLine": 31,
         "endLine": 45,
-        "anchor": "export function useStoreWithEqualityFn<TState",
+        "anchor": "  const slice = useSyncExternalStoreWithSelector(",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
@@ -2298,42 +2292,42 @@
           "line": 31
         },
         {
-          "name": "createWithEqualityFnImpl",
-          "path": "src/traditional.ts",
-          "line": 66
-        },
-        {
           "name": "createWithEqualityFn",
           "path": "src/traditional.ts",
           "line": 82
+        },
+        {
+          "name": "UseBoundStoreWithEqualityFn",
+          "path": "src/traditional.ts",
+          "line": 47
+        },
+        {
+          "name": "slice",
+          "path": "src/traditional.ts",
+          "line": 36
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "shallow-utils",
-      "name": "浅比较工具",
-      "tagline": "shallow + useShallow：selector 返回新对象也不重渲染",
+      "id": "shallow-comparison",
+      "name": "浅比较与 useShallow",
+      "tagline": "判断 slice 是否真的变化以稳定引用",
       "layer": "utility",
-      "summary": "vanilla/shallow.ts 实现结构浅比较：先 Object.is，再比原型，Map/可迭代对象走 entries 比较，普通对象逐键 Object.is。react/shallow.ts 的 useShallow 用 useRef 缓存上一次结果，浅相等就复用旧引用，从而避免 useSyncExternalStore 因新引用触发重渲染。",
+      "summary": "选择器每次返回新对象会造成无谓重渲染，这一模块提供判断「内容是否等价」的能力。vanilla/shallow.ts 的 shallow 先比较 Object.is 与原型，再区分可迭代结构：Map/Set 等带 entries 的走键值比较，数组等有序可迭代走迭代器逐项比较，普通对象则按 Object.entries 逐键比对。react/shallow.ts 的 useShallow 用 useRef 缓存上一次结果，浅相等时返回旧引用，使订阅端的相等判断真正生效。",
       "details": [
-        "shallow 对两个不同但内容相同的普通对象返回 true。",
-        "原型不同直接判不相等。",
-        "useShallow 用 useRef 而非 useMemo 缓存上一次结果。"
+        "Map/Set 用 entries 比较，数组用迭代器逐项比较",
+        "useShallow 包装选择器，浅相等时保持引用不变",
+        "src/shallow.ts 仅 re-export，作为对外入口"
       ],
       "entry": {
         "path": "src/vanilla/shallow.ts",
         "startLine": 48,
         "endLine": 74,
-        "anchor": "export function shallow",
+        "anchor": "export function shallow<T>(valueA: T, valueB: T): boolean {",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
-        {
-          "name": "compareEntries",
-          "path": "src/vanilla/shallow.ts",
-          "line": 12
-        },
         {
           "name": "shallow",
           "path": "src/vanilla/shallow.ts",
@@ -2343,202 +2337,218 @@
           "name": "useShallow",
           "path": "src/react/shallow.ts",
           "line": 4
+        },
+        {
+          "name": "prev",
+          "path": "src/react/shallow.ts",
+          "line": 5
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "mw-persist",
-      "name": "persist 持久化",
-      "tagline": "状态写进 storage，刷新后自动水合",
+      "id": "persist-middleware",
+      "name": "persist 持久化中间件",
+      "tagline": "把 state 写入 storage 并在启动回灌",
       "layer": "middleware",
-      "summary": "包装 setState：每次更新后把 partialize 后的状态连同 version 写入 storage；启动时 hydrate 读回、校验版本、必要时 migrate，再 merge 进当前状态。默认 localStorage + JSON 序列化，支持异步 storage，并用自增版本号防止并发水合竞态。",
+      "summary": "persist 让状态跨越刷新与重启存活。它包装 api.setState 与传入的 set，使每次更新后调用 setItem 写入 partialize 过滤后的 { state, version }；启动时 hydrate 读取存储，若版本不符则走 migrate（缺省则报错跳过），再用 merge 与当前状态合并，并用 hydrationVersion 计数丢弃过期回灌，避免并发 rehydrate 竞态。同时挂载 api.persist 暴露 rehydrate、clearStorage、onHydrate、hasHydrated 等控制面，createJSONStorage 负责把 localStorage 适配为 PersistStorage。",
       "details": [
-        "默认 storage 是 createJSONStorage(() => window.localStorage)。",
-        "写入内容包含 state 与 version 两个字段。",
-        "hydrate 用自增 hydrationVersion 使旧的水合请求失效。",
-        "版本不匹配且无 migrate 时只 console.error，不抛异常。",
-        "水合结果通过 set(state, true) 整体替换当前状态。"
+        "createJSONStorage 将字符串 storage 包成对象存储",
+        "partialize 只持久化需要的字段，merge 决定回灌方式",
+        "skipHydration 允许 SSR 场景手动触发 rehydrate",
+        "storage 不可用时仅警告并透传 set，不中断流程"
       ],
       "entry": {
         "path": "src/middleware/persist.ts",
-        "startLine": 176,
-        "endLine": 176,
-        "anchor": "const persistImpl",
+        "startLine": 401,
+        "endLine": 401,
+        "anchor": "export const persist = persistImpl as unknown as Persist",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
+        {
+          "name": "persist",
+          "path": "src/middleware/persist.ts",
+          "line": 401
+        },
         {
           "name": "createJSONStorage",
           "path": "src/middleware/persist.ts",
           "line": 31
         },
         {
-          "name": "persistImpl",
+          "name": "PersistOptions",
           "path": "src/middleware/persist.ts",
-          "line": 176
+          "line": 63
         },
         {
-          "name": "setItem",
+          "name": "PersistStorage",
           "path": "src/middleware/persist.ts",
-          "line": 210
+          "line": 18
         },
         {
-          "name": "hydrate",
+          "name": "StateStorage",
           "path": "src/middleware/persist.ts",
-          "line": 242
-        },
-        {
-          "name": "persist",
-          "path": "src/middleware/persist.ts",
-          "line": 401
+          "line": 7
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "mw-devtools",
-      "name": "devtools 调试",
-      "tagline": "接入 Redux DevTools 扩展，动作可回放",
+      "id": "devtools-middleware",
+      "name": "devtools 时间旅行调试",
+      "tagline": "接入 Redux DevTools 扩展的录制与回放",
       "layer": "middleware",
-      "summary": "把每次 setState 包装成带名字的动作发送给 Redux DevTools 扩展，支持时间旅行（从扩展 dispatch 回 store）。检测不到扩展时原样返回、不报错；生产构建默认关闭。",
+      "summary": "devtools 把 store 接到 Redux DevTools 浏览器扩展。它改写 api.setState，把每次更新连同 action（字符串、对象，或用堆栈推断出的调用者名）发送给扩展；trackedConnections 让多个 store 通过 store 选项共享一条连接。订阅回调处理 RESET、COMMIT、ROLLBACK、JUMP_TO_STATE、IMPORT_STATE、PAUSE_RECORDING 与 __setState，回放期间用 isRecording=false 防止回环；actionCreators 通过解析函数源码得到参数名，支撑扩展里的 action 下拉调用。",
       "details": [
-        "通过 window.__REDUX_DEVTOOLS_EXTENSION__ 获取连接器。",
-        "无连接器时直接 return fn(set, get, api)，静默降级。",
-        "包装后的 set 是 NamedSet，第三个参数可传动作名。"
+        "isRecording 开关避免回放触发的无限回传",
+        "store 选项让多 store 复用同一连接与状态快照",
+        "actionCreators 用正则解析源码提取参数名",
+        "devtools.cleanup 取消订阅并清理连接登记表"
       ],
       "entry": {
         "path": "src/middleware/devtools.ts",
-        "startLine": 237,
-        "endLine": 237,
-        "anchor": "const devtoolsImpl",
+        "startLine": 562,
+        "endLine": 562,
+        "anchor": "export const devtools = devtoolsImpl as unknown as Devtools",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
+        {
+          "name": "devtools",
+          "path": "src/middleware/devtools.ts",
+          "line": 562
+        },
+        {
+          "name": "DevtoolsOptions",
+          "path": "src/middleware/devtools.ts",
+          "line": 126
+        },
         {
           "name": "NamedSet",
           "path": "src/middleware/devtools.ts",
           "line": 151
         },
         {
-          "name": "devtoolsImpl",
+          "name": "StoreMutators",
           "path": "src/middleware/devtools.ts",
-          "line": 237
+          "line": 16
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "mw-immer",
-      "name": "immer 不可变更新",
-      "tagline": "用「可变写法」写不可变更新",
+      "id": "immer-middleware",
+      "name": "immer 可变式更新",
+      "tagline": "在 setState 里直接修改 draft 状态",
       "layer": "middleware",
-      "summary": "重写 store.setState：函数形式的 updater 交给 immer 的 produce 包装，于是可以直接 draft.count++ 而仍得到不可变的新状态。非函数 updater 原样透传。",
+      "summary": "immer 中间件让更新写法从「返回新对象」变成「直接改草稿」。它替换 store.setState：当 updater 是函数时用 immer 的 produce 包装，开发者可在 (state) => { state.foo = 1 } 里以可变方式书写，实际产出不可变的新状态；传入对象或 replace=true 时原样透传给底层 set。类型层面用 StoreImmer 改写两个 setState 重载，使 Draft 与 Partial 都能正确推断，需项目自行安装 immer。",
       "details": [
-        "produce 来自 immer 包。",
-        "只包装函数 updater：typeof updater === 'function' ? produce(updater) : updater。",
-        "通过替换 store.setState 生效，再交给原始 initializer。"
+        "仅函数式 updater 经 produce，其余直接透传",
+        "StoreImmer 类型允许 (state: Draft) => void 写法",
+        "immer 为外部依赖，不随核心打包"
       ],
       "entry": {
         "path": "src/middleware/immer.ts",
-        "startLine": 73,
-        "endLine": 85,
-        "anchor": "const immerImpl",
+        "startLine": 87,
+        "endLine": 87,
+        "anchor": "export const immer = immerImpl as unknown as Immer",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
-        {
-          "name": "immerImpl",
-          "path": "src/middleware/immer.ts",
-          "line": 73
-        },
         {
           "name": "immer",
           "path": "src/middleware/immer.ts",
           "line": 87
+        },
+        {
+          "name": "StoreMutators",
+          "path": "src/middleware/immer.ts",
+          "line": 16
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "mw-redux",
-      "name": "redux 风格",
-      "tagline": "reducer + dispatch 的写法迁移",
+      "id": "redux-middleware",
+      "name": "redux 风格 dispatch",
+      "tagline": "以 reducer + action 驱动 store",
       "layer": "middleware",
-      "summary": "给 store 增加 dispatch(action)：内部用 reducer(state, action) 计算新状态再走 set，同时标记 dispatchFromDevtools 让 devtools 中间件识别。适合从 Redux 迁移或偏好 action 描述变更的团队。",
+      "summary": "该中间件为熟悉 Redux 的开发者提供 reducer + action 的心智模型。reduxImpl 接收 reducer 与 initialState，在 api 上挂 dispatch：调用时以 setState 执行 reducer(state, action)，replace 为 false 保持浅合并，并把 action 作为第三个参数传出，使 devtools 能记录真实 action 类型；同时设置 dispatchFromDevtools = true，允许扩展直接分发。返回的状态里注入 dispatch，组件无需额外封装即可调用。",
       "details": [
-        "dispatch = set(state => reducer(state, action), false, action)。",
-        "api.dispatchFromDevtools = true 是与 devtools 的约定。",
-        "初始状态与 dispatch 一起返回。"
+        "dispatch 把 action 透传给 setState 第三参数",
+        "dispatchFromDevtools 让扩展可分发 action",
+        "状态中注入 dispatch，组件可直接调用"
       ],
       "entry": {
         "path": "src/middleware/redux.ts",
-        "startLine": 39,
-        "endLine": 49,
-        "anchor": "const reduxImpl",
+        "startLine": 50,
+        "endLine": 50,
+        "anchor": "export const redux = reduxImpl as unknown as Redux",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
-        {
-          "name": "reduxImpl",
-          "path": "src/middleware/redux.ts",
-          "line": 39
-        },
         {
           "name": "redux",
           "path": "src/middleware/redux.ts",
           "line": 50
+        },
+        {
+          "name": "StoreMutators",
+          "path": "src/middleware/redux.ts",
+          "line": 29
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "mw-subscribe",
-      "name": "subscribeWithSelector",
-      "tagline": "按 selector 订阅状态切片",
+      "id": "subscribe-with-selector",
+      "name": "带选择器的订阅",
+      "tagline": "让 subscribe 只监听 state 片段",
       "layer": "middleware",
-      "summary": "重写 api.subscribe，支持 subscribe(selector, listener, { equalityFn, fireImmediately })：只有选中切片变化（默认 Object.is 比较）才触发监听器，避免整棵状态树的无关更新打扰订阅者。",
+      "summary": "核心 subscribe 每次状态变更都会通知，粒度全在整份 state。subscribeWithSelector 重写 api.subscribe，使其可接收 selector、listener 与 options：内部保存上一次的 slice，只有当 equalityFn（默认 Object.is）判定选中片段变化时才调用回调，并同时给出前值；fireImmediately 可先以当前值触发一次。不传 selector 时退化为原始监听行为，适合在组件外做精准副作用。",
       "details": [
-        "默认 equalityFn 是 Object.is。",
-        "fireImmediately 会立即以当前切片回调一次。",
-        "不传 selector 时退化为原始 subscribe。"
+        "默认 Object.is 比较 slice，变化才触发回调",
+        "options.equalityFn 可换成 shallow 等比较器",
+        "fireImmediately 立即用当前 slice 调用一次"
       ],
       "entry": {
         "path": "src/middleware/subscribeWithSelector.ts",
-        "startLine": 46,
-        "endLine": 71,
-        "anchor": "const subscribeWithSelectorImpl",
+        "startLine": 72,
+        "endLine": 73,
+        "anchor": "export const subscribeWithSelector =",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
         {
-          "name": "subscribeWithSelectorImpl",
-          "path": "src/middleware/subscribeWithSelector.ts",
-          "line": 46
-        },
-        {
           "name": "subscribeWithSelector",
           "path": "src/middleware/subscribeWithSelector.ts",
           "line": 72
+        },
+        {
+          "name": "StoreMutators",
+          "path": "src/middleware/subscribeWithSelector.ts",
+          "line": 23
         }
       ],
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "mw-combine",
-      "name": "combine 类型推断",
-      "tagline": "initialState 与 creator 合并，自动推断类型",
+      "id": "state-initializers",
+      "name": "combine 与 ssrSafe",
+      "tagline": "类型推断辅助与 SSR 写入保护",
       "layer": "middleware",
-      "summary": "把 initialState 和 creator 返回值 Object.assign 合并，免去手写状态类型注解。它更像类型工具而非运行时功能——运行时只有一行合并。",
+      "summary": "这两个小中间件解决两类边界问题。combine 接收 initialState 与 create，运行时只是 Object.assign 浅合并，但让初始状态的类型先被固定，从而显著改善 create 回调里 state 的类型推断。ssrSafe（实验性，导出名为 unstable_ssrSafe）在服务端把 set 与 api.setState 替换为抛错的 ssrSet，仍允许读取，避免在 SSR 阶段误写状态造成请求间污染。",
       "details": [
-        "运行时实现仅一行：Object.assign({}, initialState, create(...args))。",
-        "类型层面用 Write<T, U> 合并两侧类型。"
+        "combine 仅做浅合并，不改变运行时语义",
+        "isSSR 默认按 typeof window === 'undefined' 判定",
+        "ssrSafe 下写入立即抛异常，读取保持可用"
       ],
       "entry": {
         "path": "src/middleware/combine.ts",
         "startLine": 5,
         "endLine": 15,
-        "anchor": "export function combine",
+        "anchor": "export function combine<",
         "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
       },
       "keySymbols": [
@@ -2546,562 +2556,588 @@
           "name": "combine",
           "path": "src/middleware/combine.ts",
           "line": 5
-        }
-      ],
-      "fixture": true
-    },
-    {
-      "id": "mw-ssrsafe",
-      "name": "ssrSafe（实验性）",
-      "tagline": "SSR 期间禁止 setState",
-      "layer": "middleware",
-      "summary": "实验性中间件：服务端渲染时把 setState 替换为抛错函数，防止在服务端意外修改共享 store；客户端原样执行。以 unstable_ssrSafe 名字导出。",
-      "details": [
-        "isSSR 默认 typeof window === 'undefined'。",
-        "SSR 时 setState 抛 'Cannot set state of Zustand store in SSR'。",
-        "经 middleware.ts 以 unstable_ssrSafe 导出。"
-      ],
-      "entry": {
-        "path": "src/middleware/ssrSafe.ts",
-        "startLine": 6,
-        "endLine": 25,
-        "anchor": "export function ssrSafe",
-        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
-      },
-      "keySymbols": [
+        },
         {
           "name": "ssrSafe",
           "path": "src/middleware/ssrSafe.ts",
           "line": 6
+        },
+        {
+          "name": "ssrSet",
+          "path": "src/middleware/ssrSafe.ts",
+          "line": 19
         }
       ],
-      "fixture": true
+      "fixture": false
+    },
+    {
+      "id": "package-entrypoints",
+      "name": "包入口与导出聚合",
+      "tagline": "整理对外 barrel 导出与构建期类型",
+      "layer": "utility",
+      "summary": "这一模块决定库对外的 API 面。src/index.ts 聚合 vanilla 与 react 两组导出；src/middleware.ts 只精选可公开件（redux、devtools、subscribeWithSelector、combine、persist 及其类型），并把 ssrSafe 以 unstable_ 前缀暴露以标记实验性；src/shallow.ts 汇总 shallow 与 useShallow。src/types.d.ts 用环境声明补出 ImportMeta.env.MODE，供 devtools 在生产环境下自动关闭录制。",
+      "details": [
+        "barrel 文件划分 zustand / middleware / shallow 入口",
+        "middleware.ts 只 re-export 已稳定能力",
+        "types.d.ts 为 ambient 声明，无运行时代码"
+      ],
+      "entry": {
+        "path": "src/middleware.ts",
+        "startLine": 1,
+        "endLine": 17,
+        "anchor": "export { redux } from './middleware/redux.ts'",
+        "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+      },
+      "keySymbols": [
+        {
+          "name": "ImportMeta",
+          "path": "src/types.d.ts",
+          "line": 1
+        }
+      ],
+      "fixture": false
     }
   ],
   "graph": {
     "nodes": [
       {
-        "id": "vanilla-core",
-        "moduleId": "vanilla-core",
-        "x": 520,
+        "id": "package-entrypoints",
+        "moduleId": "package-entrypoints",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "traditional-binding",
+        "moduleId": "traditional-binding",
+        "x": 300,
+        "y": 0
+      },
+      {
+        "id": "immer-middleware",
+        "moduleId": "immer-middleware",
+        "x": 600,
         "y": 0
       },
       {
         "id": "react-binding",
         "moduleId": "react-binding",
-        "x": 120,
-        "y": 250
-      },
-      {
-        "id": "traditional-binding",
-        "moduleId": "traditional-binding",
-        "x": 430,
-        "y": 250
-      },
-      {
-        "id": "shallow-utils",
-        "moduleId": "shallow-utils",
-        "x": 760,
-        "y": 250
-      },
-      {
-        "id": "mw-persist",
-        "moduleId": "mw-persist",
         "x": 0,
-        "y": 540
+        "y": 260
       },
       {
-        "id": "mw-devtools",
-        "moduleId": "mw-devtools",
-        "x": 290,
-        "y": 540
+        "id": "shallow-comparison",
+        "moduleId": "shallow-comparison",
+        "x": 300,
+        "y": 260
       },
       {
-        "id": "mw-immer",
-        "moduleId": "mw-immer",
-        "x": 580,
-        "y": 540
+        "id": "persist-middleware",
+        "moduleId": "persist-middleware",
+        "x": 600,
+        "y": 260
       },
       {
-        "id": "mw-redux",
-        "moduleId": "mw-redux",
-        "x": 870,
-        "y": 540
+        "id": "redux-middleware",
+        "moduleId": "redux-middleware",
+        "x": 900,
+        "y": 260
       },
       {
-        "id": "mw-subscribe",
-        "moduleId": "mw-subscribe",
-        "x": 145,
-        "y": 800
+        "id": "subscribe-with-selector",
+        "moduleId": "subscribe-with-selector",
+        "x": 1200,
+        "y": 260
       },
       {
-        "id": "mw-combine",
-        "moduleId": "mw-combine",
-        "x": 435,
-        "y": 800
+        "id": "state-initializers",
+        "moduleId": "state-initializers",
+        "x": 1500,
+        "y": 260
       },
       {
-        "id": "mw-ssrsafe",
-        "moduleId": "mw-ssrsafe",
-        "x": 725,
-        "y": 800
+        "id": "devtools-middleware",
+        "moduleId": "devtools-middleware",
+        "x": 0,
+        "y": 520
+      },
+      {
+        "id": "vanilla-store",
+        "moduleId": "vanilla-store",
+        "x": 0,
+        "y": 780
       }
     ],
     "edges": [
       {
-        "id": "react-binding->vanilla-core",
+        "id": "package-entrypoints->vanilla-store",
+        "from": "package-entrypoints",
+        "to": "vanilla-store",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "package-entrypoints->react-binding",
+        "from": "package-entrypoints",
+        "to": "react-binding",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "package-entrypoints->shallow-comparison",
+        "from": "package-entrypoints",
+        "to": "shallow-comparison",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "package-entrypoints->persist-middleware",
+        "from": "package-entrypoints",
+        "to": "persist-middleware",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "package-entrypoints->devtools-middleware",
+        "from": "package-entrypoints",
+        "to": "devtools-middleware",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "package-entrypoints->subscribe-with-selector",
+        "from": "package-entrypoints",
+        "to": "subscribe-with-selector",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "package-entrypoints->redux-middleware",
+        "from": "package-entrypoints",
+        "to": "redux-middleware",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "package-entrypoints->state-initializers",
+        "from": "package-entrypoints",
+        "to": "state-initializers",
+        "label": "聚合导出",
+        "typeOnly": false
+      },
+      {
+        "id": "react-binding->vanilla-store",
         "from": "react-binding",
-        "to": "vanilla-core",
-        "label": "createStore",
+        "to": "vanilla-store",
+        "label": "构建于",
         "typeOnly": false
       },
       {
-        "id": "traditional-binding->vanilla-core",
+        "id": "traditional-binding->vanilla-store",
         "from": "traditional-binding",
-        "to": "vanilla-core",
-        "label": "createStore",
+        "to": "vanilla-store",
+        "label": "构建于",
         "typeOnly": false
       },
       {
-        "id": "mw-persist->vanilla-core",
-        "from": "mw-persist",
-        "to": "vanilla-core",
-        "label": "StoreMutators",
+        "id": "devtools-middleware->vanilla-store",
+        "from": "devtools-middleware",
+        "to": "vanilla-store",
+        "label": "类型依赖",
         "typeOnly": true
       },
       {
-        "id": "mw-devtools->vanilla-core",
-        "from": "mw-devtools",
-        "to": "vanilla-core",
-        "label": "StoreMutators",
+        "id": "persist-middleware->vanilla-store",
+        "from": "persist-middleware",
+        "to": "vanilla-store",
+        "label": "类型依赖",
         "typeOnly": true
       },
       {
-        "id": "mw-immer->vanilla-core",
-        "from": "mw-immer",
-        "to": "vanilla-core",
-        "label": "StoreMutators",
+        "id": "redux-middleware->vanilla-store",
+        "from": "redux-middleware",
+        "to": "vanilla-store",
+        "label": "类型依赖",
         "typeOnly": true
       },
       {
-        "id": "mw-redux->vanilla-core",
-        "from": "mw-redux",
-        "to": "vanilla-core",
-        "label": "StoreMutators",
+        "id": "redux-middleware->devtools-middleware",
+        "from": "redux-middleware",
+        "to": "devtools-middleware",
+        "label": "复用",
         "typeOnly": true
       },
       {
-        "id": "mw-redux->mw-devtools",
-        "from": "mw-redux",
-        "to": "mw-devtools",
-        "label": "NamedSet",
+        "id": "subscribe-with-selector->vanilla-store",
+        "from": "subscribe-with-selector",
+        "to": "vanilla-store",
+        "label": "类型依赖",
         "typeOnly": true
       },
       {
-        "id": "mw-subscribe->vanilla-core",
-        "from": "mw-subscribe",
-        "to": "vanilla-core",
-        "label": "StoreMutators",
+        "id": "state-initializers->vanilla-store",
+        "from": "state-initializers",
+        "to": "vanilla-store",
+        "label": "类型依赖",
         "typeOnly": true
       },
       {
-        "id": "mw-combine->vanilla-core",
-        "from": "mw-combine",
-        "to": "vanilla-core",
-        "label": "StateCreator",
-        "typeOnly": true
-      },
-      {
-        "id": "mw-ssrsafe->vanilla-core",
-        "from": "mw-ssrsafe",
-        "to": "vanilla-core",
-        "label": "StateCreator",
+        "id": "immer-middleware->vanilla-store",
+        "from": "immer-middleware",
+        "to": "vanilla-store",
+        "label": "类型依赖",
         "typeOnly": true
       }
     ]
   },
+  "graphMermaid": "flowchart TD\n%% 模块归属基于 src 文件级 import 边（zustand v5.1.0）\npackage-entrypoints[包入口与导出聚合]\nvanilla-store[核心Store状态容器]\nreact-binding[React绑定Hook]\ntraditional-binding[传统API equalityFn]\nshallow-comparison[浅比较与useShallow]\npersist-middleware[persist持久化中间件]\ndevtools-middleware[devtools调试中间件]\nimmer-middleware[immer可变更新]\nredux-middleware[redux风格dispatch]\nsubscribe-with-selector[选择器订阅]\nstate-initializers[combine与ssrSafe]\npackage-entrypoints -->|聚合导出| vanilla-store\npackage-entrypoints -->|聚合导出| react-binding\npackage-entrypoints -->|聚合导出| shallow-comparison\npackage-entrypoints -->|聚合导出| persist-middleware\npackage-entrypoints -->|聚合导出| devtools-middleware\npackage-entrypoints -->|聚合导出| subscribe-with-selector\npackage-entrypoints -->|聚合导出| redux-middleware\npackage-entrypoints -->|聚合导出| state-initializers\nreact-binding -->|构建于| vanilla-store\ntraditional-binding -->|构建于| vanilla-store\ndevtools-middleware -.->|类型依赖| vanilla-store\npersist-middleware -.->|类型依赖| vanilla-store\nredux-middleware -.->|类型依赖| vanilla-store\nredux-middleware -.->|复用| devtools-middleware\nsubscribe-with-selector -.->|类型依赖| vanilla-store\nstate-initializers -.->|类型依赖| vanilla-store\nimmer-middleware -.->|类型依赖| vanilla-store",
   "challenges": [
     {
-      "id": "z01",
-      "moduleId": "vanilla-core",
+      "id": "c01",
+      "moduleId": "vanilla-store",
       "type": "choice",
-      "prompt": "zustand 的 vanilla store 用什么数据结构保存订阅监听器？",
+      "prompt": "调用 setState({x:1}) 与 setState({x:1}, true) 时，内部对 state 的处理有何不同？",
       "options": [
         {
           "id": "A",
-          "text": "Array（数组）"
+          "text": "默认（replace 省略）会浅拷贝旧 state 再合并新属性；replace=true 则直接把新对象整体赋值"
         },
         {
           "id": "B",
-          "text": "Set（集合）"
+          "text": "默认整体替换，只有 replace=true 时才做合并"
         },
         {
           "id": "C",
-          "text": "Map（键值映射）"
+          "text": "两种写法效果相同，因为传入的都是对象"
         },
         {
           "id": "D",
-          "text": "WeakMap（弱键映射）"
-        }
-      ],
-      "evidence": [
-        {
-          "path": "src/vanilla.ts",
-          "startLine": 64,
-          "endLine": 64,
-          "anchor": "const listeners: Set<Listener> = new Set()",
-          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
-        }
-      ],
-      "difficulty": 1,
-      "fixture": true
-    },
-    {
-      "id": "z02",
-      "moduleId": "vanilla-core",
-      "type": "judge",
-      "prompt": "setState 时若新状态与旧状态 Object.is 相等，zustand 仍会通知所有监听器。",
-      "evidence": [
-        {
-          "path": "src/vanilla.ts",
-          "startLine": 73,
-          "endLine": 80,
-          "anchor": "if (!Object.is(nextState, state))",
-          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          "text": "replace 参数只决定是否通知订阅者，不影响 state 结构"
         }
       ],
       "difficulty": 2,
-      "fixture": true
-    },
-    {
-      "id": "z03",
-      "moduleId": "vanilla-core",
-      "type": "choice",
-      "prompt": "默认情况下 setState({ count: 1 }) 如何合并进已有状态？",
-      "options": [
-        {
-          "id": "A",
-          "text": "深递归合并"
-        },
-        {
-          "id": "B",
-          "text": "Object.assign 浅合并"
-        },
-        {
-          "id": "C",
-          "text": "整体替换旧状态"
-        },
-        {
-          "id": "D",
-          "text": "交给 immer produce"
-        }
-      ],
       "evidence": [
         {
           "path": "src/vanilla.ts",
           "startLine": 75,
           "endLine": 78,
-          "anchor": "Object.assign({}, state, nextState)",
+          "anchor": "(replace ?? (typeof nextState !== 'object' || nextState === null))",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 2,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z04",
+      "id": "c02",
       "moduleId": "react-binding",
       "type": "choice",
-      "prompt": "useStore 借助哪个 React API 订阅外部 store？",
+      "prompt": "useStore 为什么把 selector 包进 React.useCallback 作为 useSyncExternalStore 的 getSnapshot？",
       "options": [
         {
           "id": "A",
-          "text": "useEffect + useState"
+          "text": "useSyncExternalStore 要求 getSnapshot 引用稳定，否则每次渲染传入新函数会触发重订阅甚至死循环"
         },
         {
           "id": "B",
-          "text": "useSyncExternalStore"
+          "text": "useCallback 缓存了 selector 的计算结果以避免重复调用 getState"
         },
         {
           "id": "C",
-          "text": "useReducer"
+          "text": "目的是让同一个 selector 能在多个 store 间共享"
         },
         {
           "id": "D",
-          "text": "useContext"
+          "text": "这是为了配合 useDebugValue 显示调试信息"
         }
       ],
+      "difficulty": 2,
       "evidence": [
         {
           "path": "src/react.ts",
           "startLine": 30,
-          "endLine": 34,
-          "anchor": "React.useSyncExternalStore",
+          "endLine": 33,
+          "anchor": "React.useCallback(() => selector(api.getState()), [api, selector])",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 1,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z05",
-      "moduleId": "react-binding",
-      "type": "judge",
-      "prompt": "create() 返回的 hook 上可以直接调用 getState() / setState() 等 store API。",
-      "evidence": [
-        {
-          "path": "src/react.ts",
-          "startLine": 56,
-          "endLine": 58,
-          "anchor": "Object.assign(useBoundStore, api)",
-          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
-        }
-      ],
-      "difficulty": 2,
-      "fixture": true
-    },
-    {
-      "id": "z06",
-      "moduleId": "shallow-utils",
+      "id": "c03",
+      "moduleId": "traditional-binding",
       "type": "choice",
-      "prompt": "useShallow 用什么缓存上一次 selector 的结果？",
+      "prompt": "在 traditional API 中调用 useStoreWithEqualityFn(api, sel) 但不传 equalityFn，行为是？",
       "options": [
         {
           "id": "A",
-          "text": "useMemo"
+          "text": "没有自定义比较，若 sel 每次返回新引用就会重复渲染，需显式传 equalityFn（如 shallow）"
         },
         {
           "id": "B",
-          "text": "useRef"
+          "text": "不传 equalityFn 时框架自动启用浅比较兜底"
         },
         {
           "id": "C",
-          "text": "useState"
+          "text": "equalityFn 只能在 createWithEqualityFn 的第二参数设定，调用 hook 时无法覆盖"
         },
         {
           "id": "D",
-          "text": "模块级 WeakMap"
+          "text": "equalityFn 同时用于服务端与客户端快照比较"
         }
       ],
+      "difficulty": 2,
+      "evidence": [
+        {
+          "path": "src/traditional.ts",
+          "startLine": 72,
+          "endLine": 75,
+          "anchor": "equalityFn = defaultEqualityFn,",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "fixture": false
+    },
+    {
+      "id": "c04",
+      "moduleId": "shallow-comparison",
+      "type": "choice",
+      "prompt": "useShallow(sel) 返回的包装函数在两次调用间做了什么？",
+      "options": [
+        {
+          "id": "A",
+          "text": "若新旧结果浅层相等就返回旧缓存 prev.current，否则更新缓存，从而提供稳定引用"
+        },
+        {
+          "id": "B",
+          "text": "每次都返回 selector 新产生的对象，保证引用最新"
+        },
+        {
+          "id": "C",
+          "text": "内部做深度比较，只有完全递归相同才复用旧值"
+        },
+        {
+          "id": "D",
+          "text": "直接读取并返回 store 的初始状态"
+        }
+      ],
+      "difficulty": 2,
       "evidence": [
         {
           "path": "src/react/shallow.ts",
-          "startLine": 5,
-          "endLine": 5,
-          "anchor": "React.useRef<U>(undefined)",
+          "startLine": 8,
+          "endLine": 10,
+          "anchor": "return shallow(prev.current, next)",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 2,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z07",
-      "moduleId": "shallow-utils",
+      "id": "c05",
+      "moduleId": "shallow-comparison",
       "type": "judge",
-      "prompt": "shallow({}, {}) 对两个不同的空对象字面量返回 true。",
+      "prompt": "shallow({a:1}, new Map([[\"a\",1]])) 会逐键比较并最终返回 true。",
+      "difficulty": 2,
       "evidence": [
         {
           "path": "src/vanilla/shallow.ts",
-          "startLine": 48,
-          "endLine": 74,
-          "anchor": "export function shallow",
+          "startLine": 60,
+          "endLine": 62,
+          "anchor": "if (Object.getPrototypeOf(valueA) !== Object.getPrototypeOf(valueB)) {",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 3,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z08",
-      "moduleId": "mw-persist",
+      "id": "c06",
+      "moduleId": "persist-middleware",
       "type": "choice",
-      "prompt": "persist 中间件默认使用哪种存储？",
+      "prompt": "默认 merge 在 rehydrate 时如何把持久化状态与当前初始状态合并（含嵌套对象）？",
       "options": [
         {
           "id": "A",
-          "text": "sessionStorage"
+          "text": "浅合并：持久化状态的同名顶层字段覆盖初始值，嵌套对象整体被替换而非递归合并"
         },
         {
           "id": "B",
-          "text": "localStorage"
+          "text": "深合并：逐层递归合并嵌套对象，保留初始值中的额外字段"
         },
         {
           "id": "C",
-          "text": "IndexedDB"
+          "text": "完全忽略当前初始状态，整体替换为持久化内容"
         },
         {
           "id": "D",
-          "text": "Cookie"
+          "text": "初始值始终优先，持久化状态只补全缺失字段"
         }
       ],
+      "difficulty": 2,
       "evidence": [
         {
           "path": "src/middleware/persist.ts",
-          "startLine": 179,
-          "endLine": 179,
-          "anchor": "window.localStorage",
+          "startLine": 182,
+          "endLine": 185,
+          "anchor": "...(persistedState as object),",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 1,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z09",
-      "moduleId": "mw-persist",
-      "type": "judge",
-      "prompt": "持久化状态版本不匹配且未提供 migrate 时，persist 会抛出异常中断水合。",
-      "evidence": [
+      "id": "c07",
+      "moduleId": "devtools-middleware",
+      "type": "choice",
+      "prompt": "若运行环境没有 __REDUX_DEVTOOLS_EXTENSION__（且 enabled 未强开），devtools 中间件如何工作？",
+      "options": [
         {
-          "path": "src/middleware/persist.ts",
-          "startLine": 263,
-          "endLine": 279,
-          "anchor": "couldn't be migrated",
-          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          "id": "A",
+          "text": "直接返回未包装的原始初始化结果，不建立 connection、不发送任何 action"
+        },
+        {
+          "id": "B",
+          "text": "仍创建 connection 但把所有消息静默丢弃"
+        },
+        {
+          "id": "C",
+          "text": "抛错，要求必须提供 connection 才能使用 devtools()"
+        },
+        {
+          "id": "D",
+          "text": "自动降级为用 localStorage 记录时间旅行历史"
         }
       ],
-      "difficulty": 3,
-      "fixture": true
-    },
-    {
-      "id": "z10",
-      "moduleId": "mw-devtools",
-      "type": "judge",
-      "prompt": "未检测到 Redux DevTools 扩展时，devtools 中间件会抛出错误。",
+      "difficulty": 2,
       "evidence": [
         {
           "path": "src/middleware/devtools.ts",
           "startLine": 258,
           "endLine": 260,
-          "anchor": "if (!extensionConnector)",
+          "anchor": "return fn(set, get, api)",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 2,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z11",
-      "moduleId": "mw-immer",
-      "type": "choice",
-      "prompt": "immer 中间件如何处理函数形式的 updater？",
-      "options": [
-        {
-          "id": "A",
-          "text": "直接执行该函数"
-        },
-        {
-          "id": "B",
-          "text": "用 immer 的 produce 包装"
-        },
-        {
-          "id": "C",
-          "text": "JSON 序列化克隆"
-        },
-        {
-          "id": "D",
-          "text": "Object.freeze 冻结"
-        }
-      ],
+      "id": "c08",
+      "moduleId": "immer-middleware",
+      "type": "judge",
+      "prompt": "immer 中间件会对 setState 传入的任意对象（如 setState({foo:'bar'})）也用 produce 包装。",
+      "difficulty": 1,
       "evidence": [
         {
           "path": "src/middleware/immer.ts",
           "startLine": 76,
-          "endLine": 81,
-          "anchor": "produce(updater as any)",
+          "endLine": 79,
+          "anchor": "typeof updater === 'function' ? produce(updater as any) : updater",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 2,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z12",
-      "moduleId": "mw-redux",
+      "id": "c09",
+      "moduleId": "redux-middleware",
       "type": "choice",
-      "prompt": "redux 中间件的 dispatch(action) 内部做什么？",
+      "prompt": "关于 redux 中间件产生的 dispatch，下列描述正确的是？",
       "options": [
         {
           "id": "A",
-          "text": "用 reducer(state, action) 计算新状态后调用 set"
+          "text": "dispatch 调用 reducer 更新状态、把 action 作为 setState 第三参供 devtools 显示，并返回该 action"
         },
         {
           "id": "B",
-          "text": "直接替换整个 state"
+          "text": "dispatch 直接返回 reducer 计算出的新状态对象"
         },
         {
           "id": "C",
-          "text": "只向 DevTools 发送动作"
+          "text": "dispatch 不修改状态，只把 action 转发给 devtools"
         },
         {
           "id": "D",
-          "text": "触发 subscribe 监听器"
+          "text": "dispatch 每次都会把 dispatchFromDevtools 重置为 false"
         }
       ],
+      "difficulty": 2,
       "evidence": [
         {
           "path": "src/middleware/redux.ts",
           "startLine": 42,
-          "endLine": 45,
-          "anchor": "reducer(state, action)",
+          "endLine": 46,
+          "anchor": "(set as NamedSet<S>)((state: S) => reducer(state, action), false, action)",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 2,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z13",
-      "moduleId": "mw-subscribe",
+      "id": "c10",
+      "moduleId": "subscribe-with-selector",
       "type": "judge",
-      "prompt": "subscribeWithSelector 未指定 equalityFn 时，默认用 Object.is 比较选中切片。",
+      "prompt": "未提供 equalityFn 时，subscribeWithSelector 用浅比较判定，因此 selector 返回字段相同但引用不同的对象不会触发回调。",
+      "difficulty": 2,
       "evidence": [
         {
           "path": "src/middleware/subscribeWithSelector.ts",
           "startLine": 54,
           "endLine": 54,
-          "anchor": "options?.equalityFn || Object.is",
+          "anchor": "const equalityFn = options?.equalityFn || Object.is",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 2,
-      "fixture": true
+      "fixture": false
     },
     {
-      "id": "z14",
-      "moduleId": "traditional-binding",
+      "id": "c11",
+      "moduleId": "state-initializers",
       "type": "choice",
-      "prompt": "traditional.ts 的 useStoreWithEqualityFn 基于哪个外部 shim？",
+      "prompt": "combine(initialState, create) 在运行时的返回值与合并语义是什么？",
       "options": [
         {
           "id": "A",
-          "text": "use-sync-external-store/shim/with-selector"
+          "text": "返回 (...args)=>Object.assign({}, initialState, create(...args))，create 的同名属性覆盖 initialState"
         },
         {
           "id": "B",
-          "text": "react-dom/server"
+          "text": "仅做类型断言，运行时不合并，直接返回 create 的结果"
         },
         {
           "id": "C",
-          "text": "scheduler"
+          "text": "深拷贝 initialState 后递归合并 create 返回值"
         },
         {
           "id": "D",
-          "text": "redux"
+          "text": "create 优先级更低，仅在其缺失字段时由 initialState 填充"
         }
       ],
+      "difficulty": 1,
       "evidence": [
         {
-          "path": "src/traditional.ts",
-          "startLine": 2,
-          "endLine": 2,
-          "anchor": "use-sync-external-store/shim/with-selector",
+          "path": "src/middleware/combine.ts",
+          "startLine": 14,
+          "endLine": 14,
+          "anchor": "return (...args) => Object.assign({}, initialState, (create as any)(...args))",
           "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
         }
       ],
-      "difficulty": 3,
-      "fixture": true
+      "fixture": false
+    },
+    {
+      "id": "c12",
+      "moduleId": "package-entrypoints",
+      "type": "judge",
+      "prompt": "从 zustand/middleware 导出的 ssrSafe 以 unstable_ 前缀命名，persist 同样带有该前缀。",
+      "difficulty": 1,
+      "evidence": [
+        {
+          "path": "src/middleware.ts",
+          "startLine": 17,
+          "endLine": 17,
+          "anchor": "export { ssrSafe as unstable_ssrSafe } from './middleware/ssrSafe.ts'",
+          "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+        }
+      ],
+      "fixture": false
     }
   ],
   "source": {
@@ -3121,5 +3157,219 @@
     "src/types.d.ts": "declare interface ImportMeta {\n  env?: {\n    MODE: string\n  }\n}\n",
     "src/vanilla.ts": "type SetStateInternal<T> = {\n  _(\n    partial: T | Partial<T> | { _(state: T): T | Partial<T> }['_'],\n    replace?: false,\n  ): void\n  _(state: T | { _(state: T): T }['_'], replace: true): void\n}['_']\n\nexport interface StoreApi<T> {\n  setState: SetStateInternal<T>\n  getState: () => T\n  getInitialState: () => T\n  subscribe: (listener: (state: T, prevState: T) => void) => () => void\n}\n\nexport type ExtractState<S> = S extends { getState: () => infer T } ? T : never\n\ntype Get<T, K, F> = K extends keyof T ? T[K] : F\n\nexport type Mutate<S, Ms> = number extends Ms['length' & keyof Ms]\n  ? S\n  : Ms extends []\n    ? S\n    : Ms extends [[infer Mi, infer Ma], ...infer Mrs]\n      ? Mutate<StoreMutators<S, Ma>[Mi & StoreMutatorIdentifier], Mrs>\n      : never\n\nexport type StateCreator<\n  T,\n  Mis extends [StoreMutatorIdentifier, unknown][] = [],\n  Mos extends [StoreMutatorIdentifier, unknown][] = [],\n  U = T,\n> = ((\n  setState: Get<Mutate<StoreApi<T>, Mis>, 'setState', never>,\n  getState: Get<Mutate<StoreApi<T>, Mis>, 'getState', never>,\n  store: Mutate<StoreApi<T>, Mis>,\n) => U) & { $$storeMutators?: Mos }\n\n// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type\nexport interface StoreMutators<S, A> {}\nexport type StoreMutatorIdentifier = keyof StoreMutators<unknown, unknown>\n\ntype CreateStore = {\n  <T, Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n  ): Mutate<StoreApi<T>, Mos>\n\n  <T>(): <Mos extends [StoreMutatorIdentifier, unknown][] = []>(\n    initializer: StateCreator<T, [], Mos>,\n  ) => Mutate<StoreApi<T>, Mos>\n}\n\ntype CreateStoreImpl = <\n  T,\n  Mos extends [StoreMutatorIdentifier, unknown][] = [],\n>(\n  initializer: StateCreator<T, [], Mos>,\n) => Mutate<StoreApi<T>, Mos>\n\nconst createStoreImpl: CreateStoreImpl = (createState) => {\n  type TState = ReturnType<typeof createState>\n  type Listener = (state: TState, prevState: TState) => void\n  let state: TState\n  const listeners: Set<Listener> = new Set()\n\n  const setState: StoreApi<TState>['setState'] = (partial, replace) => {\n    // TODO: Remove type assertion once https://github.com/microsoft/TypeScript/issues/37663 is resolved\n    // https://github.com/microsoft/TypeScript/issues/37663#issuecomment-759728342\n    const nextState =\n      typeof partial === 'function'\n        ? (partial as (state: TState) => TState)(state)\n        : partial\n    if (!Object.is(nextState, state)) {\n      const previousState = state\n      state =\n        (replace ?? (typeof nextState !== 'object' || nextState === null))\n          ? (nextState as TState)\n          : Object.assign({}, state, nextState)\n      listeners.forEach((listener) => listener(state, previousState))\n    }\n  }\n\n  const getState: StoreApi<TState>['getState'] = () => state\n\n  const getInitialState: StoreApi<TState>['getInitialState'] = () =>\n    initialState\n\n  const subscribe: StoreApi<TState>['subscribe'] = (listener) => {\n    listeners.add(listener)\n    // Unsubscribe\n    return () => listeners.delete(listener)\n  }\n\n  const api = { setState, getState, getInitialState, subscribe }\n  const initialState = (state = createState(setState, getState, api))\n  return api as any\n}\n\nexport const createStore = ((createState) =>\n  createState ? createStoreImpl(createState) : createStoreImpl) as CreateStore\n",
     "src/vanilla/shallow.ts": "const isIterable = (obj: object): obj is Iterable<unknown> =>\n  Symbol.iterator in obj\n\nconst hasIterableEntries = (\n  value: Iterable<unknown>,\n): value is Iterable<unknown> & {\n  entries(): Iterable<[unknown, unknown]>\n} =>\n  // HACK: avoid checking entries type\n  'entries' in value\n\nconst compareEntries = (\n  valueA: { entries(): Iterable<[unknown, unknown]> },\n  valueB: { entries(): Iterable<[unknown, unknown]> },\n) => {\n  const mapA = valueA instanceof Map ? valueA : new Map(valueA.entries())\n  const mapB = valueB instanceof Map ? valueB : new Map(valueB.entries())\n  if (mapA.size !== mapB.size) {\n    return false\n  }\n  for (const [key, value] of mapA) {\n    if (!mapB.has(key) || !Object.is(value, mapB.get(key))) {\n      return false\n    }\n  }\n  return true\n}\n\n// Ordered iterables\nconst compareIterables = (\n  valueA: Iterable<unknown>,\n  valueB: Iterable<unknown>,\n) => {\n  const iteratorA = valueA[Symbol.iterator]()\n  const iteratorB = valueB[Symbol.iterator]()\n  let nextA = iteratorA.next()\n  let nextB = iteratorB.next()\n  while (!nextA.done && !nextB.done) {\n    if (!Object.is(nextA.value, nextB.value)) {\n      return false\n    }\n    nextA = iteratorA.next()\n    nextB = iteratorB.next()\n  }\n  return !!nextA.done && !!nextB.done\n}\n\nexport function shallow<T>(valueA: T, valueB: T): boolean {\n  if (Object.is(valueA, valueB)) {\n    return true\n  }\n  if (\n    typeof valueA !== 'object' ||\n    valueA === null ||\n    typeof valueB !== 'object' ||\n    valueB === null\n  ) {\n    return false\n  }\n  if (Object.getPrototypeOf(valueA) !== Object.getPrototypeOf(valueB)) {\n    return false\n  }\n  if (isIterable(valueA) && isIterable(valueB)) {\n    if (hasIterableEntries(valueA) && hasIterableEntries(valueB)) {\n      return compareEntries(valueA, valueB)\n    }\n    return compareIterables(valueA, valueB)\n  }\n  // assume plain objects\n  return compareEntries(\n    { entries: () => Object.entries(valueA) },\n    { entries: () => Object.entries(valueB) },\n  )\n}\n"
+  },
+  "learningPath": {
+    "steps": [
+      {
+        "id": "s01",
+        "moduleId": "vanilla-store",
+        "title": "核心 Store（vanilla）",
+        "relationEdgeIds": [
+          "package-entrypoints->vanilla-store",
+          "react-binding->vanilla-store",
+          "traditional-binding->vanilla-store",
+          "devtools-middleware->vanilla-store",
+          "persist-middleware->vanilla-store",
+          "redux-middleware->vanilla-store",
+          "subscribe-with-selector->vanilla-store",
+          "state-initializers->vanilla-store",
+          "immer-middleware->vanilla-store"
+        ],
+        "evidence": [
+          {
+            "path": "src/vanilla.ts",
+            "startLine": 99,
+            "endLine": 100,
+            "anchor": "export const createStore = ((createState) =>",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s02",
+        "moduleId": "react-binding",
+        "title": "React 绑定",
+        "relationEdgeIds": [
+          "package-entrypoints->react-binding",
+          "react-binding->vanilla-store"
+        ],
+        "evidence": [
+          {
+            "path": "src/react.ts",
+            "startLine": 26,
+            "endLine": 37,
+            "anchor": "  const slice = React.useSyncExternalStore(",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s03",
+        "moduleId": "traditional-binding",
+        "title": "传统 API（equalityFn）",
+        "relationEdgeIds": [
+          "traditional-binding->vanilla-store"
+        ],
+        "evidence": [
+          {
+            "path": "src/traditional.ts",
+            "startLine": 31,
+            "endLine": 45,
+            "anchor": "  const slice = useSyncExternalStoreWithSelector(",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s04",
+        "moduleId": "devtools-middleware",
+        "title": "devtools 时间旅行调试",
+        "relationEdgeIds": [
+          "package-entrypoints->devtools-middleware",
+          "devtools-middleware->vanilla-store",
+          "redux-middleware->devtools-middleware"
+        ],
+        "evidence": [
+          {
+            "path": "src/middleware/devtools.ts",
+            "startLine": 562,
+            "endLine": 562,
+            "anchor": "export const devtools = devtoolsImpl as unknown as Devtools",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s05",
+        "moduleId": "immer-middleware",
+        "title": "immer 可变式更新",
+        "relationEdgeIds": [
+          "immer-middleware->vanilla-store"
+        ],
+        "evidence": [
+          {
+            "path": "src/middleware/immer.ts",
+            "startLine": 87,
+            "endLine": 87,
+            "anchor": "export const immer = immerImpl as unknown as Immer",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s06",
+        "moduleId": "persist-middleware",
+        "title": "persist 持久化中间件",
+        "relationEdgeIds": [
+          "package-entrypoints->persist-middleware",
+          "persist-middleware->vanilla-store"
+        ],
+        "evidence": [
+          {
+            "path": "src/middleware/persist.ts",
+            "startLine": 401,
+            "endLine": 401,
+            "anchor": "export const persist = persistImpl as unknown as Persist",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s07",
+        "moduleId": "redux-middleware",
+        "title": "redux 风格 dispatch",
+        "relationEdgeIds": [
+          "package-entrypoints->redux-middleware",
+          "redux-middleware->vanilla-store",
+          "redux-middleware->devtools-middleware"
+        ],
+        "evidence": [
+          {
+            "path": "src/middleware/redux.ts",
+            "startLine": 50,
+            "endLine": 50,
+            "anchor": "export const redux = reduxImpl as unknown as Redux",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s08",
+        "moduleId": "state-initializers",
+        "title": "combine 与 ssrSafe",
+        "relationEdgeIds": [
+          "package-entrypoints->state-initializers",
+          "state-initializers->vanilla-store"
+        ],
+        "evidence": [
+          {
+            "path": "src/middleware/combine.ts",
+            "startLine": 5,
+            "endLine": 15,
+            "anchor": "export function combine<",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s09",
+        "moduleId": "subscribe-with-selector",
+        "title": "带选择器的订阅",
+        "relationEdgeIds": [
+          "package-entrypoints->subscribe-with-selector",
+          "subscribe-with-selector->vanilla-store"
+        ],
+        "evidence": [
+          {
+            "path": "src/middleware/subscribeWithSelector.ts",
+            "startLine": 72,
+            "endLine": 73,
+            "anchor": "export const subscribeWithSelector =",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s10",
+        "moduleId": "shallow-comparison",
+        "title": "浅比较与 useShallow",
+        "relationEdgeIds": [
+          "package-entrypoints->shallow-comparison"
+        ],
+        "evidence": [
+          {
+            "path": "src/vanilla/shallow.ts",
+            "startLine": 48,
+            "endLine": 74,
+            "anchor": "export function shallow<T>(valueA: T, valueB: T): boolean {",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      },
+      {
+        "id": "s11",
+        "moduleId": "package-entrypoints",
+        "title": "包入口与导出聚合",
+        "relationEdgeIds": [
+          "package-entrypoints->vanilla-store",
+          "package-entrypoints->react-binding",
+          "package-entrypoints->shallow-comparison",
+          "package-entrypoints->persist-middleware",
+          "package-entrypoints->devtools-middleware",
+          "package-entrypoints->subscribe-with-selector",
+          "package-entrypoints->redux-middleware",
+          "package-entrypoints->state-initializers"
+        ],
+        "evidence": [
+          {
+            "path": "src/middleware.ts",
+            "startLine": 1,
+            "endLine": 17,
+            "anchor": "export { redux } from './middleware/redux.ts'",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      }
+    ]
   }
 }

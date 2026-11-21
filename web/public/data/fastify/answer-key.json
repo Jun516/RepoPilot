@@ -1,0 +1,46 @@
+{
+  "c01": {
+    "answer": "B",
+    "explanation": "当主机参数使用本地回环名时，主服务器启动后再解析所有候选地址，并为缺失地址创建二级服务器；全部绑定完成后才触发监听回调。这样能覆盖 IPv4 与 IPv6 多个回环地址。"
+  },
+  "c02": {
+    "answer": "false",
+    "explanation": "源码在默认分支先注册无尾斜杠路由，然后只有当 ignoreTrailingSlash 不为 true 时才补上有尾斜杠路由；因此前缀已带斜杠且配置为 true 时不会重复注册。"
+  },
+  "c03": {
+    "answer": "C",
+    "explanation": "处理请求时 QUERY 属于带体方法，源码对缺少 Content-Type 的请求直接返回 400 并发送 FST_ERR_ROUTE_MISSING_CONTENT_TYPE，而不是交给处理器或返回 415。"
+  },
+  "c04": {
+    "answer": "B",
+    "explanation": "preParsing 运行器在 next 收到新 payload 后，会把请求内部负载流符号指向这个新流；后续内容类型解析读取的是它，而不是直接改写 raw 请求流。"
+  },
+  "c05": {
+    "answer": "B",
+    "explanation": "reply.sent 的读取器同时检查 hijack 标记和底层响应 writableEnded；一旦手工接管或原始响应已结束，就视为已发送，后续 send 会警告并阻止正常输出。"
+  },
+  "c06": {
+    "answer": "B",
+    "explanation": "内容类型缓存会遍历注册的正则列表。若用户正则带全局或粘性 flag，lastIndex 会在每次 test 后移动，所以源码在匹配前重置它，避免跨请求产生不一致匹配。"
+  },
+  "c07": {
+    "answer": "B",
+    "explanation": "序列化查找先精确匹配状态码，若没有命中再把状态码首数字与 xx 拼接成范围键，最后才查 default。因此 204 能命中 2xx，即使没有单独写 204。"
+  },
+  "c08": {
+    "answer": "B",
+    "explanation": "错误处理器链利用原型继承。源码在取出处理器后立即把 next 指向其原型，这样局部处理失败或继续抛出时，还能沿封装作用域回到更上层的处理器。"
+  },
+  "c09": {
+    "answer": "B",
+    "explanation": "LogController 会先判断 disableRequestLogging 是否为函数；isLogDisabled 对每个请求调用它，返回 true 才跳过入站和完成日志，所以它不只接受布尔开关。"
+  },
+  "c10": {
+    "answer": "B",
+    "explanation": "decorateRequest 和 decorateReply 会先做引用类型检查。普通对象没有 getter/setter 会被拒绝并抛出 FST_ERR_DEC_REFERENCE_TYPE，避免在原型上共享状态。"
+  },
+  "c11": {
+    "answer": "B",
+    "explanation": "校验函数会深拷贝选项，填默认值并移除未知顶层键，非法时抛错；成功后再 deepFreezeObject 递归冻结，因此 initialConfig 是冻结副本而不是用户原对象。"
+  }
+}

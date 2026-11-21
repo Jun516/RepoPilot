@@ -178,7 +178,7 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
 
         <div className="challenges-footnote">
           <InfoIcon />
-          V0.1 判分在浏览器本地完成（确定性比对，同答案同结果）；答案键与题目分离存储，V0.3 起判分迁移至服务端 Function。
+          判分在浏览器本地完成（确定性比对，同答案同结果）；答案键与题目分离存储，V0.3 起判分迁移至服务端 Function。
         </div>
       </div>
     </div>

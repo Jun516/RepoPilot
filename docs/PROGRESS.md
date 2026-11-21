@@ -1,7 +1,7 @@
 # PROGRESS — RepoPilot
 
 > 逐版本实施记录。每版记录：范围落地情况、真实/fixture 边界、验证证据、验收对照、遗留与下一步。
-> 当前状态：**V0.1 已获用户验收**（2026-11-20 体验反馈「整体体验不错」+ Fix-1 复验确认），正式 Git 检查点已保存；**V0.2 启动中**，门控项（开发期 QCA 凭证 / Credits 小额验证）待用户单独确认。
+> 当前状态：**V0.1 已获用户验收**（2026-11-20），正式 Git 检查点 7f1495a；**V0.2 三仓库真实工件齐备**（zustand / httpie / fastify 全部 QCA 生成 + 硬门禁校验，合计 21.60 credits），learningPath 演示复用契约落地，浏览器三仓库全量验证 42/42；**待用户体验验收 → V0.2 正式 Git 检查点**。
 
 ---
 
@@ -83,3 +83,103 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 - 修复：移除题卡的 `layout` 投影动画（[ChallengesView.tsx](../web/src/components/ChallengesView.tsx)），保留入场 spring 与判定面板高度动画；视图切换动画不变。
 - 验证：切换矩阵 **54/54 通过**——5 种筛选 × 3 轮「挑战→地图→源码」循环、非默认筛选下判分后 6 次往复切换（判定状态保留）、80ms 间隔 7 连点压力后落定、移动端筛选后切地图；原全流程回归复跑全绿、0 控制台错误；`tsc --noEmit` 与 `vite build` 通过。
 - 体验取舍：筛选切换/判定展开时兄弟题卡由平滑位移改为即时重排（入场动画保留），换取视图切换的确定性稳定。
+---
+
+## V0.2 — 离线索引管线 + QCA 真实工件（2026-11-20，非门控部分完成）
+
+演示仓库注册表（`pipeline/src/repos.ts`）：`zustand`（pmndrs/zustand v5.1.0，TS）、`httpie`（httpie/cli 3.2.4，Python，BSD-3-Clause）、`fastify`（fastify/fastify v5.12.8，JS，MIT）。选型核验：httpie 9,825 行 / fastify 8,563 行，均 ≤ 50,000 行上限；许可证头部匹配通过。
+
+### 1. 范围落地（非门控）
+
+- **多语言解析**（`parse.ts` 重写）：TS / JS（含 CommonJS `require()` 依赖边 + `module.exports` 导出识别）/ Python（`decorated_definition`、顶层赋值、`import` / `from … import` 相对层级解析）。实测：zustand 16 文件 / 243 符号 / 23 边（与 V0.1 完全一致）；httpie 78 文件 / 1,563 符号 / 201 边；fastify 32 文件 / 874 符号 / 93 边 / 85 导出。
+- **QCA provider**（`qca.ts`）：REST 客户端（账户实测 origin `https://api.qoder.com.cn/api/v1/cloud`）、`.env` 凭证读取（缺失 → 安全门控错误，exit 2）、模型目录选择（`QCA_MODEL` 可覆盖，默认性价比最优启用项）、Agent/Environment 资源缓存（`.cache/qca-resources.json`）、Session + budget 上限、事件轮询至 `status_idle`、`session.usage` 快照记账（`.cache/qca-usage.json`）、JSON 提取 + zod 校验。
+- **生成编排**（`generate.ts`）：repomix `TokenCounter`（o200k_base）token 预算打包（60k）+ `runSecurityCheck` 敏感信息扫描；模块卡 / Mermaid 架构图 / 挑战题三段提示词；校验失败按 section 反馈重试 ≤ 2 轮；产出 `generation-report.json`（模型 / 尝试次数 / 每次调用 credits / 上下文 token / 排除文件）。
+- **Mermaid 校验**（`mermaid.ts` + `validate.ts` 扩展）：`mermaid.parse`（jsdom 环境）语法硬门禁 + 约束子集读取器 + 确定性分层布局（depth×260 / index×300）；映射门禁：Mermaid 节点 == 图节点 == 模块卡、边集合一致、虚线 ↔ typeOnly 一致。
+- **CLI**（`index.ts`）：`--repo <id>` / `--all` / `--dry-run` / `--qca`（zustand 默认仍走 fixture，`--qca` 才真实生成）。dry-run 只写上下文与提示词到 `.cache/<id>/dry-run/`，零 QCA 调用。
+- **前端**：仓库切换器（`/data/index.json` 清单驱动）、按仓库数据路径 `/data/<id>/`、语义来源徽标（fixture / QCA 生成·已校验 / mock）、动态 HUD 标题与模块卡来源说明；切换仓库重置答题进度并回到地图。
+- **schema  additive 扩展**（SCHEMA_VERSION 仍为 '1'）：`fixture: boolean`、`generator.semantic: 'fixture-handwritten'|'qca'|'mock'`、可选 `graphMermaid`。
+
+### 2. 真实 / fixture 边界
+
+- 确定性数据（文件 / 符号 / 依赖边 / 源码）三仓库全部真实解析。
+- 语义层：zustand 仍为手工 fixture（徽标明示）；httpie / fastify 语义层**尚未生成**——门控未确认，管线在凭证缺失时安全拒绝（exit 2），不产出任何冒充 AI 的工件。
+- 截至本节写入，**未发起任何真实 QCA 调用**（`.cache/qca-resources.json` / `qca-usage.json` 均不存在）。
+
+### 3. 验证证据
+
+- zustand 工件回归：与检查点 7f1495a 逐字节比对，仅 `indexedAt` 时间戳差异。
+- 防线自测 **7/7**：原 4 项注入 + 新增「非法 Mermaid 语法」「未知 Mermaid 节点」均被拒绝。
+- Mermaid 语法门禁实测：合法 flowchart 通过 / 残缺语法拒绝 / 非 flowchart（pie）拒绝；子集读取 + 布局 roundtrip 一致。
+- dry-run：httpie 上下文 59,960 tokens（72 文件入选 / 6 超预算跳过）、fastify 59,746 tokens（30 入选 / 2 跳过），敏感文件 0。
+- 门控路径：无凭证运行 `--repo httpie` → 安全门控错误，exit 2。
+- 前端：V0.1 全流程回归 0 错误；切换矩阵 **54/54**；仓库切换专项 **13/13**（含临时第二仓库验证切换 / 徽标 / 进度重置 1/14→0/14 / 移动端无溢出，验证后已清理）；`tsc --noEmit` 全工作区 + `vite build` 通过。
+
+### 4. 门控清单（待用户逐项单独确认）
+
+1. **开发期 QCA 凭证**：用户在 Qoder 控制台「设置 → 个人访问令牌」创建 PAT，自行写入 `pipeline/.env`（模板 `pipeline/.env.example`，已 gitignore）。不经过聊天 / 前端 / 提示词。
+2. **Credits 小额验证**：先 `--repo zustand --qca` 单仓库生成并记录用量 → 汇报 → 确认后扩至 httpie / fastify（每仓库 ≥ 8 道挑战题）。
+
+### 5. 下一步
+
+门控确认后执行真实生成（#27）；三仓库工件齐备后做质量抽检与用户验收，验收通过后保存 V0.2 正式 Git 检查点。
+
+### 6. 真实生成记录（zustand 单仓库小额验证，2026-11-21）
+
+门控①（开发期 PAT，用户自行写入 `pipeline/.env`）与门控②（Credits 小额验证）已获用户确认；模型按用户要求选消耗最低项 `qfmodel`（price_factor 0.1）。
+
+**首次运行与恢复**：首轮 `--repo zustand --qca` 在 challenges 段超时（240s）退出。诊断发现两个问题：① 用量解析 bug——`session.usage` 事件的 credits 字段在事件**顶层**（`model_credits`/`sandbox_runtime_credits`/`total_credits`），原代码读 `ev.usage` 嵌套对象导致记账为 0；② challenges 会话仍在 running（qfmodel 大提示词推理慢，非失败）。修复：`collectSession` 默认超时提升至 600s 并改读顶层字段；`generateStructured` 新增 `resumeSessionId`，`generateSemantic`/CLI 新增 `--resume <modules,graph,challenges>` 复用已存在会话。**恢复复用三个原会话取回产物，未重复计费**。
+
+**实际用量**（`generation-report.json` / `.cache/qca-usage.json`）：
+| 段 | session | model credits | sandbox credits | 合计 |
+|---|---|---|---|---|
+| modules | sess_00w59gj35jx8gpel9m1b | 1.50 | 0.81 | 2.31 |
+| graph | sess_00w59tbsgasqo0yskqx6 | 0.19 | 0.15 | 0.35 |
+| challenges | sess_00w59vt4omccgytmykqj | 1.88 | 1.12 | 3.00 |
+| **合计** | | **3.57** | **2.08** | **5.66** |
+
+上下文 14,003 tokens（16 文件全入选，0 跳过，0 敏感文件）；1 次尝试通过（无校验重试）。已清除首轮两条 0 credits 脏记录。
+
+**产物与校验**：`artifacts/zustand/9fed2eb/` 语义层升级为 `generator.semantic='qca'`、每卡 `fixture:false`；11 模块卡 / 11 图节点 / 12 挑战题（覆盖 11/11 模块 = 100%，choice+judge 混合，difficulty 1–2）。防线自测 **7/7** 通过；`finalIssues:[]`。前端数据已同步 `web/public/data/zustand/`，徽标显示「QCA 生成·已校验」。
+
+**浏览器实测**（puppeteer-core + Edge，1440×900）：HUD 标题 / QCA 徽标 / 地图 11 节点 / 挑战 12 题 / 进度环 0/12 → 答对 1/12，**6/6 通过，0 控制台错误**。
+
+**扩展确认**：用户已确认继续推进 httpie / fastify 真实生成（2026-11-21「继续按照 ROADMAP.md 推进 V0.2…逐步加入 HTTPie、Fastify」）；三仓库齐备后质量抽检 + 用户验收 → V0.2 正式 Git 检查点。
+
+### 7. 学习地图改版：分层布局 + 引导式学习路径（2026-11-21，用户体验反馈驱动）
+
+参考 designed-to-scale.vercel.app 的「分步动画图 + 叙事面板 + 步骤时间轴」引导式探索思路，仅优化学习地图及相关交互，复用现有技术栈（React Flow / framer-motion / zustand / Honey & Ink 色板），不改 schema / 管线 / 工件，保留真实源码数据、挑战判分与源码跳转。
+
+- **分层布局**（新增 `web/src/lib/mapLayout.ts`，客户端计算）：按架构层排水平带，自上而下 工具/入口 → 绑定适配 → 中间件 → 核心，宽行换行居中、向核心收敛；带背景 + 层标签。取代原 BFS 深度散点（核心被孤立底部、中间 6 横排、连线交叉）。
+- **引导式「学习路径」模式**：确定性步骤序列（核心 → 绑定 → 中间件 → 入口，共模块数步）。每步高亮当前模块 + 其真实依赖边并播放数据包动画（SVG animateMotion），其余节点/边淡出；右侧叙事面板（`TourPanel.tsx`）用真实 QCA 讲解 + 「协作关系」（真实边，可点击跳步）+ 关键事实 + 入口引用/关键符号（源码跳转保留）+ 上一步/下一步；底部步骤时间轴（`StepTimeline.tsx`，active/done 态、可点击、←/→ 键盘）。
+- **交互反馈**：自由模式悬停/选中亦做邻域聚焦淡出；重播按钮重跑边动画；模式切换（自由探索 / 学习路径）；边标签改置路径中点避免压节点；面板打开时顶部控制左移避免遮挡（`:has()`）。
+- **验证**：`tsc --noEmit` + `vite build` 通过；浏览器实测 **27/27**（分层顺序 / 4 带 / 悬停淡出 / 模块卡与源码跳转 / 导览 11 步 / 高亮与淡出 / 数据包 / 协作关系跳步 / 键盘与时间轴跳步 / 重播 / 导览源码与挑战入口 / 退出回自由 / 移动端时间轴在面板上方且无溢出），**0 控制台错误**。截图目检确认层级清晰、导览焦点明确。
+- 本轮不开发下一版本其他功能；待用户体验反馈。
+
+### 8. learningPath 演示复用契约（2026-11-21，为未来「动态可视化演示模式」预留）
+
+用户规划后续新增与架构地图并列的等轴测动态演示模式（参考 designed-to-scale.vercel.app），要求 V0.2 工件预留演示步骤 / 模块关系 / 源码证据的复用，避免重复生成数据。本轮只落地数据契约与确定性派生，**不开发演示模式本身**。
+
+- **schema 增量**（`packages/schema`，SCHEMA_VERSION 不变，向后兼容）：`LearningStep { id, moduleId, title, relationEdgeIds[], evidence[Citation] }` + `LearningPath { steps[] }`；`RepoKnowledgePack.learningPath` 为可选字段，`toPublicPack` 自动携带。每步复用模块卡（讲解）、真实依赖边（关系）、入口引用（证据）——未来演示模式直接消费同一份步骤契约。
+- **确定性派生**（新增 `pipeline/src/learningPath.ts`）：`buildLearningPath(modules, edges)` 按 核心 → 绑定 → 中间件 → 工具/入口 排序（entrypoint 殿后），每步挂接该模块的全部入射/出射边 id 与入口 Citation；`assemble()` 自动并入，QCA 零额外调用。
+- **校验门禁**（`validate.ts`）：步骤模块必须存在且**恰好覆盖全部模块一次**；`relationEdgeIds` 必须存在且与该步骤模块关联；evidence 走统一 `checkCitation`（路径/版本/行界/锚点）。防线自测新增 2 个注入用例（幽灵关系边 / 漏覆盖模块）→ **9/9** 通过。
+- **既有工件补全**：CLI 新增 `--augment`（读取既有真实工件 → 派生 learningPath → 全量校验 + 自测 → 写回，不触发 QCA、不改语义层元数据）。zustand 工件已补全 **11 步**，`generator.semantic='qca'` 与 indexedAt 保持不变。
+- **前端消费**：`mapLayout.computeLayout` 的 tour 优先取 `pack.learningPath.steps`（校验覆盖完整性后），缺失时回退客户端计算——旧工件不受影响。浏览器实测 **11/11**（11 步导览 / 首步核心 / 末步禁用 / 时间轴跳步 / 协作关系 / 引用源码跳转 / 退出回自由），0 控制台错误。
+- **大上下文生成参数**：上下文 > 30k tokens 的仓库（httpie ≈ 60k / fastify ≈ 60k）自动将会话预算升至 25 credits、轮询超时升至 25 分钟（zustand 等小上下文维持 5 credits / 10 分钟）。
+
+### 9. 三仓库真实工件齐备（2026-11-21，用户确认扩展后执行）
+
+| 仓库 | commit | 解析规模 | 上下文 | 模块 | 挑战 | 覆盖 | credits（modules/graph/challenges） | 尝试 |
+|---|---|---|---|---|---|---|---|---|
+| pmndrs/zustand v5.1.0 | 9fed2eb | 16 文件 / 243 符号 / 1,755 行 | 14,003 tokens | 11 | 12 | 11/11 | 5.66（2.31/0.35/3.00） | 1 |
+| httpie/cli 3.2.4 | 2105caa | 78 文件 / 1,563 符号 / 9,825 行 | 59,960 tokens（6 文件超预算跳过） | 12 | 12 | 12/12 | 8.57（3.24/0.47/4.86） | 1 |
+| fastify/fastify v5.12.8 | 0c7413a | 32 文件 / 874 符号 / 8,563 行 | 59,746 tokens（2 文件超预算跳过） | 11 | 11 | 11/11 | 7.37（3.72/0.36/3.29） | 1 |
+
+合计 **21.60 credits**（账本 `pipeline/.cache/qca-usage.json` 9 条，与会话报告一致）。三仓库均：模型 qfmodel、`semantic='qca'`、每卡/每題 `fixture:false`、防线自测 **9/9**（含 learningPath 注入）、`finalIssues:[]`、0 敏感文件。httpie/fastify 学习路径各 12/11 步随生成自动派生。
+
+**质量抽检**：模块摘要讲清「做什么/为什么存在」（如 httpie 请求项语法「一个参数位置承载多种语义」、fastify 请求生命周期编排）；挑战题考机制而非背诵（KeyboardInterrupt→退出码 130、stdout 重定向默认输出、localhost 监听多地址二级服务器、ignoreTrailingSlash 路由注册），证据引用全部通过锚点逐字校验。已知局限：fastify 个别证据行区间偏宽（整文件级），锚点仍逐字命中；后续版本可在提示词中收紧区间粒度。
+
+**修复**：移动端导览面板滑入动画瞬时横向溢出 26px（framer-motion `x:40` 入场超出视口）→ `.map-view { overflow-x: clip }`，不影响面板内滚动与地图平移。
+
+**浏览器全量验证**（puppeteer-core + Edge，桌面 1440×900 / 移动 390×844，`three-repo-check.mjs`）：三仓库 × 14 项 = **42/42 通过，0 控制台错误**——仓库切换 / QCA 徽标 / 模块节点数 / 导览步数=learningPath / 首步模块一致 / 协作关系行数=首步关系边数 / 挑战题数≥8 / 公开工件不含答案 / 判分进度 / 正确判定+证据区 / 证据跳转源码 / 移动端无横向溢出 / 时间轴可见。`tsc --noEmit`（pipeline+web）与 `vite build` 通过。
+
+**预览**：`npm run dev --workspace web` → http://127.0.0.1:5173（开发服务器已在运行）。右上角切换 zustand / httpie / fastify；「学习路径」模式逐步导览；「学习挑战」即时判分 + 证据跳转。待用户体验验收后建立 V0.2 正式 Git 检查点。

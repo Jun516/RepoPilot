@@ -1,0 +1,50 @@
+{
+  "c01": {
+    "answer": "A",
+    "explanation": "setState 中用 (replace ?? (typeof nextState !== 'object' || nextState === null)) 判断：条件为真时整体赋值 nextState，否则 Object.assign({}, state, nextState) 做浅合并。故默认对象入参会合并，replace=true 才替换。"
+  },
+  "c02": {
+    "answer": "A",
+    "explanation": "getSnapshot 需为稳定引用，代码用 useCallback(() => selector(api.getState()), [api, selector]) 保证 api 与 selector 不变时函数身份不变，从而让 useSyncExternalStore 正确判定快照、避免无限重渲染。"
+  },
+  "c03": {
+    "answer": "A",
+    "explanation": "hook 形参 equalityFn = defaultEqualityFn，若两处都未提供则为 undefined，useSyncExternalStoreWithSelector 没有浅比较兜底，因此返回新引用的选择器会持续触发渲染。"
+  },
+  "c04": {
+    "answer": "A",
+    "explanation": "useShallow 用 useRef 缓存 prev，返回 (state) => shallow(prev.current, next) ? prev.current : (prev.current = next)，相等时复用旧引用，配合 useSyncExternalStore 避免多余渲染。"
+  },
+  "c05": {
+    "answer": "false",
+    "explanation": "shallow 先用 Object.getPrototypeOf 比较原型，原型不同立即返回 false。{} 与 Map 原型不同，故无论内容如何都不会相等。"
+  },
+  "c06": {
+    "answer": "A",
+    "explanation": "默认 merge 返回 { ...currentState, ...(persistedState as object) }，是对象展开式浅合并：持久化值覆盖同键，嵌套对象被直接替换，不做逐层递归。"
+  },
+  "c07": {
+    "answer": "A",
+    "explanation": "extensionConnector 为空时执行 if (!extensionConnector) return fn(set, get, api)，直接返回原 store 初始化结果，绕过后续 setState 包装与订阅逻辑，零开销。"
+  },
+  "c08": {
+    "answer": "false",
+    "explanation": "store.setState 中 nextState = typeof updater === 'function' ? produce(updater) : updater。只有函数式更新才被 produce 包裹，传入普通对象原样透传给 set，不经过 immer。"
+  },
+  "c09": {
+    "answer": "A",
+    "explanation": "api.dispatch 内 set((state)=>reducer(state, action), false, action) 更新状态并传递 action，然后 return action；同时 dispatchFromDevtools=true，使 devtools 能通过 dispatch 回放。"
+  },
+  "c10": {
+    "answer": "false",
+    "explanation": "代码 equalityFn = options?.equalityFn || Object.is，默认是 Object.is 引用比较而非浅比较，返回新引用会判定为不等并触发回调。"
+  },
+  "c11": {
+    "answer": "A",
+    "explanation": "combine 的函数体直接 Object.assign({}, initialState, create(...args))，属浅合并且 create 结果覆盖 initialState，同时借助 Write<T,U> 让 TS 推断完整状态类型。"
+  },
+  "c12": {
+    "answer": "false",
+    "explanation": "middleware.ts 中 export { ssrSafe as unstable_ssrSafe }，只有实验性的 ssrSafe 被加 unstable_ 前缀；persist 以正常名字导出，不受该前缀影响。"
+  }
+}

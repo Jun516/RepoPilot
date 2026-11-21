@@ -1,0 +1,50 @@
+{
+  "c01": {
+    "answer": "true",
+    "explanation": "httpie.__main__ 捕获 KeyboardInterrupt 后选择 ExitStatus.ERROR_CTRL_C；status.py 将其定义为 130，因此程序返回 130。"
+  },
+  "c02": {
+    "answer": "B",
+    "explanation": "默认输出选项指向 OUT_RESP_BODY，而该常量为 'b'；stdout 重定向时未指定 --print 就只打印响应体。"
+  },
+  "c03": {
+    "answer": "false",
+    "explanation": "转义后的特殊字符会变成 Escaped token，__call__ 遇到它直接跳过，所以不会再把等号当成分隔符。"
+  },
+  "c04": {
+    "answer": "B",
+    "explanation": "解释器发现 INDEX 访问的负数 accessor 时抛 NestedJSONSyntaxError，明确拒绝负索引，不会模拟 Python 列表行为。"
+  },
+  "c05": {
+    "answer": "A",
+    "explanation": "响应头被替换为 HTTPHeadersDict，它是大小写不敏感的 MultiDict，可保存多个同名 header，避免重复值被覆盖。"
+  },
+  "c06": {
+    "answer": "B",
+    "explanation": "writer 对响应头里的 text/event-stream 自动把 is_stream 置真，所以即使没传 --stream 也会按行流式处理。"
+  },
+  "c07": {
+    "answer": "B",
+    "explanation": "只有 256 色且样式非 auto 时才进入简化 HTTP 词法器分支；auto 或低色终端会回退到 Pygments 默认 HttpLexer。"
+  },
+  "c08": {
+    "answer": "C",
+    "explanation": "恢复下载时返回的 first_byte_pos 必须等于请求 Range 的起点；不一致会抛 ContentRangeError，防止拼接到错误偏移。"
+  },
+  "c09": {
+    "answer": "C",
+    "explanation": "get_default_config_dir 先检查 HTTPIE_CONFIG_DIR，若存在就直接返回，之后才判断 Windows、legacy 或 XDG 路径。"
+  },
+  "c10": {
+    "answer": "D",
+    "explanation": "AuthPlugin 默认关闭 netrc_parse；设为 True 后，未提供 --auth 时才允许插件从 .netrc 获取凭据作为回退。"
+  },
+  "c11": {
+    "answer": "B",
+    "explanation": "program 在 args.action 为空时调用 parser.error；错误文本既列出顶层子命令，又提示应改用 http/https 发请求。"
+  },
+  "c12": {
+    "answer": "B",
+    "explanation": "当 total_size 为 None 时 start_display 选择 StatusDisplay；ProgressDisplay 需要已知总大小并会 assert total 存在。"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "repos": [
+    {
+      "id": "zustand",
+      "github": "pmndrs/zustand",
+      "tag": "v5.1.0",
+      "semantic": "qca"
+    },
+    {
+      "id": "httpie",
+      "github": "httpie/cli",
+      "tag": "3.2.4",
+      "semantic": "qca"
+    },
+    {
+      "id": "fastify",
+      "github": "fastify/fastify",
+      "tag": "v5.12.8",
+      "semantic": "qca"
+    }
+  ]
+}

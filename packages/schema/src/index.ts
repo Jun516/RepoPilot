@@ -70,7 +70,7 @@ export const ModuleCardSchema = z.object({
   details: z.array(z.string().min(1)).min(1),
   entry: CitationSchema,
   keySymbols: z.array(KeySymbolRefSchema).min(1),
-  fixture: z.literal(true),
+  fixture: z.boolean(),
 })
 export type ModuleCard = z.infer<typeof ModuleCardSchema>
 
@@ -107,7 +107,7 @@ const ChallengeBaseSchema = z.object({
   options: z.array(ChallengeOptionSchema).optional(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   evidence: z.array(CitationSchema).min(1),
-  fixture: z.literal(true),
+  fixture: z.boolean(),
 })
 
 export const ChallengeSchema = ChallengeBaseSchema.extend({
@@ -138,9 +138,26 @@ export type RepoMeta = z.infer<typeof RepoMetaSchema>
 
 export const GeneratorMetaSchema = z.object({
   deterministic: z.string().min(1),
-  semantic: z.literal('fixture-handwritten'),
+  semantic: z.enum(['fixture-handwritten', 'qca', 'mock']),
   indexedAt: z.string().min(1),
 })
+
+// 引导式学习路径 / 未来动态演示模式共用的步骤契约：
+// 每步复用模块卡（讲解）、真实依赖边（relationEdgeIds）与源码证据（evidence），
+// 由管线确定性派生，避免演示模式重复生成数据。
+export const LearningStepSchema = z.object({
+  id: z.string().min(1),
+  moduleId: z.string().min(1),
+  title: z.string().min(1),
+  relationEdgeIds: z.array(z.string().min(1)),
+  evidence: z.array(CitationSchema).min(1),
+})
+export type LearningStep = z.infer<typeof LearningStepSchema>
+
+export const LearningPathSchema = z.object({
+  steps: z.array(LearningStepSchema).min(1),
+})
+export type LearningPath = z.infer<typeof LearningPathSchema>
 
 export const RepoKnowledgePackSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -154,6 +171,8 @@ export const RepoKnowledgePackSchema = z.object({
     nodes: z.array(GraphNodeSchema).min(1),
     edges: z.array(GraphEdgeSchema),
   }),
+  graphMermaid: z.string().optional(),
+  learningPath: LearningPathSchema.optional(),
   challenges: z.array(ChallengeSchema).min(1),
   source: z.record(z.string(), z.string()),
 })

@@ -8,6 +8,7 @@ import { ChallengesView } from './components/ChallengesView'
 import { RefreshIcon } from './components/Icons'
 
 function LoadingState() {
+  const repoId = useApp((s) => s.repoId)
   return (
     <div className="center-state">
       <svg className="loader-mark" viewBox="0 0 32 32" aria-hidden>
@@ -18,7 +19,7 @@ function LoadingState() {
       </svg>
       <h3>正在加载知识工件</h3>
       <div className="skeleton-bar" />
-      <p>pmndrs/zustand · tree-sitter 真实解析 + 已校验引用</p>
+      <p>{repoId} · tree-sitter 真实解析 + 已校验引用</p>
     </div>
   )
 }
