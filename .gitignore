@@ -11,4 +11,5 @@ build/
 .deno/
 coverage/
 pipeline/.cache/
+scripts/verify/.shots/
 *.zip
