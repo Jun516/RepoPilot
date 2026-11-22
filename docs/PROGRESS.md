@@ -473,3 +473,16 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **顺手发现（未改，见 HANDOFF §9）**：`dist/` 在排除目录内——构建产物本身不扫，靠源级传递覆盖，将来若引入构建期密钥注入需回来处理；门禁只挂 `web build`，`dev` 与 CI 不跑；自测第 15/16 例断言的是 `exitCodeFor()` 纯映射而非真进程退出码（端到端由构建三态覆盖）。
 
 **顺序裁定**：用户问「L13 之后是否直接进 L17」——否。L17 属 TASKS「储备」段，前置是 V0.3 联调通过 + Function 骨架定型（Qoder 平台侧），现在派发等于让接手方自创接口，违反 HANDOFF §4。下一站 **L7**；L2.7 的输入是用户主观评价，阻塞在用户侧，L2.6 可独立派发。
+
+---
+
+## 21. V0.3 · L7 六个确定性工具统一实现（2026-11-22，外部 agent 执行）
+
+**交付**：交接基线 `2255405`，本轮 commit 以 git log 为准。新建 `@repopilot/tools` workspace，`createTools(pack)` 统一注册 `get_module_card` / `search_symbols` / `search_code` / `read_source` / `get_dependencies` / `get_architecture`。六个输入复用冻结 schema，各工具 data/output zod 契约在新包内定义；统一执行入口校验输入、上下文、repoVersion 与输出，并返回稳定错误码。全部实现只读既有工件与 tree-sitter 解析产物，不 import 前端，未改 pipeline/web 调用方。
+
+- **证据实现**：模块卡保留原文与 fixture 标注；符号结果附 symbol 行区间；源码检索在建注册表时创建倒排索引，命中带前后各一行上下文；`read_source` 的 summary 每行都带 `file:line`；依赖边从工件源码反查真实导入语句，找不到就缺省 citation；架构边原样来自 `graph.edges`，节点仅附模块入口，不伪造边的源码位置。
+- **离线测试 33/33**：三仓库×六工具 18 个子测逐一验证输出契约、证据路径/版本/行界/锚点与重复执行确定性；另覆盖未知模块、非法输入、无命中、幽灵路径、倒置/越界区间、无效上下文/版本错配、无前端 import。逐条核对 zustand 23 + httpie 201 + fastify 93 = **317/317** 条依赖边均有真实 import/from/require 行证据，独立命令复算 missing 0。0 fail / 0 skipped，无网络、未读 `.env`。
+- **不回退**：tools / pipeline / web typecheck 全绿；zustand / httpie / fastify 防线自测各 **14/14**、无跳过。未改 web，按派发约束不做 puppeteer，不以 Node 结果冒充浏览器证据。
+- **依赖与范围**：root package.json 未动；lockfile 只新增 workspace 链接与包清单。运行依赖复用 `@repopilot/schema` 和 `zod ^3.24.1`，开发依赖复用既有 `tsx` / `typescript` / `@types/node` 版本，无新增第三方版本。schema、web、pipeline、functions、artifacts 零改动。
+
+零真实 QCA、零 SQL、零平台操作，未读 pipeline/.env；平台侧未结事项仍为 3 条。本轮只证明 Node 下可跑，Deno 可行性留给 L8 实测。等 Qoder 独立复核。

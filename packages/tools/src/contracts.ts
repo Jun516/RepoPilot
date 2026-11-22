@@ -1,0 +1,124 @@
+import { z } from 'zod'
+import {
+  CitationSchema,
+  DepEdgeSchema,
+  GraphEdgeSchema,
+  ModuleCardSchema,
+  ModuleLayerSchema,
+  RepoSymbolSchema,
+  ToolResultSchema,
+  type ToolResult,
+} from '@repopilot/schema'
+
+export const ToolNameSchema = z.enum([
+  'get_module_card',
+  'search_symbols',
+  'search_code',
+  'read_source',
+  'get_dependencies',
+  'get_architecture',
+])
+export type ToolName = z.infer<typeof ToolNameSchema>
+
+export const GetModuleCardDataSchema = z.object({
+  module: ModuleCardSchema,
+})
+export type GetModuleCardData = z.infer<typeof GetModuleCardDataSchema>
+
+export const SymbolMatchSchema = z.object({
+  symbol: RepoSymbolSchema,
+  citation: CitationSchema,
+})
+export const SearchSymbolsDataSchema = z.object({
+  query: z.string().min(1),
+  total: z.number().int().nonnegative(),
+  symbols: z.array(SymbolMatchSchema),
+})
+export type SearchSymbolsData = z.infer<typeof SearchSymbolsDataSchema>
+
+export const SourceLineSchema = z.object({
+  line: z.number().int().positive(),
+  text: z.string(),
+})
+export type SourceLine = z.infer<typeof SourceLineSchema>
+
+export const CodeHitSchema = z.object({
+  path: z.string().min(1),
+  line: z.number().int().positive(),
+  text: z.string(),
+  before: z.array(SourceLineSchema),
+  after: z.array(SourceLineSchema),
+  citation: CitationSchema,
+})
+export type CodeHit = z.infer<typeof CodeHitSchema>
+
+export const SearchCodeDataSchema = z.object({
+  query: z.string().min(1),
+  total: z.number().int().nonnegative(),
+  hits: z.array(CodeHitSchema),
+})
+export type SearchCodeData = z.infer<typeof SearchCodeDataSchema>
+
+export const ReadSourceDataSchema = z.object({
+  path: z.string().min(1),
+  startLine: z.number().int().positive(),
+  endLine: z.number().int().positive(),
+  lines: z.array(SourceLineSchema).min(1),
+})
+export type ReadSourceData = z.infer<typeof ReadSourceDataSchema>
+
+export const DependencyMatchSchema = z.object({
+  edge: DepEdgeSchema,
+  citation: CitationSchema.optional(),
+})
+export type DependencyMatch = z.infer<typeof DependencyMatchSchema>
+
+export const GetDependenciesDataSchema = z.object({
+  path: z.string().min(1),
+  direction: z.enum(['dependents', 'dependencies', 'both']),
+  dependencies: z.array(DependencyMatchSchema),
+  dependents: z.array(DependencyMatchSchema),
+})
+export type GetDependenciesData = z.infer<typeof GetDependenciesDataSchema>
+
+export const ArchitectureNodeSchema = z.object({
+  id: z.string().min(1),
+  moduleId: z.string().min(1),
+  name: z.string().min(1),
+  layer: ModuleLayerSchema,
+  entry: CitationSchema,
+})
+export const GetArchitectureDataSchema = z.object({
+  nodes: z.array(ArchitectureNodeSchema),
+  edges: z.array(GraphEdgeSchema),
+})
+export type GetArchitectureData = z.infer<typeof GetArchitectureDataSchema>
+
+export const GetModuleCardOutput = ToolResultSchema.extend({
+  data: GetModuleCardDataSchema.optional(),
+})
+export const SearchSymbolsOutput = ToolResultSchema.extend({
+  data: SearchSymbolsDataSchema.optional(),
+})
+export const SearchCodeOutput = ToolResultSchema.extend({
+  data: SearchCodeDataSchema.optional(),
+})
+export const ReadSourceOutput = ToolResultSchema.extend({
+  data: ReadSourceDataSchema.optional(),
+})
+export const GetDependenciesOutput = ToolResultSchema.extend({
+  data: GetDependenciesDataSchema.optional(),
+})
+export const GetArchitectureOutput = ToolResultSchema.extend({
+  data: GetArchitectureDataSchema.optional(),
+})
+
+export interface DeterministicTool {
+  readonly name: ToolName
+  readonly description: string
+  readonly inputSchema: z.ZodTypeAny
+  readonly outputSchema: z.ZodTypeAny
+  execute(input: unknown, context: unknown): Promise<ToolResult>
+}
+
+export type ToolRegistry = Record<ToolName, DeterministicTool>

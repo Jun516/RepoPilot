@@ -1,0 +1,214 @@
+import type { Citation, DepEdge, RepoKnowledgePack, RepoSymbol } from '@repopilot/schema'
+import type { CodeHit, DependencyMatch, SourceLine } from './contracts.ts'
+
+export function formatCitation(citation: Citation): string {
+  const range = citation.startLine === citation.endLine
+    ? String(citation.startLine)
+    : `${citation.startLine}-${citation.endLine}`
+  return `${citation.path}:${range}`
+}
+
+export function dedupeEvidence(evidence: Citation[]): Citation[] {
+  const seen = new Set<string>()
+  return evidence.filter((citation) => {
+    const key = [
+      citation.path,
+      citation.startLine,
+      citation.endLine,
+      citation.repoVersion,
+      citation.anchor ?? '',
+    ].join('|')
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+export function citationForSymbol(pack: RepoKnowledgePack, symbol: RepoSymbol): Citation {
+  return {
+    path: symbol.path,
+    startLine: symbol.line,
+    endLine: symbol.endLine,
+    repoVersion: pack.repo.commit,
+  }
+}
+
+export function sourceLines(pack: RepoKnowledgePack, path: string): string[] | undefined {
+  const source = pack.source[path]
+  if (source === undefined) return undefined
+  return source.replace(/\n$/, '').split('\n')
+}
+
+interface IndexedLine {
+  path: string
+  line: number
+  text: string
+  lower: string
+  before: SourceLine[]
+  after: SourceLine[]
+}
+
+function tokenize(text: string): string[] {
+  return text.toLowerCase().match(/[\p{L}_$][\p{L}\p{N}_$]*/gu) ?? []
+}
+
+// 工具实例创建时从工件内打包源码建立倒排索引；运行时不再读取仓库或调用外部服务。
+export function createCodeSearcher(pack: RepoKnowledgePack): (query: string) => CodeHit[] {
+  const lines: IndexedLine[] = []
+  const postings = new Map<string, IndexedLine[]>()
+
+  for (const path of Object.keys(pack.source).sort()) {
+    const fileLines = sourceLines(pack, path) ?? []
+    const plainLines: SourceLine[] = fileLines.map((text, index) => ({ line: index + 1, text }))
+    for (const [index, text] of fileLines.entries()) {
+      const indexed: IndexedLine = {
+        path,
+        line: index + 1,
+        text,
+        lower: text.toLowerCase(),
+        before: index > 0 ? [plainLines[index - 1]!] : [],
+        after: index + 1 < plainLines.length ? [plainLines[index + 1]!] : [],
+      }
+      lines.push(indexed)
+      for (const token of new Set(tokenize(text))) {
+        const list = postings.get(token) ?? []
+        list.push(indexed)
+        postings.set(token, list)
+      }
+    }
+  }
+
+  return (query: string): CodeHit[] => {
+    const normalized = query.trim().toLowerCase()
+    const terms = [...new Set(tokenize(normalized))]
+    let candidates: IndexedLine[] = []
+
+    if (terms.length > 0 && terms.every((term) => postings.has(term))) {
+      const [smallest, ...rest] = terms
+        .map((term) => new Set(postings.get(term)!))
+        .sort((a, b) => a.size - b.size)
+      candidates = lines.filter((line) => smallest!.has(line) && rest.every((set) => set.has(line)))
+    }
+
+    // 精确关键词走倒排索引；子串、操作符或无关键词结果时做确定性的字面量回退。
+    if (candidates.length === 0) {
+      candidates = lines.filter((line) => line.lower.includes(normalized))
+    }
+
+    return candidates.map((line) => ({
+      path: line.path,
+      line: line.line,
+      text: line.text,
+      before: line.before,
+      after: line.after,
+      citation: {
+        path: line.path,
+        startLine: line.line,
+        endLine: line.line,
+        ...(line.text.trim() ? { anchor: line.text.trim() } : {}),
+        repoVersion: pack.repo.commit,
+      },
+    }))
+  }
+}
+
+function dirname(path: string): string {
+  const index = path.lastIndexOf('/')
+  return index === -1 ? '' : path.slice(0, index)
+}
+
+function normalizePath(path: string): string {
+  const parts: string[] = []
+  for (const part of path.split('/')) {
+    if (!part || part === '.') continue
+    if (part === '..') parts.pop()
+    else parts.push(part)
+  }
+  return parts.join('/')
+}
+
+function resolveJsImport(fromFile: string, specifier: string, known: Set<string>): string | null {
+  if (!specifier.startsWith('.')) return null
+  const base = normalizePath(`${dirname(fromFile)}/${specifier}`)
+  const isJs = /\.(mjs|cjs|js)$/.test(fromFile)
+  const candidates = isJs
+    ? [base, `${base}.js`, `${base}/index.js`]
+    : [base, `${base}.ts`, `${base}.d.ts`, `${base}/index.ts`]
+  return candidates.find((candidate) => known.has(candidate)) ?? null
+}
+
+function resolvePythonImport(fromFile: string, module: string, known: Set<string>): string | null {
+  const level = module.match(/^\.+/)?.[0].length ?? 0
+  const parts = module.slice(level).split('.').filter(Boolean)
+  if (parts.length === 0) return null
+  let dir = ''
+  if (level > 0) {
+    dir = dirname(fromFile)
+    for (let index = 1; index < level; index += 1) dir = dirname(dir)
+  }
+  const base = normalizePath([dir, ...parts].filter(Boolean).join('/'))
+  return [`${base}.py`, `${base}/__init__.py`].find((candidate) => known.has(candidate)) ?? null
+}
+
+function pythonSpecifiers(line: string): string[] {
+  if (/^\s*#/.test(line)) return []
+  const from = line.match(/^\s*from\s+([.\w]+)\s+import\b/)
+  if (from?.[1]) return [from[1]]
+  const imported = line.match(/^\s*import\s+(.+)$/)?.[1]
+  if (!imported) return []
+  return imported
+    .split(',')
+    .map((part) => part.trim().split(/\s+as\s+/)[0]?.trim() ?? '')
+    .filter(Boolean)
+}
+
+function jsSpecifiers(line: string): string[] {
+  if (/^\s*(?:\/\/|\*|\/\*)/.test(line)) return []
+  const patterns = [
+    /\bfrom\s*['"]([^'"]+)['"]/g,
+    /\bimport\s*['"]([^'"]+)['"]/g,
+    /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
+  ]
+  return patterns.flatMap((pattern) => [...line.matchAll(pattern)].map((match) => match[1]!).filter(Boolean))
+}
+
+// DepEdge 契约只有路径，没有导入语句行号；从工件源码反查并保留真实语句证据。
+// 找不到时显式省略 citation，绝不拿文件首行等无关位置冒充依赖证据。
+export function createDependencyMatcher(
+  pack: RepoKnowledgePack,
+): (edge: DepEdge) => DependencyMatch {
+  const known = new Set(pack.files.map((file) => file.path))
+  const cache = new Map<string, DependencyMatch>()
+
+  return (edge: DepEdge): DependencyMatch => {
+    const key = `${edge.from}|${edge.to}|${edge.kind}|${edge.typeOnly}`
+    const cached = cache.get(key)
+    if (cached) return cached
+
+    const lines = sourceLines(pack, edge.from) ?? []
+    let citation: Citation | undefined
+    for (const [index, line] of lines.entries()) {
+      const specifiers = edge.from.endsWith('.py') ? pythonSpecifiers(line) : jsSpecifiers(line)
+      const matched = specifiers.some((specifier) => {
+        const resolved = edge.from.endsWith('.py')
+          ? resolvePythonImport(edge.from, specifier, known)
+          : resolveJsImport(edge.from, specifier, known)
+        return resolved === edge.to
+      })
+      if (matched) {
+        citation = {
+          path: edge.from,
+          startLine: index + 1,
+          endLine: index + 1,
+          ...(line.trim() ? { anchor: line.trim() } : {}),
+          repoVersion: pack.repo.commit,
+        }
+        break
+      }
+    }
+
+    const result: DependencyMatch = { edge, ...(citation ? { citation } : {}) }
+    cache.set(key, result)
+    return result
+  }
+}
