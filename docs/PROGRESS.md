@@ -293,3 +293,47 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 3. **S1 · immer 可变式更新**：原句称「传入对象或 replace=true 时原样透传」；证据 `zustand/src/middleware/immer.ts:76-81`；函数型 updater 在 `replace=true` 时仍经过 `produce`。
 
 **处置建议**：以上仅作为 Qoder 与用户的人工复核清单；本轮不重生成、不修改工件文案。
+
+---
+
+## 11. V0.2 · L4 防线注入用例扩展到多仓库（2026-11-22，外部 agent 执行，commit `50f43fe`）
+
+外部 agent 本轮只更新了 HANDOFF，未写台账，此条由 Qoder 按其提交信息与盘上代码补记（口径来源 `git show 50f43fe`、`pipeline/src/validate.ts`）：
+
+- `runSelfTest` 用例数 **9 → 14**（8 既有负例 + 5 新增负例 + 1 正例），既有 8 例注入方式与用例名未动，`validatePack` 本体零改动，`runSelfTest` 签名不变。
+- 新增 5 个负例：架构图幽灵关系边、模块入口越界行号、挑战题证据幽灵路径、学习路径证据幽灵路径、学习路径证据错误锚点。
+- **两条新口径**（今后给校验器加检查必须遵守）：① 负例 PASS 必须命中**预期防线消息**（`expectReject` 带 expected 参数），被无关检查顺手拒绝算 FAIL——所以既有 issue 消息文案不能随意改写；② 前置条件缺失改为显式 `FAIL …前置条件缺失，负例未执行`，取消原静默跳过分支，因此不含 `learningPath` 的 pack（legacy fixture 路径）自测必失败，属设计而非 bug。
+- 三仓库真实工件各 14/14 exit 0；对照实验 `pipeline/.cache/l4-control.ts`（gitignored）证明删 learningPath 后 4 个负例显式 FAIL、整体不假绿。
+- 本轮验证对象已含 §12 的重生成工件，等于对定向重生成结果做了一次独立交叉校验。
+
+---
+
+## 12. V0.2 · L6 质量修复：定向重生成 6 张模块卡（2026-11-22，Qoder 执行）
+
+**背景**：§10 的 9 条可疑项中 6 条高置信，Qoder 源码复核证实 4 条为真实事实错误（S1/S3/S4/S5），S7/S8 未逐条复核。按既定修复路线只重跑高置信 6 张卡，3 条「措辞可能误导」的待确认项（S2/S6/S9）不动，避免把本来正确的卡片改差。
+
+**执行**（模型 qfmodel，均 1 次尝试通过，走 L5.5 的 `--modules`）：
+
+| 仓库 | 目标模块 id | 本次 credits |
+|---|---|---|
+| zustand | `immer-middleware` | 0.71 |
+| httpie | `request-items,downloads,sessions-config` | 3.98 |
+| fastify | `request-lifecycle,request-reply` | 4.38 |
+
+合计 **9.07 credits**，累计账本 21.60 → **30.67**（`node scripts/cost-report.mjs`）。原估 2.5–3.5 偏低：局部上下文按「整文件 + 直接 import 邻居」打包，httpie/fastify 的邻居文件体积超出预估。
+
+**结果核对**：
+
+- S1 新叙述改为「重写 `store.setState`，把函数 updater 交给 `produce` 执行」，不再声称 `replace=true` 原样透传（对照 `src/middleware/immer.ts:78-87` 两个分支都走 produce，成立）。
+- S3 不再点名 `MultiValueOrderedDict`，改述「查 rules 表匹配处理函数与目标字典，分流进 headers/params/data/files」。
+- S4 删除 `-0/-1` 后缀细节，只说 `get_unique_filename` 避免覆盖。
+- S5 会话路径补上层级：`sessions/<host>/<name>.json`。
+- S7 新论断经源码复核成立：`handler()` 内 preValidation 钩子（`lib/handle-request.js:91`）→ `validateSchema`（:115）→ preHandler（:137）→ 业务 handler，出错置 `kReplyIsError` 转 `reply.send`。
+- S8 新论断经源码复核成立：`Reply` 构造函数存 `raw` 并初始化响应头/状态码/序列化器（`lib/reply.js:66-78`）；`buildReply` 复制 props 并 `setPrototypeOf` 挂父原型（:1024、:1041-1049）；`setupResponseListeners` 记录起止时间并触发 onResponse（:975-1009）。
+- 逐字段 diff：只有 6 张目标卡的 name/tagline/summary/details/entry/keySymbols 变化，`layer` 全部未变，其余段（repo/files/symbols/depEdges/graph/graphMermaid/challenges/source/learningPath/schemaVersion）字节级一致。
+
+**learningPath 同步**：zustand 卡 `name` 由「immer 可变式更新」改为「Immer 可变式更新中间件」，而 `--augment` 见已有 learningPath 即跳过、无强制重算开关，故用现成 `buildLearningPath()` 跑一次性脚本重算，仅步骤 `s05` 的 title 与 evidence 随卡片更新，模块顺序与关系边不变（脚本位于 gitignore 的 `pipeline/.cache/`，未入库）。
+
+**验证**：三仓库全量校验通过（11/12/11 模块）；防线自测 **14 例全绿**（L5.5 提交把基线 9 例扩到 14，只增未减）；`npm run typecheck` 双 workspace 与 `npm run build` 通过；`npm run verify` 冷启动 **180/180**、0 FAIL、控制台错误断言 12 组全过。
+
+**顺手修复**：`scripts/verify/lib.mjs` 的 `ensureServer()` 在 5173 未启动时 `spawn('npm.cmd', …)` 直接 `EINVAL` 崩溃（Windows + Node ≥ 22 对 `.cmd` 的 spawn 加固），接手方当时因端口已被占用从未走到该分支。改为 `shell: process.platform === 'win32'`（命令参数全为静态常量，无注入面），实测冷启动自动起服务、跑完结束进程树、端口自动释放。

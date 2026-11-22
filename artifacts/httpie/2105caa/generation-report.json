@@ -2,8 +2,8 @@
   "repo": "httpie",
   "commit": "2105caa49bae87c5809c274e407619a0de2639d1",
   "model": "qfmodel",
-  "attempts": 1,
-  "contextTokens": 59960,
+  "attempts": 2,
+  "contextTokens": 101396,
   "contextSkipped": [
     "httpie/plugins/builtin.py",
     "httpie/plugins/manager.py",
@@ -31,6 +31,17 @@
       "sessionId": "sess_00w60zodydkowdspplgs",
       "totalCredits": 4.86,
       "at": "2026-11-21T13:02:23.913Z"
+    },
+    {
+      "purpose": "modules",
+      "sessionId": "sess_00w8bah3nffnkuxtdbse",
+      "totalCredits": 3.98,
+      "at": "2026-11-22T04:21:07.882Z",
+      "moduleIds": [
+        "request-items",
+        "downloads",
+        "sessions-config"
+      ]
     }
   ],
   "finalIssues": []

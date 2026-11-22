@@ -160,6 +160,7 @@ export async function ensureServer() {
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   const child = spawn(npm, ['run', 'dev', '--workspace=@repopilot/web'], {
     cwd: ROOT, stdio: 'ignore', windowsHide: true,
+    shell: process.platform === 'win32',
   })
   const stop = async () => {
     if (child.exitCode !== null) return

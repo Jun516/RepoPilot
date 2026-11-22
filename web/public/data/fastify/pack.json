@@ -11,7 +11,7 @@
   "generator": {
     "deterministic": "web-tree-sitter@0.25 + repomix TokenCounter/secretlint",
     "semantic": "qca",
-    "indexedAt": "2026-11-21T13:09:51.152Z"
+    "indexedAt": "2026-11-22T04:23:53.406Z"
   },
   "files": [
     {
@@ -7804,19 +7804,19 @@
     {
       "id": "request-lifecycle",
       "name": "请求生命周期编排",
-      "tagline": "编排请求体解析到 handler 的调用顺序",
+      "tagline": "编排请求体解析到 handler 的执行顺序",
       "layer": "core",
-      "summary": "该模块决定请求从命中路由到调用用户 handler 之间的顺序：先按 HTTP 方法判断是否需要解析请求体，交给匹配的 content-type 解析器；再依次执行 preValidation、schema 校验与 preHandler；最后调用 handler 并处理同步返回值、Promise 或已自行发送的 reply。同时接入 diagnostics_channel 供外部观测。",
+      "summary": "request-lifecycle 编排一次请求从进入处理到调用业务 handler 的固定顺序。handleRequest 按 HTTP 方法决定是否解析请求体并驱动 content-type 解析器；handler 依次执行 preValidation 钩子、Schema 校验与 preHandler 钩子，最后调用 context.handler。任一环节出错都置 kReplyIsError 并经 reply.send 转入错误处理，从而保证可预期的调用链。",
       "details": [
-        "handleRequest 先区分 bodyless 与带 body 的方法",
-        "缺失或非法 content-type 直接走 400/415 错误路径",
-        "校验结果可能是 Promise，统一在 validationCompleted 收敛",
-        "attachValidation 为真时把错误挂到 request.validationError"
+        "handleRequest 按方法是否带 body 分派并触发 content-type 解析器",
+        "handler 执行 preValidation 钩子后进入 JSON Schema 校验",
+        "校验通过后由 validationCompleted 触发 preHandler 钩子",
+        "任一步出错即置 kReplyIsError 并 reply.send(err) 转错误流程"
       ],
       "entry": {
         "path": "lib/handle-request.js",
         "startLine": 24,
-        "endLine": 85,
+        "endLine": 146,
         "anchor": "function handleRequest (err, request, reply) {",
         "repoVersion": "0c7413a8332a7892e12dcc351c27a190fefc0053"
       },
@@ -7827,9 +7827,24 @@
           "line": 24
         },
         {
-          "name": "Context",
-          "path": "lib/context.js",
-          "line": 22
+          "name": "lifecycleHooks",
+          "path": "lib/hooks.js",
+          "line": 11
+        },
+        {
+          "name": "preValidationHookRunner",
+          "path": "lib/hooks.js",
+          "line": 273
+        },
+        {
+          "name": "preHandlerHookRunner",
+          "path": "lib/hooks.js",
+          "line": 274
+        },
+        {
+          "name": "validate",
+          "path": "lib/validation.js",
+          "line": 387
         }
       ],
       "fixture": false
@@ -7887,17 +7902,17 @@
       "name": "Request 与 Reply 对象",
       "tagline": "封装原生 req/res 并负责序列化输出",
       "layer": "core",
-      "summary": "这两个构造函数把 Node 原生 req/res 包装成 Fastify 的 Request 与 Reply。Request 提供 id、params、query、headers、ip、host、signal 等只读视图与按需校验方法；Reply 管理 header、状态码、trailer，并把字符串、Buffer、流或 Response 序列化写出，还要处理 trailers 与 HTTP/2 分块写入。buildReply/buildRequest 让装饰器生效而不污染原型链。",
+      "summary": "request-reply 以 Request、Reply 构造函数封装 Node 原生 req/res，向开发者提供统一 API。构造函数把原始对象存入 raw，并初始化响应头、状态码与序列化器等内部状态。buildRequest/buildReply 复制 props 并挂接父原型，使插件装饰在封装上下文中被继承隔离；setupResponseListeners 记录响应耗时并触发 onResponse。",
       "details": [
-        "Reply.prototype.send 分派流、Buffer、字符串与 JSON 载荷",
-        "serialize 优先使用 schema 编译出的序列化函数",
-        "setupResponseListeners 记录耗时并触发 onResponse",
-        "buildRequest 的 trustProxy 分支重写 ip/host/protocol"
+        "Request/Reply 构造函数将原生 req/res 保存为 raw 字段",
+        "Reply 用 kReplyHeaders 暂存响应头、kReplySerializer 管理序列化",
+        "buildRequest/buildReply 沿原型链继承装饰以实现封装隔离",
+        "setupResponseListeners 在 finish 时记录 endTime 并运行 onResponse"
       ],
       "entry": {
         "path": "lib/reply.js",
         "startLine": 66,
-        "endLine": 100,
+        "endLine": 78,
         "anchor": "function Reply (res, request, log) {",
         "repoVersion": "0c7413a8332a7892e12dcc351c27a190fefc0053"
       },
@@ -7908,14 +7923,14 @@
           "line": 66
         },
         {
-          "name": "setupResponseListeners",
-          "path": "lib/reply.js",
-          "line": 975
-        },
-        {
           "name": "buildReply",
           "path": "lib/reply.js",
           "line": 1023
+        },
+        {
+          "name": "setupResponseListeners",
+          "path": "lib/reply.js",
+          "line": 975
         },
         {
           "name": "Request",

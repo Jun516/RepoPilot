@@ -1,13 +1,13 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by 外部 agent（L4 完成：防线注入用例扩展到多仓库，自测 9→14 例，三仓库全绿）。
+> 最后更新：2026-11-22 by Qoder（L6 质量修复闭环：6 张高置信模块卡定向重生成 + learningPath 同步 + L4 待对账项提交；L2 / L2.5 解锁）。
 
 ---
 
 ## 1. 此刻状态
 
-**版本**：V0.1 已用户验收（`7f1495a`）。**V0.2 数据侧已完成并提交检查点 `73f4339`**（交接前的干净基线，工作区当时 0 未提交改动）。你的改动请以 `git diff 73f4339` 为基线理解边界。
+**版本**：V0.1 已用户验收（`7f1495a`）。V0.2 数据侧检查点 `73f4339`，其后外部 agent 已完成 L1 `b9dcf26` → L6 `19e583e` → L5 `621b315` → L5.5 `6f07993` → L4 `50f43fe`，Qoder 本轮提交定向重生成对账（HEAD，commit 消息含「定向重生成」）。**你的改动以 `git diff HEAD`（即本轮提交之后）为基线理解边界**，工作区应为干净状态。
 
 **三仓库真实 QCA 工件已全部生成**（2026-11-21，非 fixture）：
 
@@ -17,13 +17,15 @@
 | httpie 3.2.4 | `2105caa` | 59,960（跳过 6 文件） | 12 | 39 | 12（10 choice / 2 judge） | 12 步 | 8.57 |
 | fastify v5.12.8 | `0c7413a` | 59,746（跳过 2 文件） | 11 | 36 | 11（10 choice / 1 judge） | 11 步 | 7.37 |
 
-模型 `qfmodel`，三仓库均 1 次尝试通过、`finalIssues: []`，合计 **21.60 credits**。工件在 `artifacts/<repo>/<commit>/`，前端数据已同步 `web/public/data/<repo>/`，仓库切换清单 `web/public/data/index.json`。
+模型 `qfmodel`，三仓库均 1 次尝试通过、`finalIssues: []`，初次生成合计 **21.60 credits**；2026-11-22 定向重生成再花 9.07，**账本合计 30.67 credits**（`node scripts/cost-report.mjs` 为准）。工件在 `artifacts/<repo>/<commit>/`，前端数据已同步 `web/public/data/<repo>/`，仓库切换清单 `web/public/data/index.json`。
 
-**V0.2 剩余**：L6 抽检已完成（commit `19e583e`，报告见 `docs/PROGRESS.md` §10）：34 张模块卡 → 9 条可疑项（6 高置信 / 3 待确认）。**Qoder 已独立验证 4 条为真实事实错误**：S1（immer `replace=true` 仍走 produce，非原样透传）、S3（headers 用 `HTTPHeadersDict`/`CIMultiDict`，非 `MultiValueOrderedDict`）、S4（重名后缀首个是 `-1`，不存在 `-0`）、S5（会话路径漏 `sessions/` 层级）。同报告附带的「2 条路径元数据异常」经复核为**误报，已撤回**。
+**L6 质量修复已完成（2026-11-22，Qoder 执行真实局部重生成）**：6 张高置信模块卡定向重跑（zustand `immer-middleware`；httpie `request-items,downloads,sessions-config`；fastify `request-lifecycle,request-reply`），合计 **9.07 credits**，累计账本 21.60 → **30.67**。逐字段核对：只有目标卡的 name/tagline/summary/details/entry/keySymbols 变化，`layer` 全未变，其余段字节级一致；已证实的 4 处错误（S1/S3/S4/S5）在新卡中都不复存在，未单独复核过的 S7/S8 新论断也已源码核实成立。详见 `docs/PROGRESS.md` §12。3 条「措辞可能误导」的待确认项（S2/S6/S9）**按决定不重生成**，避免把本来正确的卡片改差。
 
-**L5.5 已完成**：`--modules <id,id,...>` 支持目标模块 dry-run、精确 id 集合校验、局部 QCA 生成、原位合并、合并后全量校验与防线自测；真实 QCA 调用仍由 Qoder 执行。本地只用 `--dry-run` 和 `.cache` 中明确标记 `fixture:true` 的临时合并演练自证，未改真实工件。**真实局部重生成完成前，L2 / L2.5 不要开工**——模块卡内容会变，布局与演示坐标会返工。
+**L4 已完成**（commit `50f43fe`）：防线自测用例 9 → **14**，两条新口径（负例必须命中预期防线消息、前置缺失显式 FAIL 不跳过）见 `docs/PROGRESS.md` §11——**给 `validatePack` 加检查时不要改写既有 issue 消息文案**，否则自测会 FAIL。
 
-其余：开放题口径 → 用户验收 → V0.2 检查点。
+**L2 / L2.5 现已解锁**：模块卡内容已稳定（layer 未变、模块数与图边数未变），布局与演示坐标不会再因重生成返工。
+
+**V0.2 剩余**：L3 开放题 UI（本地）→ open 题真实生成（归 Qoder，见 §5）→ 用户验收 → V0.2 检查点。
 
 **主干不变**：V0.2 → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
@@ -41,6 +43,9 @@
 - **schema 是三方共用契约**。web 与 pipeline 都直接 import `@repopilot/schema`（`main: ./src/index.ts`，无构建产物）。改它之前先看 AGENTS.md 硬边界 3。
 - **Deno 能否消费 npm workspace 包尚未验证**（`functions/` 是 Deno）。这是 V0.3 第一个会炸的未知点，L8 的任务之一就是把它踩出来。
 - **挑战题里没有 `open` 类型**（三仓库全 choice/judge）。V0.2 验收口径要"1–2 道开放题"，**补 open 题需要 QCA 重新生成 challenges 段 → 那是 Qoder 侧的活，不要自己手写题目冒充 QCA 产物**。本地能做的只有 UI 与判分接口。
+- **局部重生成的真实成本不按卡片数线性缩放**。按 modules 段原价折算估的 2.5–3.5 credits 实际花到 **9.07**（zustand 0.71 / httpie 3.98 / fastify 4.38）——局部上下文打包的是「目标卡引用文件的全文 + 直接 import 邻居」，大仓库的邻居文件体积才是计费主体。**报价时按整段 modules 价的一半以上预留**。
+- **`--augment` 不会重算已存在的 learningPath**（`index.ts` 里见 `pack.learningPath` 已有就打印「跳过」），所以改了模块卡 `name`/`entry` 之后学习路径步骤的标题与证据仍是旧副本，`--augment` 救不了。本轮用现成的 `buildLearningPath(pack.modules, pack.graph.edges)` 跑一次性脚本重算（脚本在 gitignore 的 `pipeline/.cache/sync-learning-path.ts`，未入库）。**今后若把这条同步固化，应做成 `--augment --force` 或并入 L5.5 合并流程，而不是手写步骤数据**。
+- **`scripts/verify/lib.mjs` 冷启动曾直接崩**：Windows + Node ≥ 22 下 `spawn('npm.cmd', …)` 不带 `shell:true` 会抛 `EINVAL`（`.cmd` 的 spawn 加固）。接手方当时 5173 端口已被占用，从没走到这条分支，所以这个缺陷没被发现。已修（`shell: process.platform === 'win32'`，参数全静态无注入面）。**教训：只在"服务已在跑"状态下验证过的脚本，等于没验证过自动起停那条路**。
 
 ## 3. 验证复跑配方
 
@@ -76,58 +81,59 @@ node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
 - [ ] V0.3 平台四步：开 Sites 后端 + 平台 PAT、DB 迁移、公开发布、真实 QCA 问答联调 — Qoder — 阻塞 V0.3 后半
-- [ ] 用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成（预估 1–2 credits），并复核其余 3 条待确认项 — Qoder + 用户 — 阻塞 V0.2 工件质量验收
-- [ ] httpie / fastify 各补 1–2 道 `open` 挑战题（重生成 challenges 段，约 3–5 credits/仓库） — Qoder — 阻塞 V0.2 验收项"含开放题"
+- [ ] httpie / fastify 各补 1–2 道 `open` 挑战题（重生成 challenges 段，约 3–5 credits/仓库；L5.5 只支持 modules 段局部重生成，challenges 段目前只能整段重跑） — Qoder — 阻塞 V0.2 验收项"含开放题"
 - [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
-- [ ] 工作区有 13 个文件的**未提交真实重生成改动**（三仓库 pack/public-pack/generation-report + web/public/data 4 份，indexedAt 2026-11-22T04:19 起），疑似 Qoder 已执行局部重生成但未对账提交 — Qoder + 用户 — 阻塞 V0.2 检查点（外部 agent 按硬边界 7 未触碰未提交）
+- [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
+- [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
 ## 6. 变更
 
-**L4 · 防线注入用例扩展到多仓库**：
+本轮为 **Qoder 执行轮**（真实 QCA 局部重生成 + 对账提交），无本地功能代码新增：
 
-- `pipeline/src/validate.ts`：重写 `runSelfTest`——① 负例断言增强：`expectReject` 新增预期防线消息参数，拒绝必须命中对应检查的消息（如「行号越界」「边端点不存在」），只被无关检查顺手拒绝不再算 PASS；② 前置条件缺失（如工件无 learningPath、无 choice 题）时显式输出 `FAIL …前置条件缺失，负例未执行`，删除原 `if (pack.learningPath !== undefined)` 静默跳过分支；③ 新增 5 个负例：架构图幽灵关系边（graph.edges 指向不存在节点）、模块入口越界行号（entry 行号 = lineCount+1000）、挑战题证据幽灵路径、学习路径证据幽灵路径、学习路径证据错误锚点。
-- 既有 8 个负例的注入方式与用例名**一字未动**，`validatePack` / `validateMermaidSyntax` 本体零改动，`runSelfTest` 签名不变（index.ts 三处调用点无需改）。
-- CLI 收尾输出改为含用例数：`防线自测全部通过（14 例）…`。
-- 对照实验脚本 `pipeline/.cache/l4-control.ts`（gitignored，不入库）：内存中删 learningPath 验证负例不被跳过。
-- `docs/HANDOFF.md` 更新。未改 schema、web、真实工件、answer-key、既有测试脚本；零 QCA / SQL / 平台操作，未读 `.env`。
+- **真实局部重生成**（L5.5 交付的 `--modules` 首次实跑，三仓库各 1 次调用、均 1 次尝试通过）：zustand `immer-middleware` 0.71 / httpie `request-items,downloads,sessions-config` 3.98 / fastify `request-lifecycle,request-reply` 4.38，合计 9.07 credits。写入 `artifacts/<repo>/<commit>/{pack,public-pack,generation-report}.json` 并同步 `web/public/data/`（共 13 个文件，即外部 agent L4 轮挂在 §5 的待对账项）。
+- **learningPath 同步**：zustand 卡 `name` 变更后，用现成 `buildLearningPath()` 跑一次性脚本重算，仅步骤 `s05` 的 title 与 evidence 随卡片更新；脚本留在 gitignore 的 `pipeline/.cache/sync-learning-path.ts`，未入库。
+- **`scripts/verify/lib.mjs:161`**：`spawn('npm.cmd', …)` 补 `shell: process.platform === 'win32'`，修掉冷启动 `EINVAL` 崩溃（见 §2 最后一条）。
+- **`docs/PROGRESS.md`**：新增 §11（按 L4 提交信息补记该轮台账，外部 agent 当时只写了本文件）与 §12（本轮重生成全过程与逐卡核对结论）。
+- 未改 `packages/schema`、web 源码、`pipeline/src/*`、`TASKS.md`；零 SQL、零平台操作、未读 `pipeline/.env`。
 
 ## 7. 决策
 
-- **用例数固定 14**（8 既有负例 + 5 新增负例 + 1 正例），与工件形状无关：前置缺失走显式 FAIL 而非减少用例，保证跨仓库、跨轮次用例数可直接对账（9→14，只增不减）。
-- **负例命中口径**：PASS 要求 issues 中存在包含预期防线消息的条目；一次注入触发多条 issue（如图幽灵边同时破坏 Mermaid 对账）不影响判定，但预期防线必须在列。这是对断言的增强，不是放宽。
-- **五类注入的覆盖映射**（每个仓库工件各自全覆盖）：幽灵路径=模块 entry/挑战 evidence/学习路径 evidence 三处；越界行号=挑战 evidence/模块 entry 两处；错误锚点=挑战 evidence/学习路径 evidence 两处；learningPath 漏覆盖=pop 末步；幽灵关系边=learningPath.relationEdgeIds（既有）+ graph.edges 端点（新增）双路。
-- **无 learningPath 的 pack 自测必失败**：这是「负例不许跳过」的设计结果。受影响的只有 legacy zustand fixture 路径（`fixturePack` 不含 learningPath/graphMermaid，且该路径属硬边界 4 禁跑范围）；若将来要复用，先 `--augment` 派生 learningPath 或由 Qoder 另行裁定，**不要为它削弱自测**。
-- 新负例全部在 `structuredClone` 副本上注入，不落盘、不写 `artifacts/` 与 `web/public/data/`，无 fixture 冒充 QCA 问题。
+- **只重生成 6 张高置信卡，3 条待确认项（S2/S6/S9）不动**。局部重生成不是无害操作：一张本来正确的卡可能被改差，而这三条的问题层级是「措辞可能误导」，改写的期望收益低于风险。若用户验收时读到别扭，再单独立项。
+- **每仓库一次调用批量传多个 id**，而不是逐卡调用。局部上下文里邻居文件是重复计费的主体，合并调用实测省下的是整段 modules 价的四成左右。
+- **learningPath 不同步的问题用一次性脚本解决，不改 CLI、不新增接口**。给 `--augment` 加强制重算开关属接口变更（L5.5 交付物），按硬边界先报备；本轮只需数据正确，脚本用完即弃。若用户希望固化，另派任务实现 `--augment --force`。
+- **`lib.mjs` 那一行由 Qoder 直接修**，不另开任务：它是 §3 验证入口本身，且本轮的验收证据依赖它，绕过去等于交付一条没人验证过的命令。
+- **L2 / L2.5 判定为解锁**：依据是逐字段 diff 显示 6 张卡的 `layer` 全部未变、模块数与图边数未变（11/17、12/39、11/36），布局分层与演示坐标的输入没动。
 
 ## 8. 验证证据
 
-- **typecheck**：`npm run typecheck --workspace=@repopilot/pipeline` 与 `--workspace=@repopilot/web` 均通过（exit 0）。
-- **三仓库防线自测**（`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/<repo>/<commit>/pack.json --self-test`）：zustand `9fed2eb` **14/14**、httpie `2105caa` **14/14**、fastify `0c7413a` **14/14**，全部 exit 0；每仓库五类注入逐项 PASS 且拒绝消息命中对应防线（如 httpie「行号越界: httpie/core.py:1298 > 298」、fastify「边端点不存在: server-binding -> ghost-node-injected」）。基线 9/9 → 14/14，用例数只增、断言只增强。
-- **不跳过对照实验**：`npx tsx .cache/l4-control.ts`（pipeline/ 下）exit 0——内存中删 httpie 的 learningPath 后，4 个依赖它的负例全部显式 `FAIL …前置条件缺失`，整体 `passed=false`，证明负例不会被静默跳过、不会假绿。
-- **验证对象说明**：本轮跑的是**当前盘上工件**，含 Qoder 未提交的真实重生成改动（见 §9）；三份 pack 全量校验均通过（11/12/11 模块）。
-- 未改 web 代码，按完成定义不触发 build / 浏览器回归；`scripts/verify/` 与 `cost-report.mjs` 不消费自测输出格式，无需复跑改动。
+- **改动面**：`git diff --stat` = 13 个文件（9 工件/报告 + 4 前端数据镜像）。逐字段核对：只有 6 张目标卡的 name/tagline/summary/details/entry/keySymbols 变化，`layer` 未变，`repo/files/symbols/depEdges/graph/graphMermaid/challenges/source/learningPath/schemaVersion` 与 HEAD 完全一致；answer-key 未变。
+- **6 张新卡全部源码复核**（不只是机器门禁）：S1 不再声称 `replace=true` 原样透传（对照 `src/middleware/immer.ts:78-87` 两分支都走 `produce`）；S3 不再点名 `MultiValueOrderedDict`；S4 删除 `-0/-1` 后缀细节；S5 补上 `sessions/<host>/<name>.json` 层级；S7「preValidation → validateSchema → preHandler → handler」经 `lib/handle-request.js:91/115/137` 证实成立；S8 关于 `Reply` 构造、`buildReply` props+`setPrototypeOf`、`setupResponseListeners` 计时与 onResponse 的论断经 `lib/reply.js:66-78/1024-1049/975-1009` 证实成立。
+- **防线自测**：三仓库各 **14/14** exit 0（用例数由 L4 从 9 扩到 14，只增未减）。这 14/14 与外部 agent L4 轮跑的是同一份盘上工件，构成对重生成结果的独立交叉校验。
+- **成本对账**：`node scripts/cost-report.mjs` → fastify 11.75 / httpie 12.55 / zustand 6.37，合计 **30.67** = 原 21.60 + 本轮 9.07，attempts 各 2、ctxTokens 与 skipped 明细与报告原文一致。
+- **typecheck / build**：pipeline 与 web 双 workspace `tsc --noEmit` 通过；`npm run build --workspace=@repopilot/web` 通过（592.65 kB js）。
+- **浏览器回归**：修复后 `npm run verify` **冷启动**（5173 未占用）7/7 脚本、**180/180** 断言、0 FAIL、控制台错误断言 12 组全过；单条 `qca-check.mjs` 冷启动 7/7 且跑完端口自动释放。
 
 ## 9. 顺手发现
 
-- **工作区有 13 个文件的未提交真实重生成改动**（`git status`：三仓库 pack/public-pack/generation-report + web/public/data 4 份）。zustand 的 immer 卡已重写（S1 修复方向：produce 包装口径更正、entry 改 73-87 行、keySymbols 增 StateCreator），`indexedAt` 2026-11-22T04:19 起，generation-report 有追加调用。**非本轮改动**，按硬边界 7 未触碰未提交，留 Qoder 对账（已记入 §5）。
-- `fixturePack`（index.ts legacy zustand fixture 路径）不含 learningPath 与 graphMermaid，在新「不许跳过」口径下该路径自测会显式失败；属设计行为，见 §7 决策。
-- `learningPath` 的步骤标题与 evidence 是生成时从旧模块卡派生的副本；L5.5 按验收要求保持该段字节级不变，因此目标卡若改了 name/entry，学习路径不会自动同步。现有校验只验证 evidence 自身有效，不检查它与新卡片是否一致；Qoder 真实重生成后应抽检目标模块对应步骤，是否另设确定性同步任务由用户决定。
-- 入库 `three-repo-check` 虽名为全量，实际每仓库只点首题、首步与一次证据跳转，模块卡点击也未覆盖三仓库；L6 按只读边界用内联命令补测，后续可在独立任务中决定是否把这些断言入库。
-- **盘上 generation-report 的 contextSkipped 与旧记载不一致**：httpie 现为含 `httpie/ssl_.py` 的 6 条有效路径，fastify 现为 `lib/validation.js` / `lib/wrap-thenable.js`——§2 坑清单与 PROGRESS §10 的旧「路径异常」记载在当前盘上报告里已不存在，留 Qoder 统一口径。本轮未改旧报告或工件。
-- 移动端判分全流程仍未覆盖；L6 补充全量实测为桌面 1440×900，移动端沿用入库脚本的溢出/时间轴检查。
+- **外部 agent 的 L4 轮没往 `docs/PROGRESS.md` 追加台账**（只改了本文件），我按其提交信息补了 §11。建议把「PROGRESS 追加一条」写进 AGENTS.md「完成的定义」，否则版本历史只存在于 git log。
+- **`--modules` 只覆盖 modules 段**。open 挑战题要改的是 challenges 段，L5.5 没做那条路径，所以 §5 的 open 题事项仍需整段重跑 challenges（成本更高、且 challenges 段全量重跑会重排题目与答案键）。
+- 局部重生成实测花费 ≈ 该仓库 modules 段原价的 55–118%（httpie 3.24→3.98、fastify 3.72→4.38、zustand 2.31→0.71），**报价按整段价算更安全**。
+- `web/public/data/pack.json` 仍是 V0.1 的默认仓库双写（`index.ts:117-119`）。L2/L3 若调整数据加载路径，注意这份冗余还在。
+- 三仓库 challenges 段的题数与模块覆盖未受本轮影响（12/12/11），但挑战题题干仍引用旧卡片叙述里的措辞；抽查时若发现题干与新卡叙述矛盾，属于 challenges 段问题，不要误判为 modules 重生成没做干净。
 
 ## 10. 下一步
 
-- **交给 Qoder**：对账并提交工作区 13 个文件的真实重生成改动（先复核 6 张高置信卡修复质量与其余 3 条待确认项）；提交后复跑三仓库 `validate --self-test`（应为 14/14）+ `npm run verify` + `node scripts/cost-report.mjs`，并抽检目标模块对应 learningPath 步骤。
-- 真实局部重生成验收完成前，L2 / L2.5 继续暂停；「等平台侧」共 5 条。
-- L4 已完成，后续任务按 TASKS.md 派发（L3 开放题 UI 等本地任务无阻塞）。
+- **用户验收 V0.2**（工件质量门现已修复，验收项见 `docs/ROADMAP.md` §2 V0.2 清单）。通过 → Qoder 提交 V0.2 检查点；不过 → 按反馈定位是 modules / challenges / UI 哪一段。
+- **可立即派发**：L3 开放题 UI（Qwen 4 Max，规格清楚）；L2 布局泛化与 L2.5 演示模式已解锁（Kimi K3.1 Pro），建议排在 V0.2 验收之后以免与 L3 抢前端文件。
+- **仍等门控**：open 题 challenges 段重生成（约 3–5 credits/仓库，需用户确认）；V0.3 平台四步。
+- 「等平台侧」现存 3 条未结（V0.3 平台四步、open 题重生成、双账号隔离）。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L4 已完成**：防线自测固定 **14 例**（8 既有负例 + 5 新增负例 + 1 正例），三仓库真实工件各 14/14 全绿。复跑：`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/<repo>/<commit>/pack.json --self-test`。
-- **新口径①（命中防线）**：负例 PASS 必须命中预期防线消息（expectReject 带 expected 参数），被无关检查顺手拒绝会 FAIL「未命中预期防线」。今后给 validatePack 加检查时，别改动既有 issue 消息文案，否则自测会 FAIL。
-- **新口径②（不许跳过）**：前置条件缺失显式 FAIL，用例数恒 14。无 learningPath 的 pack（如 legacy fixture 路径）自测必失败——这是设计，不是 bug；需要时先 `--augment`，不要削弱自测。
-- **五类注入覆盖映射**：幽灵路径（module entry / challenge evidence / learningPath evidence）、越界行号（challenge evidence / module entry）、错误锚点（challenge evidence / learningPath evidence）、learningPath 漏覆盖（pop 末步）、幽灵关系边（learningPath.relationEdgeIds + graph.edges 端点）。三仓库各自全覆盖，负例均真被拒绝。
-- `runSelfTest` 签名与返回形状不变，index.ts 三处调用点、L5.5 合并门禁、`cost-report.mjs`、`scripts/verify/` 均不受影响；`validatePack` 本体零改动。
-- 对照实验脚本 `pipeline/.cache/l4-control.ts`（gitignored）可复跑「删 learningPath → 4 负例显式 FAIL」。
-- **本轮 commit 只含 `pipeline/src/validate.ts` + `docs/HANDOFF.md`**；工作区 13 个文件的未提交真实重生成改动是 Qoder 侧产物，外部 agent 未触碰，对账提交归 Qoder（§5 第 5 条）。本轮自测证据基于这些盘上最新工件。
+- **L6 质量修复已闭环（2026-11-22）**：6 张高置信卡真实局部重生成完成，9.07 credits，累计账本 **30.67**；4 处证实错误已消失，S7/S8 新论断源码复核成立；3 条待确认项按「下行风险高于收益」决定不改。
+- **L2 / L2.5 现已解锁**，重生成不再构成返工理由（layer、模块数、图边数均未变）。
+- **L5.5 的 `--modules` 首跑验证有效**：合并只动目标卡、其他段字节级保持，防线自测 14/14，成本台账自动记账（attempts 2、calls 追加带 `moduleIds`）。
+- **口径：局部重生成成本按整段 modules 价预估**，邻居文件是计费主体，按卡数线性外推会低估一倍。
+- **口径：`--augment` 见已有 learningPath 即跳过，无强制重算**；改卡名/入口后学习路径步骤需另行同步（本轮一次性脚本处理，未固化）。
+- **口径：`scripts/verify/lib.mjs` 的自动起服务分支现已在冷启动下验证通过**（Windows `spawn` + `.cmd` 需 `shell:true`）。
+- **L4 轮的两条新口径必须遵守**（详见 PROGRESS §11）：防线用例恒 14；负例要命中预期防线消息 ⇒ **不要改写 `validatePack` 既有 issue 文案**；前置缺失显式 FAIL ⇒ 不含 learningPath 的 pack 自测必失败，属设计。

@@ -11,7 +11,7 @@
   "generator": {
     "deterministic": "web-tree-sitter@0.25 + repomix TokenCounter/secretlint",
     "semantic": "qca",
-    "indexedAt": "2026-11-21T13:02:23.915Z"
+    "indexedAt": "2026-11-22T04:21:07.883Z"
   },
   "files": [
     {
@@ -14219,19 +14219,19 @@
     {
       "id": "request-items",
       "name": "请求项语法解析",
-      "tagline": "把 Name:Value / k=v / @file 分派到对应容器",
+      "tagline": "按分隔符把命令行请求项分派到对应容器",
       "layer": "core",
-      "summary": "HTTPie 最有辨识度的设计是「一个参数位置承载多种语义」：靠分隔符区分 header、query 参数、数据字段、原始 JSON、文件上传。KeyValueArgType 先做带反斜杠转义的分词，再挑出最长匹配的分隔符；RequestItems.from_args 用一张 rules 表把每种分隔符映射到处理函数和目标字典，最终产出 headers/data/params/files/multipart_data。配套的各种 MultiValueOrderedDict 保证同名 header 与多值字段不丢失顺序。",
+      "summary": "RequestItems 是 HTTPie 命令行请求项语法的解析核心。它根据每一项使用的分隔符（: 头部、== 查询参数、= 数据、@ 文件等）在 from_args 中查 rules 表，匹配对应的处理函数与目标字典，把 Name:Value、k=v、@file 等原始字符串分流进 headers、params、data、files 等容器。这样富语法得以被拆解为后续构造 HTTP 请求所需的结构化数据。",
       "details": [
-        "分隔符常量集中在 cli/constants.py，并按语义聚合成 frozenset 分组",
-        "KeyValueArgType.tokenize 用 Escaped 标记把转义字符与真分隔符区分开",
-        "JSON 模式会先把嵌套 JSON 类条目分离出来批量交给 interpret_nested_json",
-        "HTTPHeadersDict.add 保留同名多值，None 表示显式覆盖"
+        "from_args 用 rules 表按 arg.sep 映射处理函数与目标字典。",
+        "process_header_arg、process_query_param_arg 等分别产出各类型值。",
+        "JSON 模式下嵌套项先经 split_iterable 分离再合并到 data。",
+        "process_file_upload_arg 打开文件并返回 (name, fd, mime) 三元组。"
       ],
       "entry": {
         "path": "httpie/cli/requestitems.py",
         "startLine": 24,
-        "endLine": 30,
+        "endLine": 34,
         "anchor": "class RequestItems:",
         "repoVersion": "2105caa49bae87c5809c274e407619a0de2639d1"
       },
@@ -14242,24 +14242,24 @@
           "line": 24
         },
         {
-          "name": "HTTPHeadersDict",
-          "path": "httpie/cli/dicts.py",
-          "line": 12
-        },
-        {
-          "name": "KeyValueArgType",
-          "path": "httpie/cli/argtypes.py",
-          "line": 48
-        },
-        {
-          "name": "process_data_nested_json_embed_args",
+          "name": "process_header_arg",
           "path": "httpie/cli/requestitems.py",
-          "line": 208
+          "line": 126
         },
         {
-          "name": "RequestDataDict",
-          "path": "httpie/cli/dicts.py",
-          "line": 85
+          "name": "process_query_param_arg",
+          "path": "httpie/cli/requestitems.py",
+          "line": 142
+        },
+        {
+          "name": "process_file_upload_arg",
+          "path": "httpie/cli/requestitems.py",
+          "line": 150
+        },
+        {
+          "name": "process_data_item_arg",
+          "path": "httpie/cli/requestitems.py",
+          "line": 189
         }
       ],
       "fixture": false
@@ -14459,19 +14459,19 @@
     {
       "id": "downloads",
       "name": "下载模式与进度显示",
-      "tagline": "guess 文件名、断点续传与进度条",
+      "tagline": "猜测文件名、断点续传与进度展示",
       "layer": "core",
-      "summary": "--download 让 HTTPie 变成 wget：Downloader.pre_request 加上 Accept-Encoding: identity，并在续传时按已有文件大小发 Range 头；start 从 Content-Length / Content-Range 推出总量，猜文件名（先看 Content-Disposition，再用 URL 路径与 mime 扩展名补齐），处理文件名长度截断与重名后缀。DownloadStatus 统计耗时与速率，并按是否有总量选择 ProgressDisplay 进度条或 StatusDisplay 转圈。",
+      "summary": "downloads 模块实现 --download 模式。Downloader 在请求前设置 Accept-Encoding 与 Range 头以支持断点续传，start 解析 Content-Length 与 Content-Range 得到总大小；未指定输出文件时，通过 filename_from_content_disposition、filename_from_url 猜测文件名并用 get_unique_filename 避免覆盖。DownloadStatus 记录已下载字节并驱动进度条或状态显示。",
       "details": [
-        "parse_content_range 严格校验 first/last/instance_length 的一致性",
-        "get_unique_filename 循环追加 -0/-1 直到不存在为止",
-        "interrupted 判定 total_size 与 downloaded 不等即报不完整下载",
-        "show_displays 为 False（如测试）时使用 DummyDisplay 空实现"
+        "parse_content_range 校验 Range 响应并返回完整大小。",
+        "filename_from_url 从 URL 路径推断文件名并补扩展名。",
+        "get_unique_filename 追加 -N 后缀防止覆盖已有文件。",
+        "DownloadStatus 依据 total_size 选择进度条或状态显示。"
       ],
       "entry": {
         "path": "httpie/downloads.py",
         "startLine": 162,
-        "endLine": 168,
+        "endLine": 170,
         "anchor": "class Downloader:",
         "repoVersion": "2105caa49bae87c5809c274e407619a0de2639d1"
       },
@@ -14482,14 +14482,14 @@
           "line": 162
         },
         {
-          "name": "DownloadStatus",
-          "path": "httpie/downloads.py",
-          "line": 307
-        },
-        {
           "name": "parse_content_range",
           "path": "httpie/downloads.py",
           "line": 27
+        },
+        {
+          "name": "filename_from_url",
+          "path": "httpie/downloads.py",
+          "line": 106
         },
         {
           "name": "get_unique_filename",
@@ -14497,9 +14497,9 @@
           "line": 151
         },
         {
-          "name": "ProgressDisplay",
-          "path": "httpie/output/ui/rich_progress.py",
-          "line": 97
+          "name": "DownloadStatus",
+          "path": "httpie/downloads.py",
+          "line": 307
         }
       ],
       "fixture": false
@@ -14507,47 +14507,47 @@
     {
       "id": "sessions-config",
       "name": "配置目录与会话持久化",
-      "tagline": "XDG 路径解析与跨请求状态复用",
+      "tagline": "解析 XDG 配置路径并持久化跨请求状态",
       "layer": "utility",
-      "summary": "会话让 header、auth、cookie 在多次请求之间持久，配置则存放 default_options 等偏好。config.py 按「显式环境变量 → Windows APPDATA → legacy ~/.httpie → XDG」四级顺序定位配置目录，BaseConfigDict 提供 load/save 及 pre/post_process_data 钩子，并把版本号写入 __meta__。legacy 包用这些钩子在读写时兼容旧版 cookie 与 header 布局，必要时提示用户用 httpie cli sessions upgrade 迁移。",
+      "summary": "该模块组合 config 与 sessions 两部分。get_default_config_dir 按环境变量、Windows、legacy ~/.httpie 与 XDG 的优先级解析出配置目录，DEFAULT_CONFIG_DIR 缓存结果，Config 读写 config.json。Session 继承 BaseConfigDict，将请求头、Cookie、认证信息以 JSON 存于 sessions/<host>/<name>.json，get_httpie_session 负责定位并加载会话，实现跨请求状态复用。",
       "details": [
-        "save() 写文件前先 mkdir(mode=0o700) 保护隐私",
-        "read_raw_config 把「文件不存在」与「内容损坏」区分成不同处理",
-        "v3_1_0/v3_2_0 的 fix_layout 被注册成 FIXERS_TO_VERSIONS 表按需执行",
-        "会话按 <CONFIG>/<HOST>/<SESSION_NAME>.json 分目录存放"
+        "get_default_config_dir 依 HTTPIE_CONFIG_DIR、XDG 等顺序解析。",
+        "Config 通过 BaseConfigDict 读写 config.json 的默认选项。",
+        "get_httpie_session 按 host 定位会话文件并 load。",
+        "Session 保存 headers、cookies、auth 以复用状态。"
       ],
       "entry": {
         "path": "httpie/config.py",
-        "startLine": 137,
-        "endLine": 143,
-        "anchor": "class Config(BaseConfigDict):",
+        "startLine": 20,
+        "endLine": 26,
+        "anchor": "def get_default_config_dir() -> Path:",
         "repoVersion": "2105caa49bae87c5809c274e407619a0de2639d1"
       },
       "keySymbols": [
-        {
-          "name": "Config",
-          "path": "httpie/config.py",
-          "line": 137
-        },
-        {
-          "name": "BaseConfigDict",
-          "path": "httpie/config.py",
-          "line": 80
-        },
         {
           "name": "get_default_config_dir",
           "path": "httpie/config.py",
           "line": 20
         },
         {
-          "name": "SESSIONS_DIR_NAME",
-          "path": "httpie/sessions.py",
-          "line": 29
+          "name": "DEFAULT_CONFIG_DIR",
+          "path": "httpie/config.py",
+          "line": 58
         },
         {
-          "name": "fix_layout",
-          "path": "httpie/legacy/v3_1_0_session_cookie_format.py",
-          "line": 84
+          "name": "Config",
+          "path": "httpie/config.py",
+          "line": 137
+        },
+        {
+          "name": "get_httpie_session",
+          "path": "httpie/sessions.py",
+          "line": 92
+        },
+        {
+          "name": "Session",
+          "path": "httpie/sessions.py",
+          "line": 124
         }
       ],
       "fixture": false
