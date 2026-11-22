@@ -438,3 +438,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **本轮实际改动（工具诚实性）**：复核时发现 5 条 `r.ok('…', true)` 永真断言——`demo-mode-check.mjs:125/148`（新增）与 `learningpath-check.mjs:18`、`map-redesign-check.mjs:50/61`（V0.1/L1 遗留）。它们的判定其实由前面的 `waitForFunction` 兜着，**不是漏检**，但对外引用的「261 断言」里有 5 条永远不会红。已全部改成可判伪的真实表达式（引导态 `.map-view.guided` + `.tour-panel`；模块卡 `.panel-title` 与点击模块名全等；演示暂停 `dataset.playing` + `animationsPaused()`；滚动用目标行矩形是否落入 `.code-scroll`），**断言条数一条没减**，改后单跑 22/22、28/28、36/36 全绿，证明原判据本来就成立。
 
 **教训**：接手方「36/36 全绿」这句话本身没问题，但永真断言会让指标失去含义——复核回归脚本时先 `grep -n ", true)" scripts/verify/*.mjs`，成本几乎为零，收益是对外数字可信。
+
+---
+
+## 19. V0.2 · L13 密钥泄漏静态扫描（2026-11-22，外部 agent 执行）
+
+**交付**：实际起点 `a30e0ff`（派发基线 `01276c2` + Qoder 复核轮）。新建 `scripts/scan-secrets.mjs`（纯 Node 标准库，零新依赖），`web/package.json` 的 `build` 改为 `vite build && node ../scripts/scan-secrets.mjs`。web/src、schema、pipeline/src、artifacts、web/public/data、既有 verify 断言零改动。
+
+- **检测面**：6 类模式——qoder-pat / github-pat / aws-access-key / openai-style-key / generic-secret-assignment / private-key-header。扫描范围为仓库内文本文件（实测 86 个，含 artifacts 13、web 34，独立复数核对一致）；node_modules / .git / dist / build / .vite / .deno / coverage / .shots / .cache、锁文件、二进制（扩展名 + NUL 嗅探）按路径规则排除；**`.env` / `.env.*` 按文件名直接跳过，不打开内容，路径不进任何输出**。
+- **输出纪律**：命中只打印「相对路径:行号:模式名」，原文不进终端、日志、文档、commit message；命中 exit 1、干净 exit 0。
+- **防自匹配**：选「拆分构造」——模式字面量在源码中以拼接片段存在，自身源码 0 命中（自测实证），另显式排除自身文件双保险；不选 fixture 目录方案，避免假 key 形态文件永久入库。自测负例为内存字符串，文件级用例建在系统临时目录、用后即删。
+- **自测 17/17（L4 口径）**：6 类负例全部命中预期模式名（真拒绝非跳过）、4 个真阴性（短前缀 / your- 占位 / example 占位 / 词内前缀）、输出格式与行号正确且不含原文、文件级负例被检出、env 未读取（readFiles 断言）、目录/锁排除、干净/命中两态退出码、自身源码 0 命中；前置缺失显式 FAIL，用例数门禁 ≥17。
+- **构建三态实测**（仓库根 `npm run build --workspace=@repopilot/web`）：干净 **exit 0**（主 JS 618.34 kB 与基线一致）→ 仓库根注入未跟踪假 PAT 文件，扫描只报 `tmp-injected-key.txt:1:qoder-pat`、npm **exit 1** → 删除后 **exit 0** 恢复；`git log` 证实临时文件从未进历史。假 key 用随机拼接生成，命令与输出无连续字面量。
+- **不回退**：`npm run verify` 冷启动 **10/10 脚本、261/261 断言、exit 0**（在含 `a30e0ff` 诚实化断言的当前树上重跑）；双 workspace typecheck 通过；zustand / httpie / fastify 防线自测各 **14/14**、无跳过。扫描器工作目录无关（pipeline/ 下实测通过）。
+- **过程坑**：轮次中途 Qoder 提交 `a30e0ff` 更新交接文档，开轮读取失效导致首次 Edit miss——重读当前全文再改、回归在当前树重跑（已入 HANDOFF §2 坑清单）。
+
+零 QCA、零 SQL、零平台操作，未读 pipeline/.env；平台侧未结事项仍为 3 条。等 Qoder 独立复核。

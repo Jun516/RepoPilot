@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by Qoder（**L2.5 独立复核通过** `01276c2`：10/10 脚本 exit 0、范围零越界、无仓库特判与新依赖；顺手把 5 条永真断言改成真实判定并重跑全绿。**L13 派发提示词已交用户**，用户选择把 L2.5 的主观体验评价推迟为 L2.7）。
+> 最后更新：2026-11-22 by 外部 agent（**V0.2 / L13 密钥泄漏静态扫描**本地交付：build 门禁已挂载，扫描自测 17/17，构建三态 0/1/0，10 脚本 / 261 断言全绿；等 Qoder 独立复核）。
 
 ---
 
@@ -29,7 +29,9 @@
 
 **L2.5 已完成并经 Qoder 独立复核（2026-11-22，commit `01276c2`）**：新增独立 SVG 等轴测演示视图（`DemoView.tsx` + `isoLayout.ts` + `DemoView.css`），与架构地图并列切换；播放/暂停、逐步/键盘/时间轴导航、真实关系边动画、模块高亮、evidence 源码定位、退出自由地图及移动端均实测通过。复核结论：`git show --stat` 恰好 10 个允许文件、受保护路径零命中；`isoLayout.ts` / `DemoView.tsx` 无任何仓库名或层名特判；未 import `computeLayout`；`package.json` 零新增依赖；新专项 36 项断言为 pack 驱动硬判定。**只验收 zustand，httpie/fastify 未推广（按 TASKS 由用户定）**。**用户已明确表示主观体验评价推迟**，视觉优化列为 L2.7（见 §10）。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ **阶段 3 V0.3 本地地基，当前派发点 = L13**（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
+**L13 已完成本地交付（2026-11-22，外部 agent）**：新建 `scripts/scan-secrets.mjs` 挂进 web build 之后——命中只报「路径:行号:模式名」并使构建非 0 退出；`.env` 按路径排除、不读内容、不输出路径；拆分构造防自匹配。扫描自测 **17/17**，构建三态实测 exit 0/1/0（注入假 key 真被拒绝），全量回归 10 脚本 / 261 断言不回退。等 Qoder 独立复核。
+
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ **阶段 3 V0.3 本地地基：L13 已交付待复核，其后 L2.7 / L2.6，再 L7**（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
 ## 2. 坑清单（都是真踩过的，别重复踩）
 
@@ -50,6 +52,7 @@
 - **`--augment` 不会重算已存在的 learningPath**（`index.ts` 里见 `pack.learningPath` 已有就打印「跳过」），所以改了模块卡 `name`/`entry` 之后学习路径步骤的标题与证据仍是旧副本，`--augment` 救不了。本轮用现成的 `buildLearningPath(pack.modules, pack.graph.edges)` 跑一次性脚本重算（脚本在 gitignore 的 `pipeline/.cache/sync-learning-path.ts`，未入库）。**今后若把这条同步固化，应做成 `--augment --force` 或并入 L5.5 合并流程，而不是手写步骤数据**。
 - **`switch-matrix` 的 `rapid-mash-settled-map` 在全量并跑时会假红**：原实现是连点后 `sleep(900)` 再断言，而 `check` 要求 `opacity === '1'`（入场动画真正收尾）。单跑 3/3 通过、`run-all` 里连续失败——负载下 900ms 不够。已改成轮询完整落定条件（上限 4s，判定式与 `check` 一致，**不是放宽断言**）。**教训：固定 sleep 的动画断言只在单跑时验证过，等于没验证过。**
 - **`scripts/verify/lib.mjs` 冷启动曾直接崩**：Windows + Node ≥ 22 下 `spawn('npm.cmd', …)` 不带 `shell:true` 会抛 `EINVAL`（`.cmd` 的 spawn 加固）。接手方当时 5173 端口已被占用，从没走到这条分支，所以这个缺陷没被发现。已修（`shell: process.platform === 'win32'`，参数全静态无注入面）。**教训：只在"服务已在跑"状态下验证过的脚本，等于没验证过自动起停那条路**。
+- **交接文档不是静态快照**：L13 轮进行中 Qoder 提交了复核轮 `a30e0ff`（更新 HANDOFF/PROGRESS），外部 agent 拿着开轮时的旧读取去 Edit 直接 miss。**编辑与提交前必须重读 HANDOFF/PROGRESS 当前全文**；基线若移动，回归证据也要在被提交的那棵树上重跑，别拿旧树的数字当新树证据。
 
 ## 3. 验证复跑配方
 
@@ -69,11 +72,19 @@ node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/
 node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌面 23 + 移动 4）
 ```
 
+**L13 新增（build 门禁与扫描自测，不是 verify 脚本）**：
+
+```bash
+node scripts/scan-secrets.mjs               # 密钥扫描：任意工作目录均可（仓库根按脚本自身位置解析）；命中 exit 1
+node scripts/scan-secrets.mjs --self-test   # 扫描防线自测 17 例：同上，工作目录无关
+npm run build --workspace=@repopilot/web    # 仓库根：vite build + 扫描门禁；命中只报位置并非 0 退出
+```
+
 - 技术栈：`puppeteer-core`（根 devDependency）+ 系统 Edge（不下载 Chromium）。桌面 1440×900、移动 390×844。每条脚本输出 `PASS n/n`，控制台错误必须为 0，FAIL 即 exit 1。
 - **dev server 自动启停**：5173 已在跑则复用；没跑则脚本自动起 vite dev 并在结束时结束进程树。
 - 环境变量：`RP_EDGE_PATH` 指定 Edge 可执行路径（缺省自动探测常见安装位置）；`RP_BASE_URL` 指定外部前端地址（设置后不自动启停）。脚本内无写死绝对路径。
 - 截图输出 `scripts/verify/.shots/`（已 gitignore）。
-- **目录敏感**：`npm run verify` 与 `node scripts/cost-report.mjs` 只能在**仓库根**跑（用户实测在 `pipeline/` 下分别报 `Missing script: "verify"` 与 `MODULE_NOT_FOUND`，均非仓库缺陷）；只有 `npm run validate` 的工件路径相对 `pipeline/`。
+- **目录敏感**：`npm run verify` 与 `node scripts/cost-report.mjs` 只能在**仓库根**跑（用户实测在 `pipeline/` 下分别报 `Missing script: "verify"` 与 `MODULE_NOT_FOUND`，均非仓库缺陷）；只有 `npm run validate` 的工件路径相对 `pipeline/`。**例外：`scan-secrets.mjs` 工作目录无关**（仓库根按脚本自身位置解析，已在 `pipeline/` 下实测）；但 `npm run build --workspace=@repopilot/web` 仍须在仓库根。
 - **断言基准数据驱动**：节点数/题数/步数/模块名/层序全部读真实 `pack.json`，工件重生成后无需改脚本。断言条目以 `docs/PROGRESS.md` V0.1 §3 / V0.2 §6–8 为准，**不要为了让脚本通过而放宽断言**。
 
 ## 4. 接口形状归 Qoder 定（"接口在我、实现在他"）
@@ -97,55 +108,53 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 
 ## 6. 变更
 
-本轮为 **Qoder 对 L2.5（`01276c2`）的独立复核轮 + 回归断言诚实化**：
+本轮为 **V0.2 / L13 密钥泄漏静态扫描**，实际起点 `a30e0ff`（派发基线 `01276c2` + Qoder 的 L2.5 复核轮，工作区干净）：
 
-- **`scripts/verify/demo-mode-check.mjs`**（`:125` / `:148`）、**`scripts/verify/learningpath-check.mjs`**（`:18`）、**`scripts/verify/map-redesign-check.mjs`**（`:50` / `:61`）：5 条 `r.ok('…', true)` 永真断言改为可判伪的真实判定（引导态用 `.map-view.guided` + `.tour-panel`，模块卡用 `.panel-title` 与点击的模块名全等，演示暂停用 `dataset.playing` + `animationsPaused()`，滚动用目标行矩形是否落入 `.code-scroll`）。**断言条数一条没减**，改后单跑 22/22、28/28、36/36 全绿。
-- **`docs/HANDOFF.md`** §1/§2/§6/§8/§10/§11 与 **`docs/PROGRESS.md`** §18：记录复核结论与断言禁令。
-- L2.5 的代码改动本身见 `docs/PROGRESS.md` §17；本轮未再动 `DemoView.tsx` / `isoLayout.ts` / `store.ts` / `App.tsx` / `TopBar.tsx`，也未动 schema、pipeline、真实工件、`web/public/data`。零 QCA、零 SQL、零平台操作、未读 `.env`。
+- 新建 `scripts/scan-secrets.mjs`（纯 Node 标准库，零新依赖）：6 类模式（qoder-pat / github-pat / aws-access-key / openai-style-key / generic-secret-assignment / private-key-header）；命中只打印「相对路径:行号:模式名」并 exit 1；`--self-test` 17 例（L4 口径）。
+- `web/package.json`：`build` 改为 `vite build && node ../scripts/scan-secrets.mjs`（唯一挂载点改动，根 package.json 未动）。
+- `docs/HANDOFF.md`（头部 / §1 / §2 / §3 / §6–§11）、`docs/PROGRESS.md` 追加 §19。
+- web/src、schema、pipeline/src、artifacts、web/public/data、既有 verify 脚本零改动；零 QCA、零 SQL、零平台操作，未读 pipeline/.env。
 
 ## 7. 决策
 
-- **演示状态不进全局 store**：`stepIndex / playing / nonce` 都是 DemoView 本地状态；切出视图即销毁，避免把短暂播放状态持久化。进入演示时调用既有 `exitTour`，退出按钮再执行 `exitTour + setView('map')`，所以无论此前地图是否 guided，返回均为自由探索。
-- **只读既定数据**：步骤与证据读 `learningPath.steps`，节点读 `modules`，活动边严格等于当前步 `relationEdgeIds` 对应的 `graph.edges`；旁白直接展示真实模块 summary/details，不生成新的语义内容，不写仓库名特判。
-- **动画暂停语义一致**：播放定时器推进步骤，SVG `pauseAnimations()/unpauseAnimations()` 与 CSS 流动线同步播放状态；手动逐步/跳步会暂停。新视图仍沿用 `.app-body > .view` 单层包装与 opacity 落定，不使用 framer-motion `layout`。
-- **移动端保留全部功能**：390px 下画布在自身容器内横向滚动，跳步后当前节点自动进入可视区；时间轴独立横滚，页面无横向溢出。第四个 tab 加入后，≤420px 仅收起顶栏品牌文字，保留仓库切换与挑战进度。
-- **范围只到 zustand**：实现是数据驱动通用代码，但本轮只对 zustand 验收；httpie / fastify 是否开放演示由用户体验后决定，本轮不自行推广。
+- **挂载点选 web/package.json**：任务要求「web build 之后」；workspace 脚本 cwd 在 web/，`../scripts/scan-secrets.mjs` 成立。扫描器用 `import.meta.url` 按自身位置解析仓库根，**扫描本身工作目录无关**（已在 pipeline/ 下实测）。
+- **build 门禁语义**：build 成功 = vite build 成功且扫描干净。扫描失败时 dist 已留在盘上但 exit 非 0——这是门禁行为不是缺陷，不要为「修」它把扫描挪到 vite 之前或降级成警告。
+- **防自匹配选「拆分构造」**：模式字面量在源码中以拼接片段存在，扫描器自身源码 0 命中（自测第 17 例实证）；文件级扫描另显式排除自身文件作双保险。**不选 fixture 目录方案**：那会把假 key 形态的文件永久留在仓库里制造审计噪音；自测负例全部为内存字符串，文件级用例建在系统临时目录、用后即删，不入库。
+- **排除全部按路径/文件名规则，不依赖内容**：目录 node_modules / .git / dist / build / .vite / .deno / coverage / .shots / .cache；锁文件 package-lock.json / yarn.lock / pnpm-lock.yaml；二进制扩展名 + NUL 嗅探。**`.env` / `.env.*`（含 example）按文件名直接跳过，不打开内容，路径不出现在任何输出**（自测用 readFiles 读取清单断言）。artifacts/ 与 web/public/data/ 正常扫。
+- **误报控制由自测锁定**：长度阈值（PAT≥8、ghp≥8、AKIA≥12、sk≥16、赋值值≥12）+ 占位豁免（your-/my-/example/placeholder/changeme/redacted/连续 5 个 x/模板与尖括号占位）。真实仓库实测 86 个文本文件 0 命中。
+- **输出纪律**：命中原文不进终端、日志、HANDOFF、PROGRESS、commit message；注入测试的假 key 也用随机拼接生成，命令与输出中不出现连续字面量。
 
 ## 8. 验证证据
 
-- **Qoder 独立复核（基线 `01276c2`，未复用对方终端）**：`npm run verify` 冷启动 **10/10 脚本、exit 0、0 FAIL**（含 `demo-mode-check`）；`git show --stat 01276c2` = 恰好 10 个允许文件，`mapLayout.ts` / `MapView.tsx` / `ChallengesView.tsx` / `openChallenges.ts` / `SourceView.tsx` / `CitationChip.tsx` / schema / pipeline / `artifacts` / `web/public/data` **零命中**；`grep` 确认 `isoLayout.ts` 与 `DemoView.tsx` 无仓库名/层名特判、未 import `computeLayout`（仅注释说明刻意不用）；`git diff dbc74e3..01276c2 -- package.json web/package.json` 为空 = **零新增依赖**；`store.ts` 只扩 `View` 联合类型一行。
-- **断言诚实化后的重跑**：`learningpath-check` **22/22**、`map-redesign-check` **28/28**、`demo-mode-check` **36/36**（5 条原永真断言换成真实判定后仍全绿，说明原判据确实成立，计数没有虚胖）。
-- **L2.5 专项**：`node scripts/verify/demo-mode-check.mjs` = **36/36**，桌面与移动控制台错误均 0。覆盖独立 SVG 节点/步骤数、首步与跳步标题、唯一模块高亮、活动边及 animateMotion 数量、播放/暂停、自动推进、上/下一步、←/→、时间轴、进度、真实 evidence 路径与行区间、目标行实际进入可视区、退出自由地图、移动端全部控件与跳步。
-- **全量浏览器回归**：`npm run verify` 冷启动 **10/10 脚本、261/261 断言**（原 225 + 新 36），exit 0、0 FAIL；既有架构地图、导览、挑战、仓库切换与开放题 fixture 全部不回退。
-- **静态与构建**：`npm run typecheck --workspace=@repopilot/web` 与 `--workspace=@repopilot/pipeline` 均通过；`npm run build --workspace=@repopilot/web` 通过（主 JS **618.34 kB**，gzip 197.15 kB）。
-- **三仓库防线**：zustand / httpie / fastify `npm run validate ... --self-test` 各 **14/14**，负例均真实拒绝、无跳过，原始工件均通过，用例数未减少。
-- **移动端**：390×844 下 `document.scrollWidth = body.scrollWidth = innerWidth = 390`；画布/控制区收束视口内，全部步骤与 4 个控制按钮保留，时间轴跳步后当前模块真实进入可视区。
-- **截图**：`demo-desktop-overview.png`（首步全景）、`demo-desktop-step.png`（第 3 步高亮）、`demo-desktop-source.png`（evidence 定位 devtools.ts:562）、`demo-mobile.png`（390×844），均位于 `scripts/verify/.shots/`，已目视复核且目录 gitignore，不入 commit。
+- **扫描自测**：`node scripts/scan-secrets.mjs --self-test` = **17/17**，exit 0。6 类负例全部命中**预期模式名**（真拒绝、非跳过）；4 个真阴性（短前缀 / your- 占位 / example 占位 / 词内前缀）；输出格式与行号、文件级负例、env 未读取、目录/锁排除、两态退出码、自身源码 0 命中。前置缺失显式 FAIL；用例数门禁 ≥17。
+- **干净仓库扫描**：`node scripts/scan-secrets.mjs` = **86 个文本文件、0 命中、exit 0**；用 PowerShell 按同一排除规则独立复数 = 86（含 artifacts 13、web 34），覆盖一致无漏扫。
+- **构建三态**（仓库根，`npm run build --workspace=@repopilot/web`）：
+  - 态 A 干净：vite build 成功（主 JS 618.34 kB 与基线一致）+ `scan-secrets: PASS (86 text files scanned, 0 hits)`，**exit 0**；
+  - 态 B 注入：仓库根造未跟踪 `tmp-injected-key.txt`（随机拼接假 PAT），扫描只打印 `tmp-injected-key.txt:1:qoder-pat` 与 `scan-secrets: FAIL 1 hit(s)`，npm **exit 1**；
+  - 态 C 移除：删除临时文件后 **exit 0** 恢复；`git status` 只剩本轮改动文件，`git log -- tmp-injected-key.txt` 为空 = 从未进历史。
+- **工作目录无关**：`pipeline/` 下跑 `node ..\scripts\scan-secrets.mjs` 同样 PASS 86 文件。
+- **全量回归**：`npm run verify` 冷启动 **10/10 脚本、261/261 断言**，exit 0、0 FAIL（在含 `a30e0ff` 诚实化断言的当前树上重跑）。
+- **静态与防线**：双 workspace typecheck 通过；zustand / httpie / fastify `npm run validate ... --self-test` 各 **14/14**，负例均真实拒绝、无跳过，用例数未减少。
 
 ## 9. 顺手发现
 
-- **L2.5 的主观体验评价被用户推迟**（「我可以先不做评价，可能后续再优化」）——功能与范围已客观复核通过，但**视觉与信息密度还没人签过字**。已排 **L2.7 演示视图体验优化**（等轴测观感、自动播放节奏、旁白密度、是否推广 httpie/fastify）。风险：L10 会加第 5 个视图，两层的视图改动叠在一起后，「切视图后空白/动画没落定」这类问题归因会变模糊。若 L10 之后出现视图类问题，先回看 L2.5/L2.7 而不是怀疑 L10。
-- **永真断言在既有脚本里已存在 3 条**（V0.1/L1 时期的 `learningpath-check`、`map-redesign-check`），不是接手方新引入的习惯，本轮一并修掉了。后续 review 新脚本时先 `grep -n ", true)" scripts/verify/*.mjs`，成本几乎为零。
-- **本轮无新增越界改动**。既有 L2.6「标签挤通道可读性」仍保留为独立任务，本轮未碰 `mapLayout.ts` / `MapView.tsx`。
-- **源码截图必须等滚动落定**：仅有 `.code-line.hl` DOM 不代表目标行已可见，平滑滚动尚未结束时截图会仍停在旧位置；演示专项因此增加「目标行真实进入 `.code-scroll` 视口」的有界轮询，没有改 SourceView，也没有用固定 sleep 掩盖。
-- **进度百分比不能按字符串全等**：浏览器会把计算后的 `27.272727…%` 序列化成 `27.2727%`；新脚本用 0.001 的数值容差核对真实比例，业务基准仍由 pack 步骤数推导。
-- **既有发现继续有效**：mock open 题静态进 bundle、若干旧脚本仍有固定 sleep、真实 open 题契约留 V0.4；本轮均未扩大范围处理。
+- **交接文档会在轮次中途被 Qoder 更新**：本轮开轮读取的 HANDOFF 是复核前版本，编辑时 Qoder 已提交 `a30e0ff`（5 条永真断言诚实化 + PROGRESS §18），首次 Edit 直接 miss。已重读当前全文再改，并在当前树上重跑全量 verify。**编辑与提交前重读交接文档**应成为固定动作（已入 §2 坑清单）。
+- **generic-secret-assignment 理论上可能对散文中的长引号值误报**：三仓库真实工件实测 0 命中；将来工件重生成若引入新证据触发误报，应调阈值/豁免并同步自测，**不许把 artifacts/ 或 web/public/data/ 排除出扫描**。
+- 本轮无越界改动。既有发现继续有效（L2.6 标签通道、L2.7 体验评价、mock open 题静态进 bundle、若干旧脚本固定 sleep），均未扩大范围处理。
 
 ## 10. 下一步
 
-- **派发 L13 密钥泄漏静态扫描（当前派发点，提示词已交用户，Qwen 4 Max 机械档）**：新建 `scripts/scan-secrets.mjs` 挂进 web build 之后。派发时已额外钉死三条 TASKS 里没写透的风险：命中只报「路径:行号:模式名」**绝不打印命中内容**、`pipeline/.env` 按路径排除且连内容都不读、扫描器自身正则不得自匹配。它会改构建链，所以保留「复述后等确认」门。
-- **L2.7 演示视图体验优化**：用户推迟的 L2.5 主观评价，排在 L13 之后、L10 之前较合适（见 §9 归因风险）。是否推广 httpie/fastify 也在这轮定。
-- **L2.6 标签通道可读性**：仍是独立小任务，处理同通道标签横向间距、通道高度或非聚焦标签可读性，不与演示视图混改。
-- 阶段 3 V0.3 本地地基顺序不变：L13 → L7 → L8 → L9 → L14 → L12 → L10 → L11。
+- **Qoder 独立复核 L13**：重跑 `scan-secrets --self-test`、构建三态（自己注入假 key 验证非 0 退出）、全量 verify，核对 `git show --stat` 恰好 4 个文件。
+- **L2.7 演示视图体验优化**（用户推迟的主观评价，含是否推广 httpie/fastify）→ **L2.6 标签通道可读性**，两者仍独立。
+- 阶段 3 V0.3 本地地基剩余顺序：L7 → L8 → L9 → L14 → L12 → L10 → L11（L13 已完成）。
 - 「等平台侧」现存 **3 条未结**：V0.3 平台四步、双账号隔离、open 题契约扩展；本轮没有新增平台依赖。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L2.5 已交付并经 Qoder 独立复核（`01276c2`）**：独立 SVG 等轴测演示与架构地图并列；`demo-mode-check.mjs` **36/36**，全量口径 **10 脚本 / 261 断言**（该数字已扣除 5 条永真断言的水分后重跑验证）。双 typecheck、web build（主 JS 618.34 kB）、三仓库防线 14/14×3 全绿。**用户主动推迟主观体验评价 → 已排 L2.7**。
-- **回归断言禁令**：`scripts/verify/*.mjs` 里禁止 `r.ok(label, true)` 占位断言——判定即使已由 `waitForFunction` 兜住，也要写成可判伪的表达式，否则「n/n 断言」这个对外引用的核心指标会虚胖。review 新脚本先 `grep -n ", true)" scripts/verify/*.mjs`。
-- **当前派发点 = L13**（密钥扫描，Qwen 4 Max）；其后 L2.7 → L2.6 → 阶段 3 剩余（L7 → L8 → L9 → L14 → L12 → L10 → L11）。L13 的三条附加风险口径（不打印命中内容、不读 `.env`、不自匹配）已写进派发消息。
-- **演示坐标与状态边界**：`isoLayout.ts` 只按 learningPath 顺序做蛇形网格 + 等轴测投影，不得改成复用 `computeLayout`；播放步骤、播放态、动画 nonce 均为 DemoView 本地状态，不新增 store 持久化字段。
-- **演示数据口径**：当前步活动边 = `learningPath.steps[i].relationEdgeIds` 对应真实 `graph.edges`；evidence 直接给现有 CitationChip，走 `openSource / sourceTarget + nonce`。旁白取模块 summary/details，时长仅按 summary 长度客户端推导，不进 schema。
-- **动画与切换坑**：SVG SMIL 动画要和播放状态一起 `pauseAnimations / unpauseAnimations`；整页切换仍禁止 framer-motion `layout`。源码定位截图除断言高亮行数外，还要有界等待目标行进入 `.code-scroll` 可视区。
-- **第四 tab 的移动口径**：≤420px 收起品牌文字而不是隐藏仓库切换或挑战进度；演示 SVG 允许容器内横滚，但 document 不得横向溢出，跳步后要把当前节点带入可视区。
-- **范围裁定**：本轮只验收 zustand，httpie / fastify 等用户体验后决定；L2.6 仍独立。平台侧未结事项仍为 3 条，本轮零 QCA、零 SQL、零平台操作。
+- **L13 已本地交付**：web build = `vite build && node ../scripts/scan-secrets.mjs`；扫描自测 **17/17** 是新防线基线——今后加模式不许减用例数，负例必须命中预期模式名，前置缺失显式 FAIL。
+- **扫描输出纪律是硬约束**：命中只报「路径:行号:模式名」；`.env` 按路径排除、不读、不输出；模式字面量必须拆分构造，新增模式先过「自身源码 0 命中」用例。注入测试的假 key 用随机拼接生成，不把连续字面量写进命令/日志/文档。
+- **扫描器工作目录无关**（按自身位置解析根），与 verify/cost-report 不同；但 `npm run build --workspace=@repopilot/web` 仍须在仓库根跑。
+- **工件重生成后 build 会自动重扫 artifacts/ 与 web/public/data/**；误报时调阈值/豁免并同步自测，不许排除这两个目录、不许把门禁降级成警告换绿灯。
+- **交接并发坑**：Qoder 可能在外部 agent 轮次中途更新 HANDOFF/PROGRESS 并提交（本轮 `a30e0ff`）；外部 agent 编辑前须重读当前全文，回归证据要在被提交的树上重跑。
+- **L2.5 既有口径不变**：演示坐标/状态边界、数据口径、SMIL 暂停、禁 framer-motion `layout`、第四 tab 移动口径、回归断言禁令（禁止 `r.ok(label, true)` 占位）继续有效，见 PROGRESS §17/§18。
+- 平台侧未结事项仍为 3 条；本轮零 QCA、零 SQL、零平台操作，未读 `.env`。
