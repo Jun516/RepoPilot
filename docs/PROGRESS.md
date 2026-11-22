@@ -574,3 +574,20 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **环境事实**：`functions/lib/` 现有 3 个 L9 文件；真实 SSE transport 装配、Sites 部署形态（zod 单点）、QCA 问答联调仍归 Qoder，本地绿灯不能替代。平台侧未结事项 **4 条**，本轮无新增。
 
 零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。下一站 **L14**（Qwen 4 Max 档；派发口径与三条硬判据见 HANDOFF §10，含「Node 侧 ask-eval 不许 import Deno 侧 functions 文件」这条跨运行时约束）。
+
+---
+
+## 27. V0.3 · L14 拒答边界 + 标准问题测试集（离线判分，2026-11-22，外部 agent 执行）
+
+**交付**：交接基线 `265b792`（L9 验收记录轮，工作区干净），本轮 commit 以 git log 为准。新增 7 个任务文件：`docs/prompts/ask.md`（问答系统提示词权威源）+ `scripts/ask-eval/` 下 `types.ts` / `questions.ts` / `answers.fixture.ts` / `grade.ts` / `run.ts` / `tsconfig.json`，另更新 HANDOFF 与本条。未动 schema、pipeline 生成逻辑、`functions/lib/qca-session.*`、web、artifacts、lockfile；未做 L10 问答面板、L12 协调器或线上联调。
+
+- **提示词**：`docs/prompts/ask.md` 定义引用硬约束（每个事实论断带 Citation、只信工具 evidence、repoVersion 逐字匹配、anchor 必须真实）与拒答边界（仓库外问题必须含固定标记「超出当前仓库范围」+ **零引用**，禁止兜底引用；仓库内问题不得拒答且 ≥1 条有效引用）。工具名只做自然语言说明，权威定义仍是 `ToolNameSchema`。
+- **评测集**：13 题全部人工编写、显式 `fixture:true`——10 个三仓库标准问题（zustand 4 / httpie 3 / fastify 3，覆盖"X 在哪实现"与"Y 为什么这样设计"两类问法）+ 3 个仓库外问题（他库原理 / 通用代写 / 非编程），分别挂在三个仓库上下文下。
+- **mock 回答**：`answers.fixture.ts` 内 13 条正例 + 10 条负例，全部 `fixture:true`，文件头注明「不是 QCA 产物」。正例引用区间与锚点逐条取自真实工件源码（写前已核对原文行）；负例覆盖 `checkCitation` 全部五类 issue（幽灵路径 / 行号越界 / 区间倒置 / 错误锚点 / 版本不匹配）+ 拒答边界四类违规（仓库外带引用 / 仓库外未拒答 / 仓库内零引用 / 仓库内误拒答）+ 非法工具名。**不 import functions/ 下任何文件**，L9 fixture 只作事件形状参考、未复用。
+- **判分器**：`grade.ts` 纯函数，引用校验全部委托 `@repopilot/evidence` 的 `checkCitation`（消息原样透传），形状先过冻结 `CitationSchema`，工具名逐个过 `ToolNameSchema.safeParse`——未重写校验逻辑、未复制第二份工具名数组。仓库外回答出现**任何**引用即红（不论引用本身是否成立）；拒答期望是「拒答 + 零引用」。
+
+**离线验收（Node v22.23.2 + tsx，cwd = 仓库根）**：`npx tsx scripts/ask-eval/run.ts` **PASS 17/17**（4 条评测集完整性断言 + 13 条正例）；`--self-test` **PASS 10/10**（每条负例必须判红且失败原因命中预期子串，无占位 true）；`--case neg-ghost-path` 现场演示幽灵路径判红：输出 `FAIL … 引用路径不存在: src/ghost-store.ts`、**exit 1**（原始命令与输出见 HANDOFF §8）。`npx tsc -p scripts/ask-eval --noEmit` exit 0。
+
+**不回退证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools **33/33、0 fail、0 skipped**；zustand/httpie/fastify 防线自测各 **14/14、无跳过**；密钥扫描 **105 文件 0 命中**（105 = 98 + 本轮 7 个新文件，吻合）。全程离线：只读本地 pack.json 与 fixture，零网络、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。未改前端，按派发约束不做 puppeteer / web build（理由见 HANDOFF §8）。
+
+真实问答效果由 Qoder 在线上验（提示词已备好）；平台侧未结事项仍为 **4 条**，本轮无新增。**L14 待用户按分工复跑验收**；通过后下一站 **L12**。

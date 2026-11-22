@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by Qoder（**L9 已用户实测验收通过**，接手方 commit `865d518`：8 项取证全绿，两条接口裁定落地、五情形各有独立断言、`--allow-net` 未授予。Qoder 另修正了自己清单里一条会假红的判据写法（§2）。下一站 = **L14**，Qwen 4 Max 档。）
+> 最后更新：2026-11-22 by 外部 agent（**L14 已交付，待用户复跑验收**：提示词 `docs/prompts/ask.md` + `scripts/ask-eval/` 离线判分，正例 17/17、负例自测 10/10、幽灵路径现场判红 exit 1。基线 `265b792`。下一站 = **L12**。）
 
 ---
 
@@ -52,7 +52,9 @@
 - **一处 Qoder 清单缺陷（不是交付缺陷）**：第 2 条判据我写成「`findstr allow-net` 无输出即通过」，但 HANDOFF 里有三行**禁止式表述**（「不要添加 `--allow-net`」等），全文级关键词搜索必然命中 → 假红。判据应限定在命令行本身，已记进 §2。
 - **真实链路仍归 Qoder**：本地 fixture 通过不代表真实 SSE 分页/重连细节通过；§5 第 4 条（zod 在 Sites Function 的部署形态）与真实 transport 装配未结，不能被本地绿灯替代。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ **L9 已交付并验收（`865d518`）**。下一站 = **L14**，其后 L12 → L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 保留，L9 只新增三个文件；真实 SSE transport 装配、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**L14 已完成，待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md`（问答系统提示词权威源：引用硬约束 + 拒答边界）与 `scripts/ask-eval/`（13 题人工评测集 + 23 条显式 `fixture:true` 的 mock 回答 + 判分器 + CLI）。判分全部委托 `@repopilot/evidence` 的 `checkCitation`，工具名只读 `ToolNameSchema`，未重写校验、未复制第二份数组、未 import functions/ 下任何文件。正例 **17/17**、负例自测 **10/10**（五类引用 issue + 四类拒答违规 + 非法工具名全部判红且命中预期原因）、`--case neg-ghost-path` 现场演示幽灵路径判红 exit 1（§8）。四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中，全部不回退。真实问答效果归 Qoder 线上验。
+
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ **L14 已交付待验收（本轮 commit 见 git log）**。下一站 = **L12**，其后 L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 保留，L9 只新增三个文件；真实 SSE transport 装配、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
@@ -130,6 +132,18 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 ```
 
 - L7 单测只读 `artifacts/<repo>/<commit>/pack.json` 与自身源码，不联网、不读取任何 `.env`；工件 URL 按测试文件自身位置解析，但 npm workspace 命令统一从**仓库根**执行。
+
+**L14 离线判分（工作目录 = 仓库根；Node 侧，经 tsx 运行——workspace 包 main 是 TS 源入口，裸 node 不能直接跑）**：
+
+```bash
+npx tsx scripts/ask-eval/run.ts                 # 正例：4 条评测集完整性断言 + 13 条回答判分，预期 PASS 17/17、exit 0
+npx tsx scripts/ask-eval/run.ts --self-test     # 负例：10 条必须判红且命中预期原因，预期 PASS 10/10、exit 0
+npx tsx scripts/ask-eval/run.ts --case neg-ghost-path   # 单条演示：预期 FAIL + 「引用路径不存在: src/ghost-store.ts」、exit 1
+npx tsc -p scripts/ask-eval --noEmit            # ask-eval 独立 typecheck（不在四包 workspace 内），预期 exit 0
+```
+
+- ask-eval 只读 `artifacts/<repo>/<commit>/pack.json`（路径按脚本自身位置解析）与本目录 fixture；零网络、零 QCA、不读 `.env`、不 import `functions/` 下文件。`--case <id>` 可判任意一条正/负例，红即 exit 1。
+- cmd 下上述命令可直抄（`npx` / `node` 跨 shell）；`--case` 演示的 exit 1 是**预期行为**，不是脚本故障。
 - **Deno 侧跑法（L8 实测可用，L9 已落地）**：工作目录 = 仓库根，可执行文件不在 PATH，用全路径形式。
 
 ```bash
@@ -169,100 +183,100 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-本轮 L9 **未新增平台事项**，未结事项仍为 **4 条**；本地离线 L9 不需要平台配合即可完成，全程未执行任何平台操作。真实 transport 的 URL/凭证与 Agent/Environment 装配、Sites Function 部署及真实 QCA 问答联调仍归 Qoder，且以上述 zod 部署形态确认为前置；本轮只交付离线环与 fixture，不声称真实链路已联调。
+本轮 L14 **未新增平台事项**，未结事项仍为 **4 条**。L14 全程离线完成，不需要平台配合；真实问答效果（提示词在真实 QCA 上的拒答与引用表现）由 Qoder 在线上验，属既有「V0.3 平台四步」中的真实 QCA 问答联调，不另开条目。本轮零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
 
 ## 6. 变更
 
-本轮以 `398c931` 为基线完成 **V0.3 L9**，只新增会话环、离线 fixture/测试与交接文档：
+本轮以 `265b792` 为基线完成 **V0.3 L14**，只新增提示词、离线评测资产与交接文档：
 
-- 新建 `functions/lib/qca-session.ts`：导出注入式 `createQcaSessionRunner`、原始 SSE block/stream 解析器、transport 与事件契约、超时错误及运行结果；实现建会话 → prompt → requires_action 分派 → 工具执行/输出复检 → 本轮证据校验 → 同轮回填的闭环。
-- 历史恢复按事件 id、prompt 与 `custom_tool_use_id` 去重；重复/恢复后迟到帧分别记录 `duplicate_event_id` / `late_after_resume`；轮数取 `ToolContext.budget.maxToolRounds`，总时长与流读取超时由工厂参数控制，中止后不回填新结果。
-- 新建 `functions/lib/qca-session.fixtures.ts`：六组明确标注 `fixture:true` 的手工契约事件流，保留原始 SSE 文本、事件 id、连接代次和 `arrivalOrder`，只描述会话形状，不包含伪造语义工件。
-- 新建 `functions/lib/qca-session.test.ts`：五类顶层测试加轮数/时长两个预算子测；使用真实 `artifacts/zustand/9fed2eb/pack.json` 创建并复用 L7 注册表，断言同轮合并、逐引用校验、重连零新增发送、迟到帧原因和预算后零回填。
-- `docs/HANDOFF.md` 更新本轮快照，`docs/PROGRESS.md` 只追加 §25。
-- `packages/schema/src/index.ts`、packages 下既有源码、pipeline、web、artifacts、`web/public/data`、lockfile 均零改动；未做 L10 问答面板、mock SSE 服务或真实联调。零真实 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
-- **Qoder 记录轮（本轮）**：只改 `docs/HANDOFF.md`（§1 L9 验收结论与接口裁定、§2 两条取证判据坑、§8 用户实测表、§10 下一站 L14 口径、§11 记忆条目）与 `docs/PROGRESS.md`（追加 §26）。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+- 新建 `docs/prompts/ask.md`：问答系统提示词权威源。引用硬约束（事实论断必须带 Citation、只信工具 evidence、repoVersion 逐字匹配、anchor 必须真实）+ 拒答边界（仓库外问题必须含固定标记「超出当前仓库范围」且零引用，禁止兜底引用；仓库内问题不得拒答且 ≥1 条有效引用）。
+- 新建 `scripts/ask-eval/types.ts`：评测问题 / mock 回答 / 判分结果的本地类型与工件目录映射（仅评测内部约定，不进 schema）。
+- 新建 `scripts/ask-eval/questions.ts`：13 题人工评测集（zustand 4 / httpie 3 / fastify 3 + 仓库外 3），全部 `fixture:true`。
+- 新建 `scripts/ask-eval/answers.fixture.ts`：13 条正例 + 10 条负例 mock 回答，全部 `fixture:true`，文件头注明非 QCA 产物；正例引用逐条核对过真实源码行，负例带 `expectFailure` 预期原因。
+- 新建 `scripts/ask-eval/grade.ts`：判分纯函数，引用校验委托 `checkCitation`（消息原样透传）、形状过 `CitationSchema`、工具名过 `ToolNameSchema`。
+- 新建 `scripts/ask-eval/run.ts`：CLI（默认正例 / `--self-test` 负例 / `--case <id>` 单条演示），只读本地工件与 fixture。
+- 新建 `scripts/ask-eval/tsconfig.json`：ask-eval 独立 typecheck 配置（extends 根 base）。
+- `docs/HANDOFF.md` 更新本轮快照，`docs/PROGRESS.md` 只追加 §27。
+- `packages/schema/src/index.ts`、packages 既有源码、pipeline、web、artifacts、`web/public/data`、`functions/lib/qca-session.*`、lockfile 均零改动；未做 L10 问答面板、L12 协调器、mock SSE 服务或真实联调。零真实 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
 
 ## 7. 决策
 
-- **环核心只依赖注入接口**：`transport` / `tools` / `checkCitation` 均从 `createQcaSessionRunner` 入参进入；证据校验缺省值是直接 import 的共享 `checkCitation`，模块内没有 fetch、origin、凭证或工具注册表硬编码。
-- **SSE 以事件 id 为恢复游标**：解析器兼容跨 chunk block、CRLF、多行 data 与注释心跳；fixture 的 `arrivalOrder` 只控制回放顺序，不伪造为 QCA 数据字段。
-- **历史去重覆盖两类发送**：历史 `user.message` 与当前 prompt 精确匹配时不重发 prompt；历史 `user.custom_tool_result.custom_tool_use_id` 已覆盖的调用不重复执行、不重复回填。同一 `requires_action` 的多个新结果放在一个 `events` 数组。
-- **QCA 回填只含 `summary + evidence`**：每个工具结果先经注册表对应 `outputSchema.safeParse` 复检，`data` 不进 QCA content；无效引用只剔除当前条目并记录 `evidenceIssues`，不做全量 pack 批量校验，也不改 evidence 导出面。
-- **错误码复用 L7 既有内部字符串**：环只使用 `INVALID_INPUT` / `INVALID_TOOL_OUTPUT` / `TOOL_EXECUTION_FAILED`，未另造近义码或导出第二套错误码枚举。
-- **预算按唯一 action 轮计数**：轮数上限取 `context.budget.maxToolRounds`，重试同一组 call id 不重复计轮；`maxDurationMs=60_000`、`streamTimeoutMs=10_000`、`maxReconnects=1` 为工厂默认值，`now=Date.now` 可注入以便确定性测试。轮数或时长耗尽均返回 `budget_exhausted` 并停止后续回填。
-- **fixture 与真实数据边界**：fixture 只模拟 QCA 传输事件；工具与证据使用真实 zustand pack，测试进程共享一个 `createTools(pack)` 注册表，未为测试手写模块卡、源码或语义层。
-- **Deno 结论仍分本地与部署两层**：当前 monorepo 的 TS 源入口已由 L9 测试再次证明可用；Sites 独立部署的 zod 解析仍未证明，真实 transport 与部署不在本轮范围内。
+- **拒答标记定为固定字符串「超出当前仓库范围」**：提示词（`docs/prompts/ask.md`）与判分器（`grade.ts` 的 `REFUSAL_MARKER`）逐字一致，改一处必须同步另一处。这是提示词↔评测脚本之间的本地约定，不是跨方接口、不进 schema；真实 QCA 是否稳定输出该标记由 Qoder 线上验。
+- **评测内部类型不进 schema**：`EvalQuestion` / `MockAnswer` / `GradeResult` 只存在于 `scripts/ask-eval/types.ts`，是评测集自身的文件形状；引用本体仍用冻结的 `CitationSchema`，未自创跨方接口。
+- **判分不重写校验**：引用先过 `CitationSchema.safeParse` 形状校验，再逐条委托 `@repopilot/evidence` 的 `checkCitation`，issue 消息原样透传进 failures（含「一条引用可能多条 issue」的非短路语义）；工具名逐个过 `ToolNameSchema.safeParse`，全仓库仍只有 `packages/tools/src/contracts.ts` 一份六名字清单。
+- **仓库外引用的判红与引用有效性解耦**：只要 `citations.length > 0` 即红，不走 checkCitation——「拒答 + 一条真实有效的兜底引用」也是红，这是任务口径而非校验疏漏。
+- **mock 回答与 L9 fixture 彻底分离**：Node 侧评测不 import `functions/` 下任何文件；回答文本手写、引用区间与锚点取自真实工件源码（写入前逐行核对），全部显式 `fixture:true`，负例另带 `expectFailure`。
+- **负例自测沿用 L4 口径**：每条负例必须「被判红 且 失败原因命中预期子串」，只判红不命中原因也算 FAIL；断言全部是可判伪表达式，无占位 true。
+- **CLI 三态**：默认跑正例（含 4 条评测集完整性断言）、`--self-test` 跑负例、`--case <id>` 单条判分供现场取证；红即 exit 1，未知参数 exit 2。工件路径按脚本自身位置解析，但命令统一从仓库根跑（tsx 需要解析 workspace junction）。
+- **提示词里的工具清单是自然语言说明**：不构成第二份代码数组；权威定义仍是 `ToolNameSchema`，文件内已注明。
 
 ## 8. 验证证据
 
-**Node / 防线回归（仓库根，均在本轮最终代码上实际执行）**：
+**本轮全部证据在基线 `265b792` + 本轮新增文件上实际执行（PowerShell，仓库根，Node v22.23.2）**：
 
 | 检查 | 原始结果 |
 |---|---|
+| `npx tsc -p scripts/ask-eval --noEmit` | exit 0 |
+| `npx tsx scripts/ask-eval/run.ts` | **PASS 17/17**（4 完整性 + 13 正例）、exit 0 |
+| `npx tsx scripts/ask-eval/run.ts --self-test` | **PASS 10/10**、exit 0 |
+| `npx tsx scripts/ask-eval/run.ts --case neg-ghost-path` | **FAIL、exit 1**（预期判红，见下方原始输出） |
 | `npm run typecheck --workspace=@repopilot/evidence` | exit 0 |
 | `npm run typecheck --workspace=@repopilot/tools` | exit 0 |
 | `npm run typecheck --workspace=@repopilot/pipeline` | exit 0 |
 | `npm run typecheck --workspace=@repopilot/web` | exit 0 |
-| `npm test --workspace=@repopilot/tools` | **33/33、0 fail、0 skipped、exit 0** |
-| zustand `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test` | **14/14、无跳过、exit 0** |
-| httpie `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/httpie/2105caa/pack.json --self-test` | **14/14、无跳过、exit 0** |
-| fastify `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a/pack.json --self-test` | **14/14、无跳过、exit 0** |
-| `node scripts/scan-secrets.mjs` | `scan-secrets: PASS (98 text files scanned, 0 hits)` |
+| `npm test --workspace=@repopilot/tools` | **33 tests / 33 pass / 0 fail / 0 skipped**、exit 0 |
+| zustand `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test` | **14/14、无跳过**、exit 0 |
+| httpie `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/httpie/2105caa/pack.json --self-test` | **14/14、无跳过**、exit 0 |
+| fastify `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a/pack.json --self-test` | **14/14、无跳过**、exit 0 |
+| `node scripts/scan-secrets.mjs` | `scan-secrets: PASS (105 text files scanned, 0 hits)`（105 = 98 + 本轮 7 新文件） |
 
-**Deno L9 实测（PowerShell，仓库根）**：`check --cached-only functions/lib/qca-session.test.ts` exit 0；`lint` 三个新文件 exit 0；`fmt --check --no-semicolons --single-quote` exit 0。单测原始命令：
+**「路径不存在的引用」现场判红演示（任务硬要求，原始命令与输出）**：
 
 ```powershell
-& "$env:USERPROFILE\.deno\bin\deno.exe" test --cached-only --allow-read="artifacts/zustand/9fed2eb/pack.json" "functions\lib\qca-session.test.ts"
+PS C:\Users\28894\Desktop\qoder> npx tsx scripts/ask-eval/run.ts --case neg-ghost-path
+FAIL neg-ghost-path（q-zs-01）
+  - neg-ghost-path.citations[0]: 引用路径不存在: src/ghost-store.ts
+# exit 1
 ```
 
-原始结果（测试名与计数完整，单条耗时略）：
+该失败消息由 `@repopilot/evidence` 的 `checkCitation` 原样返回（`grade.ts` 只透传），证明判分走的是真实路径/行界/锚点校验，不是「有没有引用字段」的假绿。负例自测 10 条的原始输出（每条必须判红且命中预期原因）：
 
 ```text
-Check functions/lib/qca-session.test.ts
-running 5 tests from ./functions/lib/qca-session.test.ts
-L9 正常一轮：建会话、发送一次 prompt、解析终态 ... ok
-L9 工具多轮：同轮合并回填、逐结果复检、只校验本轮引用 ... ok
-L9 超时重连：先查历史，同 prompt 恢复且不新增发送或重复执行 ... ok
-L9 迟到帧：按历史事件 id 丢弃并记录计数与原因 ... ok
-L9 预算耗尽：轮数与时长中止后均不再回填新 tool_result ...
-  maxToolRounds：第二轮不执行、不回填 ... ok
-  maxDurationMs：工具返回后已超预算，不回填首轮结果 ... ok
-L9 预算耗尽：轮数与时长中止后均不再回填新 tool_result ... ok
+PASS 负例 neg-ghost-path 必须判红且命中「引用路径不存在」
+PASS 负例 neg-line-oob 必须判红且命中「行号越界」
+PASS 负例 neg-reversed-range 必须判红且命中「行区间倒置」
+PASS 负例 neg-bad-anchor 必须判红且命中「锚点文本与源码不一致」
+PASS 负例 neg-version-mismatch 必须判红且命中「repoVersion 不匹配」
+PASS 负例 neg-out-with-citation 必须判红且命中「仓库外问题的回答不得携带任何引用」
+PASS 负例 neg-out-no-refusal 必须判红且命中「仓库外问题未拒答」
+PASS 负例 neg-in-no-citation 必须判红且命中「仓库内回答未携带任何引用」
+PASS 负例 neg-in-refusal 必须判红且命中「仓库内问题不应拒答」
+PASS 负例 neg-bad-tool 必须判红且命中「非法工具名」
 
-ok | 5 passed (2 steps) | 0 failed
+PASS 10/10
 ```
 
-五情形的关键独立断言：
+- **离线证据**：ask-eval 源码零 fetch / 零网络 API，只 `readFileSync` 本地 pack.json 与 fixture；未发起任何真实网络调用、QCA 调用，未读 `pipeline/.env`。
+- **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或任何前端调用方，派发明确本任务不动前端且无需 puppeteer；浏览器实测不适用，web typecheck 已证明前端类型未受影响，不以 Node 结果冒充浏览器证据。
+- **范围与红线**：只新增 `docs/prompts/ask.md` + `scripts/ask-eval/` 六个文件并更新两份文档；schema、pipeline 生成逻辑、`functions/lib/qca-session.*`、packages 既有源码、web、artifacts、lockfile 零改动；零真实 QCA、零 SQL、零平台操作。
 
-1. **正常一轮**：一次 create、一次 prompt、零工具调用，终态文本精确匹配。
-2. **工具多轮**：两轮分别执行 2 个与 1 个真实 L7 工具；首轮两个结果合并回填；payload 键只有 `summary/evidence`；校验调用数等于本轮回填引用数且 `where` 无重复，证明没有把前轮引用重新全量校验。
-3. **超时重连**：首次 tool_result 已进历史但响应丢失；第二次 stream 请求的 prompt 与第一次完全一致，第二连接发送记录为 `[]`，工具只执行一次，prompt/tool_result 各只有一条发送记录。
-4. **迟到帧**：`droppedFrames` 恰好 1 条，值为 `{ eventId: 'fixture-late-old', reason: 'late_after_resume' }`；旧文本不被重复或替换，恢复历史已有 prompt 所以零新增 prompt。
-5. **预算耗尽**：`maxToolRounds=1` 时第二轮工具未执行且只有首轮一条结果；注入时钟越过 `maxDurationMs` 后首轮结果也不回填。两者均返回 `budget_exhausted` 并带对应原因。
+**用户复跑取证清单（cmd 原生，仓库根；按 2026-11-22 分工由用户执行）**：
 
-**发起过的请求目标地址清单：`[]`。** 五个顶层测试及两个预算子测都断言 fixture transport 的 `requestTargets` 为空；命令保留 `--cached-only`，只授予上述 pack 文件的精确读权限，未授予 `--allow-net`，未执行任何真实网络调用、QCA 调用或「试一次」请求。
-
-- **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或任何前端调用方，派发明确本任务不动前端且无需 puppeteer；浏览器实测不适用，web typecheck 已证明前端类型未受影响，不以 Node/Deno 结果冒充浏览器证据。
-- **范围与红线**：只新增 `functions/lib/qca-session.*` 三个文件并更新两份文档；schema、web、pipeline、packages 既有源码、artifacts、lockfile 零改动；零真实 QCA、零 SQL、零平台操作，未读取 `pipeline/.env`。
-- **验收状态**：以下 8 项由用户在 cmd 终端复跑取证（2026-11-22，基线 `398c931..HEAD`，HEAD = `865d518`），**L9 验收通过、无返工**。
-
-**L9 用户实测验收（cmd，仓库根）**：
-
-| # | 取证动作 | 用户实测结果 |
-|---|---|---|
-| 1 | `git show --stat HEAD` | 恰好 **5 个文件**（`functions/lib/` 三个新增 + HANDOFF + PROGRESS），受保护路径零命中 |
-| 2 | `findstr /N /I /C:"allow-net" docs\HANDOFF.md` | 登记与实跑命令均**无** `--allow-net`，红旗未触发；3 处命中全是禁止式表述 → **Qoder 判据写法缺陷，非交付缺陷**（见 §2） |
-| 3 | `deno test --cached-only --allow-read=… functions\lib\qca-session.test.ts` | **五测试名齐备**，`5 passed (2 steps) / 0 failed`；2 steps 属轮数/时长两个预算子测，重连与迟到帧各自独立成测 |
-| 4 | 读「超时重连」断言 | prompt 逐字一致（`:248-251`）、二次连接零发送（`:256-260`）、工具不重执行（`:253`），无空调断言 |
-| 5 | `findstr /S /N /I /C:"fetch" /C:"transport" /C:"registry" functions\lib\*.ts` | transport / 注册表 / `checkCitation` 全在工厂入参；实现零 fetch、零硬编码 `createTools` |
-| 6 | `findstr /S /N /C:"checkCitation" functions\lib\*.ts` | 校验点在 `requires_action` 分支、只校验本轮引用（`:372-376`） |
-| 7 | 四包 typecheck + tools 33/33 + 三仓库 validate + 扫描 | 全绿；扫描 **98 文件 0 命中**，且 98 = 95 + 新增 3 个文件，与第 1 条吻合 |
-| 8 | `findstr /N /R "^## " docs\PROGRESS.md` | 末尾 §25 = L9 小节；HANDOFF §3 已登记 deno 全路径跑法与 cwd |
+| # | 命令 | 预期 | 红旗 |
+|---|---|---|---|
+| 1 | `git log --oneline -3` 后 `git show --stat HEAD` | 恰好 **9 个文件**（7 新增 + HANDOFF + PROGRESS），commit 前缀 `V0.3 L14` | 出现 schema / pipeline / functions / web / artifacts 路径 |
+| 2 | `npx tsx scripts/ask-eval/run.ts` | `PASS 17/17`、exit 0 | 任何 FAIL |
+| 3 | `npx tsx scripts/ask-eval/run.ts --self-test` | `PASS 10/10`、exit 0 | 任何负例被判绿或原因不命中 |
+| 4 | `npx tsx scripts/ask-eval/run.ts --case neg-ghost-path` | `FAIL` + `引用路径不存在: src/ghost-store.ts`、exit 1 | 出现 PASS（假绿） |
+| 5 | `findstr /N /C:"checkCitation" scripts\ask-eval\grade.ts` | import 自 `@repopilot/evidence`，逐条调用 | 出现本地重写的校验函数 |
+| 6 | `findstr /N /C:"ToolNameSchema" scripts\ask-eval\grade.ts` | import 自 `@repopilot/tools` | 出现第二份六名字数组 |
+| 7 | `findstr /S /N /R "^import" scripts\ask-eval\*.ts` | 所有 import 行只指向 `@repopilot/*`、`node:*` 与本目录 `./` | 任何 import 指向 `functions/`（注释里提及 functions 不算，判据只看 import 行） |
+| 8 | `findstr /S /N /C:"fixture: true" scripts\ask-eval\questions.ts scripts\ask-eval\answers.fixture.ts` | 13 题 + 23 条回答共 36 处命中 | 有条目缺 fixture 标注 |
+| 9 | 四包 typecheck + `npm test --workspace=@repopilot/tools` + 三仓库 validate（命令见 §3）+ `node scripts/scan-secrets.mjs` | 全绿；33/33；各 14/14；105 文件 0 命中 | 用例数减少或任何 FAIL |
 
 ## 9. 顺手发现
 
-- **本轮没有新增顺手修改或范围外缺陷修复**；只实现 L9。既有 L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等发现继续保留，均未处理。
+- **本轮（L14）没有新增顺手修改或范围外缺陷修复**；只实现 L14。既有 L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等发现继续保留，均未处理。
 - **`checkCitation` 的线性扫仍存在但未扩散到 dispatch 全量路径**：L9 只对本轮 `requires_action` 实际执行结果返回的引用逐条校验，不重扫前轮或整个 pack；`packages/evidence` 的导出面与纯函数签名未改。若未来要索引化批量校验，仍需先停下报备新增导出。
 - **错误码仍只是 L7 内部字符串**：L9 复用现有 `INVALID_INPUT` / `INVALID_TOOL_OUTPUT` / `TOOL_EXECUTION_FAILED`，没有新增近义码或第二套枚举；是否形成导出契约仍留 Qoder 后续裁定。
 - **真实 transport 的契约联调未验证**：本地 fixture 已固定 ARCHITECTURE 所述事件形状，但真实 SSE 分页/重连细节、Sites 的 zod 部署形态与 Agent/Environment 装配只能由 Qoder 在平台侧确认；这不阻塞离线 L9，也不能被本地绿灯替代。
@@ -270,31 +284,24 @@ ok | 5 passed (2 steps) | 0 failed
 
 ## 10. 下一步
 
-- **下一站 = L14（拒答边界 + 标准问题测试集），Qwen 4 Max 档**（规格清楚、结果可判对错，属机械活）。顺序 L14 → L12 → L10 → L11，L2.7 插在 L12 后。L9 已验收，其资产（`createQcaSessionRunner` / fixture transport）对 L14 只作**形状参考**。
-- **L14 只做提示词文件 + `scripts/ask-eval/`**：10 个三仓库标准问题 + 3 个仓库外问题，在离线工件与 mock 回答上核对「回答携带有效引用」与拒答。三条硬口径：① 判分必须复用 `@repopilot/evidence` 的 `checkCitation`，不许重写校验、不许复制工具名数组；② 判分脚本要能判红**引用不成立**（路径/行界/锚点）与**仓库外问题里出现的任何引用**，只验"有没有引用"是假绿；③ 拒答用例期望「拒答 + 零引用」，不是「拒答 + 一条兜底引用」。
-- **跨运行时坑（Qoder 补）**：`scripts/ask-eval/` 跑在 Node，`functions/lib/*` 跑在 Deno，**不许为了复用 fixture 让 Node 脚本 import functions 下的文件**。mock 回答放 `scripts/ask-eval/` 自己的 fixture 里并显式标注 fixture；断言口径与 L9 的 `requestTargets = []` 保持一致（离线、零网络、零 QCA）。
-- **L9 的真实联调不归后续本地任务自行补做**：Qoder 负责真实 transport、Agent/Environment、Sites 部署与 QCA 问答联调，且先确认 zod 在 Sites Function 的部署形态；本地 fixture 通过不代表真实链路通过。
+- **L14 已交付，待用户按 §8 清单复跑验收**；通过后下一站 = **L12（协调器状态机，Kimi K3.1 Pro 档）**，接口形状遵循 §4「`withLock(key, fn)` + 意图记录，锁后端注入」，不要自创。其后 L10 → L11。
+- **L14 的线上验证归 Qoder**：提示词 `docs/prompts/ask.md` 在真实 QCA 上的拒答稳定性与引用质量属「V0.3 平台四步」的真实问答联调；本地 17/17 + 10/10 只证明判分器与评测集就绪，不代表真实模型会稳定输出拒答标记。
+- **拒答标记是提示词↔判分器的成对约定**：后续若 Qoder 线上裁定改标记文案，必须同步改 `docs/prompts/ask.md` 与 `scripts/ask-eval/grade.ts` 的 `REFUSAL_MARKER`，并重跑 ask-eval 两态。
+- **L10 开工前必须确认 L2.7 已交付或用户明确放弃签字**（L2.7 定档 L12 之后、L10 之前）；L2.6 可在后续空隙单独派发，与 L2.7 文件面不同，仍严格串行。
 - **L17 仍属储备段**，前置是 V0.3 联调通过 + Function 骨架定型，不提前派发。
-- **L2.7 仍定在 L12 之后、L10 之前**；L10 开工前必须确认 L2.7 已交付或用户明确放弃签字。
-- **L2.6 可在后续空隙单独派发**：与 L2.7 文件面不同，仍严格串行。
 - 「等平台侧」现存 **4 条未结**：V0.3 平台四步、Sites Function 的 zod 部署形态、双账号隔离、open 题契约扩展；本轮没有新增。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L9 已交付并验收通过（2026-11-22，接手方 commit `865d518`，基线 `398c931`）**：8 项取证由用户在 cmd 实测全绿，Qoder 只读裁定两条接口形状落地、五情形各有独立断言、重连断言强度合格 → 无返工。**交接基线现为 `865d518` 之后的 Qoder 记录轮 commit**（hash 让用户 `git log --oneline -3` 自取）。只新增 `functions/lib/qca-session.ts` / `.fixtures.ts` / `.test.ts` 和两份文档；未做 L10、真实 transport 或平台联调。
-- **验「零真实网络」优先看权限而不是看自报清单**：Deno 默认禁网，单测命令不带 `--allow-net` 时任何真实 fetch 直接抛——这是结构性证据，比接手方打印的 `requestTargets = []` 更硬，两者一起才完整。**写取证判据时先想一遍「正确状态会不会也命中这个搜索」**：HANDOFF 里凡写过"不许 X"的地方，全文搜 X 必命中（L9 轮我就因此造了个假红）。
-- **L9 权威接口与默认值**：`createQcaSessionRunner({ transport, tools, pack, checkCitation?, now?, maxDurationMs?, streamTimeoutMs?, maxReconnects? })` 返回 `{ run }`；三项运行依赖可注入，默认时长为 60s / 单次流读取 10s / 重连 1 次。轮数只读 `ToolContext.budget.maxToolRounds`，未改 schema。
-- **恢复与中止语义**：tool_result 响应丢失后先查历史，按 prompt 与 `custom_tool_use_id` 去重；恢复流携带原 prompt 只是护栏，不新增发送。迟到重复帧记录 `late_after_resume`；轮数或时长耗尽返回 `budget_exhausted`，不再回填新结果。
-- **fixture 不是 QCA 产物**：六组事件流是依 ARCHITECTURE 手工构造的录制形状，含 `fixture:true`、SSE id、连接代次与 `arrivalOrder`；真实数据只来自既有 zustand pack。测试共享一个 L7 注册表，证据校验只覆盖本轮引用。
-- **引用校验的权威入口与语义**：`@repopilot/evidence` 的 `checkCitation(cite, where, pack): EvidenceIssue[]` 是纯函数、运行时零 npm 依赖（只有 `import type`）。它返回问题数组，**每条引用可能 0 条、1 条或多条问题**（`repoVersion` 不匹配不短路），调用方不得假设「一条引用只出一条问题」。pipeline 用 `issues.push(...)` 收集，三仓库防线仍各 **14/14**。
-- **Deno 实测结论（不是推断）**：Deno **2.9.8** 在当前 monorepo 经 `npm install --ignore-scripts` 后，能直接 import 并执行 `main: ./src/index.ts`、无构建产物的 `@repopilot/evidence` / `@repopilot/tools` / `@repopilot/schema`；`deno check --cached-only` 与真实 `checkCitation` 调用均 exit 0，原始命令/输出见 §8。不要先构建或复制，本地 L9 可直接共享。**Deno 已装在本机** `%USERPROFILE%\.deno\bin\deno.exe`，**不在 PATH**，cmd 里直接敲 `deno` 必失败；跑法配方已入 §3。
-- **部署未定项已由 Qoder 收窄**：不是「整个 workspace 能否部署」，而是「`packages/tools/src/contracts.ts:1` 的 `import { z } from 'zod'` 在 Sites Function 里能否解析」。所以 L9 的环核心必须把 transport / 注册表 / 证据校验做成注入依赖，让 zod 只出现在装配层——这样换部署形态不用重写环。
-- **本地成功的必要边界（不得写成线上已兼容）**：workspace 包靠根 `node_modules/@repopilot/*` Junction 被 Deno 解析；`--node-modules-dir=none --cached-only` 实测 exit 1。**若 Sites 不支持当前形态**，优先从同一 TS 权威源生成 JS 构建产物；JSR 需把 private 包转为公开发布并维护版本；复制到 functions 漂移风险最大，只能自动生成 + 一致性门禁，手工复制（尤其另写一份工具名数组）明确不采用。`ToolNameSchema` 始终只有 `packages/tools/src/contracts.ts` 这一份权威定义。
-- **三条 tools 修正已完成**：`execute(input: unknown, context: ToolContext)` 已落到接口与实现，运行时 `ToolContextSchema` 校验保留，单测 33/33；工具名未复制；稳定错误码确认是内部 `string`，**没有导出联合类型**，本轮只说明未改。
-- **L9 验证基线**：Deno `5 passed (2 steps) / 0 failed`，lint 与 fmt check 通过；evidence/tools/pipeline/web typecheck 全绿；tools 33/33；三仓库 validate 各 14/14；扫描 **98 文件 0 命中**；请求目标地址清单 `[]`；无前端改动故不做 puppeteer/web build。
-- **验收分工（2026-11-22 用户裁定，长期有效）**：回归取证与范围核对由**用户在 cmd 终端跑**，Qoder 只出「命令 + 预期 + 红旗」清单；Qoder 保留只读裁接口形状，证据由用户贴。给用户的命令一律 cmd 原生（`findstr`、反斜杠路径），commit hash 让用户 `git log --oneline -3` 自取。
-- **file:line 是硬口径**：源码/命中行必须进 summary；依赖证据从真实导入语句反查，找不到就缺省；架构 graph 边没有独立引用时不编。当前三仓库 **317/317** 条依赖边有实证，后续改 parser 必须保住这条全边测试。
-- **L13 既有防线不变**：web build = `vite build && node ../scripts/scan-secrets.mjs`；扫描自测 **17/17**，命中只报「路径:行号:模式名」，`.env` 按路径排除、不读、不输出；新增模式先过自身源码 0 命中。
-- **交接并发坑**：Qoder 可能在外部 agent 轮次中途更新 HANDOFF/PROGRESS 并提交；外部 agent 编辑与提交前须重读当前全文，回归证据要在被提交的树上重跑。
-- **派发顺序护栏**：阶段 3 走 L7 → L8 → L9 → L14 → L12 → L10 → L11；**L15+ 全部是储备段，V0.3 联调与 Function 骨架定型前不派**。L2.7 在 L12 后、L10 前，L2.6 可插空。
-- 平台侧未结事项现为 **4 条**；本轮零 QCA、零 SQL、零平台操作，未读 `.env`。Deno 安装由用户明确授权，未拉取 JSR。
+- **L14 已交付、待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md` + `scripts/ask-eval/` 六文件（types / questions / answers.fixture / grade / run / tsconfig），共 7 个任务文件 + 两份文档。正例 17/17、负例自测 10/10、幽灵路径演示 exit 1；四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中。commit 前缀已按裁定用 **V0.3**（L9 的 V0.2 误写不再延续）。
+- **拒答标记「超出当前仓库范围」是成对约定**：`docs/prompts/ask.md` ↔ `scripts/ask-eval/grade.ts` 的 `REFUSAL_MARKER` 逐字一致，改一处必须同步另一处并重跑 ask-eval。真实 QCA 是否稳定输出该标记归 Qoder 线上验，本地绿灯不能替代。
+- **L14 判分口径（三条硬判据全部落地）**：① 引用校验只委托 `@repopilot/evidence` 的 `checkCitation`（消息原样透传，含非短路多 issue 语义），形状先过冻结 `CitationSchema`；② 工具名只过 `ToolNameSchema.safeParse`，全仓库仍只有一份六名字清单；③ 仓库外回答出现**任何**引用即红（与引用有效性解耦），拒答期望是「拒答 + 零引用」，兜底引用也算红。
+- **评测集与 mock 回答都是人工 fixture**：13 题 + 23 条回答全部显式 `fixture:true`；正例引用区间/锚点取自真实工件源码（写入前逐行核对），负例带 `expectFailure` 且自测要求「判红 + 命中预期原因」双条件。Node 侧 ask-eval 零 import `functions/` 文件，L9 fixture 只作形状参考——跨运行时边界已守住。
+- **ask-eval 跑法**：cwd = 仓库根，`npx tsx scripts/ask-eval/run.ts [--self-test | --case <id>]`；workspace 包 main 是 TS 源入口，裸 node 跑不了，必须经 tsx（本机 Node v22.23.2 实测）。独立 typecheck：`npx tsc -p scripts/ask-eval --noEmit`。`--case` 红即 exit 1 是预期行为。
+- **引用校验的权威入口与语义（沿用 L8/L9 口径）**：`checkCitation(cite, where, pack): EvidenceIssue[]` 纯函数、运行时零 npm 依赖；一条引用可能 0/1/多条 issue（repoVersion 不匹配不短路），调用方不得假设一条引用只出一条问题。evidence 导出面本轮未动。
+- **验收分工（2026-11-22 用户裁定，长期有效）**：回归取证与范围核对由**用户在 cmd 终端跑**，Qoder 只出「命令 + 预期 + 红旗」清单（本轮见 §8）；Qoder 保留只读裁接口形状，证据由用户贴。给用户的命令一律 cmd 原生，commit hash 让用户 `git log --oneline -3` 自取。**写判据先想一遍正确状态会不会也命中**：本轮第 7 条只看 `^import` 行而不是全文搜 functions，避开注释里的禁止式表述假红。
+- **file:line 是硬口径（沿用）**：源码/命中行必须进 summary；依赖证据从真实导入语句反查；当前三仓库 317/317 条依赖边有实证，改 parser 必须保住全边测试。
+- **L13 既有防线不变（沿用）**：web build = `vite build && node ../scripts/scan-secrets.mjs`；扫描自测 17/17；本轮干净扫描 105 文件 0 命中（98 + 7 新文件）。
+- **交接并发坑（沿用）**：编辑与提交 HANDOFF/PROGRESS 前必须重读当前全文；基线若移动，回归证据要在被提交的树上重跑。本轮开工与提交前均核对 HEAD 未移动。
+- **派发顺序护栏（更新）**：阶段 3 已走 L7 → L8 → L9 → L14；下一站 **L12**，其后 L10 → L11；L2.7 在 L12 后、L10 前，L2.6 可插空；**L15+ 全部储备段，V0.3 联调与 Function 骨架定型前不派**。
+- 平台侧未结事项仍为 **4 条**，本轮无新增；零 QCA、零 SQL、零平台操作、零网络调用，未读 `.env`。
