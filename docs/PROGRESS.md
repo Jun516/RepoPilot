@@ -504,3 +504,18 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 - **交接文档里的命令是 bash 形态**这一事实本身要写明，否则下一轮接手方（同样在 Windows）还会踩。
 
 零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`；平台侧未结事项仍为 3 条。下一站 **L8**（派发词见 HANDOFF §10，含三条接口修正与 Deno 实测口径）。
+
+---
+
+## 23. V0.3 · L8 引用校验器抽共享包 + Deno 可行性实测（2026-11-22，外部 agent 执行）
+
+**交付**：交接基线 `0a9ee0a`，本轮 commit 以 git log 为准。新建 `@repopilot/evidence` workspace，以 `main/types = ./src/index.ts` 直接提供 TS 源；导出纯函数 `checkCitation(cite, where, pack): EvidenceIssue[]`。`pipeline/src/validate.ts` 改为收集共享函数返回值，路径、repoVersion、行区间、行号上界、锚点校验及提前返回顺序不变，既有 issue 消息逐字保留。
+
+- **指定 tools 修正**：`DeterministicTool.execute(input: unknown, context: ToolContext)` 已同步到接口与实现，运行时 `ToolContextSchema.safeParse` 保留；无效上下文负例用显式类型断言说明故意越过静态类型。工具名仍唯一来自 `ToolNameSchema`，未在 functions 或其他位置复制。稳定错误码确认仍是内部 `string`，未导出联合类型；本轮只说明现状。
+- **Node 不回退**：evidence / tools / pipeline / web 四个 typecheck 全 exit 0；tools 测试 **33/33、0 fail、0 skipped**；zustand / httpie / fastify 防线自测各 **14/14**、无跳过；密钥扫描 **95 文件、0 命中**。未改 web，按任务约束不做 puppeteer 或 web build。
+- **Deno 安装与正面实测**：本机最初无 Deno，按约束暂停并取得用户明确授权后，使用官方安装脚本安装 **Deno 2.9.8**（TypeScript 6.0.3）。临时探针从 functions 位置同时 import evidence/tools/schema，读取真实 zustand pack 并调用共享校验器。`deno check --cached-only` exit 0；`deno run --cached-only --allow-read=…` exit 0，原始 JSON 为 `checkCitation:"function"`、合法引用 `validIssues:[]`、幽灵路径命中 `引用路径不存在: ghost/deno-probe`，并正确返回六个 `ToolNameSchema.options`。完整命令与未删节输出见 HANDOFF §8。
+- **Deno 反面对照**：`--node-modules-dir=none --cached-only` exit 1，原始错误为 npm cache 中找不到 tools 所需的 zod；根 `node_modules/@repopilot/{evidence,tools,schema}` 则实测为指向 packages 的 Junction。因此结论是：**当前 monorepo 在 npm install 后可直接消费 TS 源入口，不需要构建产物；但 Sites 独立部署是否安装并保留 workspace/npm dependencies 尚未证明**，不能写成线上兼容已验证。
+- **替代方案与代价**：保留 workspace 零构建但要求部署安装完整依赖；构建 JS 产物保留单一权威源但增加构建与同步成本，是 Sites 不支持 workspace 时的优先方案；JSR 提供版本化远程共享但需公开发布、版本维护及网络/缓存保障；复制到 functions 漂移风险最高，只允许从权威源自动生成并加一致性门禁，手工复制名字数组明确不采用。
+- **范围**：root package.json 未改，lockfile 只增加 evidence workspace 链接/清单和 pipeline 依赖。schema、web、functions、artifacts、`web/public/data` 零最终改动，临时 Deno 探针已删除。零真实 QCA、零 SQL、零平台操作，未读 `pipeline/.env`，未拉取 JSR。
+
+平台侧未结事项由 3 条增至 **4 条**：新增「确认 Sites Function 是否支持根 node_modules + npm workspace 链接」，只阻塞真实 Function 部署，不阻塞本地离线 L9。下一站 **L9**。

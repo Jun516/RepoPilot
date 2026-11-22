@@ -11,6 +11,7 @@ import {
   ToolResultSchema,
   type Citation,
   type RepoKnowledgePack,
+  type ToolContext,
   type ToolResult,
 } from '@repopilot/schema'
 import {
@@ -58,7 +59,7 @@ function defineTool<Input, Data>(
     description: definition.description,
     inputSchema: definition.inputSchema,
     outputSchema,
-    async execute(rawInput: unknown, rawContext: unknown): Promise<ToolResult> {
+    async execute(rawInput: unknown, rawContext: ToolContext): Promise<ToolResult> {
       const context = ToolContextSchema.safeParse(rawContext)
       if (!context.success) return failure('INVALID_CONTEXT', '工具上下文无效')
       if (context.data.repoVersion !== pack.repo.commit) {

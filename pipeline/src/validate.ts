@@ -1,5 +1,6 @@
-import type { Citation, LearningPath, RepoKnowledgePack } from '@repopilot/schema'
+import type { LearningPath, RepoKnowledgePack } from '@repopilot/schema'
 import { RepoKnowledgePackSchema } from '@repopilot/schema'
+import { checkCitation } from '@repopilot/evidence'
 import { checkMermaidSyntax, graphToMermaid, parseMermaidSubset } from './mermaid.ts'
 
 export interface ValidationIssue {
@@ -18,38 +19,11 @@ export function validatePack(pack: RepoKnowledgePack): ValidationIssue[] {
     return issues
   }
 
-  const fileByPath = new Map(pack.files.map((f) => [f.path, f]))
   const symbolKey = new Set(pack.symbols.map((s) => `${s.name}|${s.path}|${s.line}`))
   const moduleIds = new Set(pack.modules.map((m) => m.id))
 
-  const checkCitation = (cite: Citation, where: string): void => {
-    const file = fileByPath.get(cite.path)
-    if (!file) {
-      issues.push({ where, message: `引用路径不存在: ${cite.path}` })
-      return
-    }
-    if (cite.repoVersion !== pack.repo.commit) {
-      issues.push({ where, message: `repoVersion 不匹配: ${cite.repoVersion} != ${pack.repo.commit}` })
-    }
-    if (cite.startLine > cite.endLine) {
-      issues.push({ where, message: `行区间倒置: ${cite.startLine}-${cite.endLine}` })
-      return
-    }
-    if (cite.endLine > file.lineCount) {
-      issues.push({ where, message: `行号越界: ${cite.path}:${cite.endLine} > ${file.lineCount}` })
-      return
-    }
-    if (cite.anchor) {
-      const lines = pack.source[cite.path]?.split('\n') ?? []
-      const span = lines.slice(cite.startLine - 1, cite.endLine).join('\n')
-      if (!span.includes(cite.anchor)) {
-        issues.push({ where, message: `锚点文本与源码不一致: "${cite.anchor}" @ ${cite.path}:${cite.startLine}-${cite.endLine}` })
-      }
-    }
-  }
-
   for (const m of pack.modules) {
-    checkCitation(m.entry, `module:${m.id}.entry`)
+    issues.push(...checkCitation(m.entry, `module:${m.id}.entry`, pack))
     for (const ks of m.keySymbols) {
       if (!symbolKey.has(`${ks.name}|${ks.path}|${ks.line}`)) {
         issues.push({ where: `module:${m.id}.keySymbols`, message: `符号不存在于解析结果: ${ks.name} @ ${ks.path}:${ks.line}` })
@@ -120,7 +94,7 @@ export function validatePack(pack: RepoKnowledgePack): ValidationIssue[] {
           issues.push({ where, message: `关系边与该步骤模块无关: ${eid}` })
         }
       }
-      st.evidence.forEach((cite, i) => checkCitation(cite, `${where}.evidence[${i}]`))
+      st.evidence.forEach((cite, i) => issues.push(...checkCitation(cite, `${where}.evidence[${i}]`, pack)))
     }
     for (const id of moduleIds) {
       if (!seenModules.has(id)) issues.push({ where: 'learningPath', message: `模块未被学习路径覆盖: ${id}` })
@@ -141,7 +115,7 @@ export function validatePack(pack: RepoKnowledgePack): ValidationIssue[] {
     if (ch.type === 'judge' && ch.answer !== 'true' && ch.answer !== 'false') {
       issues.push({ where: `challenge:${ch.id}`, message: `判断题答案非法: ${ch.answer}` })
     }
-    ch.evidence.forEach((cite, i) => checkCitation(cite, `challenge:${ch.id}.evidence[${i}]`))
+    ch.evidence.forEach((cite, i) => issues.push(...checkCitation(cite, `challenge:${ch.id}.evidence[${i}]`, pack)))
   }
 
   const sourcePaths = new Set(Object.keys(pack.source))

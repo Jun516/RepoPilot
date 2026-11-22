@@ -300,7 +300,8 @@ test('所有工具拒绝无效上下文与错误 repoVersion', async () => {
   const tools = createTools(pack)
   const inputs = validInputs(pack)
   for (const name of ToolNameSchema.options) {
-    const invalid = await tools[name].execute(inputs[name], {})
+    // 接口静态类型为 ToolContext；此处故意绕过静态类型，保留运行时无效上下文负例。
+    const invalid = await tools[name].execute(inputs[name], {} as ToolContext)
     const mismatch = await tools[name].execute(inputs[name], {
       repoVersion: '0000000',
       budget: { maxToolRounds: 6 },

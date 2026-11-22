@@ -7,6 +7,7 @@ import {
   ModuleLayerSchema,
   RepoSymbolSchema,
   ToolResultSchema,
+  type ToolContext,
   type ToolResult,
 } from '@repopilot/schema'
 
@@ -118,7 +119,7 @@ export interface DeterministicTool {
   readonly description: string
   readonly inputSchema: z.ZodTypeAny
   readonly outputSchema: z.ZodTypeAny
-  execute(input: unknown, context: unknown): Promise<ToolResult>
+  execute(input: unknown, context: ToolContext): Promise<ToolResult>
 }
 
 export type ToolRegistry = Record<ToolName, DeterministicTool>
