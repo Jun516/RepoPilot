@@ -13,6 +13,7 @@ const SCRIPTS = [
   'switch-matrix.mjs',
   'learningpath-check.mjs',
   'map-redesign-check.mjs',
+  'layout-overlap-check.mjs',
   'mobile-overflow-check.mjs',
   'open-challenge-check.mjs',
 ]

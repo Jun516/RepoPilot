@@ -361,3 +361,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 
 1. `ChallengeType` **不加 `'open'`**（契约冻结，且加了对三方都没数据受益）。真实 open 题与 challenges 段整段重跑、answer-key 下发一并放到 V0.4。因此 ROADMAP V0.2 的「含 1–2 开放题」以 fixture 演示替代，需用户认可该偏离。
 2. `gradeOpen(answer, key, evidence) → OpenVerdict` 定为 V0.4 判分 Function 的权威返回形状，服务端只扩 `status` 枚举（`+ 'ai-graded'`），不改参数与键名。
+
+---
+
+## 14. V0.2 · L2 mapLayout 分层规则与边标签落位泛化（2026-11-22，外部 agent 执行）
+
+**交付**：本轮以 `0a8d40c` 为基线，只改 `web/src/lib/mapLayout.ts`、`web/src/components/MapView.tsx` 的边定位最小面，新增 `scripts/verify/layout-overlap-check.mjs` 并在 `run-all.mjs` 挂载一行；`packages/schema`、`pipeline`、`artifacts`、`web/public/data`、挑战相关文件及既有 verify 脚本零改动。
+
+- 层分组直接读 `module.layer`，层序按层间净流向与同分入度确定；同层节点按图度数稳定排序，不再按 zustand 层名硬编码。zustand 仍保持「工具 → 绑定 → 中间件 → 核心」，原地图交互 28/28 通过。
+- 边路由按同层/跨层与上下方向选择连接点；标签在横向层间通道中选择距原中点最近、且不碰节点和既有标签的候选点。卡片尺寸不变、标签不隐藏，真实/fixture 数据边界不变。
+- 新脚本沿用一次性基线的浏览器真实矩形相交口径，三仓库逐项输出前后数：节点互叠 **0 → 0 / 0 → 0 / 0 → 0**，标签压节点 **7 → 0 / 20 → 0 / 12 → 0**（zustand / httpie / fastify）。同时断言节点与边标签数量完整、控制台错误为 0，并覆盖 httpie 390×844 无横向溢出。
+
+**验证证据**：双 workspace typecheck 通过；web build 通过（607.00 kB js）；三仓库防线自测各 **14/14**；`npm run verify` 冷启动 **9/9 脚本、225/225 断言**（原 207 + 新 18），0 FAIL。前后截图位于 `scripts/verify/.shots/layout-{before,after}-<repo>.png`，另有 `layout-after-httpie-mobile.png`。

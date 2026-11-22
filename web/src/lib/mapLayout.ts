@@ -2,16 +2,11 @@ import type { PublicKnowledgePack } from '@schema'
 
 export const NODE_W = 252
 const NODE_H = 124
-const COL_W = 300
-const ROW_H = 170
-const BAND_PAD = 26
-const BAND_GAP = 26
+const COL_W = 320
+const ROW_H = 190
+const BAND_PAD = 28
+const BAND_GAP = 42
 const MAX_PER_ROW = 3
-
-// 静态层级：自上而下 = 对外入口/工具 → 绑定 → 中间件 → 核心（向核心收敛）
-const BAND_ORDER = ['utility', 'binding', 'middleware', 'core'] as const
-// 学习路径：自核心基础向上构建到对外入口
-const TOUR_ORDER = ['core', 'binding', 'middleware', 'utility'] as const
 
 export interface Band {
   layer: string
@@ -21,12 +16,29 @@ export interface Band {
   height: number
 }
 
+export interface EdgeRoute {
+  sourceHandle: 's-top' | 's-bottom' | 's-left' | 's-right'
+  targetHandle: 't-top' | 't-bottom' | 't-left' | 't-right'
+  labelX: number
+  labelY: number
+  centerX: number
+  centerY: number
+}
+
 export interface MapLayout {
   positions: Record<string, { x: number; y: number }>
   bands: Band[]
+  edgeRoutes: Record<string, EdgeRoute>
   width: number
   height: number
   tour: string[]
+}
+
+interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 function chunk<T>(list: T[], size: number): T[][] {
@@ -35,17 +47,118 @@ function chunk<T>(list: T[], size: number): T[][] {
   return out
 }
 
+function intersects(a: Rect, b: Rect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+}
+
+function labelWidth(label: string): number {
+  // 10px 字体下按全角/半角保守估算，并包含 BaseEdge 背景左右 padding。
+  return Array.from(label).reduce((n, char) => n + (char.charCodeAt(0) > 255 ? 10 : 6), 14)
+}
+
+function routeEdges(
+  pack: PublicKnowledgePack,
+  positions: Record<string, { x: number; y: number }>,
+  width: number,
+): Record<string, EdgeRoute> {
+  const nodeRects = Object.values(positions).map((p) => ({ x: p.x - 6, y: p.y - 6, width: NODE_W + 12, height: NODE_H + 36 }))
+  const rowYs = [...new Set(Object.values(positions).map((p) => p.y))].sort((a, b) => a - b)
+  const innerLanes = rowYs.slice(1).map((y, i) => (rowYs[i]! + NODE_H + y) / 2)
+  const outerLanes = rowYs.length
+    ? [rowYs[0]! - 22, rowYs[rowYs.length - 1]! + NODE_H + 22]
+    : []
+  const placed: Rect[] = []
+  const routes: Record<string, EdgeRoute> = {}
+
+  for (const edge of pack.graph.edges) {
+    const a = positions[edge.from]
+    const b = positions[edge.to]
+    if (!a || !b) continue
+    const sameRow = a.y === b.y
+    let sourceHandle: EdgeRoute['sourceHandle']
+    let targetHandle: EdgeRoute['targetHandle']
+    if (sameRow) {
+      sourceHandle = a.x <= b.x ? 's-right' : 's-left'
+      targetHandle = a.x <= b.x ? 't-left' : 't-right'
+    } else if (a.y < b.y) {
+      sourceHandle = 's-bottom'
+      targetHandle = 't-top'
+    } else {
+      sourceHandle = 's-top'
+      targetHandle = 't-bottom'
+    }
+
+    const sourceX = a.x + (sourceHandle === 's-left' ? 0 : sourceHandle === 's-right' ? NODE_W : NODE_W / 2)
+    const sourceY = a.y + (sourceHandle === 's-top' ? 0 : sourceHandle === 's-bottom' ? NODE_H : NODE_H / 2)
+    const targetX = b.x + (targetHandle === 't-left' ? 0 : targetHandle === 't-right' ? NODE_W : NODE_W / 2)
+    const targetY = b.y + (targetHandle === 't-top' ? 0 : targetHandle === 't-bottom' ? NODE_H : NODE_H / 2)
+    const desiredX = (sourceX + targetX) / 2
+    const desiredY = (sourceY + targetY) / 2
+    const w = labelWidth(edge.label ?? '')
+    const h = 28
+    const xOffsets = [0, -55, 55, -110, 110, -165, 165, -220, 220, -275, 275, -330, 330, -385, 385]
+    const candidates: { x: number; y: number; score: number }[] = []
+    for (const [laneIndex, y] of [...innerLanes, ...outerLanes, desiredY].entries()) {
+      for (const dx of xOffsets) {
+        const half = w / 2
+        const x = Math.max(half + 4, Math.min(width - half - 4, desiredX + dx))
+        candidates.push({ x, y, score: Math.abs(x - desiredX) + Math.abs(y - desiredY) * 1.15 + laneIndex * 0.01 })
+      }
+    }
+    candidates.sort((p, q) => p.score - q.score)
+    let chosen: Rect | undefined
+    for (const candidate of candidates) {
+      const rect = { x: candidate.x - w / 2, y: candidate.y - h / 2, width: w, height: h }
+      if (!nodeRects.some((node) => intersects(rect, node)) && !placed.some((label) => intersects(rect, label))) {
+        chosen = rect
+        break
+      }
+    }
+    // 极端密集图也保持确定性；外层通道正常数据下不会被用到。
+    chosen ??= { x: Math.max(4, Math.min(width - w - 4, desiredX - w / 2)), y: (outerLanes[0] ?? desiredY) - h / 2, width: w, height: h }
+    placed.push({ x: chosen.x - 3, y: chosen.y - 3, width: chosen.width + 6, height: chosen.height + 6 })
+    const labelX = chosen.x + chosen.width / 2
+    const labelY = chosen.y + chosen.height / 2
+    routes[edge.id] = { sourceHandle, targetHandle, labelX, labelY, centerX: labelX, centerY: labelY }
+  }
+  return routes
+}
+
 export function computeLayout(pack: PublicKnowledgePack): MapLayout {
   const byLayer = new Map<string, string[]>()
+  const degree = new Map<string, number>()
+  const layerOf = new Map(pack.modules.map((m) => [m.id, m.layer]))
+  const flow = new Map<string, { incoming: number; outgoing: number }>()
   for (const m of pack.modules) {
     if (!byLayer.has(m.layer)) byLayer.set(m.layer, [])
     byLayer.get(m.layer)!.push(m.id)
+    degree.set(m.id, 0)
+    flow.set(m.layer, { incoming: 0, outgoing: 0 })
   }
-  for (const ids of byLayer.values()) ids.sort()
+  for (const edge of pack.graph.edges) {
+    degree.set(edge.from, (degree.get(edge.from) ?? 0) + 1)
+    degree.set(edge.to, (degree.get(edge.to) ?? 0) + 1)
+    const fromLayer = layerOf.get(edge.from)
+    const toLayer = layerOf.get(edge.to)
+    if (fromLayer && toLayer && fromLayer !== toLayer) {
+      flow.get(fromLayer)!.outgoing++
+      flow.get(toLayer)!.incoming++
+    }
+  }
+  for (const ids of byLayer.values()) {
+    ids.sort((a, b) => (degree.get(b) ?? 0) - (degree.get(a) ?? 0) || a.localeCompare(b))
+  }
 
+  // 层分组直接消费 module.layer；上下顺序由层间净流向决定，净出度大者更靠上。
+  // 同分时入度小者更靠上，最后按层名稳定排序，不针对任何仓库或语言写特判。
+  const layerOrder = [...byLayer.keys()].sort((a, b) => {
+    const fa = flow.get(a)!
+    const fb = flow.get(b)!
+    return (fb.outgoing - fb.incoming) - (fa.outgoing - fa.incoming) || fa.incoming - fb.incoming || a.localeCompare(b)
+  })
   const rowsByLayer: { layer: string; rows: string[][] }[] = []
   let globalWidth = 0
-  for (const layer of BAND_ORDER) {
+  for (const layer of layerOrder) {
     const ids = byLayer.get(layer) ?? []
     if (ids.length === 0) continue
     const rows = chunk(ids, MAX_PER_ROW)
@@ -82,7 +195,7 @@ export function computeLayout(pack: PublicKnowledgePack): MapLayout {
     tour = pathIds
   } else {
     tour = []
-    for (const layer of TOUR_ORDER) {
+    for (const layer of [...layerOrder].reverse()) {
       const ids = (byLayer.get(layer) ?? []).slice()
       ids.sort((a, b) => {
         const ea = /entrypoint/.test(a) ? 1 : 0
@@ -93,7 +206,14 @@ export function computeLayout(pack: PublicKnowledgePack): MapLayout {
     }
   }
 
-  return { positions, bands, width: globalWidth, height: y - BAND_GAP, tour }
+  return {
+    positions,
+    bands,
+    edgeRoutes: routeEdges(pack, positions, globalWidth),
+    width: globalWidth,
+    height: y - BAND_GAP,
+    tour,
+  }
 }
 
 export interface Neighborhood {

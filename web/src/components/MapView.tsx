@@ -19,7 +19,7 @@ import ReactFlow, {
 import 'reactflow/dist/style.css'
 import type { ModuleCard, PublicKnowledgePack } from '@schema'
 import { LAYER_META, useApp } from '../store'
-import { computeLayout, neighborhood, NODE_W, type Band } from '../lib/mapLayout'
+import { computeLayout, neighborhood, NODE_W, type Band, type EdgeRoute } from '../lib/mapLayout'
 import { CompassIcon, FitIcon, PlayIcon, RouteIcon, TargetIcon } from './Icons'
 import { ModulePanel } from './ModulePanel'
 import { TourPanel } from './TourPanel'
@@ -64,6 +64,8 @@ const ModuleNode = memo(({ data }: NodeProps<ModuleNodeData>) => {
       onKeyDown={(e) => e.key === 'Enter' && activate()}
     >
       <Handle id="t-top" type="target" position={Position.Top} />
+      <Handle id="t-bottom" type="target" position={Position.Bottom} />
+      <Handle id="s-top" type="source" position={Position.Top} />
       <Handle id="s-bottom" type="source" position={Position.Bottom} />
       <Handle id="s-right" type="source" position={Position.Right} />
       <Handle id="t-left" type="target" position={Position.Left} />
@@ -121,10 +123,12 @@ interface ModuleEdgeData {
   dim: boolean
   nonce: number
   typeOnly: boolean
+  route: EdgeRoute
 }
 
 function ModuleEdge(props: EdgeProps<ModuleEdgeData>) {
-  const [path, labelX, labelY] = getSmoothStepPath({
+  const d = props.data
+  const [path, defaultLabelX, defaultLabelY] = getSmoothStepPath({
     sourceX: props.sourceX,
     sourceY: props.sourceY,
     sourcePosition: props.sourcePosition,
@@ -132,8 +136,12 @@ function ModuleEdge(props: EdgeProps<ModuleEdgeData>) {
     targetY: props.targetY,
     targetPosition: props.targetPosition,
     borderRadius: 14,
+    centerX: d?.route.centerX,
+    centerY: d?.route.centerY,
+    offset: 20,
   })
-  const d = props.data
+  const labelX = d?.route.labelX ?? defaultLabelX
+  const labelY = d?.route.labelY ?? defaultLabelY
   const active = d?.active ?? false
   const dim = d?.dim ?? false
   const typeOnly = d?.typeOnly ?? false
@@ -249,26 +257,18 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
     })
 
     const edges: Edge<ModuleEdgeData>[] = pack.graph.edges.map((e) => {
-      const a = layout.positions[e.from]
-      const b = layout.positions[e.to]
-      const sameRow = a && b && Math.abs(a.y - b.y) < 40
-      let sourceHandle = 's-bottom'
-      let targetHandle = 't-top'
-      if (sameRow && a && b) {
-        if (a.x <= b.x) { sourceHandle = 's-right'; targetHandle = 't-left' }
-        else { sourceHandle = 's-left'; targetHandle = 't-right' }
-      }
+      const route = layout.edgeRoutes[e.id]!
       const isActive = focus?.edges.has(e.id) ?? false
       const isDim = !!focus && !isActive
       return {
         id: e.id,
         source: e.from,
         target: e.to,
-        sourceHandle,
-        targetHandle,
+        sourceHandle: route.sourceHandle,
+        targetHandle: route.targetHandle,
         type: 'moduleEdge',
         label: e.label,
-        data: { active: isActive, dim: isDim, nonce: replayNonce, typeOnly: e.typeOnly },
+        data: { active: isActive, dim: isDim, nonce: replayNonce, typeOnly: e.typeOnly, route },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           width: 16,
