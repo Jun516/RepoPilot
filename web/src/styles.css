@@ -665,6 +665,60 @@ input, select { font-family: inherit; }
 .verdict-actions { display: flex; gap: 8px; margin-top: 2px; }
 .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
 
+/* ============ L3 开放题（本地 fixture 示例，默认收起） ============ */
+.open-fixture-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; }
+.open-fixture-toggle {
+  padding: 6px 13px; border-radius: 999px;
+  border: 1px dashed var(--violet); background: var(--violet-soft);
+  font-size: 12px; font-weight: 600; color: var(--violet);
+  transition: all 0.15s;
+}
+.open-fixture-toggle:hover { border-style: solid; }
+.open-fixture-toggle.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+.open-fixture-note { font-size: 11px; color: var(--ink-3); }
+.open-fixture-section { margin-top: 4px; }
+.open-challenge-card {
+  background: var(--surface);
+  border: 1px dashed rgba(124, 58, 237, 0.45);
+  border-radius: 16px;
+  box-shadow: var(--shadow-1);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  transition: border-color 0.2s;
+}
+.open-challenge-card.submitted { border-style: solid; border-color: rgba(124, 58, 237, 0.55); }
+.open-challenge-card.assessed { border-color: rgba(26, 138, 74, 0.45); }
+.open-fixture-tag {
+  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  color: var(--violet); background: var(--violet-soft); border: 1px solid rgba(124, 58, 237, 0.3);
+  cursor: help;
+}
+.open-input {
+  width: 100%; resize: vertical; min-height: 96px;
+  padding: 12px 14px; border-radius: 11px;
+  border: 1.5px solid var(--line); background: var(--surface-2);
+  font-size: 13px; line-height: 1.6; color: var(--ink); font-family: inherit;
+  transition: border-color 0.15s;
+}
+.open-input:focus { outline: none; border-color: var(--violet); }
+.open-input:disabled { opacity: 0.8; cursor: default; }
+.open-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.open-hint { font-size: 11px; color: var(--ink-3); }
+.open-reference {
+  margin-top: 16px; border-radius: 12px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--violet-soft); border: 1px solid rgba(124, 58, 237, 0.25);
+}
+.open-reference-head { display: flex; align-items: center; gap: 8px; font-weight: 750; font-size: 13.5px; color: var(--violet); }
+.open-reference-head svg { width: 17px; height: 17px; }
+.open-status { margin-left: auto; font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+.open-status.pending { color: var(--honey-deep); background: var(--honey-soft); }
+.open-status.self-assessed { color: var(--green); background: var(--green-soft); }
+.open-reference-note { font-size: 11.5px; color: var(--ink-3); line-height: 1.6; }
+.open-reference-body { font-size: 12.5px; color: var(--ink-2); line-height: 1.7; }
+.open-checkpoints { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+.open-assess-btn svg { width: 14px; height: 14px; }
+
 .challenges-footnote {
   margin-top: 26px; font-size: 11.5px; color: var(--ink-3);
   display: flex; align-items: center; gap: 8px; justify-content: center;

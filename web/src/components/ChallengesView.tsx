@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { PublicChallenge, PublicKnowledgePack } from '@schema'
 import { LAYER_META, isCorrect, useApp } from '../store'
+import { OPEN_FIXTURES, gradeOpen, type OpenChallenge } from '../lib/openChallenges'
 import { CitationChip } from './CitationChip'
 import { CheckIcon, InfoIcon, RefreshIcon, XIcon } from './Icons'
 
@@ -108,11 +109,136 @@ function ChallengeCard({ ch, pack }: { ch: PublicChallenge; pack: PublicKnowledg
   )
 }
 
+/**
+ * L3 开放题卡（本地 fixture 示例）。
+ * 刻意不使用 .challenge-card / .verdict / .option 等真实题卡的 class，
+ * 与 choice/judge 的判分、得分、进度环及既有回归断言完全隔离。
+ * 流程：文本作答 → 提交 → 参考答案对照（待评）→ 自评（已掌握/需复习）→ 可重新作答。
+ * 本地不做任何自动判分，也不生成 AI 评语（真实评语属 V0.4 服务端）。
+ */
+function OpenChallengeCard({ ch, pack }: { ch: OpenChallenge; pack: PublicKnowledgePack }) {
+  const repoId = useApp((s) => s.repoId)
+  const rec = useApp((s) => s.openAnswers[ch.id])
+  const submitOpen = useApp((s) => s.submitOpen)
+  const assessOpen = useApp((s) => s.assessOpen)
+  const retryOpen = useApp((s) => s.retryOpen)
+  const [draft, setDraft] = useState('')
+
+  const module = pack.modules.find((m) => m.id === ch.moduleId)
+  const meta = LAYER_META[module?.layer ?? 'core']!
+  const key = OPEN_FIXTURES[repoId]?.answerKey[ch.id]
+  const verdict = gradeOpen(rec, key, ch.evidence)
+
+  const statusText =
+    verdict?.status === 'self-assessed'
+      ? verdict.selfAssessment === 'understood'
+        ? '自评 · 已掌握'
+        : '自评 · 需复习'
+      : '待评'
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+      className={`open-challenge-card${verdict ? ' submitted' : ''}${verdict?.status === 'self-assessed' ? ' assessed' : ''}`}
+    >
+      <div className="vars" style={{ '--layer-color': meta.color, '--layer-soft': meta.soft } as React.CSSProperties}>
+        <div className="challenge-meta">
+          <span className="challenge-module">{module?.name ?? ch.moduleId}</span>
+          <span className="challenge-type">开放题</span>
+          <span className="challenge-type mono" style={{ fontFamily: 'var(--font-mono)' }}>{ch.id.toUpperCase()}</span>
+          <span
+            className="open-fixture-tag"
+            title="本地手写示例（fixture:true），非 QCA 产物；真实开放题与 AI 评语属 V0.4。证据引用复用真实工件中已校验的 file:line。"
+          >
+            fixture 示例
+          </span>
+          <Difficulty level={ch.difficulty} />
+        </div>
+
+        <h3 className="challenge-prompt">{ch.prompt}</h3>
+
+        <textarea
+          className="open-input"
+          rows={4}
+          placeholder="写下你的分析（提交后可对照参考答案自评）…"
+          value={rec?.submitted ? rec.text : draft}
+          disabled={rec?.submitted}
+          onChange={(e) => setDraft(e.target.value)}
+          aria-label={`开放题 ${ch.id.toUpperCase()} 作答输入`}
+        />
+
+        {!rec?.submitted && (
+          <div className="open-actions">
+            <button className="btn btn-primary btn-sm" disabled={!draft.trim()} onClick={() => submitOpen(ch.id, draft)}>
+              提交作答
+            </button>
+            <span className="open-hint">不计入得分与进度环 · 本地仅对照自评，不做自动判分</span>
+          </div>
+        )}
+
+        <AnimatePresence>
+          {verdict && key && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.28 }}
+              style={{ overflow: 'hidden' }}
+            >
+              <div className="open-reference">
+                <div className="open-reference-head">
+                  <InfoIcon />
+                  参考答案对照
+                  <span className={`open-status ${verdict.status}`}>{statusText}</span>
+                </div>
+                <div className="open-reference-note">{verdict.explanation}</div>
+                <div className="open-reference-body">{key.referenceAnswer}</div>
+                <ul className="open-checkpoints">
+                  {key.selfCheckPoints.map((point, i) => (
+                    <li key={i}>{point}</li>
+                  ))}
+                </ul>
+                <div className="verdict-evidence">
+                  <span className="verdict-evidence-label">代码证据：</span>
+                  {ch.evidence.map((cite, i) => (
+                    <CitationChip key={i} cite={cite} label="题目证据" />
+                  ))}
+                </div>
+                <div className="open-actions">
+                  {verdict.status === 'pending' ? (
+                    <>
+                      <button className="btn btn-ghost btn-sm open-assess-btn" onClick={() => assessOpen(ch.id, 'understood')}>
+                        <CheckIcon /> 自评：已掌握
+                      </button>
+                      <button className="btn btn-ghost btn-sm open-assess-btn" onClick={() => assessOpen(ch.id, 'needs-review')}>
+                        <RefreshIcon /> 自评：需复习
+                      </button>
+                    </>
+                  ) : (
+                    <button className="btn btn-ghost btn-sm" onClick={() => retryOpen(ch.id)}>
+                      <RefreshIcon /> 重新作答
+                    </button>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.article>
+  )
+}
+
 export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
   const filter = useApp((s) => s.challengeFilter)
   const openChallenges = useApp((s) => s.openChallenges)
   const answers = useApp((s) => s.answers)
   const answerKey = useApp((s) => s.answerKey)
+  const repoId = useApp((s) => s.repoId)
+  const openFixtureEnabled = useApp((s) => s.openFixtureEnabled)
+  const toggleOpenFixture = useApp((s) => s.toggleOpenFixture)
 
   const modulesWithChallenges = useMemo(() => {
     const counts = new Map<string, number>()
@@ -121,6 +247,15 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
   }, [pack])
 
   const visible = filter === 'all' ? pack.challenges : pack.challenges.filter((c) => c.moduleId === filter)
+
+  // L3：本地 fixture 开放题，默认收起；展开后跟随模块筛选，但不混入真实题列表与得分统计
+  const openFixtures = OPEN_FIXTURES[repoId]
+  const openVisible =
+    openFixtureEnabled && openFixtures
+      ? filter === 'all'
+        ? openFixtures.challenges
+        : openFixtures.challenges.filter((c) => c.moduleId === filter)
+      : []
 
   let correct = 0
   let wrong = 0
@@ -172,9 +307,30 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
           ))}
         </div>
 
+        {openFixtures && (
+          <div className="open-fixture-bar">
+            <button
+              className={`open-fixture-toggle${openFixtureEnabled ? ' on' : ''}`}
+              onClick={toggleOpenFixture}
+              aria-pressed={openFixtureEnabled}
+            >
+              {openFixtureEnabled ? '收起开放题示例' : '展开开放题示例（fixture）'}
+            </button>
+            <span className="open-fixture-note">本地手写示例 · 非 QCA 产物 · 真实 AI 评语 V0.4 接入</span>
+          </div>
+        )}
+
         {visible.map((ch) => (
           <ChallengeCard key={ch.id} ch={ch} pack={pack} />
         ))}
+
+        {openVisible.length > 0 && (
+          <section className="open-fixture-section" aria-label="开放题本地示例">
+            {openVisible.map((ch) => (
+              <OpenChallengeCard key={ch.id} ch={ch} pack={pack} />
+            ))}
+          </section>
+        )}
 
         <div className="challenges-footnote">
           <InfoIcon />

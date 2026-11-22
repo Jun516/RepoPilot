@@ -14,6 +14,7 @@ const SCRIPTS = [
   'learningpath-check.mjs',
   'map-redesign-check.mjs',
   'mobile-overflow-check.mjs',
+  'open-challenge-check.mjs',
 ]
 
 const server = await ensureServer()

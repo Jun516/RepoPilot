@@ -6,6 +6,7 @@ import {
   type Citation,
   type PublicKnowledgePack,
 } from '@schema'
+import type { OpenAnswerRecord, OpenSelfAssessment } from './lib/openChallenges'
 
 export type View = 'map' | 'source' | 'challenges'
 export type MapMode = 'free' | 'guided'
@@ -46,6 +47,9 @@ interface AppState {
   sourceTarget: SourceTarget | null
   challengeFilter: string
   answers: Record<string, AnswerRecord>
+  // L3 开放题（本地 fixture）：与真实 choice/judge 的 answers 完全隔离，不计入得分与进度环
+  openFixtureEnabled: boolean
+  openAnswers: Record<string, OpenAnswerRecord>
   mobileFilesOpen: boolean
   load: (repoId?: string) => Promise<void>
   switchRepo: (id: string) => void
@@ -62,6 +66,10 @@ interface AppState {
   openChallenges: (moduleId?: string) => void
   answer: (challengeId: string, selected: string) => void
   retry: (challengeId: string) => void
+  toggleOpenFixture: () => void
+  submitOpen: (challengeId: string, text: string) => void
+  assessOpen: (challengeId: string, assessment: OpenSelfAssessment) => void
+  retryOpen: (challengeId: string) => void
   setMobileFiles: (open: boolean) => void
 }
 
@@ -81,6 +89,8 @@ export const useApp = create<AppState>((set, get) => ({
   sourceTarget: null,
   challengeFilter: 'all',
   answers: {},
+  openFixtureEnabled: false,
+  openAnswers: {},
   mobileFilesOpen: false,
 
   load: async (repoId) => {
@@ -103,7 +113,7 @@ export const useApp = create<AppState>((set, get) => ({
         repos,
         loadState: 'ready',
         ...(switching
-          ? { answers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', view: 'map' as View }
+          ? { answers: {}, openAnswers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', view: 'map' as View }
           : {}),
       })
     } catch (e) {
@@ -151,6 +161,29 @@ export const useApp = create<AppState>((set, get) => ({
     const next = { ...answers }
     delete next[challengeId]
     set({ answers: next })
+  },
+
+  toggleOpenFixture: () => set({ openFixtureEnabled: !get().openFixtureEnabled }),
+
+  submitOpen: (challengeId, text) => {
+    const { openAnswers } = get()
+    const trimmed = text.trim()
+    if (!trimmed || openAnswers[challengeId]?.submitted) return
+    set({ openAnswers: { ...openAnswers, [challengeId]: { text: trimmed, submitted: true, selfAssessment: null } } })
+  },
+
+  assessOpen: (challengeId, assessment) => {
+    const { openAnswers } = get()
+    const rec = openAnswers[challengeId]
+    if (!rec?.submitted) return
+    set({ openAnswers: { ...openAnswers, [challengeId]: { ...rec, selfAssessment: assessment } } })
+  },
+
+  retryOpen: (challengeId) => {
+    const { openAnswers } = get()
+    const next = { ...openAnswers }
+    delete next[challengeId]
+    set({ openAnswers: next })
   },
 
   setMobileFiles: (mobileFilesOpen) => set({ mobileFilesOpen }),

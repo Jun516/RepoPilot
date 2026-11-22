@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by Qoder（L6 质量修复闭环：6 张高置信模块卡定向重生成 + learningPath 同步 + L4 待对账项提交；L2 / L2.5 解锁）。
+> 最后更新：2026-11-22 by 豆包（L3 开放题 UI 与判分接口本地闭环：前端本地 fixture + gradeOpen 纯函数 + 27 项专项回归；verify 扩为 8 脚本 / 207 断言）。
 
 ---
 
@@ -25,7 +25,7 @@
 
 **L2 / L2.5 现已解锁**：模块卡内容已稳定（layer 未变、模块数与图边数未变），布局与演示坐标不会再因重生成返工。
 
-**V0.2 剩余**：L3 开放题 UI（本地）→ open 题真实生成（归 Qoder，见 §5）→ 用户验收 → V0.2 检查点。
+**V0.2 剩余**：~~L3 开放题 UI（本地）~~ 已完成（本轮 commit）→ open 题真实生成（归 Qoder，见 §5；**需先拍板契约扩展**，冻结 schema 的题型枚举没有 `open`）→ 用户验收 → V0.2 检查点。
 
 **主干不变**：V0.2 → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
@@ -49,10 +49,10 @@
 
 ## 3. 验证复跑配方
 
-**L1 已完成入库**：`scripts/verify/` 下 7 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。`_raw/` 已删除（去向见 §6）。
+**L1 已完成入库**：`scripts/verify/` 下 8 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。`_raw/` 已删除（去向见上一轮 §6）。
 
 ```bash
-npm run verify                              # 全量：7 脚本 180 项断言（约 3 分钟）
+npm run verify                              # 全量：8 脚本 207 项断言（约 3 分钟）
 node scripts/verify/qca-check.mjs           # 单条冒烟（zustand，7 项）
 node scripts/verify/three-repo-check.mjs    # 三仓库全量 42 项；可传 repo id 只跑部分
 node scripts/verify/repo-switch.mjs         # 仓库切换专项 15 项（zustand↔httpie）
@@ -60,6 +60,7 @@ node scripts/verify/switch-matrix.mjs       # Fix-1 视图切换矩阵 55 项
 node scripts/verify/learningpath-check.mjs  # 导览逐步走完 learningPath 22 项
 node scripts/verify/map-redesign-check.mjs  # 分层地图 + 导览交互 28 项
 node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/t1200）11 项
+node scripts/verify/open-challenge-check.mjs  # L3 开放题专项 27 项（桌面 23 + 移动 4）
 ```
 
 - 技术栈：`puppeteer-core`（根 devDependency）+ 系统 Edge（不下载 Chromium）。桌面 1440×900、移动 390×844。每条脚本输出 `PASS n/n`，控制台错误必须为 0，FAIL 即 exit 1。
@@ -81,59 +82,59 @@ node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
 - [ ] V0.3 平台四步：开 Sites 后端 + 平台 PAT、DB 迁移、公开发布、真实 QCA 问答联调 — Qoder — 阻塞 V0.3 后半
-- [ ] httpie / fastify 各补 1–2 道 `open` 挑战题（重生成 challenges 段，约 3–5 credits/仓库；L5.5 只支持 modules 段局部重生成，challenges 段目前只能整段重跑） — Qoder — 阻塞 V0.2 验收项"含开放题"
+- [ ] httpie / fastify 各补 1–2 道 `open` 挑战题（重生成 challenges 段，约 3–5 credits/仓库；L5.5 只支持 modules 段局部重生成，challenges 段目前只能整段重跑） — Qoder — 阻塞 V0.2 验收项"含开放题"。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
+- [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
 - [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
 ## 6. 变更
 
-本轮为 **Qoder 执行轮**（真实 QCA 局部重生成 + 对账提交），无本地功能代码新增：
+本轮为 **L3 · 开放题（open）UI 与判分接口**（纯前端本地，零 QCA 调用）：
 
-- **真实局部重生成**（L5.5 交付的 `--modules` 首次实跑，三仓库各 1 次调用、均 1 次尝试通过）：zustand `immer-middleware` 0.71 / httpie `request-items,downloads,sessions-config` 3.98 / fastify `request-lifecycle,request-reply` 4.38，合计 9.07 credits。写入 `artifacts/<repo>/<commit>/{pack,public-pack,generation-report}.json` 并同步 `web/public/data/`（共 13 个文件，即外部 agent L4 轮挂在 §5 的待对账项）。
-- **learningPath 同步**：zustand 卡 `name` 变更后，用现成 `buildLearningPath()` 跑一次性脚本重算，仅步骤 `s05` 的 title 与 evidence 随卡片更新；脚本留在 gitignore 的 `pipeline/.cache/sync-learning-path.ts`，未入库。
-- **`scripts/verify/lib.mjs:161`**：`spawn('npm.cmd', …)` 补 `shell: process.platform === 'win32'`，修掉冷启动 `EINVAL` 崩溃（见 §2 最后一条）。
-- **`docs/PROGRESS.md`**：新增 §11（按 L4 提交信息补记该轮台账，外部 agent 当时只写了本文件）与 §12（本轮重生成全过程与逐卡核对结论）。
-- 未改 `packages/schema`、web 源码、`pipeline/src/*`、`TASKS.md`；零 SQL、零平台操作、未读 `pipeline/.env`。
+- **新建 `web/src/lib/openChallenges.ts`**：前端本地 `OpenChallenge` / `OpenAnswerKeyEntry` / `OpenAnswerRecord` / `OpenVerdict` 类型（不进 `@schema`）；三仓库各 2 道 mock open 题（`fixture:true`，题干与参考答案手写但逐条对照 `pack.source` 真实源码核实，evidence 原样复用真实工件已校验引用含 anchor/repoVersion）；`gradeOpen(answer, key, evidence)` 判分纯函数（§4 形状，本地仅待评/自评态）。
+- **`web/src/store.ts`**：新增 `openFixtureEnabled`（默认 false）/ `openAnswers` 与 `toggleOpenFixture / submitOpen / assessOpen / retryOpen`；切仓库时 `openAnswers` 随 `answers` 一起重置，开关状态保留。真实题的 `answers / answer / retry / isCorrect` 零改动。
+- **`web/src/components/ChallengesView.tsx`**：fixture 开关条 + `OpenChallengeCard`（文本作答 → 提交 → 参考答案对照 + 自查要点 → 待评/自评 → 重新作答），跟随模块筛选；全部使用独立 class（`open-challenge-card / open-reference / open-status / open-input` 等），不复用 `.challenge-card / .verdict / .option`。
+- **`web/src/styles.css`**：新增开放题样式块（violet 系 fixture 视觉、虚线边框区分真实题卡）。
+- **新建 `scripts/verify/open-challenge-check.mjs`**（27 项断言）并挂入 `run-all.mjs`（7 → 8 脚本）。
+- 未改 `packages/schema`、`pipeline/`、`artifacts/`、`web/public/data/`、`validate.ts`、`TASKS.md`；零 SQL、零平台操作、未读 `pipeline/.env`、零 QCA 调用；mock 数据只在前端源码里，未写进任何工件目录。
 
 ## 7. 决策
 
-- **只重生成 6 张高置信卡，3 条待确认项（S2/S6/S9）不动**。局部重生成不是无害操作：一张本来正确的卡可能被改差，而这三条的问题层级是「措辞可能误导」，改写的期望收益低于风险。若用户验收时读到别扭，再单独立项。
-- **每仓库一次调用批量传多个 id**，而不是逐卡调用。局部上下文里邻居文件是重复计费的主体，合并调用实测省下的是整段 modules 价的四成左右。
-- **learningPath 不同步的问题用一次性脚本解决，不改 CLI、不新增接口**。给 `--augment` 加强制重算开关属接口变更（L5.5 交付物），按硬边界先报备；本轮只需数据正确，脚本用完即弃。若用户希望固化，另派任务实现 `--augment --force`。
-- **`lib.mjs` 那一行由 Qoder 直接修**，不另开任务：它是 §3 验证入口本身，且本轮的验收证据依赖它，绕过去等于交付一条没人验证过的命令。
-- **L2 / L2.5 判定为解锁**：依据是逐字段 diff 显示 6 张卡的 `layer` 全部未变、模块数与图边数未变（11/17、12/39、11/36），布局分层与演示坐标的输入没动。
+- **open 类型定义在 web 本地，不动冻结契约**：`ChallengeTypeSchema` 枚举只有 choice/judge，加 `open` 属契约变更（硬边界 3），已作为「等平台侧」新条目报给 Qoder 拍板；本地类型形状对齐 PublicChallenge 公共字段，契约扩展后可平滑迁移。
+- **mock 默认收起 + 独立 class**：既有回归按 `.challenge-card` / `.verdict` / `.filter-pill` 计数与文本断言，open 卡若复用这些 class 会污染 180 项断言；独立 class + 默认收起使原断言面零改动（实测 180/180 不回退）。
+- **open 题不计入得分与进度环**：`openAnswers` 与 `answers` 分离存储，score-board / ProgressRing 只统计真实 choice/judge，避免污染 V0.4 掌握度口径。
+- **判分接口按 §4 形状做纯函数 `gradeOpen`**：输入 answer 记录 + answerKey 记录（evidence 来自题目作第三参）→ 输出 verdict/explanation/evidence；本地只产出 pending / self-assessed 两态与固定说明文案，无任何自动判分或 AI 评语伪装；V0.4 服务端化时签名不变。
+- **mock evidence 原样复用真实 pack 已校验引用**（含 anchor/repoVersion），保证 CitationChip 源码联动真实可跳且「已验证」标识不失实；题干/参考答案虽手写，论断均对照源码核实（vanilla.ts:75-78、persist.ts:182-185、argtypes.py:78-98、base.py:31-46、handle-request.js:106-150、error-handler.js:63-92）。
+- **开关状态跨仓库保留、作答切仓库重置**：与真实题 answers 的行为一致；open 卡提交状态在视图切换与收起/展开间保留（store 持久，组件草稿本地）。
 
 ## 8. 验证证据
 
-- **改动面**：`git diff --stat` = 13 个文件（9 工件/报告 + 4 前端数据镜像）。逐字段核对：只有 6 张目标卡的 name/tagline/summary/details/entry/keySymbols 变化，`layer` 未变，`repo/files/symbols/depEdges/graph/graphMermaid/challenges/source/learningPath/schemaVersion` 与 HEAD 完全一致；answer-key 未变。
-- **6 张新卡全部源码复核**（不只是机器门禁）：S1 不再声称 `replace=true` 原样透传（对照 `src/middleware/immer.ts:78-87` 两分支都走 `produce`）；S3 不再点名 `MultiValueOrderedDict`；S4 删除 `-0/-1` 后缀细节；S5 补上 `sessions/<host>/<name>.json` 层级；S7「preValidation → validateSchema → preHandler → handler」经 `lib/handle-request.js:91/115/137` 证实成立；S8 关于 `Reply` 构造、`buildReply` props+`setPrototypeOf`、`setupResponseListeners` 计时与 onResponse 的论断经 `lib/reply.js:66-78/1024-1049/975-1009` 证实成立。
-- **防线自测**：三仓库各 **14/14** exit 0（用例数由 L4 从 9 扩到 14，只增未减）。这 14/14 与外部 agent L4 轮跑的是同一份盘上工件，构成对重生成结果的独立交叉校验。
-- **成本对账**：`node scripts/cost-report.mjs` → fastify 11.75 / httpie 12.55 / zustand 6.37，合计 **30.67** = 原 21.60 + 本轮 9.07，attempts 各 2、ctxTokens 与 skipped 明细与报告原文一致。
-- **typecheck / build**：pipeline 与 web 双 workspace `tsc --noEmit` 通过；`npm run build --workspace=@repopilot/web` 通过（592.65 kB js）。
-- **浏览器回归**：修复后 `npm run verify` **冷启动**（5173 未占用）7/7 脚本、**180/180** 断言、0 FAIL、控制台错误断言 12 组全过；单条 `qca-check.mjs` 冷启动 7/7 且跑完端口自动释放。
+- **typecheck**：pipeline 与 web 双 workspace `tsc --noEmit` 通过。
+- **build**：`npm run build --workspace=@repopilot/web` 通过（604.90 kB js，较上轮 +12.25 kB 为 open 数据与 UI）。
+- **防线自测**：zustand `npm run validate … --self-test` **14/14** exit 0（未改 validate.ts，用例数不减）。
+- **浏览器全量回归**：`npm run verify` **8/8 脚本、207/207 断言**（原 180 项零回退 + open 专项 27 项），0 FAIL，各脚本控制台错误断言全过。
+- **open 专项 27 项**（桌面 23 + 移动 4）覆盖：默认收起不污染真实题数/进度环、fixture 标注、空输入禁提交、提交→参考答案对照→待评态、无自动判分伪装（无对错判定文案、输入锁定、明示不自动判分）、自评已掌握/重新作答、证据 chip 跳源码、视图切换与收起展开后状态保留、模块筛选（含无 open 题模块）、切 httpie 后作答重置且新 mock 就位、移动端 390×844 无横向溢出（0px）可完整作答。单条 `node scripts/verify/open-challenge-check.mjs` 亦 27/27。
 
 ## 9. 顺手发现
 
-- **外部 agent 的 L4 轮没往 `docs/PROGRESS.md` 追加台账**（只改了本文件），我按其提交信息补了 §11。建议把「PROGRESS 追加一条」写进 AGENTS.md「完成的定义」，否则版本历史只存在于 git log。
-- **`--modules` 只覆盖 modules 段**。open 挑战题要改的是 challenges 段，L5.5 没做那条路径，所以 §5 的 open 题事项仍需整段重跑 challenges（成本更高、且 challenges 段全量重跑会重排题目与答案键）。
-- 局部重生成实测花费 ≈ 该仓库 modules 段原价的 55–118%（httpie 3.24→3.98、fastify 3.72→4.38、zustand 2.31→0.71），**报价按整段价算更安全**。
-- `web/public/data/pack.json` 仍是 V0.1 的默认仓库双写（`index.ts:117-119`）。L2/L3 若调整数据加载路径，注意这份冗余还在。
-- 三仓库 challenges 段的题数与模块覆盖未受本轮影响（12/12/11），但挑战题题干仍引用旧卡片叙述里的措辞；抽查时若发现题干与新卡叙述矛盾，属于 challenges 段问题，不要误判为 modules 重生成没做干净。
+- **fastify 真实挑战题的 evidence 全是整文件区间**（如 `lib/server.js:1-441`、`lib/reply.js:1-1098`），open mock 复用后 chip 也显示整文件区间，定位精度差。建议 Qoder 未来重生成 challenges 段时收窄证据区间（本轮未动）。
+- **`web/public/data/pack.json` 仍是 V0.1 的默认仓库双写**（`index.ts:117-119`，沿用上轮记录）。L3 未动数据加载路径；L2/L2.5 若调整注意这份冗余还在。
+- **TopBar 进度环与 ChallengesView 得分板各自独立统计答对数**（两处实现同一口径）。未来 open 题若计入掌握度，需先统一这两处统计口径（本轮未动）。
 
 ## 10. 下一步
 
-- **用户验收 V0.2**（工件质量门现已修复，验收项见 `docs/ROADMAP.md` §2 V0.2 清单）。通过 → Qoder 提交 V0.2 检查点；不过 → 按反馈定位是 modules / challenges / UI 哪一段。
-- **可立即派发**：L3 开放题 UI（Qwen 4 Max，规格清楚）；L2 布局泛化与 L2.5 演示模式已解锁（Kimi K3.1 Pro），建议排在 V0.2 验收之后以免与 L3 抢前端文件。
-- **仍等门控**：open 题 challenges 段重生成（约 3–5 credits/仓库，需用户确认）；V0.3 平台四步。
-- 「等平台侧」现存 3 条未结（V0.3 平台四步、open 题重生成、双账号隔离）。
+- **用户验收 V0.2**：开放题 UI 可在挑战视图「展开开放题示例（fixture）」开关亲自体验（三仓库各 2 道）；验收项见 `docs/ROADMAP.md` §2。通过 → Qoder 提交 V0.2 检查点；不过 → 按反馈定位是 modules / challenges / UI 哪一段。
+- **真实 open 题**：Qoder 先拍板契约扩展（§5 新条目），再整段重生成 challenges（约 3–5 credits/仓库，需用户确认）。
+- **可立即派发**：L2 布局泛化 / L2.5 演示模式（已解锁；L3 已提交，不再抢前端文件）。
+- 「等平台侧」现存 **4 条**未结（V0.3 平台四步、open 题重生成、open 契约扩展拍板、双账号隔离）。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L6 质量修复已闭环（2026-11-22）**：6 张高置信卡真实局部重生成完成，9.07 credits，累计账本 **30.67**；4 处证实错误已消失，S7/S8 新论断源码复核成立；3 条待确认项按「下行风险高于收益」决定不改。
-- **L2 / L2.5 现已解锁**，重生成不再构成返工理由（layer、模块数、图边数均未变）。
-- **L5.5 的 `--modules` 首跑验证有效**：合并只动目标卡、其他段字节级保持，防线自测 14/14，成本台账自动记账（attempts 2、calls 追加带 `moduleIds`）。
-- **口径：局部重生成成本按整段 modules 价预估**，邻居文件是计费主体，按卡数线性外推会低估一倍。
-- **口径：`--augment` 见已有 learningPath 即跳过，无强制重算**；改卡名/入口后学习路径步骤需另行同步（本轮一次性脚本处理，未固化）。
-- **口径：`scripts/verify/lib.mjs` 的自动起服务分支现已在冷启动下验证通过**（Windows `spawn` + `.cmd` 需 `shell:true`）。
-- **L4 轮的两条新口径必须遵守**（详见 PROGRESS §11）：防线用例恒 14；负例要命中预期防线消息 ⇒ **不要改写 `validatePack` 既有 issue 文案**；前置缺失显式 FAIL ⇒ 不含 learningPath 的 pack 自测必失败，属设计。
+- **L3 已闭环（2026-11-22）**：open 题 UI 与判分接口本地完成；mock 为前端本地 fixture（`web/src/lib/openChallenges.ts`，每仓库 2 道，默认收起），不在 artifacts/ 与 web/public/data/；verify 现为 **8 脚本 / 207 断言**。
+- **口径：真实 open 题进工件前必须先扩展冻结契约**（`ChallengeTypeSchema` 加 `open` + 参考答案在 answerKey 的形状），由 Qoder 拍板；前端本地类型已对齐 PublicChallenge 公共字段。
+- **口径：open 判分接口 = `gradeOpen(answer, key, evidence)` 纯函数**（§4 形状），本地仅 pending/self-assessed 两态 + 固定文案；V0.4 服务端化签名不变，前端只换数据来源。
+- **口径：open 作答与 choice/judge 分离存储（`openAnswers`），不计得分与进度环**；切仓库重置、开关保留、视图切换/收起展开保留提交态。
+- **坑：回归脚本按 `.challenge-card` / `.verdict` / `.filter-pill` 计数断言**，新增题型或卡片必须用独立 class（open 用 `open-challenge-card` 等），否则 180 项原断言会挂。
+- **口径：mock 题 evidence 一律原样复用真实工件已校验引用**（含 anchor/repoVersion），不新造引用；fastify 现有 evidence 为整文件区间，重生成 challenges 时建议收窄。
+- **上轮口径继续有效**：防线用例恒 14、不改 `validatePack` 既有 issue 文案；`--augment` 不重算已有 learningPath；局部重生成成本按整段 modules 价预估；账本合计 30.67 credits。
