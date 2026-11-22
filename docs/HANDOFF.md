@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by 豆包（**L9 离线交付完成，待用户复跑验收**：基线 `398c931`，本轮 commit 以 git log 为准。仅新增 `functions/lib/qca-session.*` 与两份交接文档；五类 Deno 测试全绿，四包 typecheck、tools 33/33、三仓库防线各 14/14 不回退。真实 QCA 联调仍归 Qoder；下一站经用户验收后 = **L14**。）
+> 最后更新：2026-11-22 by Qoder（**L9 已用户实测验收通过**，接手方 commit `865d518`：8 项取证全绿，两条接口裁定落地、五情形各有独立断言、`--allow-net` 未授予。Qoder 另修正了自己清单里一条会假红的判据写法（§2）。下一站 = **L14**，Qwen 4 Max 档。）
 
 ---
 
@@ -43,9 +43,16 @@
 - **由此定两条 L9 接口形状（接口在我、实现在他）**：① `functions/lib/qca-session.*` 的环核心（会话、事件解析、去重、预算）不许在模块顶层建 fetch 或硬编码注册表，transport、工具注册表、证据校验都以工厂入参注入——这既是离线单测的必需条件，也让「zod 带不进 Sites」时只换装配点、不重写环；② 环里**每轮只校验本轮 `requires_action` 返回的引用**，不做全量批量校验（见 §9 的性能退化）。
 - **不改 evidence 的导出面**：`checkCitation` 保持纯函数签名。若将来需要索引化批量校验，属新增导出，先停下报备。
 
-**L9 已完成本地离线交付（2026-11-22，基线 `398c931`，本轮 commit 以 git log 为准；待用户验收）**：新建 `functions/lib/qca-session.ts` / `.fixtures.ts` / `.test.ts`，实现原始 SSE 解析、建会话与 prompt 发送、`agent.custom_tool_use` + `requires_action` 分派、L7 工具执行与 `outputSchema` 复检、本轮证据校验、`user.custom_tool_result` 同轮合并回填、历史去重恢复、迟到帧统计及轮数/时长双预算。transport / 工具注册表 / 证据校验均由工厂入参注入；工具名直接读 `ToolNameSchema`，校验器直接复用 `checkCitation`，未改 evidence 导出面。五类测试使用带事件 id、连接代次与到达顺序的手工契约 fixture，并调用真实 zustand 工件驱动的 L7 工具；没有发起真实网络或 QCA 调用，请求目标地址清单为 `[]`。
+**L9 已完成并经用户终端实测验收通过（2026-11-22，接手方 commit `865d518`，基线 `398c931`）**：新建 `functions/lib/qca-session.ts` / `.fixtures.ts` / `.test.ts`，实现原始 SSE 解析、建会话与 prompt 发送、`agent.custom_tool_use` + `requires_action` 分派、L7 工具执行与 `outputSchema` 复检、本轮证据校验、`user.custom_tool_result` 同轮合并回填、历史去重恢复、迟到帧统计及轮数/时长双预算。transport / 工具注册表 / 证据校验均由工厂入参注入；工具名直接读 `ToolNameSchema`，校验器直接复用 `checkCitation`，未改 evidence 导出面。五类测试使用带事件 id、连接代次与到达顺序的手工契约 fixture，并调用真实 zustand 工件驱动的 L7 工具；没有发起真实网络或 QCA 调用，请求目标地址清单为 `[]`。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ **L9 已离线交付、待用户验收（本轮 commit 以 git log 为准）**。验收通过后下一站 = **L14**，其后 L12 → L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 保留，本轮只新增 L9 的三个文件；真实 SSE transport 装配、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**L9 接口裁定（Qoder，只读用户贴回的 §8 原文与测试名清单，不涉回归）**：
+- **两条接口形状裁定均已落地**。① `transport` / 工具注册表 / 证据校验全部从 `createQcaSessionRunner` 入参进入，模块内零 fetch、零硬编码 `createTools`；② 校验点只在 `requires_action` 分支且只校验本轮引用——§8 用「校验调用数等于本轮回填引用数、`where` 无重复」来证明没重扫前轮，这个断言形状很好，把「不做全量批量校验」变成了可判伪的数字。`@repopilot/evidence` 的导出面与纯函数签名未动。
+- **我原先的疑虑不成立**：`5 passed (2 steps)` 里的 2 steps 是轮数/时长两个预算子测，五个顶层测试名齐备，超时重连与迟到帧各自独立成测。
+- **超时重连的断言强度合格**：第二连接发送记录为 `[]` + prompt 逐字一致 + 工具只执行一次。这条防的是重复计费，是 L9 唯一真金白银的价值；如果他只断言「重连后拿到了结果」就会打回。
+- **一处 Qoder 清单缺陷（不是交付缺陷）**：第 2 条判据我写成「`findstr allow-net` 无输出即通过」，但 HANDOFF 里有三行**禁止式表述**（「不要添加 `--allow-net`」等），全文级关键词搜索必然命中 → 假红。判据应限定在命令行本身，已记进 §2。
+- **真实链路仍归 Qoder**：本地 fixture 通过不代表真实 SSE 分页/重连细节通过；§5 第 4 条（zod 在 Sites Function 的部署形态）与真实 transport 装配未结，不能被本地绿灯替代。
+
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ **L9 已交付并验收（`865d518`）**。下一站 = **L14**，其后 L12 → L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 保留，L9 只新增三个文件；真实 SSE transport 装配、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
@@ -80,6 +87,8 @@
 - **QCA 只接收 `summary + evidence`，`data` 给程序用**：所以 `read_source` 的实际源码、`search_code` 的命中行等必须进 `summary`，不能只放在 `data` 里让模型看不到。
 - **重连去重必须同时看 prompt 与 `custom_tool_use_id`**：只按「已经发过 prompt」去重会在 tool_result 响应丢失时重复执行工具；L9 先合并历史中的调用与结果，再决定是否补发，恢复流本身不新增发送。
 - **Deno 离线证据是三条一起成立**：命令带 `--cached-only`、不授予 `--allow-net`、fixture transport 的请求目标地址清单为 `[]`。只写 `--cached-only` 能证明未拉远程模块，但不能替代网络权限与运行时空清单。
+- **取证清单的判据要限定命中范围，不能做全文级关键词搜索**（L9 轮 Qoder 自己写的判据假红）：我写「`findstr /I /C:"allow-net" docs\HANDOFF.md` 无输出即通过」，结果命中 3 行——全是**禁止式表述**（「不要添加 `--allow-net`」「未授予 `--allow-net`」）。文档里凡是写过"不许 X"的地方，搜 X 必命中。正确写法：判据限定在**命令行本身**（只看命令块 / 只跑命令看有没有报权限错），或把判据写成「命中的行必须是禁止/未授予的表述」。**给用户数数的命令，先想一遍"正确状态会不会也命中"。**
+- **`--allow-net` 缺省本身就是证据**：Deno 默认禁网，单测命令不带这个权限时任何真实 fetch 直接抛，比接手方自报的「请求目标地址清单 `[]`」更硬。以后验"零真实网络"优先看**命令里有没有授予网络权限**，清单只作旁证。
 
 ## 3. 验证复跑配方
 
@@ -172,6 +181,7 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 - 新建 `functions/lib/qca-session.test.ts`：五类顶层测试加轮数/时长两个预算子测；使用真实 `artifacts/zustand/9fed2eb/pack.json` 创建并复用 L7 注册表，断言同轮合并、逐引用校验、重连零新增发送、迟到帧原因和预算后零回填。
 - `docs/HANDOFF.md` 更新本轮快照，`docs/PROGRESS.md` 只追加 §25。
 - `packages/schema/src/index.ts`、packages 下既有源码、pipeline、web、artifacts、`web/public/data`、lockfile 均零改动；未做 L10 问答面板、mock SSE 服务或真实联调。零真实 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+- **Qoder 记录轮（本轮）**：只改 `docs/HANDOFF.md`（§1 L9 验收结论与接口裁定、§2 两条取证判据坑、§8 用户实测表、§10 下一站 L14 口径、§11 记忆条目）与 `docs/PROGRESS.md`（追加 §26）。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
 
 ## 7. 决策
 
@@ -235,7 +245,20 @@ ok | 5 passed (2 steps) | 0 failed
 
 - **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或任何前端调用方，派发明确本任务不动前端且无需 puppeteer；浏览器实测不适用，web typecheck 已证明前端类型未受影响，不以 Node/Deno 结果冒充浏览器证据。
 - **范围与红线**：只新增 `functions/lib/qca-session.*` 三个文件并更新两份文档；schema、web、pipeline、packages 既有源码、artifacts、lockfile 零改动；零真实 QCA、零 SQL、零平台操作，未读取 `pipeline/.env`。
-- **验收状态**：以上是本轮执行证据，L9 尚待用户按新分工在 cmd 终端复跑验收；未预先声称用户验收通过。
+- **验收状态**：以下 8 项由用户在 cmd 终端复跑取证（2026-11-22，基线 `398c931..HEAD`，HEAD = `865d518`），**L9 验收通过、无返工**。
+
+**L9 用户实测验收（cmd，仓库根）**：
+
+| # | 取证动作 | 用户实测结果 |
+|---|---|---|
+| 1 | `git show --stat HEAD` | 恰好 **5 个文件**（`functions/lib/` 三个新增 + HANDOFF + PROGRESS），受保护路径零命中 |
+| 2 | `findstr /N /I /C:"allow-net" docs\HANDOFF.md` | 登记与实跑命令均**无** `--allow-net`，红旗未触发；3 处命中全是禁止式表述 → **Qoder 判据写法缺陷，非交付缺陷**（见 §2） |
+| 3 | `deno test --cached-only --allow-read=… functions\lib\qca-session.test.ts` | **五测试名齐备**，`5 passed (2 steps) / 0 failed`；2 steps 属轮数/时长两个预算子测，重连与迟到帧各自独立成测 |
+| 4 | 读「超时重连」断言 | prompt 逐字一致（`:248-251`）、二次连接零发送（`:256-260`）、工具不重执行（`:253`），无空调断言 |
+| 5 | `findstr /S /N /I /C:"fetch" /C:"transport" /C:"registry" functions\lib\*.ts` | transport / 注册表 / `checkCitation` 全在工厂入参；实现零 fetch、零硬编码 `createTools` |
+| 6 | `findstr /S /N /C:"checkCitation" functions\lib\*.ts` | 校验点在 `requires_action` 分支、只校验本轮引用（`:372-376`） |
+| 7 | 四包 typecheck + tools 33/33 + 三仓库 validate + 扫描 | 全绿；扫描 **98 文件 0 命中**，且 98 = 95 + 新增 3 个文件，与第 1 条吻合 |
+| 8 | `findstr /N /R "^## " docs\PROGRESS.md` | 末尾 §25 = L9 小节；HANDOFF §3 已登记 deno 全路径跑法与 cwd |
 
 ## 9. 顺手发现
 
@@ -243,11 +266,13 @@ ok | 5 passed (2 steps) | 0 failed
 - **`checkCitation` 的线性扫仍存在但未扩散到 dispatch 全量路径**：L9 只对本轮 `requires_action` 实际执行结果返回的引用逐条校验，不重扫前轮或整个 pack；`packages/evidence` 的导出面与纯函数签名未改。若未来要索引化批量校验，仍需先停下报备新增导出。
 - **错误码仍只是 L7 内部字符串**：L9 复用现有 `INVALID_INPUT` / `INVALID_TOOL_OUTPUT` / `TOOL_EXECUTION_FAILED`，没有新增近义码或第二套枚举；是否形成导出契约仍留 Qoder 后续裁定。
 - **真实 transport 的契约联调未验证**：本地 fixture 已固定 ARCHITECTURE 所述事件形状，但真实 SSE 分页/重连细节、Sites 的 zod 部署形态与 Agent/Environment 装配只能由 Qoder 在平台侧确认；这不阻塞离线 L9，也不能被本地绿灯替代。
+- **commit 消息的版本前缀会飘（非阻塞，Qoder 记录轮发现）**：L9 交付 commit 写的是 `V0.2 L9 …`，实际属 V0.3。台账以 HANDOFF/PROGRESS 为准，不改历史提交；后续派发词里把前缀钉成 `V0.3`。
 
 ## 10. 下一步
 
-- **L9 已本地交付，先由用户按 §3/§8 复跑验收**；通过后下一站 = **L14（拒答边界 + 标准问题测试集）**，顺序保持 L9 → L14 → L12 → L10 → L11。L9 复跑重点：Deno `5 passed (2 steps)`、空请求目标清单、四包 typecheck、tools 33/33、三仓库各 14/14，以及 `git show --stat` 恰好 5 个任务文件。
-- **L14 只准备提示词与 `scripts/ask-eval/`**：10 个三仓库标准问题 + 3 个仓库外问题，在离线工件与 mock 回答上核对有效引用和拒答；不要顺手提前做 L12 协调器或 L10 问答面板。
+- **下一站 = L14（拒答边界 + 标准问题测试集），Qwen 4 Max 档**（规格清楚、结果可判对错，属机械活）。顺序 L14 → L12 → L10 → L11，L2.7 插在 L12 后。L9 已验收，其资产（`createQcaSessionRunner` / fixture transport）对 L14 只作**形状参考**。
+- **L14 只做提示词文件 + `scripts/ask-eval/`**：10 个三仓库标准问题 + 3 个仓库外问题，在离线工件与 mock 回答上核对「回答携带有效引用」与拒答。三条硬口径：① 判分必须复用 `@repopilot/evidence` 的 `checkCitation`，不许重写校验、不许复制工具名数组；② 判分脚本要能判红**引用不成立**（路径/行界/锚点）与**仓库外问题里出现的任何引用**，只验"有没有引用"是假绿；③ 拒答用例期望「拒答 + 零引用」，不是「拒答 + 一条兜底引用」。
+- **跨运行时坑（Qoder 补）**：`scripts/ask-eval/` 跑在 Node，`functions/lib/*` 跑在 Deno，**不许为了复用 fixture 让 Node 脚本 import functions 下的文件**。mock 回答放 `scripts/ask-eval/` 自己的 fixture 里并显式标注 fixture；断言口径与 L9 的 `requestTargets = []` 保持一致（离线、零网络、零 QCA）。
 - **L9 的真实联调不归后续本地任务自行补做**：Qoder 负责真实 transport、Agent/Environment、Sites 部署与 QCA 问答联调，且先确认 zod 在 Sites Function 的部署形态；本地 fixture 通过不代表真实链路通过。
 - **L17 仍属储备段**，前置是 V0.3 联调通过 + Function 骨架定型，不提前派发。
 - **L2.7 仍定在 L12 之后、L10 之前**；L10 开工前必须确认 L2.7 已交付或用户明确放弃签字。
@@ -256,7 +281,8 @@ ok | 5 passed (2 steps) | 0 failed
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L9 已离线交付、待用户验收（2026-11-22，基线 `398c931`）**：本轮 commit 以 `git log --oneline -3` 自取。只新增 `functions/lib/qca-session.ts` / `.fixtures.ts` / `.test.ts` 和两份文档；未做 L10、真实 transport 或平台联调。
+- **L9 已交付并验收通过（2026-11-22，接手方 commit `865d518`，基线 `398c931`）**：8 项取证由用户在 cmd 实测全绿，Qoder 只读裁定两条接口形状落地、五情形各有独立断言、重连断言强度合格 → 无返工。**交接基线现为 `865d518` 之后的 Qoder 记录轮 commit**（hash 让用户 `git log --oneline -3` 自取）。只新增 `functions/lib/qca-session.ts` / `.fixtures.ts` / `.test.ts` 和两份文档；未做 L10、真实 transport 或平台联调。
+- **验「零真实网络」优先看权限而不是看自报清单**：Deno 默认禁网，单测命令不带 `--allow-net` 时任何真实 fetch 直接抛——这是结构性证据，比接手方打印的 `requestTargets = []` 更硬，两者一起才完整。**写取证判据时先想一遍「正确状态会不会也命中这个搜索」**：HANDOFF 里凡写过"不许 X"的地方，全文搜 X 必命中（L9 轮我就因此造了个假红）。
 - **L9 权威接口与默认值**：`createQcaSessionRunner({ transport, tools, pack, checkCitation?, now?, maxDurationMs?, streamTimeoutMs?, maxReconnects? })` 返回 `{ run }`；三项运行依赖可注入，默认时长为 60s / 单次流读取 10s / 重连 1 次。轮数只读 `ToolContext.budget.maxToolRounds`，未改 schema。
 - **恢复与中止语义**：tool_result 响应丢失后先查历史，按 prompt 与 `custom_tool_use_id` 去重；恢复流携带原 prompt 只是护栏，不新增发送。迟到重复帧记录 `late_after_resume`；轮数或时长耗尽返回 `budget_exhausted`，不再回填新结果。
 - **fixture 不是 QCA 产物**：六组事件流是依 ARCHITECTURE 手工构造的录制形状，含 `fixture:true`、SSE id、连接代次与 `arrivalOrder`；真实数据只来自既有 zustand pack。测试共享一个 L7 注册表，证据校验只覆盖本轮引用。

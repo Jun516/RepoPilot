@@ -556,3 +556,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **不回退与离线证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools **33/33、0 skipped**；zustand/httpie/fastify 防线各 **14/14**；密钥扫描 **98 文件、0 命中**。Deno test 带 `--cached-only`，只授予真实 pack 的精确读权限，未授予 `--allow-net`；所有测试断言 `requestTargets = []`，**发起过的请求目标地址清单为 `[]`**，零真实网络/QCA 调用。
 
 未改前端，按派发约束不做 puppeteer 或 web build。零 SQL、零平台操作，未读 `pipeline/.env`；平台侧未结事项仍为 **4 条**。本轮证据是外部 agent 本地执行结果，**L9 待用户按新分工复跑验收**；通过后下一站 **L14**。
+
+---
+
+## 26. V0.3 · L9 用户实测验收 + 两条接口裁定确认（2026-11-22，Qoder 执行）
+
+**交接基线**：`865d518`（L9 交付，工作区干净；Qoder 用 `git log --oneline -3` 自取核对）。本轮**零代码改动**，只更新 `docs/HANDOFF.md` 与追加本小节。
+
+**验收方式**：8 项取证由用户在 cmd 终端跑并贴回结果——① `git show --stat` 恰好 5 文件（3 个 `functions/lib/` 新增 + 两份文档）、受保护路径零命中；② 命令未授予 `--allow-net`；③ 五测试名齐备、`5 passed (2 steps)` 的 2 steps 是轮数/时长两个预算子测；④ 重连断言为 prompt 逐字一致（`:248-251`）+ 第二连接零发送（`:256-260`）+ 工具不重执行（`:253`）；⑤ transport / 注册表 / `checkCitation` 全在工厂入参、实现零 fetch；⑥ 校验点在 `requires_action` 分支只校验本轮引用（`:372-376`）；⑦ 四包 typecheck + tools 33/33 + 三仓库 validate 各 14/14 + 扫描 98 文件 0 命中；⑧ PROGRESS §25 与 HANDOFF §3 的 deno 全路径跑法均已登记。
+
+**Qoder 裁定：L9 通过，无返工。** 三条判断：
+
+- **两条接口形状裁定确实落地**，且第 2 条的验证方式值得留档：他用「校验调用数等于本轮回填引用数、`where` 无重复」把"不做全量批量校验"变成可判伪的数字，而不是只在注释里声明。`@repopilot/evidence` 导出面与纯函数签名未动。
+- **我原先的疑虑被排除**：`5 passed (2 steps)` 一度像是五情形被合并成 3 个顶层测试，实测是 5 个顶层测试 + 2 个预算子测。超时重连这条断言强度合格——它防的是重复计费，若只断言"重连后拿到了结果"就会打回。
+- **发现并修正了 Qoder 自己写的取证判据缺陷**：第 2 条我写成「`findstr allow-net` 无输出即通过」，但 HANDOFF 里有 3 行禁止式表述（「不要添加 `--allow-net`」），全文级关键词搜索必然命中 → 假红。已把「写判据前先想一遍正确状态会不会也命中」记进 HANDOFF §2，并确立更硬的证据顺序：**验零网络优先看有没有授予 `--allow-net`（Deno 默认禁网，没权限任何 fetch 直接抛），自报的 `requestTargets = []` 只作旁证**。
+
+**环境事实**：`functions/lib/` 现有 3 个 L9 文件；真实 SSE transport 装配、Sites 部署形态（zod 单点）、QCA 问答联调仍归 Qoder，本地绿灯不能替代。平台侧未结事项 **4 条**，本轮无新增。
+
+零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。下一站 **L14**（Qwen 4 Max 档；派发口径与三条硬判据见 HANDOFF §10，含「Node 侧 ask-eval 不许 import Deno 侧 functions 文件」这条跨运行时约束）。
