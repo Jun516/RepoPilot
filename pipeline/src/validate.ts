@@ -1,4 +1,4 @@
-import type { Citation, RepoKnowledgePack } from '@repopilot/schema'
+import type { Citation, LearningPath, RepoKnowledgePack } from '@repopilot/schema'
 import { RepoKnowledgePackSchema } from '@repopilot/schema'
 import { checkMermaidSyntax, graphToMermaid, parseMermaidSubset } from './mermaid.ts'
 
@@ -162,46 +162,92 @@ export async function validateMermaidSyntax(pack: RepoKnowledgePack): Promise<Va
 
 export async function runSelfTest(pack: RepoKnowledgePack): Promise<{ passed: boolean; cases: string[] }> {
   const cases: string[] = []
-  const expectReject = async (name: string, mutate: (p: RepoKnowledgePack) => void): Promise<void> => {
+  // 负例必须命中对应防线的报错消息：只断言「存在任意问题」不够，
+  // 否则注入可能被无关检查顺手拒绝，造成假绿。
+  const expectReject = async (
+    name: string,
+    expected: string,
+    mutate: (p: RepoKnowledgePack) => void,
+  ): Promise<void> => {
     const bad = structuredClone(pack)
-    mutate(bad)
+    try {
+      mutate(bad)
+    } catch (e) {
+      cases.push(`FAIL ${name} → 前置条件缺失，负例未执行: ${e instanceof Error ? e.message : String(e)}`)
+      return
+    }
     const issues = [...validatePack(bad), ...(await validateMermaidSyntax(bad))]
-    if (issues.length > 0) {
-      cases.push(`PASS ${name} → 拒绝（${issues[0]!.message}）`)
-    } else {
+    const hit = issues.find((i) => i.message.includes(expected))
+    if (issues.length === 0) {
       cases.push(`FAIL ${name} → 校验器未拒绝注入的错误`)
+    } else if (!hit) {
+      cases.push(`FAIL ${name} → 被拒绝但未命中预期防线「${expected}」，实际: ${issues[0]!.message}`)
+    } else {
+      cases.push(`PASS ${name} → 拒绝（${hit.message}）`)
     }
   }
+  // 前置条件缺失时显式 FAIL，绝不静默跳过负例（L4 验收口径）。
+  const requireLearningPath = (p: RepoKnowledgePack): LearningPath => {
+    if (p.learningPath === undefined) throw new Error('工件缺少 learningPath，该负例不允许跳过')
+    return p.learningPath
+  }
 
-  await expectReject('注入越界行号', (p) => {
+  // —— 既有 8 个负例：注入方式不变，断言只增强（额外要求命中对应防线消息）——
+  await expectReject('注入越界行号', '行号越界', (p) => {
     const ev = p.challenges[0]!.evidence[0]!
     ev.startLine = 99999
     ev.endLine = 99999
   })
-  await expectReject('注入不存在的路径', (p) => {
+  await expectReject('注入不存在的路径', '引用路径不存在', (p) => {
     p.modules[0]!.entry.path = 'src/does-not-exist.ts'
   })
-  await expectReject('注入错误锚点文本', (p) => {
+  await expectReject('注入错误锚点文本', '锚点文本与源码不一致', (p) => {
     p.challenges[0]!.evidence[0]!.anchor = '这段文本不可能出现在源码里'
   })
-  await expectReject('注入错误答案', (p) => {
-    const choice = p.challenges.find((c) => c.type === 'choice')!
+  await expectReject('注入错误答案', '答案不在选项中', (p) => {
+    const choice = p.challenges.find((c) => c.type === 'choice')
+    if (!choice) throw new Error('工件没有 choice 题，该负例不允许跳过')
     choice.answer = 'Z'
   })
-  await expectReject('注入非法 Mermaid 语法', (p) => {
+  await expectReject('注入非法 Mermaid 语法', '无法解析的 Mermaid 行', (p) => {
     p.graphMermaid = 'flowchart TD\n  a -->'
   })
-  await expectReject('注入未知 Mermaid 节点', (p) => {
+  await expectReject('注入未知 Mermaid 节点', 'Mermaid 节点不在架构图中', (p) => {
     p.graphMermaid = `${graphToMermaid(p.graph)}\n  ghost[幽灵节点] --> ${p.graph.nodes[0]!.id}`
   })
-  if (pack.learningPath !== undefined) {
-    await expectReject('注入不存在的学习步骤关系边', (p) => {
-      p.learningPath!.steps[0]!.relationEdgeIds.push('edge-ghost')
+  await expectReject('注入不存在的学习步骤关系边', '关系边不存在', (p) => {
+    requireLearningPath(p).steps[0]!.relationEdgeIds.push('edge-ghost')
+  })
+  await expectReject('注入学习路径漏覆盖模块', '模块未被学习路径覆盖', (p) => {
+    requireLearningPath(p).steps.pop()
+  })
+
+  // —— L4 新增 5 个负例：与上面合计，在任意仓库工件（zustand/httpie/fastify）上
+  //    覆盖幽灵路径 / 越界行号 / 错误锚点 / learningPath 漏覆盖 / 幽灵关系边五类注入 ——
+  await expectReject('注入架构图幽灵关系边', '边端点不存在', (p) => {
+    p.graph.edges.push({
+      id: 'edge-ghost-injected',
+      from: p.graph.nodes[0]!.id,
+      to: 'ghost-node-injected',
+      typeOnly: false,
     })
-    await expectReject('注入学习路径漏覆盖模块', (p) => {
-      p.learningPath!.steps.pop()
-    })
-  }
+  })
+  await expectReject('注入模块入口越界行号', '行号越界', (p) => {
+    const entry = p.modules[0]!.entry
+    const file = p.files.find((f) => f.path === entry.path)
+    if (!file) throw new Error(`模块入口文件不在 files 清单: ${entry.path}`)
+    entry.startLine = file.lineCount + 1000
+    entry.endLine = file.lineCount + 1000
+  })
+  await expectReject('注入挑战题证据幽灵路径', '引用路径不存在', (p) => {
+    p.challenges[0]!.evidence[0]!.path = 'ghost/does-not-exist-anywhere'
+  })
+  await expectReject('注入学习路径证据幽灵路径', '引用路径不存在', (p) => {
+    requireLearningPath(p).steps[0]!.evidence[0]!.path = 'ghost/does-not-exist-anywhere'
+  })
+  await expectReject('注入学习路径证据错误锚点', '锚点文本与源码不一致', (p) => {
+    requireLearningPath(p).steps[0]!.evidence[0]!.anchor = '这段文本不可能出现在源码里（防线注入）'
+  })
 
   const clean = [...validatePack(pack), ...(await validateMermaidSyntax(pack))]
   cases.push(clean.length === 0 ? 'PASS 原始工件 → 通过' : `FAIL 原始工件 → ${clean.length} 个问题`)
@@ -227,6 +273,6 @@ if (process.argv[1] && process.argv[1].endsWith('validate.ts')) {
     const { passed, cases } = await runSelfTest(pack)
     for (const c of cases) console.log(`  ${c}`)
     if (!passed) process.exit(1)
-    console.log('防线自测全部通过：注入的错误引用均被拒绝。')
+    console.log(`防线自测全部通过（${cases.length} 例）：注入的错误引用均被拒绝，无跳过。`)
   }
 }
