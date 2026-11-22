@@ -118,6 +118,7 @@ node scripts/verify/open-challenge-check.mjs  # L3 开放题专项 27 项（桌�
 ## 9. 顺手发现
 
 - **外部 agent 连续两轮不写 `docs/PROGRESS.md`**（L4、L3 都只改 HANDOFF）。建议把「PROGRESS 追加本轮小节」写进 AGENTS.md 的「完成的定义」，否则版本历史只存在于 git log 与 HANDOFF 的临时小节里。
+- **L2 的客观基线已量化（用户看 httpie 地图时反馈"看不清卡"触发）**：一次性脚本 `pipeline/.cache/l2-baseline.mjs`（puppeteer 取真实渲染矩形）实测——**节点互叠 0**（布局数学没问题，`COL_W 300 / NODE_W 252 / ROW_H 170 / NODE_H 124` 天然不重叠），但**连线标签压卡片**：zustand 7/17、httpie 20/39、fastify 12/36 条边的标签矩形与节点矩形相交。所以 L2 的真问题是**边标签落位与走线**，不是分层或重叠；验收要按这个指标量前后。用户截图里那片糊字即此。
 - **`open-challenge-check.mjs` 的 27 项断言只覆盖 fixture 开关路径**，真实 open 题进工件后（V0.4）这批断言的基准数据要换成 pack 驱动，否则会变成永真的演示检查。
 - mock open 题是**静态 import 进 bundle** 的，生产包里始终带着 6 道演示题（604.90 kB 里含它）。PoC 阶段可接受，V1.0 若要给评委看「真实题」需考虑开关或剔除。
 - `run-all` 的负载会让依赖动画收尾的断言变慢，脚本里还有若干固定 `sleep(450/500/600)`（`switch-matrix.mjs:55/64/68/73/82` 附近）。本轮只改了实际假红的那一条，其余没动；若将来再现假红，按同一口径改成有界轮询，**不要改成加大 sleep 或放宽判定**。
@@ -125,7 +126,7 @@ node scripts/verify/open-challenge-check.mjs  # L3 开放题专项 27 项（桌�
 ## 10. 下一步
 
 - **用户验收 V0.2**（唯一剩余事项）。验收清单与操作路径见本轮 §8 与 `docs/ROADMAP.md` §2 V0.2；需要用户对「开放题以 fixture 演示、真实 open 题推迟 V0.4」这一偏离表态。
-- 验收通过 → Qoder 提交 V0.2 检查点 → 派发 **L2 布局泛化**（Kimi K3.1 Pro）→ **L2.5 演示模式**（同一模型，必须晚于 L2）。
+- 验收通过 → Qoder 提交 V0.2 检查点 → 派发 **L2 布局泛化**（Kimi K3.1 Pro，验收指标见 §9：标签压节点数 7/20/12 必须显著下降且节点互叠仍为 0，复跑 `node pipeline/.cache/l2-baseline.mjs` 给数）→ **L2.5 演示模式**（同一模型，必须晚于 L2）。
 - 阶段 3 V0.3 本地地基顺序不变：L13 → L7 → L8 → L9 → L14 → L12 → L10 → L11。
 - 「等平台侧」现存 3 条未结（V0.3 平台四步、双账号隔离、open 题已裁定推迟）。
 
