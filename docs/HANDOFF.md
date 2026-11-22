@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by 外部 agent（**V0.2 / L13 密钥泄漏静态扫描**本地交付：build 门禁已挂载，扫描自测 17/17，构建三态 0/1/0，10 脚本 / 261 断言全绿；等 Qoder 独立复核）。
+> 最后更新：2026-11-22 by Qoder（**L13 密钥扫描独立复核通过**：扫描自测 17/17、构建三态 exit 0/1/0 本机复现、全量 10 脚本 / **261/261** 断言在当前树上重跑、扫描覆盖 86 文件经独立复数核对。下一步派发 **L7**，不是 L17）。
 
 ---
 
@@ -29,9 +29,11 @@
 
 **L2.5 已完成并经 Qoder 独立复核（2026-11-22，commit `01276c2`）**：新增独立 SVG 等轴测演示视图（`DemoView.tsx` + `isoLayout.ts` + `DemoView.css`），与架构地图并列切换；播放/暂停、逐步/键盘/时间轴导航、真实关系边动画、模块高亮、evidence 源码定位、退出自由地图及移动端均实测通过。复核结论：`git show --stat` 恰好 10 个允许文件、受保护路径零命中；`isoLayout.ts` / `DemoView.tsx` 无任何仓库名或层名特判；未 import `computeLayout`；`package.json` 零新增依赖；新专项 36 项断言为 pack 驱动硬判定。**只验收 zustand，httpie/fastify 未推广（按 TASKS 由用户定）**。**用户已明确表示主观体验评价推迟**，视觉优化列为 L2.7（见 §10）。
 
-**L13 已完成本地交付（2026-11-22，外部 agent）**：新建 `scripts/scan-secrets.mjs` 挂进 web build 之后——命中只报「路径:行号:模式名」并使构建非 0 退出；`.env` 按路径排除、不读内容、不输出路径；拆分构造防自匹配。扫描自测 **17/17**，构建三态实测 exit 0/1/0（注入假 key 真被拒绝），全量回归 10 脚本 / 261 断言不回退。等 Qoder 独立复核。
+**L13 已完成并经 Qoder 独立复核（2026-11-22，接手方 commit `d7749b8`）**：`scripts/scan-secrets.mjs` 挂进 web build 之后。复核复现：扫描自测 **17/17**（6 类负例真拒绝且命中预期模式名、4 个真阴性、输出格式无原文泄漏、文件级用例、env 未读取、目录/锁排除、两态退出码、自身源码 0 命中）；构建三态本机重跑 **exit 0 / 1 / 0**（注入随机拼接假 PAT 后 npm 真失败，输出只有 `路径:行号:模式名`，用 `grep -F` 证明命中原文 0 次出现在终端输出里）；干净扫描 **86 文件 0 命中**，与按同一排除规则独立 `find` 复数 87 减去扫描器显式自排除的 1 个完全吻合；`pipeline/` 下跑 `node ../scripts/scan-secrets.mjs` 同样 PASS（工作目录无关成立）；全量 `npm run verify` **10/10 脚本、261/261 断言、exit 0、0 FAIL**；双 typecheck 通过；三仓库防线自测各 14/14。`git show --stat` 恰好 4 个文件，注入的临时文件从未进历史。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ **阶段 3 V0.3 本地地基：L13 已交付待复核，其后 L2.7 / L2.6，再 L7**（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ **阶段 3 V0.3 本地地基下一站 = L7**（Kimi K3.1 Pro + 推理强度高），其后 L8 → L9 → L14 → L12 → L10 → L11；L2.7 / L2.6 仍独立排队。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
+
+**关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
 ## 2. 坑清单（都是真踩过的，别重复踩）
 
@@ -53,6 +55,7 @@
 - **`switch-matrix` 的 `rapid-mash-settled-map` 在全量并跑时会假红**：原实现是连点后 `sleep(900)` 再断言，而 `check` 要求 `opacity === '1'`（入场动画真正收尾）。单跑 3/3 通过、`run-all` 里连续失败——负载下 900ms 不够。已改成轮询完整落定条件（上限 4s，判定式与 `check` 一致，**不是放宽断言**）。**教训：固定 sleep 的动画断言只在单跑时验证过，等于没验证过。**
 - **`scripts/verify/lib.mjs` 冷启动曾直接崩**：Windows + Node ≥ 22 下 `spawn('npm.cmd', …)` 不带 `shell:true` 会抛 `EINVAL`（`.cmd` 的 spawn 加固）。接手方当时 5173 端口已被占用，从没走到这条分支，所以这个缺陷没被发现。已修（`shell: process.platform === 'win32'`，参数全静态无注入面）。**教训：只在"服务已在跑"状态下验证过的脚本，等于没验证过自动起停那条路**。
 - **交接文档不是静态快照**：L13 轮进行中 Qoder 提交了复核轮 `a30e0ff`（更新 HANDOFF/PROGRESS），外部 agent 拿着开轮时的旧读取去 Edit 直接 miss。**编辑与提交前必须重读 HANDOFF/PROGRESS 当前全文**；基线若移动，回归证据也要在被提交的那棵树上重跑，别拿旧树的数字当新树证据。
+- **复核 `npm run verify` 时不要接 `tail`**（Qoder 本轮自己踩的）：每条脚本的 `PASS n/n` 在各自输出段里，截尾后只剩最后一条与汇总，「261/261」这个对外数字就变成无法自证的转述。要么重定向到文件再 `grep -oE "^PASS [0-9]+/[0-9]+$"` 求和，要么完整读输出。**汇总里的「10/10 脚本 exit 0」不等于断言数没减**。
 
 ## 3. 验证复跑配方
 
@@ -108,12 +111,12 @@ npm run build --workspace=@repopilot/web    # 仓库根：vite build + 扫描门
 
 ## 6. 变更
 
-本轮为 **V0.2 / L13 密钥泄漏静态扫描**，实际起点 `a30e0ff`（派发基线 `01276c2` + Qoder 的 L2.5 复核轮，工作区干净）：
+本轮为 **Qoder 复核 L13**（接手方交付 commit `d7749b8`，实际起点 `a30e0ff`，派发基线 `01276c2`）：
 
-- 新建 `scripts/scan-secrets.mjs`（纯 Node 标准库，零新依赖）：6 类模式（qoder-pat / github-pat / aws-access-key / openai-style-key / generic-secret-assignment / private-key-header）；命中只打印「相对路径:行号:模式名」并 exit 1；`--self-test` 17 例（L4 口径）。
+- 接手方交付（复核确认无误，代码零改动）：新建 `scripts/scan-secrets.mjs`（纯 Node 标准库，零新依赖）：6 类模式（qoder-pat / github-pat / aws-access-key / openai-style-key / generic-secret-assignment / private-key-header）；命中只打印「相对路径:行号:模式名」并 exit 1；`--self-test` 17 例（L4 口径）。
 - `web/package.json`：`build` 改为 `vite build && node ../scripts/scan-secrets.mjs`（唯一挂载点改动，根 package.json 未动）。
-- `docs/HANDOFF.md`（头部 / §1 / §2 / §3 / §6–§11）、`docs/PROGRESS.md` 追加 §19。
-- web/src、schema、pipeline/src、artifacts、web/public/data、既有 verify 脚本零改动；零 QCA、零 SQL、零平台操作，未读 pipeline/.env。
+- Qoder 本轮只改交接文档：`docs/HANDOFF.md`（头部 / §1 / §2 / §6 / §8 / §9 / §10 / §11）、`docs/PROGRESS.md` 追加 §20。
+- web/src、schema、pipeline/src、artifacts、web/public/data、既有 verify 脚本、`scripts/scan-secrets.mjs` 零改动；零 QCA、零 SQL、零平台操作，复核全程未读 `pipeline/.env` 内容。
 
 ## 7. 决策
 
@@ -126,35 +129,43 @@ npm run build --workspace=@repopilot/web    # 仓库根：vite build + 扫描门
 
 ## 8. 验证证据
 
-- **扫描自测**：`node scripts/scan-secrets.mjs --self-test` = **17/17**，exit 0。6 类负例全部命中**预期模式名**（真拒绝、非跳过）；4 个真阴性（短前缀 / your- 占位 / example 占位 / 词内前缀）；输出格式与行号、文件级负例、env 未读取、目录/锁排除、两态退出码、自身源码 0 命中。前置缺失显式 FAIL；用例数门禁 ≥17。
-- **干净仓库扫描**：`node scripts/scan-secrets.mjs` = **86 个文本文件、0 命中、exit 0**；用 PowerShell 按同一排除规则独立复数 = 86（含 artifacts 13、web 34），覆盖一致无漏扫。
-- **构建三态**（仓库根，`npm run build --workspace=@repopilot/web`）：
+以下全部由 **Qoder 在 `d7749b8` 树上亲自重跑**，非转述接手方数字：
+
+- **范围**：`git show --stat d7749b8` = 恰好 4 个文件（`scripts/scan-secrets.mjs` 新建 283 行、`web/package.json` 1 行、HANDOFF、PROGRESS §19）；工作区在复核前后均干净。
+- **扫描自测**：`node scripts/scan-secrets.mjs --self-test` = **17/17**，exit 0。逐条看过实现确认判定真实：6 类负例走 `expectHit`（要求命中且模式名等于预期，否则 FAIL），4 个真阴性走 `expectClean`，前置缺失显式 FAIL 而非跳过，末尾有用例数门禁 `cases.length < 17 → FAIL`；**无 `r.ok(…, true)` 式占位判定**。
+- **干净扫描与覆盖自证**：`node scripts/scan-secrets.mjs` = **86 个文本文件、0 命中、exit 0**。用 `find` 按同一排除规则（9 个目录 prune + env 文件名 + 3 个锁文件 + 二进制扩展名）独立复数 = **87**，与 86 的差恰好是扫描器显式排除的自身文件（`scan-secrets.mjs:102`）——覆盖面无漏扫。
+- **构建三态**（仓库根 `npm run build --workspace=@repopilot/web`）：
   - 态 A 干净：vite build 成功（主 JS 618.34 kB 与基线一致）+ `scan-secrets: PASS (86 text files scanned, 0 hits)`，**exit 0**；
-  - 态 B 注入：仓库根造未跟踪 `tmp-injected-key.txt`（随机拼接假 PAT），扫描只打印 `tmp-injected-key.txt:1:qoder-pat` 与 `scan-secrets: FAIL 1 hit(s)`，npm **exit 1**；
-  - 态 C 移除：删除临时文件后 **exit 0** 恢复；`git status` 只剩本轮改动文件，`git log -- tmp-injected-key.txt` 为空 = 从未进历史。
-- **工作目录无关**：`pipeline/` 下跑 `node ..\scripts\scan-secrets.mjs` 同样 PASS 86 文件。
-- **全量回归**：`npm run verify` 冷启动 **10/10 脚本、261/261 断言**，exit 0、0 FAIL（在含 `a30e0ff` 诚实化断言的当前树上重跑）。
-- **静态与防线**：双 workspace typecheck 通过；zustand / httpie / fastify `npm run validate ... --self-test` 各 **14/14**，负例均真实拒绝、无跳过，用例数未减少。
+  - 态 B 注入：随机拼接假 PAT 写入未跟踪文件，npm **exit 1**；输出仅 `tmp-injected-key.txt:1:qoder-pat` 与 `scan-secrets: FAIL N hit(s)`；用 `grep -c -F` 对假 key 原文计数 = **0**，实证「只报位置不报内容」；
+  - 态 C 移除：删除临时文件后 **exit 0** 恢复；`git log -- <临时文件>` 为空 = 从未进历史。
+- **工作目录无关**：`pipeline/` 下 `node ../scripts/scan-secrets.mjs` 同样 PASS 86 文件、exit 0。
+- **全量回归**：`npm run verify` 冷启动 **10/10 脚本、261/261 断言、exit 0、`^FAIL` 计数 0**（输出重定向到文件后按 `^PASS n/n` 求和得到，不用 `tail`）。
+- **静态与防线**：双 workspace typecheck 通过；zustand / httpie / fastify `npm run validate ... --self-test` 各 **14/14**，无跳过。
 
 ## 9. 顺手发现
 
 - **交接文档会在轮次中途被 Qoder 更新**：本轮开轮读取的 HANDOFF 是复核前版本，编辑时 Qoder 已提交 `a30e0ff`（5 条永真断言诚实化 + PROGRESS §18），首次 Edit 直接 miss。已重读当前全文再改，并在当前树上重跑全量 verify。**编辑与提交前重读交接文档**应成为固定动作（已入 §2 坑清单）。
 - **generic-secret-assignment 理论上可能对散文中的长引号值误报**：三仓库真实工件实测 0 命中；将来工件重生成若引入新证据触发误报，应调阈值/豁免并同步自测，**不许把 artifacts/ 或 web/public/data/ 排除出扫描**。
+- **`dist/` 在排除目录里，构建产物本身不被扫**：靠源级传递覆盖——bundle 里的字符串必然来自 `web/src` / `web/public/data` / `packages/*`，这些都在扫描面内，所以泄漏仍会在源头被拦。真正扫不到的是「构建期才拼出来的密钥」，本项目 vite 构建无此路径。**不要为了让 dist 进扫描而改成扫两份**（命中会重复报、指标虚高）；若将来引入构建期注入，再回来处理这条。
+- **门禁只挂在 `web build`**：`npm run dev` 与任何 CI 都不跑扫描（TASKS L13 的口径就是「挂进 web build 后」）。本地无 CI，风险可接受；若将来加流水线，扫描要作为独立步骤而不是依赖 build 副作用。
+- **自测第 15/16 例断言的是 `exitCodeFor()` 这个纯映射，不是真进程退出码**：端到端的「命中即构建失败」由构建三态实测覆盖（Qoder 本机复现 exit 0/1/0），所以不是漏检，但今后若有人把这两例当成退出码证据就错了。
 - 本轮无越界改动。既有发现继续有效（L2.6 标签通道、L2.7 体验评价、mock open 题静态进 bundle、若干旧脚本固定 sleep），均未扩大范围处理。
 
 ## 10. 下一步
 
-- **Qoder 独立复核 L13**：重跑 `scan-secrets --self-test`、构建三态（自己注入假 key 验证非 0 退出）、全量 verify，核对 `git show --stat` 恰好 4 个文件。
-- **L2.7 演示视图体验优化**（用户推迟的主观评价，含是否推广 httpie/fastify）→ **L2.6 标签通道可读性**，两者仍独立。
-- 阶段 3 V0.3 本地地基剩余顺序：L7 → L8 → L9 → L14 → L12 → L10 → L11（L13 已完成）。
+- **下一站 = L7（6 个确定性工具统一实现，Kimi K3.1 Pro + 推理强度高）**，基线 `d7749b8`。顺序仍是 L7 → L8 → L9 → L14 → L12 → L10 → L11；L8 的 Deno 结论是 V0.3 最大未知点，但依赖 L7 的包形态，不能提前。
+- **L17 不是下一站**：属 TASKS「储备」段，前置是 V0.3 联调通过 + Function 骨架定型（Qoder 平台侧，阶段 4）。现在派发会让接手方自创接口，违反 §4。
+- **L2.7 演示视图体验优化的输入是用户主观评价**（等轴测观感、自动播放节奏、旁白密度、是否推广 httpie/fastify），**阻塞在用户而不是接手方**——用户先看 `npm run dev` 给出具体不满点，才能派；建议排在 L10 之前，避免两层未签字的视图改动叠加导致归因失效。**L2.6 标签通道可读性**可独立派发，不依赖用户评价。
 - 「等平台侧」现存 **3 条未结**：V0.3 平台四步、双账号隔离、open 题契约扩展；本轮没有新增平台依赖。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L13 已本地交付**：web build = `vite build && node ../scripts/scan-secrets.mjs`；扫描自测 **17/17** 是新防线基线——今后加模式不许减用例数，负例必须命中预期模式名，前置缺失显式 FAIL。
+- **L13 已 Qoder 复核通过（`d7749b8`）**：web build = `vite build && node ../scripts/scan-secrets.mjs`；扫描自测 **17/17** 是新防线基线——今后加模式不许减用例数，负例必须命中预期模式名，前置缺失显式 FAIL。扫描覆盖数（当前 86）可用 `find` 按同规则独立复数自证，差值应恰好等于扫描器自排除的 1 个自身文件。
 - **扫描输出纪律是硬约束**：命中只报「路径:行号:模式名」；`.env` 按路径排除、不读、不输出；模式字面量必须拆分构造，新增模式先过「自身源码 0 命中」用例。注入测试的假 key 用随机拼接生成，不把连续字面量写进命令/日志/文档。
 - **扫描器工作目录无关**（按自身位置解析根），与 verify/cost-report 不同；但 `npm run build --workspace=@repopilot/web` 仍须在仓库根跑。
 - **工件重生成后 build 会自动重扫 artifacts/ 与 web/public/data/**；误报时调阈值/豁免并同步自测，不许排除这两个目录、不许把门禁降级成警告换绿灯。
 - **交接并发坑**：Qoder 可能在外部 agent 轮次中途更新 HANDOFF/PROGRESS 并提交（本轮 `a30e0ff`）；外部 agent 编辑前须重读当前全文，回归证据要在被提交的树上重跑。
 - **L2.5 既有口径不变**：演示坐标/状态边界、数据口径、SMIL 暂停、禁 framer-motion `layout`、第四 tab 移动口径、回归断言禁令（禁止 `r.ok(label, true)` 占位）继续有效，见 PROGRESS §17/§18。
+- **派发顺序护栏（本轮用户提问触发）**：阶段 3 走 L7 → L8 → L9 → L14 → L12 → L10 → L11；**L15+ 全部是储备段，V0.3 联调与 Function 骨架定型前不派**。用户可能按 ROADMAP 版本号问「是不是该做 L17 了」，回答口径是接口未定型、派了要返工，不是任务优先级问题。
+- **verify 输出不要用 `tail` 截断**：断言总数要按 `^PASS n/n` 求和取证，「10/10 脚本 exit 0」不等于 261 条没减少。
 - 平台侧未结事项仍为 3 条；本轮零 QCA、零 SQL、零平台操作，未读 `.env`。
