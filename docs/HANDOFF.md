@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by Qoder（**L8 已用户实测验收通过**，接手方 commit `3dd2841`：8 项取证全绿，Qoder 只读裁定语义等价性与 Deno 结论成立。新增两条 L9 接口裁定——环核心依赖注入、每轮只校验本轮引用；Deno 结论收紧为「npm 依赖风险只剩 zod 一处」。下一站 = **L9**。）
+> 最后更新：2026-11-22 by 豆包（**L9 离线交付完成，待用户复跑验收**：基线 `398c931`，本轮 commit 以 git log 为准。仅新增 `functions/lib/qca-session.*` 与两份交接文档；五类 Deno 测试全绿，四包 typecheck、tools 33/33、三仓库防线各 14/14 不回退。真实 QCA 联调仍归 Qoder；下一站经用户验收后 = **L14**。）
 
 ---
 
@@ -43,7 +43,9 @@
 - **由此定两条 L9 接口形状（接口在我、实现在他）**：① `functions/lib/qca-session.*` 的环核心（会话、事件解析、去重、预算）不许在模块顶层建 fetch 或硬编码注册表，transport、工具注册表、证据校验都以工厂入参注入——这既是离线单测的必需条件，也让「zod 带不进 Sites」时只换装配点、不重写环；② 环里**每轮只校验本轮 `requires_action` 返回的引用**，不做全量批量校验（见 §9 的性能退化）。
 - **不改 evidence 的导出面**：`checkCitation` 保持纯函数签名。若将来需要索引化批量校验，属新增导出，先停下报备。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ **L8 已交付并验收（`3dd2841`）** → **下一站 = L9**（QCA 会话客户端 + dispatch 环，离线 fixture），其后 L14 → L12 → L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 最终仍只有 `.gitkeep`，Deno 临时探针已删除、未进入提交；但**本机现已装有 Deno 2.9.8**（`%USERPROFILE%\.deno\bin\deno.exe`，用户授权安装，不在 PATH，见 §3）。
+**L9 已完成本地离线交付（2026-11-22，基线 `398c931`，本轮 commit 以 git log 为准；待用户验收）**：新建 `functions/lib/qca-session.ts` / `.fixtures.ts` / `.test.ts`，实现原始 SSE 解析、建会话与 prompt 发送、`agent.custom_tool_use` + `requires_action` 分派、L7 工具执行与 `outputSchema` 复检、本轮证据校验、`user.custom_tool_result` 同轮合并回填、历史去重恢复、迟到帧统计及轮数/时长双预算。transport / 工具注册表 / 证据校验均由工厂入参注入；工具名直接读 `ToolNameSchema`，校验器直接复用 `checkCitation`，未改 evidence 导出面。五类测试使用带事件 id、连接代次与到达顺序的手工契约 fixture，并调用真实 zustand 工件驱动的 L7 工具；没有发起真实网络或 QCA 调用，请求目标地址清单为 `[]`。
+
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ **L9 已离线交付、待用户验收（本轮 commit 以 git log 为准）**。验收通过后下一站 = **L14**，其后 L12 → L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 保留，本轮只新增 L9 的三个文件；真实 SSE transport 装配、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
@@ -76,6 +78,8 @@
 - **`DepEdge` 没有导入语句行号**：冻结契约只有 `from/to/kind/typeOnly`，工具层必须从工件 `source` 反查真实 import/reexport/require 语句；找不到就省略该条 `citation`，**禁止拿文件首行或模块入口冒充依赖证据**。当前三仓库 317 条边全部能定位，未来解析器支持新语句形式时要同步扩测试。
 - **`createTools(pack)` 会解析完整工件并建立源码倒排索引**：同一仓库应由 dispatch 复用一个注册表，不要每次工具调用都重新 `createTools`；它只做只读派生，不持有会话状态。
 - **QCA 只接收 `summary + evidence`，`data` 给程序用**：所以 `read_source` 的实际源码、`search_code` 的命中行等必须进 `summary`，不能只放在 `data` 里让模型看不到。
+- **重连去重必须同时看 prompt 与 `custom_tool_use_id`**：只按「已经发过 prompt」去重会在 tool_result 响应丢失时重复执行工具；L9 先合并历史中的调用与结果，再决定是否补发，恢复流本身不新增发送。
+- **Deno 离线证据是三条一起成立**：命令带 `--cached-only`、不授予 `--allow-net`、fixture transport 的请求目标地址清单为 `[]`。只写 `--cached-only` 能证明未拉远程模块，但不能替代网络权限与运行时空清单。
 
 ## 3. 验证复跑配方
 
@@ -103,7 +107,7 @@ node scripts/scan-secrets.mjs --self-test   # 扫描防线自测 17 例：同上
 npm run build --workspace=@repopilot/web    # 仓库根：vite build + 扫描门禁；命中只报位置并非 0 退出
 ```
 
-**L7/L8 离线测试与类型检查（工作目录 = 仓库根）**：
+**L7/L8/L9 离线测试与类型检查（工作目录 = 仓库根）**：
 
 ```bash
 npm test --workspace=@repopilot/tools       # 33/33：三仓库×六工具 + 错误边界 + 全部 317 条依赖边
@@ -117,16 +121,17 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 ```
 
 - L7 单测只读 `artifacts/<repo>/<commit>/pack.json` 与自身源码，不联网、不读取任何 `.env`；工件 URL 按测试文件自身位置解析，但 npm workspace 命令统一从**仓库根**执行。
-- **Deno 侧跑法（L8 实测可用，L9 沿用）**：工作目录 = 仓库根，可执行文件不在 PATH，用全路径形式。
+- **Deno 侧跑法（L8 实测可用，L9 已落地）**：工作目录 = 仓库根，可执行文件不在 PATH，用全路径形式。
 
 ```bash
 "$USERPROFILE/.deno/bin/deno.exe" --version                          # deno 2.9.8 / v8 15.0.245.2 / ts 6.0.3
-"$USERPROFILE/.deno/bin/deno.exe" check --cached-only functions/<x>.ts
-"$USERPROFILE/.deno/bin/deno.exe" run  --cached-only --allow-read="artifacts/zustand/9fed2eb/pack.json" functions/<x>.ts
-"$USERPROFILE/.deno/bin/deno.exe" test --cached-only --allow-read functions/   # L9 起；--cached-only 是「单测不联网」的硬证据
+"$USERPROFILE/.deno/bin/deno.exe" check --cached-only functions/lib/qca-session.test.ts
+"$USERPROFILE/.deno/bin/deno.exe" test --cached-only --allow-read="artifacts/zustand/9fed2eb/pack.json" functions/lib/qca-session.test.ts
+"$USERPROFILE/.deno/bin/deno.exe" lint functions/lib/qca-session.ts functions/lib/qca-session.fixtures.ts functions/lib/qca-session.test.ts
+"$USERPROFILE/.deno/bin/deno.exe" fmt --check --no-semicolons --single-quote functions/lib/qca-session.ts functions/lib/qca-session.fixtures.ts functions/lib/qca-session.test.ts
 ```
 
-  cmd 下把 `"$USERPROFILE/.deno/bin/deno.exe"` 换成 `"%USERPROFILE%\.deno\bin\deno.exe"`。`--cached-only` 必须保留：它证明没有拉 JSR 或任何远程包；需要文件权限时用 `--allow-read=<具体路径>`，不要整段开 `--allow-read`。
+  cmd 下把 `"$USERPROFILE/.deno/bin/deno.exe"` 换成 `"%USERPROFILE%\.deno\bin\deno.exe"`。L9 预期 **5 passed（2 steps）/ 0 failed**。`--cached-only` 必须保留；只给真实 zustand pack 的精确 `--allow-read=<路径>`，不要整段开 `--allow-read`，也不要添加 `--allow-net`。测试 transport 只回放本地 fixture，五个用例均断言 `requestTargets = []`。
 - 技术栈：`puppeteer-core`（根 devDependency）+ 系统 Edge（不下载 Chromium）。桌面 1440×900、移动 390×844。每条脚本输出 `PASS n/n`，控制台错误必须为 0，FAIL 即 exit 1。
 - **dev server 自动启停**：5173 已在跑则复用；没跑则脚本自动起 vite dev 并在结束时结束进程树。
 - 环境变量：`RP_EDGE_PATH` 指定 Edge 可执行路径（缺省自动探测常见安装位置）；`RP_BASE_URL` 指定外部前端地址（设置后不自动启停）。脚本内无写死绝对路径。
@@ -136,10 +141,11 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 
 ## 4. 接口形状归 Qoder 定（"接口在我、实现在他"）
 
-以下三处，**外部 agent 只填实现，不要自创接口**。形状有变动需求先停下报备：
+以下四处，**外部 agent 只填实现，不要自创接口**。形状有变动需求先停下报备：
 
 - **进度仓储**（V0.4，L20）：本地用 `localStorage` 实现，但必须实现在一层接口后面。真实 Postgres 表由 Qoder 侧设计。形状草案：`loadProfile(learnerId) / recordAttempt(learnerId, attempt) / getMastery(learnerId, moduleId)`—— learnerId 本地阶段用固定占位，将来换成 Qoder 登录态。
 - **持久化协调器**（V0.3，L12）：只做 `withLock(key, fn)` 的**状态机与意图记录逻辑**，锁后端注入（本地用内存 Map 实现）。原子条件更新 SQL 归 Qoder。
+- **QCA 会话环**（V0.3，L9，本地已按裁定落地）：`createQcaSessionRunner({ transport, tools, pack, checkCitation = checkCitation, now = Date.now, maxDurationMs = 60_000, streamTimeoutMs = 10_000, maxReconnects = 1 })` 返回 `{ run }`；`run({ prompt, context, sessionId?, title? })` 的轮数上限只取 `context.budget.maxToolRounds`。transport 必须提供 `createSession / sendEvents / getHistory / streamEvents`；恢复流收到原 prompt 仅作去重护栏，不代表再次发送。超时以 `QcaTransportTimeoutError` 通知环，环先查历史再恢复。上述时长、重连和时钟参数都在工厂入参层给默认值，**未新增 schema 字段**；真实 transport 的 URL、凭证、Agent/Environment 装配归 Qoder。
 - **判分服务**（V0.4，L17）：**权威形状已由 L3 落地并冻结**——`gradeOpen(answer: OpenAnswerRecord | undefined, key: OpenAnswerKeyEntry | undefined, evidence: Citation[]) → OpenVerdict | null`，`OpenVerdict = { status: 'pending' | 'self-assessed', explanation, evidence, selfAssessment }`（`web/src/lib/openChallenges.ts`）。V0.4 服务端判分 Function **必须返回同一形状**，只把 `status` 扩成 `'pending' | 'self-assessed' | 'ai-graded'` 并填真实 explanation，前端不改组件签名。客观题判分同理仍是纯函数，服务端化时签名不变。`answer-key.json` 最终要从前端下发里摘掉，但**在 Qoder 侧 Function 就绪前不要摘**（摘了判分就没数据了）。
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
@@ -154,34 +160,33 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-本轮 L8 **新增 1 条 Sites 部署形态确认**，未结事项共 **4 条**；本地 L8 不需要平台配合即可完成，全程未执行任何平台操作。**Qoder 记录轮（2026-11-22）补充**：第 4 条的问法已按本地实测收窄为「zod 单点依赖」，条数不变；L8 验收由用户在 cmd 终端取证 8 项全绿，Qoder 只读裁定语义等价性与 Deno 结论成立，并新增两条 L9 接口裁定（§1）。
+本轮 L9 **未新增平台事项**，未结事项仍为 **4 条**；本地离线 L9 不需要平台配合即可完成，全程未执行任何平台操作。真实 transport 的 URL/凭证与 Agent/Environment 装配、Sites Function 部署及真实 QCA 问答联调仍归 Qoder，且以上述 zod 部署形态确认为前置；本轮只交付离线环与 fixture，不声称真实链路已联调。
 
 ## 6. 变更
 
-本轮以 `0a9ee0a` 为基线完成 **V0.3 L8**，只涉及 evidence、pipeline 接线、指定 tools 接口修正、lockfile 与交接文档：
+本轮以 `398c931` 为基线完成 **V0.3 L9**，只新增会话环、离线 fixture/测试与交接文档：
 
-- 新建 `packages/evidence/package.json` / `tsconfig.json` / `src/index.ts`：独立 `@repopilot/evidence` workspace，`main` 与 `types` 均为 `./src/index.ts`，导出 `EvidenceIssue` 与纯函数 `checkCitation(cite, where, pack)`。
-- `pipeline/src/validate.ts` 删除闭包内 `checkCitation`，三处调用改为收集共享包返回的问题列表；路径、repoVersion、行区间、行号上界、锚点的顺序和消息文案不变。
-- `pipeline/package.json` 增加 `@repopilot/evidence: "*"`，`pipeline/tsconfig.json` 纳入 evidence 源码。
-- `packages/tools/src/contracts.ts` 与 `src/index.ts` 仅把 `execute` 第二参数改为 schema 的 `ToolContext`；`packages/tools/test/tools.test.ts` 同步无效上下文负例的显式类型断言，其余 tools 实现未动。
-- `package-lock.json` 只新增 evidence workspace 链接/清单及 pipeline 依赖；root `package.json` 未改。
-- 按用户明确授权联网安装官方 Deno 2.9.8；临时 `functions/.l8-deno-probe.ts` 用于实测后已删除，functions 最终零改动。
-- `docs/HANDOFF.md` 更新本轮快照，`docs/PROGRESS.md` 只追加 §23。
-- `packages/schema/src/index.ts`、web、functions、artifacts、`web/public/data` 零改动；零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
-- **Qoder 记录轮（本轮）**：只改 `docs/HANDOFF.md`（§1 接口裁定、§2 三条新坑、§3 Deno 跑法配方、§5 第 4 条问法收窄、§8 用户实测表、§9 两条发现、§10 L9 口径、§11 记忆条目）与 `docs/PROGRESS.md`（追加 §24）。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+- 新建 `functions/lib/qca-session.ts`：导出注入式 `createQcaSessionRunner`、原始 SSE block/stream 解析器、transport 与事件契约、超时错误及运行结果；实现建会话 → prompt → requires_action 分派 → 工具执行/输出复检 → 本轮证据校验 → 同轮回填的闭环。
+- 历史恢复按事件 id、prompt 与 `custom_tool_use_id` 去重；重复/恢复后迟到帧分别记录 `duplicate_event_id` / `late_after_resume`；轮数取 `ToolContext.budget.maxToolRounds`，总时长与流读取超时由工厂参数控制，中止后不回填新结果。
+- 新建 `functions/lib/qca-session.fixtures.ts`：六组明确标注 `fixture:true` 的手工契约事件流，保留原始 SSE 文本、事件 id、连接代次和 `arrivalOrder`，只描述会话形状，不包含伪造语义工件。
+- 新建 `functions/lib/qca-session.test.ts`：五类顶层测试加轮数/时长两个预算子测；使用真实 `artifacts/zustand/9fed2eb/pack.json` 创建并复用 L7 注册表，断言同轮合并、逐引用校验、重连零新增发送、迟到帧原因和预算后零回填。
+- `docs/HANDOFF.md` 更新本轮快照，`docs/PROGRESS.md` 只追加 §25。
+- `packages/schema/src/index.ts`、packages 下既有源码、pipeline、web、artifacts、`web/public/data`、lockfile 均零改动；未做 L10 问答面板、mock SSE 服务或真实联调。零真实 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
 
 ## 7. 决策
 
-- **共享校验器采用纯函数**：`checkCitation(cite, where, pack): EvidenceIssue[]` 不持有 pack 外状态、不反向依赖 pipeline；调用方用 `issues.push(...)` 收集。原闭包的文件查找、问题顺序、提前返回与五类消息模板保持等价，未改既有 issue 文案。
-- **ToolContext 只收紧静态接口，不取消运行时防线**：`execute(input: unknown, context: ToolContext)` 仍用 `ToolContextSchema.safeParse` 检查实际 JSON；无效上下文测试通过 `{} as ToolContext` 明确标注这是故意越过静态类型的负例。
-- **工具名权威来源不移动、不复制**：仍是 `packages/tools/src/contracts.ts` 的 `ToolNameSchema`。本地 functions 可直接从 `@repopilot/tools` 读取它，未新增第二份名字数组，也未让 tools 引用 evidence（后者属 L9）。
-- **稳定错误码现状仅为内部字符串**：`failure(code: string, …)` 接收内部字符串，当前导出面没有错误码联合类型；现有值包括 `INVALID_CONTEXT`、`REPO_VERSION_MISMATCH`、`INVALID_INPUT`、`INVALID_TOOL_OUTPUT`、`TOOL_EXECUTION_FAILED`、`MODULE_NOT_FOUND`、`SOURCE_NOT_FOUND`、`INVALID_LINE_RANGE`、`LINE_OUT_OF_BOUNDS`。本轮只说明，不改导出。
-- **Deno 结论分本地与部署两层**：当前 monorepo 先跑 npm install 后，Deno 2.9.8 可直接 transpile 并执行 `main: ./src/index.ts` 的 workspace 包，evidence/tools/schema 均无需构建产物；但 tools/schema 的运行时 zod 依赖必须可解析，Sites 独立部署尚未证明。
-- **跨形态共享方案与代价**：① **保留 npm workspace**——本地首选，零构建、零复制，代价是部署必须安装并保留完整 workspace 与 npm dependencies；② **构建产物**——Sites 不支持 workspace 时优先，把权威 TS 源构建/打包成 JS 后由 functions 相对引用，代价是新增构建步骤、产物同步与依赖/source map 管理；③ **发布 JSR**——functions 按固定版本远程导入，代价是当前 private 包需转为公开发布、维护版本与发布流程，并考虑网络/缓存可用性；④ **复制到 functions**——部署最直白但漂移风险最高，只可考虑从单一权威源自动生成并做一致性门禁，手工复制或另写名字数组明确不采用。
+- **环核心只依赖注入接口**：`transport` / `tools` / `checkCitation` 均从 `createQcaSessionRunner` 入参进入；证据校验缺省值是直接 import 的共享 `checkCitation`，模块内没有 fetch、origin、凭证或工具注册表硬编码。
+- **SSE 以事件 id 为恢复游标**：解析器兼容跨 chunk block、CRLF、多行 data 与注释心跳；fixture 的 `arrivalOrder` 只控制回放顺序，不伪造为 QCA 数据字段。
+- **历史去重覆盖两类发送**：历史 `user.message` 与当前 prompt 精确匹配时不重发 prompt；历史 `user.custom_tool_result.custom_tool_use_id` 已覆盖的调用不重复执行、不重复回填。同一 `requires_action` 的多个新结果放在一个 `events` 数组。
+- **QCA 回填只含 `summary + evidence`**：每个工具结果先经注册表对应 `outputSchema.safeParse` 复检，`data` 不进 QCA content；无效引用只剔除当前条目并记录 `evidenceIssues`，不做全量 pack 批量校验，也不改 evidence 导出面。
+- **错误码复用 L7 既有内部字符串**：环只使用 `INVALID_INPUT` / `INVALID_TOOL_OUTPUT` / `TOOL_EXECUTION_FAILED`，未另造近义码或导出第二套错误码枚举。
+- **预算按唯一 action 轮计数**：轮数上限取 `context.budget.maxToolRounds`，重试同一组 call id 不重复计轮；`maxDurationMs=60_000`、`streamTimeoutMs=10_000`、`maxReconnects=1` 为工厂默认值，`now=Date.now` 可注入以便确定性测试。轮数或时长耗尽均返回 `budget_exhausted` 并停止后续回填。
+- **fixture 与真实数据边界**：fixture 只模拟 QCA 传输事件；工具与证据使用真实 zustand pack，测试进程共享一个 `createTools(pack)` 注册表，未为测试手写模块卡、源码或语义层。
+- **Deno 结论仍分本地与部署两层**：当前 monorepo 的 TS 源入口已由 L9 测试再次证明可用；Sites 独立部署的 zod 解析仍未证明，真实 transport 与部署不在本轮范围内。
 
 ## 8. 验证证据
 
-**Node / 防线回归（仓库根，均本机实际执行）**：
+**Node / 防线回归（仓库根，均在本轮最终代码上实际执行）**：
 
 | 检查 | 原始结果 |
 |---|---|
@@ -193,104 +198,74 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 | zustand `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test` | **14/14、无跳过、exit 0** |
 | httpie `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/httpie/2105caa/pack.json --self-test` | **14/14、无跳过、exit 0** |
 | fastify `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a/pack.json --self-test` | **14/14、无跳过、exit 0** |
-| `node scripts/scan-secrets.mjs` | `scan-secrets: PASS (95 text files scanned, 0 hits)` |
+| `node scripts/scan-secrets.mjs` | `scan-secrets: PASS (98 text files scanned, 0 hits)` |
 
-**Deno 实测（PowerShell，仓库根）**：用户授权后通过官方安装脚本安装；临时探针位于 `functions/.l8-deno-probe.ts`，从 `@repopilot/evidence` 导入并实际执行 `checkCitation`，从 `@repopilot/tools` 读取 `ToolNameSchema`，从 `@repopilot/schema` 导入类型，并读取真实 zustand pack；探针用后已删除。
-
-版本命令与原始输出：
+**Deno L9 实测（PowerShell，仓库根）**：`check --cached-only functions/lib/qca-session.test.ts` exit 0；`lint` 三个新文件 exit 0；`fmt --check --no-semicolons --single-quote` exit 0。单测原始命令：
 
 ```powershell
-& "$env:USERPROFILE\.deno\bin\deno.exe" --version
+& "$env:USERPROFILE\.deno\bin\deno.exe" test --cached-only --allow-read="artifacts/zustand/9fed2eb/pack.json" "functions\lib\qca-session.test.ts"
 ```
+
+原始结果（测试名与计数完整，单条耗时略）：
 
 ```text
-deno 2.9.8 (long term support, release, x86_64-pc-windows-msvc)
-v8 15.0.245.2-rusty
-typescript 6.0.3
+Check functions/lib/qca-session.test.ts
+running 5 tests from ./functions/lib/qca-session.test.ts
+L9 正常一轮：建会话、发送一次 prompt、解析终态 ... ok
+L9 工具多轮：同轮合并回填、逐结果复检、只校验本轮引用 ... ok
+L9 超时重连：先查历史，同 prompt 恢复且不新增发送或重复执行 ... ok
+L9 迟到帧：按历史事件 id 丢弃并记录计数与原因 ... ok
+L9 预算耗尽：轮数与时长中止后均不再回填新 tool_result ...
+  maxToolRounds：第二轮不执行、不回填 ... ok
+  maxDurationMs：工具返回后已超预算，不回填首轮结果 ... ok
+L9 预算耗尽：轮数与时长中止后均不再回填新 tool_result ... ok
+
+ok | 5 passed (2 steps) | 0 failed
 ```
 
-静态解析命令与原始输出（exit 0）：
+五情形的关键独立断言：
 
-```powershell
-& "$env:USERPROFILE\.deno\bin\deno.exe" check --cached-only "functions\.l8-deno-probe.ts"
-```
+1. **正常一轮**：一次 create、一次 prompt、零工具调用，终态文本精确匹配。
+2. **工具多轮**：两轮分别执行 2 个与 1 个真实 L7 工具；首轮两个结果合并回填；payload 键只有 `summary/evidence`；校验调用数等于本轮回填引用数且 `where` 无重复，证明没有把前轮引用重新全量校验。
+3. **超时重连**：首次 tool_result 已进历史但响应丢失；第二次 stream 请求的 prompt 与第一次完全一致，第二连接发送记录为 `[]`，工具只执行一次，prompt/tool_result 各只有一条发送记录。
+4. **迟到帧**：`droppedFrames` 恰好 1 条，值为 `{ eventId: 'fixture-late-old', reason: 'late_after_resume' }`；旧文本不被重复或替换，恢复历史已有 prompt 所以零新增 prompt。
+5. **预算耗尽**：`maxToolRounds=1` 时第二轮工具未执行且只有首轮一条结果；注入时钟越过 `maxDurationMs` 后首轮结果也不回填。两者均返回 `budget_exhausted` 并带对应原因。
 
-```text
-Check functions/.l8-deno-probe.ts
-```
+**发起过的请求目标地址清单：`[]`。** 五个顶层测试及两个预算子测都断言 fixture transport 的 `requestTargets` 为空；命令保留 `--cached-only`，只授予上述 pack 文件的精确读权限，未授予 `--allow-net`，未执行任何真实网络调用、QCA 调用或「试一次」请求。
 
-真实执行命令与原始输出（exit 0；合法引用返回空问题列表，幽灵路径返回原有消息）：
-
-```powershell
-& "$env:USERPROFILE\.deno\bin\deno.exe" run --cached-only --allow-read="artifacts/zustand/9fed2eb/pack.json" "functions\.l8-deno-probe.ts"
-```
-
-```text
-{"checkCitation":"function","validIssues":[],"invalidIssues":[{"where":"probe.invalid","message":"引用路径不存在: ghost/deno-probe"}],"toolNames":["get_module_card","search_symbols","search_code","read_source","get_dependencies","get_architecture"]}
-```
-
-禁用本地 npm 依赖目录后的对照命令与原始输出（exit 1；证明 tools 仍需要 zod 等 npm 依赖，不把 TS 入口成功误写成零依赖）：
-
-```powershell
-& "$env:USERPROFILE\.deno\bin\deno.exe" run --node-modules-dir=none --cached-only --allow-read="artifacts/zustand/9fed2eb/pack.json" "functions\.l8-deno-probe.ts"
-```
-
-```text
-error: Failed loading https://registry.npmjs.org/zod for package "zod"
-    0: npm package not found in cache: "zod", --cached-only is specified.
-    at file:///C:/Users/28894/Desktop/qoder/packages/tools/src/contracts.ts:1:19
-```
-
-`Get-Item "node_modules\@repopilot\evidence", "node_modules\@repopilot\tools", "node_modules\@repopilot\schema"` 另证实三者均为指向 `packages/<name>` 的 Junction。上述 `check` / `run` 命令均带 `--cached-only`，未拉取 JSR 或任何远程包。
-
-- **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或任何前端调用方，派发约束明确本任务不涉及前端；浏览器实测不适用，web typecheck 已证明前端类型未受影响，不以 Node/Deno 结果冒充浏览器证据。
-- **范围与红线**：schema、web、functions、artifacts 零最终改动；零真实 QCA、零 SQL、零平台操作，未读取 `pipeline/.env`。
-
-**L8 用户实测验收（2026-11-22，cmd 终端，基线 `0a9ee0a..HEAD`，HEAD = `3dd2841`）**——按新分工，取证由用户执行，Qoder 只裁接口形状：
-
-| # | 取证动作 | 用户实测结果 |
-|---|---|---|
-| 1 | `git show --stat HEAD` | 恰好 12 个文件、与清单逐一对上；schema / web / artifacts / functions / 根 `package.json` 零命中 |
-| 2 | 三仓库 `validate --self-test` | 各 **14/14**，13 个负例全部打印具体拒绝原因，无静默跳过 |
-| 3 | `git diff 0a9ee0a..HEAD -- pipeline\src\validate.ts` | `-` 行是闭包整体搬走，`+` 行只有 import 与 3 处 `issues.push(...)` 收集；`+` 行零中文 issue 文案 |
-| 4 | 四包 typecheck + `npm test --workspace=@repopilot/tools` | 全部 exit 0；**33 pass / 0 fail / 0 skipped** |
-| 5 | HANDOFF §8 的 Deno 段 | 有实际命令原文 + 原始输出（含 `deno 2.9.8` 版本行与 zod 对照失败输出），明写「Sites 独立部署尚未证明」，结论同步进 §11 |
-| 6 | `findstr /N /C:"ToolContext" packages\tools\src\contracts.ts` 等 | `ToolContext` 从 `@repopilot/schema` import（`:10`），`execute(input: unknown, context: ToolContext)`（`:122`）；工具名枚举全仓仅 `contracts.ts:14` 一处；evidence 源码零工具名 |
-| 7 | `node scripts\scan-secrets.mjs` + `dir /S /B packages\evidence` | **95 文件 0 命中**，与 92 + evidence 的 3 个文件吻合 |
-| 8 | `findstr /N /R "^## " docs\PROGRESS.md` | 末尾 `## 23`（第 510 行）= L8 小节，台账已追加 |
-
-**Qoder 只读裁定（读 `packages/evidence/src/index.ts` 比对用户贴回的两段原文）**：语义等价成立——五条消息模板逐字一致，三个提前返回点与 `repoVersion` **不短路**的行为全部对齐原闭包（`:13/:20/:24` 有 return，`:15-17` 无）；Deno 证据合格（正面 + 反面对照 + junction 取证 + 全程 `--cached-only` 未拉远程包）；三条 tools 接口修正按裁定落地。**结论：L8 通过，无需返工。**
+- **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或任何前端调用方，派发明确本任务不动前端且无需 puppeteer；浏览器实测不适用，web typecheck 已证明前端类型未受影响，不以 Node/Deno 结果冒充浏览器证据。
+- **范围与红线**：只新增 `functions/lib/qca-session.*` 三个文件并更新两份文档；schema、web、pipeline、packages 既有源码、artifacts、lockfile 零改动；零真实 QCA、零 SQL、零平台操作，未读取 `pipeline/.env`。
+- **验收状态**：以上是本轮执行证据，L9 尚待用户按新分工在 cmd 终端复跑验收；未预先声称用户验收通过。
 
 ## 9. 顺手发现
 
-- **当前 `ToolResultSchema.data` 只是 `unknown`**：本轮在各工具自己的 output schema 中收窄，L9 dispatch 应使用注册表暴露的 `outputSchema` 做统一复检，不能只校验通用信封；这是本地补契约，不构成修改冻结 schema 的理由。
-- **依赖行反查与当前 parser 支持的语句形式同边界**：现三仓库 317 条无缺口；未来 parse 支持新的 import 语法或更多语言时，工具定位器与全边覆盖测试必须同步扩展，不能靠默认 `file:1` 保持表面全绿。
-- **注册表应随仓库复用**：每次 `createTools` 都重新 zod 解析并建倒排索引，L9 若按调用创建会浪费 CPU；这是调用方注意事项，本轮按约束未改任何 dispatch/前端/pipeline 调用方。
-- **错误码尚未形成导出契约**：L8 已确认它们是 `index.ts` 内部字符串，并非导出的联合类型（完整现状见 §7）。L9/L10 需要消费时不得各自发明近义码；是否导出联合类型仍留 Qoder 后续裁定，本轮未改。
-- **抽包带来一处性能退化（Qoder 发现，本轮未改）**：原闭包在 `validatePack` 内建一次 `Map(pack.files)`，共享函数改为每次调用 `pack.files.find(...)` 线性扫（`packages/evidence/src/index.ts:10`）。`validatePack` 是数百条引用 × 数百个文件的 O(n×m)，离线跑仍 exit 0 所以不阻塞；但 dispatch 环在请求路径上。**口径：L9 不要为此改 evidence 导出面**（保持纯函数），改为每轮只校验本轮 `requires_action` 返回的引用；若将来要做全量批量校验，索引化入口属新增导出，先停下报备。
-- **`@repopilot/evidence` 运行时零 npm 依赖**（只有 `import type`）：这是本地 L9 可以无条件复用它的依据，也是 §5 第 4 条能收窄成「zod 单点」的原因。
-- 既有发现继续有效：L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等均未在本轮扩大范围处理。
+- **本轮没有新增顺手修改或范围外缺陷修复**；只实现 L9。既有 L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等发现继续保留，均未处理。
+- **`checkCitation` 的线性扫仍存在但未扩散到 dispatch 全量路径**：L9 只对本轮 `requires_action` 实际执行结果返回的引用逐条校验，不重扫前轮或整个 pack；`packages/evidence` 的导出面与纯函数签名未改。若未来要索引化批量校验，仍需先停下报备新增导出。
+- **错误码仍只是 L7 内部字符串**：L9 复用现有 `INVALID_INPUT` / `INVALID_TOOL_OUTPUT` / `TOOL_EXECUTION_FAILED`，没有新增近义码或第二套枚举；是否形成导出契约仍留 Qoder 后续裁定。
+- **真实 transport 的契约联调未验证**：本地 fixture 已固定 ARCHITECTURE 所述事件形状，但真实 SSE 分页/重连细节、Sites 的 zod 部署形态与 Agent/Environment 装配只能由 Qoder 在平台侧确认；这不阻塞离线 L9，也不能被本地绿灯替代。
 
 ## 10. 下一步
 
-- **下一站 = L9（QCA 会话客户端 + dispatch 环，离线 fixture），Kimi K3.1 Pro + 推理强度「高」**。顺序为 L9 → L14 → L12 → L10 → L11。证据校验直接复用 `@repopilot/evidence` 的 `checkCitation`（本地 Deno 下零依赖可跑，已实测）；工具名直接复用 `@repopilot/tools` 的 `ToolNameSchema`，不要复制数组；每仓库复用一个 `createTools(pack)` 注册表，并逐结果执行对应 `outputSchema`。
-- **L9 的两条接口裁定（Qoder 定形状，实现归接手方）**：① 环核心不在模块顶层建 fetch、不硬编码注册表——`transport` / 工具注册表 / 证据校验三者从工厂入参注入（离线单测本来就必须注入假 transport，这不是额外抽象）；② 每轮只校验本轮 `requires_action` 返回的引用，不做全量批量校验（见 §9 性能退化）。需要新参数就在函数入参层给默认值并写进 §4，**不许为预算/超时新增 schema 字段**（红线 3）；轮数上限取 `ToolContextSchema` 已有的 `budget.maxToolRounds`。
-- **L9 的验收硬口径**：交付必须含「发起过的请求目标地址清单」且为空；`deno test` 命令必须带 `--cached-only`（这是"没联网"的原始证据，跑法见 §3）；五情形各有独立断言——正常一轮 / 工具多轮 / 超时重连不重发 / 迟到帧丢弃 / 预算耗尽中止。其中「重连不重发」要断言第二次请求的 prompt 与第一次一致且没有新增发送记录，「预算耗尽」要断言中止后不再回填新的 `tool_result`。错误码仍是内部字符串，不许另造第二套值。
-- **L9 部署前先看 Deno 边界**：本地离线按当前 npm workspace 形态直接 import 即可（已实测）；真实 Sites 部署等 §5 第 4 条（zod 单点）由 Qoder 确认，若不支持则优先走权威源的构建产物，不要手工复制。
-- **L17 不是下一站**：属 TASKS「储备」段，前置是 V0.3 联调通过 + Function 骨架定型（Qoder 平台侧，阶段 4）。现在派发会让接手方自创接口，违反 §4。
-- **L2.7 演示视图体验优化按用户 2026-11-22 裁定插在 L12 之后、L10 之前**（用户原话「L2.7 我打算在 L12 完成后再开始，也就是 L10 前」）。它的输入是**用户主观评价**（等轴测观感、自动播放节奏、旁白密度、是否推广 httpie/fastify），阻塞在用户侧——已建议用户不必等到 L12，任何时候先看一眼 `npm run dev` 的动态演示并把不满点记给我攒着，到点直接派，避免 L2.7 滑期把 L10 卡成「两层未签字的视图改动叠加」。**L10 开工前必须确认 L2.7 已交付或用户明确放弃签字**，否则归因风险由 L10 承担。
-- **L2.6 边标签通道可读性不依赖用户评价**，且改 `mapLayout.ts` / `MapView.tsx`，与 L2.7 的 `isoLayout.ts` / `DemoView.tsx` 是两组文件、顺序无关，可在后续 L12 之前的空隙单独插入（仍严格串行，不并发提交）。
-- 「等平台侧」现存 **4 条未结**：V0.3 平台四步、Sites Function 的 workspace/npm 依赖部署形态、双账号隔离、open 题契约扩展；L8 新增其中 Sites 部署形态 1 条。
+- **L9 已本地交付，先由用户按 §3/§8 复跑验收**；通过后下一站 = **L14（拒答边界 + 标准问题测试集）**，顺序保持 L9 → L14 → L12 → L10 → L11。L9 复跑重点：Deno `5 passed (2 steps)`、空请求目标清单、四包 typecheck、tools 33/33、三仓库各 14/14，以及 `git show --stat` 恰好 5 个任务文件。
+- **L14 只准备提示词与 `scripts/ask-eval/`**：10 个三仓库标准问题 + 3 个仓库外问题，在离线工件与 mock 回答上核对有效引用和拒答；不要顺手提前做 L12 协调器或 L10 问答面板。
+- **L9 的真实联调不归后续本地任务自行补做**：Qoder 负责真实 transport、Agent/Environment、Sites 部署与 QCA 问答联调，且先确认 zod 在 Sites Function 的部署形态；本地 fixture 通过不代表真实链路通过。
+- **L17 仍属储备段**，前置是 V0.3 联调通过 + Function 骨架定型，不提前派发。
+- **L2.7 仍定在 L12 之后、L10 之前**；L10 开工前必须确认 L2.7 已交付或用户明确放弃签字。
+- **L2.6 可在后续空隙单独派发**：与 L2.7 文件面不同，仍严格串行。
+- 「等平台侧」现存 **4 条未结**：V0.3 平台四步、Sites Function 的 zod 部署形态、双账号隔离、open 题契约扩展；本轮没有新增。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L8 已交付并验收通过（2026-11-22，commit `3dd2841`）**：取证 8 项由用户在 cmd 实测全绿，Qoder 只读裁定语义等价性与 Deno 结论成立、无返工。**交接基线现为 `3dd2841`**，派发下一任务时以它为准（hash 让用户 `git log --oneline -3` 自取，不要从截图转述）。
+- **L9 已离线交付、待用户验收（2026-11-22，基线 `398c931`）**：本轮 commit 以 `git log --oneline -3` 自取。只新增 `functions/lib/qca-session.ts` / `.fixtures.ts` / `.test.ts` 和两份文档；未做 L10、真实 transport 或平台联调。
+- **L9 权威接口与默认值**：`createQcaSessionRunner({ transport, tools, pack, checkCitation?, now?, maxDurationMs?, streamTimeoutMs?, maxReconnects? })` 返回 `{ run }`；三项运行依赖可注入，默认时长为 60s / 单次流读取 10s / 重连 1 次。轮数只读 `ToolContext.budget.maxToolRounds`，未改 schema。
+- **恢复与中止语义**：tool_result 响应丢失后先查历史，按 prompt 与 `custom_tool_use_id` 去重；恢复流携带原 prompt 只是护栏，不新增发送。迟到重复帧记录 `late_after_resume`；轮数或时长耗尽返回 `budget_exhausted`，不再回填新结果。
+- **fixture 不是 QCA 产物**：六组事件流是依 ARCHITECTURE 手工构造的录制形状，含 `fixture:true`、SSE id、连接代次与 `arrivalOrder`；真实数据只来自既有 zustand pack。测试共享一个 L7 注册表，证据校验只覆盖本轮引用。
 - **引用校验的权威入口与语义**：`@repopilot/evidence` 的 `checkCitation(cite, where, pack): EvidenceIssue[]` 是纯函数、运行时零 npm 依赖（只有 `import type`）。它返回问题数组，**每条引用可能 0 条、1 条或多条问题**（`repoVersion` 不匹配不短路），调用方不得假设「一条引用只出一条问题」。pipeline 用 `issues.push(...)` 收集，三仓库防线仍各 **14/14**。
 - **Deno 实测结论（不是推断）**：Deno **2.9.8** 在当前 monorepo 经 `npm install --ignore-scripts` 后，能直接 import 并执行 `main: ./src/index.ts`、无构建产物的 `@repopilot/evidence` / `@repopilot/tools` / `@repopilot/schema`；`deno check --cached-only` 与真实 `checkCitation` 调用均 exit 0，原始命令/输出见 §8。不要先构建或复制，本地 L9 可直接共享。**Deno 已装在本机** `%USERPROFILE%\.deno\bin\deno.exe`，**不在 PATH**，cmd 里直接敲 `deno` 必失败；跑法配方已入 §3。
 - **部署未定项已由 Qoder 收窄**：不是「整个 workspace 能否部署」，而是「`packages/tools/src/contracts.ts:1` 的 `import { z } from 'zod'` 在 Sites Function 里能否解析」。所以 L9 的环核心必须把 transport / 注册表 / 证据校验做成注入依赖，让 zod 只出现在装配层——这样换部署形态不用重写环。
 - **本地成功的必要边界（不得写成线上已兼容）**：workspace 包靠根 `node_modules/@repopilot/*` Junction 被 Deno 解析；`--node-modules-dir=none --cached-only` 实测 exit 1。**若 Sites 不支持当前形态**，优先从同一 TS 权威源生成 JS 构建产物；JSR 需把 private 包转为公开发布并维护版本；复制到 functions 漂移风险最大，只能自动生成 + 一致性门禁，手工复制（尤其另写一份工具名数组）明确不采用。`ToolNameSchema` 始终只有 `packages/tools/src/contracts.ts` 这一份权威定义。
 - **三条 tools 修正已完成**：`execute(input: unknown, context: ToolContext)` 已落到接口与实现，运行时 `ToolContextSchema` 校验保留，单测 33/33；工具名未复制；稳定错误码确认是内部 `string`，**没有导出联合类型**，本轮只说明未改。
-- **L8 验证基线**：evidence/tools/pipeline/web typecheck 全绿；tools 33/33；三仓库 validate 各 14/14；扫描 **95 文件 0 命中**；无前端改动故不做 puppeteer/web build。
+- **L9 验证基线**：Deno `5 passed (2 steps) / 0 failed`，lint 与 fmt check 通过；evidence/tools/pipeline/web typecheck 全绿；tools 33/33；三仓库 validate 各 14/14；扫描 **98 文件 0 命中**；请求目标地址清单 `[]`；无前端改动故不做 puppeteer/web build。
 - **验收分工（2026-11-22 用户裁定，长期有效）**：回归取证与范围核对由**用户在 cmd 终端跑**，Qoder 只出「命令 + 预期 + 红旗」清单；Qoder 保留只读裁接口形状，证据由用户贴。给用户的命令一律 cmd 原生（`findstr`、反斜杠路径），commit hash 让用户 `git log --oneline -3` 自取。
 - **file:line 是硬口径**：源码/命中行必须进 summary；依赖证据从真实导入语句反查，找不到就缺省；架构 graph 边没有独立引用时不编。当前三仓库 **317/317** 条依赖边有实证，后续改 parser 必须保住这条全边测试。
 - **L13 既有防线不变**：web build = `vite build && node ../scripts/scan-secrets.mjs`；扫描自测 **17/17**，命中只报「路径:行号:模式名」，`.env` 按路径排除、不读、不输出；新增模式先过自身源码 0 命中。

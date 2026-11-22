@@ -539,3 +539,20 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **环境事实**：本机现已装有 Deno 2.9.8（`%USERPROFILE%\.deno\bin\deno.exe`，用户授权安装，**不在 PATH**），跑法配方含 cmd 写法已入 HANDOFF §3；L9 起可直接用，不需再问安装授权。
 
 零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`；平台侧未结事项 **4 条**。下一站 **L9**（派发词见 HANDOFF §10 口径 + 用户会话内整块）。
+
+---
+
+## 25. V0.3 · L9 QCA 会话客户端 + dispatch 环（离线 fixture，2026-11-22，外部 agent 执行）
+
+**交付**：交接基线 `398c931`，本轮 commit 以 git log 为准。只新增 `functions/lib/qca-session.ts`、`qca-session.fixtures.ts`、`qca-session.test.ts` 与本条/HANDOFF 更新，共 5 个任务文件。真实 transport、Sites 部署、L10 问答面板与 mock SSE 服务均未做。
+
+- **会话与分派闭环**：注入式 `createQcaSessionRunner` 完成建会话、prompt 发送、原始 SSE block/stream 解析、`agent.custom_tool_use` + `requires_action` 选择、L7 工具调用、注册表 `outputSchema` 复检、本轮证据校验及 `user.custom_tool_result` 同轮合并回填。QCA content 只有 `summary + evidence`，`data` 不上送。
+- **恢复、迟到帧与预算**：超时先合并会话历史，按 prompt 与 `custom_tool_use_id` 去重，避免重发 prompt、重复执行工具或重复回填；重复事件按 id 丢弃并记录 `duplicate_event_id` / `late_after_resume`。轮数上限直接使用 `ToolContext.budget.maxToolRounds`，总时长、流读取超时、重连次数和时钟在工厂入参层提供默认值；轮数或时长耗尽后停止后续 tool_result。
+- **共享契约未漂移**：transport / 工具注册表 / 证据校验均可从工厂注入，无顶层 fetch、URL 或硬编码注册表；证据校验直接复用 `@repopilot/evidence` 的 `checkCitation`，工具名直接读 `ToolNameSchema`，错误结果只复用 L7 现有内部错误码。`packages/schema`、evidence 导出面、tools、pipeline、web、artifacts 与 lockfile 零改动。
+- **fixture 边界**：六组事件流明确标注 `fixture:true` 与 `hand-authored-from-ARCHITECTURE-QCA-contract`，保留原始 SSE 文本、事件 id、连接代次和 `arrivalOrder`，不是真实 QCA 产物，也不含手写语义层。测试读取真实 zustand pack 并共享一个 `createTools(pack)` 注册表，没有用假工具结果替代 L7。
+
+**五类离线验收**：Deno `5 passed (2 steps) / 0 failed`。正常一轮断言一次建会话和一次 prompt；工具多轮断言首轮两结果合并、每结果输出复检及本轮引用校验次数无重复；超时用例模拟 tool_result 已入历史但响应丢失，断言第二次 stream 的 prompt 与第一次一致、第二连接零发送、工具只执行一次；迟到帧断言丢弃 1 条且原因 `late_after_resume`；预算两个子测分别断言第二轮未执行/未回填，以及时长耗尽后首轮结果也不回填。lint、仓库风格 fmt check、`deno check --cached-only` 均通过。
+
+**不回退与离线证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools **33/33、0 skipped**；zustand/httpie/fastify 防线各 **14/14**；密钥扫描 **98 文件、0 命中**。Deno test 带 `--cached-only`，只授予真实 pack 的精确读权限，未授予 `--allow-net`；所有测试断言 `requestTargets = []`，**发起过的请求目标地址清单为 `[]`**，零真实网络/QCA 调用。
+
+未改前端，按派发约束不做 puppeteer 或 web build。零 SQL、零平台操作，未读 `pipeline/.env`；平台侧未结事项仍为 **4 条**。本轮证据是外部 agent 本地执行结果，**L9 待用户按新分工复跑验收**；通过后下一站 **L14**。
