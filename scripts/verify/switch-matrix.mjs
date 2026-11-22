@@ -81,8 +81,15 @@ try {
     await clickTab(page, tab)
     await sleep(80)
   }
-  await sleep(900)
-  check('rapid-mash-settled-map', await state(), isMap)
+  // 落定判定用轮询而非固定 sleep：全量并跑时入场动画收尾会超过 900ms，固定值会假红。
+  // 判定条件与 check 完全一致（单层 + opacity 归 1 + 地图节点齐），只是给足上限 4s。
+  const settledNow = (s) => s.wrapCount === 1 && s.opacity[0] === '1' && isMap(s)
+  let settled = await state()
+  for (let waited = 0; waited < 4000 && !settledNow(settled); waited += 100) {
+    await sleep(100)
+    settled = await state()
+  }
+  check('rapid-mash-settled-map', settled, isMap)
   await shot(page, 'switch-matrix-rapid-map')
 
   // 移动端：筛选后切地图

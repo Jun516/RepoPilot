@@ -337,3 +337,27 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证**：三仓库全量校验通过（11/12/11 模块）；防线自测 **14 例全绿**（L5.5 提交把基线 9 例扩到 14，只增未减）；`npm run typecheck` 双 workspace 与 `npm run build` 通过；`npm run verify` 冷启动 **180/180**、0 FAIL、控制台错误断言 12 组全过。
 
 **顺手修复**：`scripts/verify/lib.mjs` 的 `ensureServer()` 在 5173 未启动时 `spawn('npm.cmd', …)` 直接 `EINVAL` 崩溃（Windows + Node ≥ 22 对 `.cmd` 的 spawn 加固），接手方当时因端口已被占用从未走到该分支。改为 `shell: process.platform === 'win32'`（命令参数全为静态常量，无注入面），实测冷启动自动起服务、跑完结束进程树、端口自动释放。
+
+---
+
+## 13. V0.2 · L3 开放题 UI 与判分接口（2026-11-22，外部 agent 执行 `c80f92e` / Qoder 验收）
+
+**交付**（7 文件 +714/−40，未碰 `packages/schema` / `pipeline` / `artifacts` / `web/public/data`）：
+
+- `web/src/lib/openChallenges.ts`：前端本地 `OpenChallenge` / `OpenAnswerKeyEntry` / `OpenAnswerRecord` / `OpenVerdict` 类型 + 三仓库各 2 道 mock 题（`fixture: true` 为字面量类型，编译期不可伪造）+ `gradeOpen(answer, key, evidence)` 纯函数。本地只产出「待评 / 自评」两态，固定文案明确声明「不做本地自动判分，真实 AI 评语在 V0.4 由服务端判分 Function 提供」，无任何 AI 判分伪装。
+- `store.ts`：`openAnswers` 与真实题 `answers` 完全隔离，新增开关/提交/自评/重答 action，切仓库重置作答。
+- `ChallengesView.tsx` + `styles.css`：新增「展开开放题示例（fixture）」开关（默认收起），open 卡走「文本作答 → 提交 → 参考答案对照 + 自查要点 → 自评/待评 → 重新作答」；独立 class，不触碰 `.challenge-card` / `.verdict` / `.option` 既有断言面。
+- `scripts/verify/open-challenge-check.mjs`（27 项）挂入 `run-all`，验证总量从 7 脚本/180 断言变为 **8 脚本/207 断言**。
+
+**Qoder 验收补充证据**：
+
+- mock 题的 evidence 属前端数据、**不在防线校验器覆盖范围内**，故另写一次性脚本 `pipeline/.cache/check-open-fixtures.mjs` 把 6 条 `path/startLine/endLine/anchor` 与 `pipeline/.cache/<repo>/` 真实源码及 `pack.files` 行号上界逐条比对，并核对 `moduleId` 存在：**6/6 命中，0 异常**。
+- 既有 7 个 verify 脚本零改动（仅新增文件 + `run-all.mjs` 一行），「原 180 项零回退」成立。
+- 双 workspace typecheck、web build（604.90 kB js）、三仓库防线自测 14/14 复跑通过。
+
+**发现并修复的回归假红**：`switch-matrix.mjs` 的 `rapid-mash-settled-map` 在 `run-all` 负载下连续两次 206/207，单跑三次 55/55。根因是连点后固定 `sleep(900)` 再接 `check`，而 `check` 要求 `opacity === '1'`（入场动画真正收尾）；失败态显示地图节点已挂载（`mapNodes:11`）只是动画未完。改为轮询与 `check` 完全一致的落定条件（上限 4s），**断言强度不变**；修复后 `run-all` 冷启动连跑两次 **207/207**、exit 0。
+
+**两件裁定事项**：
+
+1. `ChallengeType` **不加 `'open'`**（契约冻结，且加了对三方都没数据受益）。真实 open 题与 challenges 段整段重跑、answer-key 下发一并放到 V0.4。因此 ROADMAP V0.2 的「含 1–2 开放题」以 fixture 演示替代，需用户认可该偏离。
+2. `gradeOpen(answer, key, evidence) → OpenVerdict` 定为 V0.4 判分 Function 的权威返回形状，服务端只扩 `status` 枚举（`+ 'ai-graded'`），不改参数与键名。
