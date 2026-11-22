@@ -38,7 +38,7 @@ npm run typecheck --workspace=@repopilot/web
 npm run build --workspace=@repopilot/web      # vite build
 npm run dev --workspace=@repopilot/web        # 预览
 npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test   # 防线自测 9/9（注意路径相对 pipeline/，不是仓库根）
-npm run verify                                              # 浏览器回归总入口（7 脚本 / 180 断言，L1 起可用）
+npm run verify                                              # 浏览器回归总入口（8 脚本 / 207 断言，L3 起）
 npm run index --workspace=@repopilot/pipeline -- --repo zustand --dry-run   # 安全：只算上下文
 npm run index --workspace=@repopilot/pipeline -- --repo httpie --augment     # 安全：补 learningPath，不碰 QCA
 ```
@@ -53,6 +53,7 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 - 防线自测（`npm run validate`）用例数不减少且全绿。
 - **前端改动**：用 puppeteer + 系统 Edge 实测并给通过条数（配方见 HANDOFF「验证复跑配方」）。没有实测证据不要说"已完成"。
 - `docs/HANDOFF.md` 已按下面格式更新。
+- `docs/PROGRESS.md` 已**追加**本轮小节（做了什么 + 关键证据，只追加、不重写历史）。HANDOFF 会被下一轮覆盖，PROGRESS 才是版本台账——只改 HANDOFF 等于本轮历史丢失。
 - 已提交 commit（消息格式见下）。
 
 ## 每轮结束时必须产出

@@ -61,6 +61,7 @@ node scripts/verify/switch-matrix.mjs       # Fix-1 视图切换矩阵 55 项
 node scripts/verify/learningpath-check.mjs  # 导览逐步走完 learningPath 22 项
 node scripts/verify/map-redesign-check.mjs  # 分层地图 + 导览交互 28 项
 node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/t1200）11 项
+node scripts/verify/open-challenge-check.mjs # L3 开放题 fixture 专项 27 项
 node scripts/verify/open-challenge-check.mjs  # L3 开放题专项 27 项（桌面 23 + 移动 4）
 ```
 
