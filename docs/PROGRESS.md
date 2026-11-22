@@ -486,3 +486,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 - **依赖与范围**：root package.json 未动；lockfile 只新增 workspace 链接与包清单。运行依赖复用 `@repopilot/schema` 和 `zod ^3.24.1`，开发依赖复用既有 `tsx` / `typescript` / `@types/node` 版本，无新增第三方版本。schema、web、pipeline、functions、artifacts 零改动。
 
 零真实 QCA、零 SQL、零平台操作，未读 pipeline/.env；平台侧未结事项仍为 3 条。本轮只证明 Node 下可跑，Deno 可行性留给 L8 实测。等 Qoder 独立复核。
+
+---
+
+## 22. V0.3 · L7 用户实测验收通过 + Qoder 接口裁定（2026-11-22）
+
+**分工变更**：用户明确收回审核动作——回归取证、范围核对由**用户在 cmd 终端自己跑**，Qoder 只输出「命令 + 预期输出 + 红旗条件」清单，不再代跑并汇报"复核通过"。本轮是第一条按新口径验收的任务。Qoder 保留的是只读裁接口形状/契约越界，且证据由用户贴过来。
+
+**用户实测结论（6 条全过，见 HANDOFF §8 表）**：`git show --stat 4adaa68` 恰好 9 个文件（`packages/tools/` 6 个新文件 + lockfile + 两份文档），无 schema/web/pipeline/artifacts 越界、工作区干净；`npm test --workspace=@repopilot/tools` **33/33、0 skipped**；测试无字面量 317、无 `.skip`，全边计数动态读 `pack.depEdges.length`，`deepEqual(second, first)` 证确定性；三仓库 validate 各 **14/14** 且负例打印拒绝原因；密钥扫描面 **86 → 92** 文件、0 命中（新包确实进面、排除规则未失效）；PROGRESS §21 与 HANDOFF §3 登记齐全。
+
+**Qoder 接口裁定（只读代码）**：L7 **通过**——六个输入全部复用 `packages/schema/src/index.ts:218-236` 既有 `*Input`，输出用 `ToolResultSchema.extend({ data })` 收窄冻结契约里的 `unknown`，未自创信封、未动 291 行契约与 `SCHEMA_VERSION`。两条修正随 L8 派发（不单独开轮）：① `contracts.ts:121` 的 `execute(input: unknown, context: unknown)` 第二参数改 schema 已有的 `ToolContext`，把版本错配与预算超限从运行时挪回编译期；② 工具名权威来源固定为 `contracts.ts:13` 的 `ToolNameSchema`（全仓库唯一一份六名字清单），`functions/` 侧不许复制第二份数组——名字漂移的表现是 QCA 调不到工具，最难查。另要求 L8 顺带说明稳定错误码是否打算导出（导出面里没看到，L9/L10 都要消费）。
+
+**本轮新增三条坑（已入 HANDOFF §2）**：
+
+- **不要从截图转述 commit hash**：Qoder 把接手方汇报的 `4adaa68` 读成 `4adaaa68` 写进清单，用户照跑直接"不存在"。今后清单第一条命令是 `git log --oneline -3`，后续引用"本轮 commit"而非字面量。
+- **给用户的命令必须 cmd 原生**：`grep` 在用户终端报"不是内部或外部命令"。取证用 `findstr /N /R "^export"` / `/I /C:"…"` 与反斜杠路径；`git` / `npm` / `node` 可直抄。HANDOFF §3 的命令是 bash 形态，转写时换 shell 不换内容。
+- **交接文档里的命令是 bash 形态**这一事实本身要写明，否则下一轮接手方（同样在 Windows）还会踩。
+
+零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`；平台侧未结事项仍为 3 条。下一站 **L8**（派发词见 HANDOFF §10，含三条接口修正与 Deno 实测口径）。

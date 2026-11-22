@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by 外部 agent（**L7 六个确定性工具统一实现完成**：`packages/tools/` 新建，三仓库真实工件离线测试 **33/33**、全部 **317** 条依赖边均有真实导入行证据，双 workspace + tools typecheck 通过，三仓库防线各 **14/14**。下一步派发 **L8**，Deno 兼容性不在本轮下结论）。
+> 最后更新：2026-11-22 by Qoder（**L7 经用户终端实测验收通过**（接手方 commit `4adaa68`，9 个文件、无越界、33/33、14/14×3、扫描面 86→92）。Qoder 只裁接口形状：结论通过，另下两条修正随 L8 派发。验收分工已改：**取证命令由用户执行**，Qoder 不再代跑。）
 
 ---
 
@@ -31,9 +31,11 @@
 
 **L13 已完成并经 Qoder 独立复核（2026-11-22，接手方 commit `d7749b8`）**：`scripts/scan-secrets.mjs` 挂进 web build 之后。复核复现：扫描自测 **17/17**（6 类负例真拒绝且命中预期模式名、4 个真阴性、输出格式无原文泄漏、文件级用例、env 未读取、目录/锁排除、两态退出码、自身源码 0 命中）；构建三态本机重跑 **exit 0 / 1 / 0**（注入随机拼接假 PAT 后 npm 真失败，输出只有 `路径:行号:模式名`，用 `grep -F` 证明命中原文 0 次出现在终端输出里）；干净扫描 **86 文件 0 命中**，与按同一排除规则独立 `find` 复数 87 减去扫描器显式自排除的 1 个完全吻合；`pipeline/` 下跑 `node ../scripts/scan-secrets.mjs` 同样 PASS（工作目录无关成立）；全量 `npm run verify` **10/10 脚本、261/261 断言、exit 0、0 FAIL**；双 typecheck 通过；三仓库防线自测各 14/14。`git show --stat` 恰好 4 个文件，注入的临时文件从未进历史。
 
-**L7 已完成（2026-11-22，交接基线 `2255405`，本轮 commit 以 git log 为准）**：新建 `packages/tools/`，以 `createTools(pack)` 统一提供 `get_module_card` / `search_symbols` / `search_code` / `read_source` / `get_dependencies` / `get_architecture`。复用冻结 schema 的六个输入契约与 `ToolResult` 形状，在新包内补齐各工具输出 zod 契约；全部只读既有工件及 tree-sitter 解析产物，不 import 前端或 pipeline 调用方。三仓库真实工件测试 **33/33**，含 18 个「仓库×工具」契约/确定性子测与全部 **317 条依赖边**的导入语句证据检查；双 workspace + tools typecheck、三仓库防线各 **14/14** 全绿。未改 schema、web、pipeline、artifacts，未做 Deno 结论。
+**L7 已完成并经用户终端实测验收通过（2026-11-22，接手方 commit `4adaa68`，基线 `2255405`）**：新建 `packages/tools/`，以 `createTools(pack)` 统一提供 `get_module_card` / `search_symbols` / `search_code` / `read_source` / `get_dependencies` / `get_architecture`。复用冻结 schema 的六个输入契约与 `ToolResult` 形状，在新包内补齐各工具输出 zod 契约；全部只读既有工件及 tree-sitter 解析产物，不 import 前端或 pipeline 调用方。三仓库真实工件测试 **33/33**，含 18 个「仓库×工具」契约/确定性子测与全部 **317 条依赖边**的导入语句证据检查；双 workspace + tools typecheck、三仓库防线各 **14/14** 全绿。未改 schema、web、pipeline、artifacts，未做 Deno 结论。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ **阶段 3 V0.3 本地地基 L7 已交付，下一站 = L8**（引用校验器抽共享包 + Deno 可行性验证），其后 L9 → L14 → L12 → L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
+**L7 接口裁定（Qoder，只读代码取证，不涉回归）**：输入复用 `packages/schema/src/index.ts:218-236` 既有六个 `*Input`，输出用 `ToolResultSchema.extend({ data: … })` 收窄，**未自创信封、未动 291 行契约 → 通过**。两条修正随 L8 派发（详见 §10）：① `DeterministicTool.execute` 第二参数由 `unknown` 改为 schema 已有的 `ToolContext`（`packages/tools/src/contracts.ts:121`，第一参数保持 `unknown` 是对的——QCA 回传 JSON 必须运行时校验）；② **工具名的权威来源固定为 `contracts.ts:13` 的 `ToolNameSchema`**（冻结 schema 里没有该枚举，这是全仓库唯一一份六名字清单），`functions/` 侧不许复制第二份数组，Deno 共享形态由 L8 给方案与代价。
+
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ **L7 已交付并经用户实测验收通过（`4adaa68`，9 文件无越界）** → **下一站 = L8**（引用校验器抽共享包 + Deno 可行性验证，派发词须附带 §10 列出的三条接口修正），其后 L9 → L14 → L12 → L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
@@ -58,6 +60,9 @@
 - **`scripts/verify/lib.mjs` 冷启动曾直接崩**：Windows + Node ≥ 22 下 `spawn('npm.cmd', …)` 不带 `shell:true` 会抛 `EINVAL`（`.cmd` 的 spawn 加固）。接手方当时 5173 端口已被占用，从没走到这条分支，所以这个缺陷没被发现。已修（`shell: process.platform === 'win32'`，参数全静态无注入面）。**教训：只在"服务已在跑"状态下验证过的脚本，等于没验证过自动起停那条路**。
 - **交接文档不是静态快照**：L13 轮进行中 Qoder 提交了复核轮 `a30e0ff`（更新 HANDOFF/PROGRESS），外部 agent 拿着开轮时的旧读取去 Edit 直接 miss。**编辑与提交前必须重读 HANDOFF/PROGRESS 当前全文**；基线若移动，回归证据也要在被提交的那棵树上重跑，别拿旧树的数字当新树证据。
 - **复核 `npm run verify` 时不要接 `tail`**（Qoder 本轮自己踩的）：每条脚本的 `PASS n/n` 在各自输出段里，截尾后只剩最后一条与汇总，「261/261」这个对外数字就变成无法自证的转述。要么重定向到文件再 `grep -oE "^PASS [0-9]+/[0-9]+$"` 求和，要么完整读输出。**汇总里的「10/10 脚本 exit 0」不等于断言数没减**。
+- **不要从截图转述 commit hash**（L7 验收轮 Qoder 踩的）：接手方汇报里的 `4adaa68` 被 Qoder 读成 `4adaaa68` 并写进清单，用户照跑直接「不存在」。**取证清单里的 hash 一律让用户自己取**：第一条命令写 `git log --oneline -3`，后续条目引用「本轮 commit」而不是字面量。短 hash 长度也会变（7 位 vs 8 位），肉眼抄最不可靠。
+- **给用户的取证命令必须是 Windows cmd 原生**：用户终端是 cmd，`grep` / `sed` / `awk` / heredoc 一律报「不是内部或外部命令」（L7 轮实测）。用 `findstr /N /R "^export"`、`findstr /N /I /C:"317" /C:"deepEqual"`、反斜杠路径；`git` / `npm` / `node` 本身跨 shell 可直抄。HANDOFF §3 登记的命令是 bash 形态，**照抄给用户必失败**，转写时换 shell 而不是换内容。
+- **验收分工已变更（2026-11-22 用户裁定）**：回归取证、范围核对这类审核**由用户在终端执行**，Qoder 只出「命令 + 预期 + 红旗条件」清单，不再代跑并汇报"复核通过"。Qoder 保留的是**只读裁接口形状/契约越界**，且证据由用户贴过来。本轮 L7 即按此口径验收。
 - **`DepEdge` 没有导入语句行号**：冻结契约只有 `from/to/kind/typeOnly`，工具层必须从工件 `source` 反查真实 import/reexport/require 语句；找不到就省略该条 `citation`，**禁止拿文件首行或模块入口冒充依赖证据**。当前三仓库 317 条边全部能定位，未来解析器支持新语句形式时要同步扩测试。
 - **`createTools(pack)` 会解析完整工件并建立源码倒排索引**：同一仓库应由 dispatch 复用一个注册表，不要每次工具调用都重新 `createTools`；它只做只读派生，不持有会话状态。
 - **QCA 只接收 `summary + evidence`，`data` 给程序用**：所以 `read_source` 的实际源码、`search_code` 的命中行等必须进 `summary`，不能只放在 `data` 里让模型看不到。
@@ -131,7 +136,7 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 
 ## 6. 变更
 
-本轮为 **L7 六个确定性工具统一实现**（基线 `2255405`）：
+本轮为 **Qoder 记录 L7 验收结论与接口裁定**（接手方 L7 commit = `4adaa68`，基线 `2255405`；**代码零改动**，只改两份交接文档）。下面先列 L7 交付内容（已由用户实测确认）：
 
 - 新建 `packages/tools/package.json` / `tsconfig.json`：独立 `@repopilot/tools` workspace，提供 `test` 与 `typecheck`；root `package.json` 未改。
 - 新建 `packages/tools/src/contracts.ts`：六个工具的 data/output zod 契约、`ToolName`、`DeterministicTool` 与注册表类型。
@@ -140,6 +145,7 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 - 新建 `packages/tools/test/tools.test.ts`：三仓库真实工件离线测试，覆盖六工具成功路径、重复执行确定性、错误边界、证据行界/锚点、无前端 import 与全部 317 条依赖边。
 - `package-lock.json` 只新增 workspace 链接与 `packages/tools` 清单；`docs/HANDOFF.md` 更新本轮快照，`docs/PROGRESS.md` 追加 §21。
 - `packages/schema/src/index.ts`、web、pipeline、functions、artifacts、web/public/data 零改动；零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+- **Qoder 本轮改动**：`docs/HANDOFF.md`（头部 / §1 / §2 / §6 / §8 / §9 / §10 / §11）、`docs/PROGRESS.md` 追加 §22。
 
 ## 7. 决策
 
@@ -154,7 +160,18 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 
 ## 8. 验证证据
 
-以下均由本轮外部 agent 在基线 `2255405` 的当前工作树上亲自执行：
+**L7 验收由用户在 cmd 终端实测执行（2026-11-22，分工见 §2 最后一条）**，Qoder 未代跑回归：
+
+| # | 取证命令 | 用户实测结论 |
+|---|---|---|
+| 1 | `git log --oneline -3` + `git show --stat 4adaa68` + `git status --short` | 清单原写的 `4adaaa68` 不存在（Qoder 从截图转述错），改用实际 hash 后：**恰好 9 个文件**、无 schema/web/pipeline/artifacts 越界、工作区干净 |
+| 2 | `npm test --workspace=@repopilot/tools` | **33/33、0 fail、0 skipped、exit 0** |
+| 3 | `findstr /N /I /C:"317" /C:"deepEqual" /C:".skip" packages\tools\test\tools.test.ts` | 无字面量 317、无 `.skip`；`deepEqual(second, first)` 用于重复执行确定性；全边计数动态读 `pack.depEdges.length`，**非硬编码** |
+| 4 | 三仓库 `npm run validate -- ../artifacts/<repo>/<commit>/pack.json --self-test` | 各 **14/14、无跳过、exit 0**，负例均打印具体拒绝原因 |
+| 5 | `node scripts/scan-secrets.mjs` | `PASS (92 text files scanned, 0 hits)`——扫描面从 86 正常增至 92，新包确实进面且排除规则未失效 |
+| 6 | `findstr /N /C:"## 21" docs\PROGRESS.md` + `findstr /N /C:"packages/tools" docs\HANDOFF.md` | PROGRESS 第 479 行有 §21；HANDOFF §3 第 91/94 行登记了单测跑法与「工作目录 = 仓库根」 |
+
+下面这段是接手方自报、已被上表逐项覆盖，保留作交付说明：
 
 - **离线单测**：仓库根 `npm test --workspace=@repopilot/tools` = **33/33，0 fail / 0 skipped，exit 0**。其中三仓库×六工具共 18 个子测逐一验证 output schema、证据路径/版本/行界/锚点与相同输入重复执行 `deepEqual`；错误路径覆盖未知模块、非法 limit、空白查询、无命中、幽灵路径、倒置/越界区间、无效上下文和版本错配。
 - **依赖证据全覆盖**：单测逐条执行 zustand 23 + httpie 201 + fastify 93 = **317/317** 条 `depEdges`，每条 citation 都指向 `from` 文件的真实 import/from/require 行，锚点文本与该行一致；另用独立命令复算覆盖率，三仓库均 missing 0。
@@ -168,11 +185,14 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 - **当前 `ToolResultSchema.data` 只是 `unknown`**：本轮在各工具自己的 output schema 中收窄，L9 dispatch 应使用注册表暴露的 `outputSchema` 做统一复检，不能只校验通用信封；这是本地补契约，不构成修改冻结 schema 的理由。
 - **依赖行反查与当前 parser 支持的语句形式同边界**：现三仓库 317 条无缺口；未来 parse 支持新的 import 语法或更多语言时，工具定位器与全边覆盖测试必须同步扩展，不能靠默认 `file:1` 保持表面全绿。
 - **注册表应随仓库复用**：每次 `createTools` 都重新 zod 解析并建倒排索引，L9 若按调用创建会浪费 CPU；这是调用方注意事项，本轮按约束未改任何 dispatch/前端/pipeline 调用方。
+- **`packages/tools` 的导出面里没有错误码枚举**：§7 声称「使用稳定 code」，但 `findstr /R "^export"` 在 `contracts.ts` / `index.ts` 只看到 schema、类型、`DeterministicTool`、`ToolRegistry` 与 `createTools`。L10 的拒答提示与 L9 的 `custom_tool_result` 回填都要消费它。**L8 顺带说明是内部字符串还是打算导出联合类型（只说明，不强求改）**，别到 L9 才发现两边各自硬编码字符串。
 - 既有发现继续有效：L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等均未在本轮扩大范围处理。
 
 ## 10. 下一步
 
-- **下一站 = L8（引用校验器抽共享包 + Deno 可行性验证，优先）**，以本轮 L7 commit 为基线。顺序仍是 L7 → L8 → L9 → L14 → L12 → L10 → L11；L7 只证明 Node 可跑，Deno 对 npm workspace + TS 源文件入口的实际支持必须由 L8 实测并给替代方案，不能提前写成兼容或不兼容。
+- **下一站 = L8（引用校验器抽共享包 + Deno 可行性验证，优先）**。基线取 Qoder 记录本轮验收的那条文档 commit——派发前用 `git log --oneline -3` 自取短 hash，**不要抄本文档里的字面量**（§2 已记这条坑）。顺序仍是 L8 → L9 → L14 → L12 → L10 → L11。
+- **L8 派发词必须带的三条接口修正（Qoder 裁定，属 L8 范围外的形状问题，只做这三条）**：① `packages/tools/src/contracts.ts:121` 的 `DeterministicTool.execute` 第二参数 `unknown` → 从 `@repopilot/schema` import 的 `ToolContext`（第一参数保持 `unknown`），调用点与单测同步；② 工具名权威来源固定为 `contracts.ts:13` 的 `ToolNameSchema`，`functions/` 不许复制第二份名字数组，Deno 若吃不了 npm workspace 要给共享方案与代价；③ 说明稳定错误码是内部字符串还是导出联合类型（只说明）。除这三条外 `packages/tools/` 仍属只读，不许顺手重构。
+- **L8 的验收口径另加两条**：TASKS 里写的「9/9+」是旧口径，**当前是 14 例**，抽包后必须仍 14/14 且不许改写 `validate.ts` 既有 issue 消息文案；**Deno 结论必须附实际执行命令与原始输出**，推断性结论直接打回；若本机没装 Deno 或需联网安装 runtime，**停下问用户**，不许擅自装。
 - **L17 不是下一站**：属 TASKS「储备」段，前置是 V0.3 联调通过 + Function 骨架定型（Qoder 平台侧，阶段 4）。现在派发会让接手方自创接口，违反 §4。
 - **L2.7 演示视图体验优化按用户 2026-11-22 裁定插在 L12 之后、L10 之前**（用户原话「L2.7 我打算在 L12 完成后再开始，也就是 L10 前」）。它的输入是**用户主观评价**（等轴测观感、自动播放节奏、旁白密度、是否推广 httpie/fastify），阻塞在用户侧——已建议用户不必等到 L12，任何时候先看一眼 `npm run dev` 的动态演示并把不满点记给我攒着，到点直接派，避免 L2.7 滑期把 L10 卡成「两层未签字的视图改动叠加」。**L10 开工前必须确认 L2.7 已交付或用户明确放弃签字**，否则归因风险由 L10 承担。
 - **L2.6 边标签通道可读性不依赖用户评价**，且改 `mapLayout.ts` / `MapView.tsx`，与 L2.7 的 `isoLayout.ts` / `DemoView.tsx` 是两组文件、顺序无关，可在 L8–L12 之间任意空隙单独插入（仍严格串行，不并发提交）。
@@ -180,7 +200,9 @@ npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L7 已交付**：`@repopilot/tools` 的入口是 `createTools(pack)`，恰好注册六个工具；输入复用冻结 schema，输出契约在 `packages/tools/src/contracts.ts`。L9 dispatch 复用每仓库一个注册表，并逐结果跑该工具的 `outputSchema`。
+- **L7 已交付并经用户实测验收通过（`4adaa68`）**：`@repopilot/tools` 的入口是 `createTools(pack)`，恰好注册六个工具；输入复用冻结 schema，输出契约在 `packages/tools/src/contracts.ts`。L9 dispatch 复用每仓库一个注册表，并逐结果跑该工具的 `outputSchema`。
+- **两条接口裁定随 L8 执行**：`execute(input: unknown, context: ToolContext)`——context 不许留 `unknown`，冻结 schema 的 `ToolContext`（含 `repoVersion` 与 `budget.maxToolRounds`）就是为此准备的，input 保持 `unknown` 才对；**工具名清单全仓库唯一 = `ToolNameSchema`**，schema 里没有它，任何 Deno 侧共享必须走方案而非复制数组。
+- **验收分工（2026-11-22 用户裁定，长期有效）**：回归取证与范围核对由**用户在 cmd 终端跑**，Qoder 只出「命令 + 预期 + 红旗」清单；Qoder 保留只读裁接口形状，证据由用户贴。给用户的命令一律 cmd 原生（`findstr`、反斜杠路径），commit hash 让用户 `git log --oneline -3` 自取。
 - **file:line 是硬口径**：源码/命中行必须进 summary；依赖证据从真实导入语句反查，找不到就缺省；架构 graph 边没有独立引用时不编。当前三仓库 **317/317** 条依赖边有实证，后续改 parser 必须保住这条全边测试。
 - **L7 验证基线**：仓库根 `npm test --workspace=@repopilot/tools` = **33/33**；tools/pipeline/web typecheck 全绿；三仓库 validate 各 **14/14**。单测离线、只读真实工件，不读 `.env`。
 - **Deno 结论仍空缺**：L7 的 `src/` 未用 Node 内置模块，但这不等于已证明 Deno 可消费 npm workspace；L8 必须实测 TS 源文件入口、包解析与替代方案代价。
