@@ -12,7 +12,14 @@ import { REPOS, checkRepo, ensureRepo, repoById, repoCommit, MAX_SOURCE_LINES, t
 import { zustandChallenges, zustandGraph, zustandModules } from './fixtures/zustand.ts'
 import { runSelfTest, validateMermaidSyntax, validatePack } from './validate.ts'
 import { buildLearningPath } from './learningPath.ts'
-import { dryRun, generateSemantic, type GenerationReport } from './generate.ts'
+import {
+  dryRun,
+  dryRunModules,
+  generateModulesSemantic,
+  generateSemantic,
+  mergeGenerationReport,
+  type GenerationReport,
+} from './generate.ts'
 import { QcaError } from './qca.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -39,6 +46,36 @@ const resume = resumeRaw
       }
     })()
   : undefined
+const moduleSelection = ((): string[] | undefined => {
+  if (!hasFlag('modules')) return undefined
+  const raw = flagValue('modules')
+  if (!raw || raw.startsWith('--')) {
+    console.error('用法错误：--modules 需要逗号分隔的模块 id，例如 --modules immer-middleware')
+    process.exit(2)
+  }
+  const ids = raw.split(',').map((s) => s.trim())
+  if (ids.some((id) => !id)) {
+    console.error('用法错误：--modules 包含空模块 id')
+    process.exit(2)
+  }
+  if (new Set(ids).size !== ids.length) {
+    console.error('用法错误：--modules 不允许重复的模块 id')
+    process.exit(2)
+  }
+  return ids
+})()
+if (moduleSelection && hasFlag('all')) {
+  console.error('用法错误：--modules 一次只能配合一个 --repo，不能与 --all 同用')
+  process.exit(2)
+}
+if (moduleSelection && augment) {
+  console.error('用法错误：--modules 不能与 --augment 同用')
+  process.exit(2)
+}
+if (moduleSelection && (resume?.graph || resume?.challenges)) {
+  console.error('用法错误：--modules 只允许复用 modules 会话，--resume 不得包含 graph/challenges 会话')
+  process.exit(2)
+}
 const repoIds = hasFlag('all')
   ? REPOS.map((r) => r.id)
   : [flagValue('repo') ?? 'zustand']
@@ -86,6 +123,24 @@ async function writeArtifacts(pack: RepoKnowledgePack, id: string, report?: Gene
   console.log(`完成：artifacts/${id}/${short}/`)
   console.log(`  ${pack.modules.length} 模块卡 / ${pack.graph.nodes.length} 图节点 / ${pack.challenges.length} 挑战题 / ${totalLines} 行源码`)
   console.log(`  前端数据已同步：web/public/data/`)
+}
+
+async function readExistingPack(id: string, commit: string): Promise<RepoKnowledgePack> {
+  const packPath = path.join(root, 'artifacts', id, commit.slice(0, 7), 'pack.json')
+  try {
+    return JSON.parse(await readFile(packPath, 'utf8')) as RepoKnowledgePack
+  } catch (e) {
+    throw new Error(`无法读取局部重生成所需的既有工件 ${packPath}：${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function readExistingReport(id: string, commit: string): Promise<GenerationReport> {
+  const reportPath = path.join(root, 'artifacts', id, commit.slice(0, 7), 'generation-report.json')
+  try {
+    return JSON.parse(await readFile(reportPath, 'utf8')) as GenerationReport
+  } catch (e) {
+    throw new Error(`无法读取局部重生成所需的既有生成报告 ${reportPath}：${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
 function fixturePack(spec: RepoSpec, commit: string, parsed: Awaited<ReturnType<typeof parseRepo>>): RepoKnowledgePack {
@@ -169,14 +224,34 @@ for (const id of repoIds) {
     process.exit(1)
   }
 
+  const existingPack = moduleSelection ? await readExistingPack(id, commit) : undefined
+  const existingReport = moduleSelection && !dry ? await readExistingReport(id, commit) : undefined
+
   if (dry) {
+    if (moduleSelection && existingPack) {
+      try {
+        console.log('[2/4] 模块卡局部 dry-run：只打包目标模块上下文与提示词…')
+        const out = await dryRunModules(spec, commit, parsed, existingPack, moduleSelection)
+        console.log(`  目标模块（${out.moduleIds.length}）：${out.moduleIds.join(', ')}`)
+        console.log(`  上下文文件（${out.contextFiles.length}）：`)
+        for (const file of out.contextFiles) console.log(`    - ${file}`)
+        console.log(`  预估 token：${out.promptTokens}（提示词全文；其中源码上下文 ${out.contextTokens}）`)
+        console.log(`  上下文跳过文件：${out.skipped.length > 0 ? out.skipped.join(', ') : '无'}`)
+        console.log('  QCA 请求：0（dry-run 不读取 PAT、不发起请求）')
+        console.log(`完成：${out.dir}`)
+      } catch (e) {
+        console.error(`[modules] ${e instanceof Error ? e.message : String(e)}`)
+        process.exit(1)
+      }
+      continue
+    }
     console.log('[2/4] dry-run：打包上下文与提示词（不发起任何 QCA 调用）…')
     const outDir = await dryRun(spec, commit, parsed)
     console.log(`完成：${outDir}`)
     continue
   }
 
-  if (id === 'zustand' && !useQca) {
+  if (id === 'zustand' && !useQca && !moduleSelection) {
     console.log('[2/4] 合并 fixture 语义层（模块卡 / 架构图 / 挑战题）…')
     const pack = fixturePack(spec, commit, parsed)
     console.log('[3/4] 证据校验硬门禁…')
@@ -197,11 +272,15 @@ for (const id of repoIds) {
     continue
   }
 
-  console.log('[2/4] QCA 结构化生成（模块卡 / 架构图 / 挑战题）…')
+  console.log(moduleSelection
+    ? `[2/4] QCA 局部生成模块卡（${moduleSelection.join(', ')}），其余段不重跑…`
+    : '[2/4] QCA 结构化生成（模块卡 / 架构图 / 挑战题）…')
   try {
-    const { pack, report } = await generateSemantic(spec, commit, parsed, resume)
-    console.log(`      模型 ${report.model} / ${report.attempts} 次尝试 / ${report.calls.length} 次调用 / 合计 ${report.calls.reduce((n, c) => n + c.totalCredits, 0).toFixed(2)} credits`)
-    console.log('[3/4] 证据校验硬门禁…（生成器内置，已通过）')
+    const { pack, report } = moduleSelection
+      ? await generateModulesSemantic(spec, commit, parsed, existingPack!, moduleSelection, resume?.modules)
+      : await generateSemantic(spec, commit, parsed, resume)
+    console.log(`      模型 ${report.model} / ${report.attempts} 次尝试 / ${report.calls.length} 次调用 / 本次合计 ${report.calls.reduce((n, c) => n + c.totalCredits, 0).toFixed(2)} credits`)
+    console.log('[3/4] 合并后全量证据校验硬门禁…（生成器内置，已通过）')
     const selfTest = await runSelfTest(pack)
     for (const c of selfTest.cases) console.log(`      ${c}`)
     if (!selfTest.passed) {
@@ -209,7 +288,7 @@ for (const id of repoIds) {
       process.exit(1)
     }
     console.log('[4/4] 写入版本化工件…')
-    await writeArtifacts(pack, id, report)
+    await writeArtifacts(pack, id, existingReport ? mergeGenerationReport(existingReport, report) : report)
   } catch (e) {
     if (e instanceof QcaError && e.code === 'gate_not_confirmed') {
       console.error(`[门控] ${e.message}`)
@@ -218,10 +297,15 @@ for (const id of repoIds) {
     const report = (e as Error & { report?: GenerationReport }).report
     if (report) {
       const artifactDir = path.join(root, 'artifacts', id, commit.slice(0, 7))
+      const failureReport = existingReport ? mergeGenerationReport(existingReport, report) : report
       await mkdir(artifactDir, { recursive: true })
-      await writeFile(path.join(artifactDir, 'generation-report.json'), JSON.stringify(report, null, 2))
+      await writeFile(path.join(artifactDir, 'generation-report.json'), JSON.stringify(failureReport, null, 2))
       console.error(`生成失败，报告已写入 ${artifactDir}/generation-report.json`)
       for (const i of report.finalIssues) console.error(`  [${i.where}] ${i.message}`)
+    }
+    if (moduleSelection && !(e instanceof QcaError)) {
+      console.error(`[modules] ${e instanceof Error ? e.message : String(e)}`)
+      process.exit(1)
     }
     throw e
   }

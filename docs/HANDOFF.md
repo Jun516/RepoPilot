@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by 外部 agent（L5 完成：生成成本台账脚本化）。
+> 最后更新：2026-11-22 by 外部 agent（L5.5 完成：模块卡局部重生成能力，本地仅 dry-run）。
 
 ---
 
@@ -21,7 +21,7 @@
 
 **V0.2 剩余**：L6 抽检已完成（commit `19e583e`，报告见 `docs/PROGRESS.md` §10）：34 张模块卡 → 9 条可疑项（6 高置信 / 3 待确认）。**Qoder 已独立验证 4 条为真实事实错误**：S1（immer `replace=true` 仍走 produce，非原样透传）、S3（headers 用 `HTTPHeadersDict`/`CIMultiDict`，非 `MultiValueOrderedDict`）、S4（重名后缀首个是 `-1`，不存在 `-0`）、S5（会话路径漏 `sessions/` 层级）。同报告附带的「2 条路径元数据异常」经复核为**误报，已撤回**。
 
-**已定修复路线**：走**定向重生成**而非整段重跑 → 依赖新任务 **L5.5**（`--modules` 局部重生成，见 TASKS.md）。L5.5 落地后由 Qoder 只重跑错的 6 张卡（预估 1–2 credits），提示词加"每个论断必须落到具体行号，不确定就少写"。**L5.5 + 重生成完成前，L2 / L2.5 不要开工**——模块卡内容会变，布局与演示坐标会返工。
+**L5.5 已完成**：`--modules <id,id,...>` 支持目标模块 dry-run、精确 id 集合校验、局部 QCA 生成、原位合并、合并后全量校验与防线自测；真实 QCA 调用仍由 Qoder 执行。本地只用 `--dry-run` 和 `.cache` 中明确标记 `fixture:true` 的临时合并演练自证，未改真实工件。**真实局部重生成完成前，L2 / L2.5 不要开工**——模块卡内容会变，布局与演示坐标会返工。
 
 其余：开放题口径 → 用户验收 → V0.2 检查点。
 
@@ -76,51 +76,59 @@ node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
 - [ ] V0.3 平台四步：开 Sites 后端 + 平台 PAT、DB 迁移、公开发布、真实 QCA 问答联调 — Qoder — 阻塞 V0.3 后半
-- [ ] L6 的 9 条模块卡可疑项与 2 条 skipped_files 路径异常复核，决定是否重生成对应语义段/报告 — Qoder + 用户 — 阻塞 V0.2 工件质量验收
+- [ ] 用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成（预估 1–2 credits），并复核其余 3 条待确认项 — Qoder + 用户 — 阻塞 V0.2 工件质量验收
 - [ ] httpie / fastify 各补 1–2 道 `open` 挑战题（重生成 challenges 段，约 3–5 credits/仓库） — Qoder — 阻塞 V0.2 验收项"含开放题"
 - [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
 
 ## 6. 变更
 
-**L5 · 生成成本台账脚本化**：
+**L5.5 · 模块卡局部重生成能力**：
 
-- 新增 `scripts/cost-report.mjs`（只读、零依赖、Node ESM）：读 `artifacts/<repo>/<commit>/generation-report.json`，输出每仓库每段（modules/graph/challenges）credits、上下文 tokens、跳过文件数、attempts、合计的汇总表，附 contextSkipped 路径明细（标注"以报告原文为准，不假定路径存在"）。
-- 用法 `node scripts/cost-report.mjs [artifacts目录]`：缺省按脚本位置解析仓库根 `artifacts/`；参数支持相对（按 cwd）与绝对路径；无写死绝对路径。未找到报告或报告解析失败 → 明确报错 exit 1。
-- 同一 purpose 多次调用（重试 / resume）按段累加；出现未知 purpose 动态追加列，不静默丢弃。
-- 未修改任何 web / pipeline / schema 源码、工件、answer-key 或测试脚本；不触发 QCA / 网络 / SQL / 平台操作。
+- `pipeline/src/generate.ts`：新增局部模块输出 schema、目标模块上下文裁剪与提示词、`dryRunModules`、`mergeModuleCards`、`mergeGenerationReport`、`generateModulesSemantic`。真实生成路径只调用 `purpose=modules`，不会调用 graph/challenges 生成函数。
+- `pipeline/src/index.ts`：新增 `--modules <id,id,...>` 参数解析与冲突检查；dry-run 打印目标 id、上下文文件、提示词/上下文 token、跳过文件和 `QCA 请求：0`；真实路径读取既有真实工件与报告，合并通过全量校验和防线自测后才写回。
+- 合并按原模块数组顺序原位替换指定 id；返回 id 缺失、额外或重复都会拒绝。未知 id、非 QCA 既有工件、commit 不匹配、既有工件校验失败均明确报错。
+- 生成报告保留历史 calls 并追加带 `moduleIds` 的 modules 调用；graph/challenges 历史调用不覆盖。`attempts` / `contextTokens` 累加，跳过与可疑文件去重合并。
+- 验证产物仅写入已 gitignore 的 `pipeline/.cache/`；合并演练卡片明确 `fixture:true`，未写入 `artifacts/` 或 `web/public/data/`，未冒充 QCA 新产物。
+- 未修改 schema、web、真实工件、answer-key 或既有测试脚本；未执行真实 QCA、SQL 或平台操作。
 
 ## 7. 决策
 
-- 台账只消费 `generation-report.json` 的 `calls[].totalCredits` 聚合值——pipeline 已在 `qca.ts` 从 usage 事件**顶层** `total_credits` 聚合（坑清单第 1 条在源头已处理），脚本不重复解析原始事件流，也不读 `.cache/qca-usage.json`。model/sandbox 拆分不在报告里，如需拆分的台账需 Qoder 扩展报告字段（generation-report 非冻结契约，但不自行改）。
-- 金额用整数分（`Math.round(x*100)`）累加后格式化为两位小数，避免浮点尾差。
-- 数据驱动、无内置期望值：不把 5.66 / 21.60 写死进脚本断言，L5.5 局部重生成后无需改脚本；与手工账核对属验收动作而非脚本职责。
-- 坏报告（缺 calls / credits 非有限非负数）明确报错 exit 1，不静默跳过；缺目录同样 exit 1。
-- `contextSkipped` 按报告原文输出并标注不假定路径存在，沿用 L6 确立的口径。
+- **上下文范围**：只打包目标卡片 `entry.path` / `keySymbols[].path` 及其直接 import 邻居，不做全仓库 modules 上下文重跑；目标引用文件若因安全检查或预算未入包则直接失败，不生成无证据卡片。
+- **token 口径**：dry-run 同时报告源码上下文 tokens 与完整提示词 tokens（含目标约束和过滤后的导出符号索引），后者是本次调用的预估值。
+- **局部语义**：QCA 返回的 modules 数组必须与请求 id 集合完全一致；合并只原位替换目标卡片，非目标卡片及 repo/files/symbols/depEdges/graph/graphMermaid/learningPath/challenges/source 全部从既有工件克隆，不重算、不重排。
+- **元数据规则**：`generator.semantic` 保持 `qca`，且拒绝把真实 QCA 卡片合并进非 QCA 工件；`generator.deterministic` 不变；合并候选对象使用新的 `indexedAt`，只有全量校验与防线自测通过后才写回，失败时盘上时间戳不变。
+- **重试边界**：既有工件先过全量校验；合并后只有目标模块/schema 错误才重试目标模块，出现非目标段错误直接失败，绝不借局部任务重跑其他段。
+- **成本台账**：局部调用仍记 `purpose=modules`，附加 `moduleIds` 标识目标；旧 calls 原样保留并追加新调用，因此 L5 的 `cost-report.mjs` 无需修改，graph/challenges 账目不因局部重生成丢失。
+- **CLI 边界**：`--modules` 不与 `--all` / `--augment` 同用；`--resume` 只允许 modules 会话。缺值、空 id、重复 id 是用法错误（exit 2），不存在的模块 id 是执行错误（exit 1）。
 
 ## 8. 验证证据
 
-- `node scripts/cost-report.mjs`：3 份报告全部解析成功——zustand **5.66**（2.31/0.35/3.00）、httpie **8.57**（3.24/0.47/4.86）、fastify **7.37**（3.72/0.36/3.29），合计 **21.60**；tokens 14,003/59,960/59,746、跳过 0/6/2、attempts 1/1/1，与 `docs/PROGRESS.md` V0.2 §6/§9 手工账**逐项一致**。
-- 冒烟 4/4：外部 cwd 运行 exit 0 且输出不变；相对路径参数 exit 0；不存在目录 exit 1；坏 credits 报告 exit 1（真拒绝，非跳过）。期间修掉一个真 bug：Windows 下 `path.join(cwd, 绝对路径)` 不重置路径，已改 `path.resolve`。
-- `npm run typecheck`：pipeline + web 均通过；防线自测 zustand 真实工件 **9/9**。
-- 未改 web 代码，按完成定义不触发 build / 浏览器回归；零 QCA、零 SQL、零平台操作、未读取 `.env`。
+- **验收① dry-run 实际输出**：`npm run index --workspace=@repopilot/pipeline -- --repo zustand --modules immer-middleware --dry-run` exit 0；列出目标 `immer-middleware`、2 个上下文文件 `src/middleware/immer.ts` / `src/vanilla.ts`、完整提示词 **2134 tokens**、源码上下文 **1676 tokens**、跳过文件无、`QCA 请求：0`。`pipeline/.cache/zustand/dry-run-modules/meta.json` 同步记录 `qcaRequests: 0`。
+- **验收② 合并字节级证据**：系统 Node `v22.23.2` 临时合并演练 **31/31**；10 张非目标卡片逐一 JSON 字节值相等，schemaVersion/repo/files/symbols/depEdges/graph/graphMermaid/learningPath/challenges/source 全部相等，模块顺序不变。`git diff --no-index pipeline/.cache/l5-5-pack-before.json pipeline/.cache/l5-5-pack-after.json` 只有 3 处预期 hunk：`generator.indexedAt`、目标卡 summary 的 `[merge-fixture]` 前缀、目标卡 `fixture:false → true`；没有其他模块卡或其他段 diff。
+- **验收③ 合并后校验**：`npm run validate --workspace=@repopilot/pipeline -- .cache/l5-5-pack-after.json --self-test` 通过，11 模块 / 12 挑战 / 16 文件，防线自测 **9/9**（基线同为 9/9，数量未减少）；`npm run typecheck --workspace=@repopilot/pipeline` 与 web workspace 均通过。
+- **验收④ 未知 id**：同一 dry-run 命令改传 `--modules not-a-real-module` 实际 **exit 1**，输出 `[modules] 不存在的模块 id: not-a-real-module` 并列出可用 id；没有静默跳过，也未进入 QCA。
+- 额外合并断言：历史 generation-report calls 原样保留，只追加 modules，graph/challenges 账目不变；合并未知 id 同样拒绝。
+- 未改 web 代码，按完成定义不触发 build / 浏览器回归；零真实 QCA、零 SQL、零平台操作，未读取 `.env`，真实工件与前端数据均未改。
 
 ## 9. 顺手发现
 
+- `learningPath` 的步骤标题与 evidence 是生成时从旧模块卡派生的副本；L5.5 按验收要求保持该段字节级不变，因此目标卡若改了 name/entry，学习路径不会自动同步。现有校验只验证 evidence 自身有效，不检查它与新卡片是否一致；Qoder 真实重生成后应抽检目标模块对应步骤，是否另设确定性同步任务由用户决定。
 - 入库 `three-repo-check` 虽名为全量，实际每仓库只点首题、首步与一次证据跳转，模块卡点击也未覆盖三仓库；L6 按只读边界用内联命令补测，后续可在独立任务中决定是否把这些断言入库。
-- **盘上 generation-report 的 contextSkipped 与旧记载不一致**：httpie 现为含 `httpie/ssl_.py` 的 6 条有效路径，fastify 现为 `lib/validation.js` / `lib/wrap-thenable.js`——§2 坑清单与 PROGRESS §10 记的「`ssl.py` / `lib/http-methods.js` 路径异常」在当前盘上报告里已不存在，报告疑似被平台侧更新过。本轮未改旧文案与工件，留 Qoder 统一口径（此条更新自 L6 的同类发现）。
+- **盘上 generation-report 的 contextSkipped 与旧记载不一致**：httpie 现为含 `httpie/ssl_.py` 的 6 条有效路径，fastify 现为 `lib/validation.js` / `lib/wrap-thenable.js`——§2 坑清单与 PROGRESS §10 的旧「路径异常」记载在当前盘上报告里已不存在，留 Qoder 统一口径。本轮未改旧报告或工件。
 - 移动端判分全流程仍未覆盖；L6 补充全量实测为桌面 1440×900，移动端沿用入库脚本的溢出/时间轴检查。
 
 ## 10. 下一步
 
-- L5 已完成。按已定修复路线，下一条是 **L5.5**（`--modules` 局部重生成，外部 agent 只用 `--dry-run` 自证）→ Qoder 重生成已证实错误的模块卡 → 之后才开工 L2 / L2.5。
-- 每次生成 / 局部重生成后复跑 `node scripts/cost-report.mjs` 对账；L5.5 落地后可用它核对"只有目标段 credits 变化、其余段账目不动"。
-- Qoder/用户继续核对 PROGRESS §10.5 的 S5/S4/S1 与其余可疑项；「等平台侧」4 条不变。
+- **交给 Qoder**：按 L6 高置信 6 张卡清单执行真实 `--modules <id,id,...>` 局部重生成；逐仓库只传目标 id，不回退成整段 modules/graph/challenges 重跑。真实调用前可先用相同参数加 `--dry-run` 核对上下文。
+- 每次真实局部重生成后：复跑全量 validate + 防线自测、`node scripts/cost-report.mjs` 对账（旧 calls + 新 modules）、`npm run verify` 浏览器回归，并检查目标模块对应的 learningPath 步骤。
+- Qoder/用户复核其余 3 条待确认项；真实局部重生成验收完成前，L2 / L2.5 继续暂停。「等平台侧」共 4 条。
 
 ## 11. 给 Qoder 的记忆更新
 
-- L5 已完成：`scripts/cost-report.mjs` 入库，`node scripts/cost-report.mjs [artifacts目录]` 可复跑；输出与 PROGRESS V0.2 §6/§9 手工账逐项一致（zustand 5.66 / httpie 8.57 / fastify 7.37 / 合计 21.60，2026-11-22 实测）。
-- 台账口径：只消费 `calls[].totalCredits`（usage 事件顶层 `total_credits` 的聚合）；同 purpose 多次调用按段累加；金额整数分累加；坏报告 exit 1；**无内置期望 credits**，工件重生成后无需改脚本。
-- model/sandbox credits 拆分只在 `pipeline/.cache/qca-usage.json`，不在 generation-report；如需拆分台账请 Qoder 扩展报告字段，外部 agent 不自行改。
-- **盘上 contextSkipped 已是有效路径**：httpie 含 `ssl_.py`（6 条），fastify 为 `lib/validation.js` / `lib/wrap-thenable.js`（2 条）；§2 坑清单与 PROGRESS §10 的「路径异常」记载已过时，待 Qoder 统一修正。fastify 跳过清单里没有 `lib/http-methods.js`。
-- Windows 坑：`path.join(cwd, 绝对路径)` 不会重置路径，CLI 参数解析要用 `path.resolve`（本脚本已踩过并修复）。
-- L6 结论仍然有效：9 条可疑项（高置信 6 / 待确认 3）、「186/186 为只读内联补测口径」、防线自测命令带工件路径、浏览器断言等待 600ms——均未被本轮改变。
+- **L5.5 已完成**：`npm run index --workspace=@repopilot/pipeline -- --repo zustand --modules immer-middleware --dry-run` 可复跑；输出目标 id、目标上下文文件、完整提示词/上下文 tokens 与 `QCA 请求：0`。真实 QCA 局部生成由 Qoder 去掉 `--dry-run` 后执行，外部 agent 未执行。
+- 局部上下文 = 目标卡 entry/keySymbols 文件 + 直接 import 邻居；目标引用未入包会失败。QCA 返回 id 集合必须精确匹配，合并按原顺序只替换目标卡，不重算 graph/challenges/learningPath。
+- 元数据口径：只允许在 `generator.semantic=qca` 的既有工件上合并；semantic/deterministic 不变，indexedAt 在成功合并候选上刷新且仅校验全部通过后写回。局部生成失败不得覆盖盘上 pack。
+- 报告口径：旧 generation-report calls 原样保留，新 modules 调用带 `moduleIds` 追加；attempts/contextTokens 累加，contextSkipped/suspiciousFiles 去重合并。`scripts/cost-report.mjs` 无需修改。
+- 本地证据：immer dry-run 2 文件、2134 prompt tokens / 1676 context tokens；临时 fixture 合并演练 31/31，`git diff --no-index` 仅 indexedAt + 目标卡两处字段；合并后全量校验与防线 9/9；未知 id exit 1。
+- `learningPath` 不随目标卡自动同步是刻意遵守"其他段字节级不变"的结果，不是漏做整段重跑；真实重生成后需抽检对应步骤，是否新增同步任务由用户另行派发。
+- L6 结论未被本轮改变：9 条可疑项（高置信 6 / 待确认 3），S1/S3/S4/S5 已独立证实；真实工件仍保持原样，等待 Qoder 局部重生成。旧 contextSkipped「路径异常」以当前盘上报告为准，待 Qoder 统一文档口径。
