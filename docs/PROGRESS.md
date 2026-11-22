@@ -519,3 +519,23 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 - **范围**：root package.json 未改，lockfile 只增加 evidence workspace 链接/清单和 pipeline 依赖。schema、web、functions、artifacts、`web/public/data` 零最终改动，临时 Deno 探针已删除。零真实 QCA、零 SQL、零平台操作，未读 `pipeline/.env`，未拉取 JSR。
 
 平台侧未结事项由 3 条增至 **4 条**：新增「确认 Sites Function 是否支持根 node_modules + npm workspace 链接」，只阻塞真实 Function 部署，不阻塞本地离线 L9。下一站 **L9**。
+
+---
+
+## 24. V0.3 · L8 用户实测验收 + Qoder 接口裁定（2026-11-22，Qoder 执行）
+
+**交接基线**：`3dd2841`（L8 交付，工作区干净；Qoder 用 `git log --oneline -3` 自取核对，未从截图转述）。本轮**零代码改动**，只更新 `docs/HANDOFF.md` 与追加本小节。
+
+**验收方式按新分工执行**：8 项取证全部由用户在 cmd 终端跑并把结果贴回（范围 12 文件零越界 / 三仓库 validate 各 14/14 且 13 负例打印拒绝原因 / `validate.ts` diff 的 `+` 行零中文文案 / 四包 typecheck + tools 33-33-0-skipped / Deno 段有命令与原始输出 / `ToolContext` 与工具名唯一来源 / 扫描 95 文件 0 命中并与 evidence 的 3 个新文件吻合 / PROGRESS 第 510 行 §23 已追加）。Qoder 保留的动作是**只读**比对 `packages/evidence/src/index.ts` 与用户贴回的两段原文。
+
+**Qoder 裁定结论：L8 通过，无需返工。** 三条具体判断：
+
+- **语义等价成立且判到了文案之外**：`checkCitation` 五条消息模板逐字一致，三个提前返回点（路径不存在 / 区间倒置 / 行号越界）与 **`repoVersion` 不匹配后仍继续查行界**（无 return）全部对齐原闭包。最后这条是抽包最容易丢的行为——若被改成短路，同一引用从报 2 条变 1 条，防线口径就变了，而"文案逐字一致"这种核对方式发现不了它。已写成通用坑入 HANDOFF §2。
+- **Deno 证据合格，且结论比接手方写的更收窄**：正面（`check` / `run --cached-only` exit 0 + 真实调用）+ 反面（`--node-modules-dir=none` exit 1，失败点唯一落在 `packages/tools/src/contracts.ts:1` 的 `import { z } from 'zod'`）+ Junction 取证，全程未拉远程包。因为 `@repopilot/evidence` 只有 `import type`、运行时零 npm 依赖，平台侧第 4 条从「整个 workspace 能否部署」收窄为「**zod 单点怎么带**」，§5 已按新问法改写（条数仍 4）。
+- **发现一处未改的性能退化**：共享函数把原来的 `Map(pack.files)` 换成每次 `pack.files.find(...)`，`validatePack` 从 O(n+m) 变 O(n×m)。离线跑仍全绿所以不阻塞，但 dispatch 环在请求路径上。裁定是**不改 evidence 导出面**（保持纯函数），改为 L9 每轮只校验本轮 `requires_action` 返回的引用，记入 HANDOFF §9。
+
+**由此新增两条 L9 接口形状（接口在我、实现在他）**：① 环核心不在模块顶层建 fetch、不硬编码注册表，`transport` / 工具注册表 / 证据校验从工厂入参注入——既是离线单测的必需条件，也让 zod 只出现在装配层，部署形态变化时不重写环；② 每轮只校验本轮引用，不做全量批量校验。另钉死验收口径：请求目标地址清单必须为空、`deno test` 必须带 `--cached-only`、五情形各有独立断言（重连不重发要断言 prompt 未新增发送、预算耗尽要断言不再回填 tool_result）。
+
+**环境事实**：本机现已装有 Deno 2.9.8（`%USERPROFILE%\.deno\bin\deno.exe`，用户授权安装，**不在 PATH**），跑法配方含 cmd 写法已入 HANDOFF §3；L9 起可直接用，不需再问安装授权。
+
+零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`；平台侧未结事项 **4 条**。下一站 **L9**（派发词见 HANDOFF §10 口径 + 用户会话内整块）。
