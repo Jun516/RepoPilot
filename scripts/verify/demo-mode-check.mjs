@@ -122,7 +122,10 @@ try {
     const demo = document.querySelector('.demo-view')
     return demo?.dataset.playing === 'false' && document.querySelector('.demo-canvas')?.animationsPaused() === true
   }, { timeout: 5000, polling: 100 })
-  r.ok('暂停冻结播放与 SVG 动画', true)
+  r.ok('暂停冻结播放与 SVG 动画', await page.evaluate(() => {
+    const demo = document.querySelector('.demo-view')
+    return demo?.dataset.playing === 'false' && document.querySelector('.demo-canvas')?.animationsPaused() === true
+  }))
   state = await demoState(page)
   const currentStep = steps[state.index]
   r.ok('当前步证据 chip 数与 learningPath.evidence 一致', state.evidence === currentStep.evidence.length)
@@ -145,7 +148,11 @@ try {
     const target = document.querySelector(`.code-line[data-line="${line}"]`)?.getBoundingClientRect()
     return container && target && target.top >= container.top && target.bottom <= container.bottom
   }, { timeout: 8000, polling: 100 }, cite.startLine)
-  r.ok('目标源码行实际滚动进入可视区', true)
+  r.ok('目标源码行实际滚动进入可视区', await page.evaluate((line) => {
+    const container = document.querySelector('.code-scroll')?.getBoundingClientRect()
+    const target = document.querySelector(`.code-line[data-line="${line}"]`)?.getBoundingClientRect()
+    return !!container && !!target && target.top >= container.top && target.bottom <= container.bottom
+  }, cite.startLine))
   await shot(page, 'demo-desktop-source')
 
   // 从地图学习路径进入演示，再退出：应回到自由探索，而非遗留 guided 面板。

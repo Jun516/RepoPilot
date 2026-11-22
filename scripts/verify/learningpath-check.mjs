@@ -15,7 +15,7 @@ try {
 
   await enterTour(page)
   await page.waitForSelector('.step-item', { timeout: 10000 })
-  r.ok('进入学习路径模式', true)
+  r.ok('进入学习路径模式', await page.evaluate(() => !!document.querySelector('.map-view.guided') && !!document.querySelector('.tour-panel')))
   const stepLabels = await page.$$eval('.step-item', (els) => els.map((e) => e.textContent.trim()))
   r.ok(`步骤数 = ${steps.length}`, stepLabels.length === steps.length, `got ${stepLabels.length}`)
 

@@ -47,7 +47,10 @@ try {
   // 点击节点 → 模块卡 → 源码跳转
   await clickModule(coreName)
   await page.waitForSelector('.module-panel:not(.tour-panel)')
-  r.ok('自由模式点击出模块卡', true)
+  r.ok('自由模式点击出模块卡', await page.evaluate((name) => {
+    const panels = [...document.querySelectorAll('.module-panel:not(.tour-panel)')]
+    return panels.length === 1 && panels[0].querySelector('.panel-title')?.textContent.trim() === name
+  }, coreName))
   await page.click('.module-panel .panel-foot .btn-primary')
   await sleep(600)
   r.ok('模块卡查看源码离开地图', (await count('.map-view')) === 0)
@@ -58,7 +61,7 @@ try {
   // ---- 导览 ----
   await enterTour(page)
   await sleep(700)
-  r.ok('导览面板出现', true)
+  r.ok('导览面板出现', await page.evaluate(() => !!document.querySelector('.tour-panel') && !!document.querySelector('.map-view.guided')))
   r.ok(`步骤时间轴 ${steps.length} 步`, (await count('.step-item')) === steps.length)
   r.ok('第 1 步 active', (await text('.step-timeline-count'))?.includes('第 1 步'))
   r.ok('当前节点高亮', (await count('.module-node.focus-active')) === 1)

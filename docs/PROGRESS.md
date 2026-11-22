@@ -423,3 +423,18 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证证据**：新专项 **36/36**、桌面/移动控制台错误 0；`npm run verify` 冷启动 **10/10 脚本、261/261 断言**（原 225 + 新 36），既有地图、导览、挑战、仓库切换与开放题 fixture 全部通过。双 workspace typecheck 通过，web build 通过（主 JS 618.34 kB）；zustand / httpie / fastify 防线自测各 **14/14**。截图 `scripts/verify/.shots/demo-desktop-{overview,step,source}.png` 与 `demo-mobile.png` 已目视复核，其中源码截图有界等待 devtools.ts:562 真实进入可视区。
 
 **范围**：只完成并验收 zustand，httpie / fastify 是否扩展由用户体验后决定；L2.6 标签通道可读性仍独立。零 QCA、零 SQL、零平台操作，未读 `.env`，平台侧未结事项仍为 3 条。
+
+---
+
+## 18. V0.2.5 · L2.5 的 Qoder 独立复核与回归断言诚实化（2026-11-22，Qoder 执行）
+
+**复核结论：L2.5 通过，可进阶段 3。** 用户选择把主观体验评价推迟（原话「我可以先不做评价，可能后续再优化」），因此本轮只补客观证据，视觉优化排为 L2.7。
+
+- **范围**：`git show --stat 01276c2` = 恰好 10 个允许文件（`DemoView.tsx` / `DemoView.css` / `isoLayout.ts` / `App.tsx` +2 / `TopBar.tsx` +3−1 / `store.ts` 1 行 / 新脚本 / `run-all.mjs` 1 行 / 两份文档）。`mapLayout.ts`、`MapView.tsx`、`ChallengesView.tsx`、`openChallenges.ts`、`SourceView.tsx`、`CitationChip.tsx`、schema、pipeline、`artifacts`、`web/public/data` **零命中**；工作区干净。
+- **三条硬约束逐项证伪检查**：`grep` 确认 `isoLayout.ts` 与 `DemoView.tsx` 不含任何仓库名或层名字符串特判；`computeLayout` 未被 import（只在注释里说明刻意不复用）；`git diff dbc74e3..01276c2 -- package.json web/package.json` 为空 = 零新增依赖。
+- **全量**：`npm run verify` 冷启动 **10/10 脚本、exit 0、0 FAIL**（Qoder 自己跑，不采信对方终端数字）。
+- **新脚本质量**：36 项断言是 pack 驱动的硬判定——步骤标题对 `learningPath.steps[i].title`、活动边数量对 `relationEdgeIds.length`、源码高亮对 `evidence` 的 `startLine–endLine` 逐行区间，不是「元素存在即通过」。
+
+**本轮实际改动（工具诚实性）**：复核时发现 5 条 `r.ok('…', true)` 永真断言——`demo-mode-check.mjs:125/148`（新增）与 `learningpath-check.mjs:18`、`map-redesign-check.mjs:50/61`（V0.1/L1 遗留）。它们的判定其实由前面的 `waitForFunction` 兜着，**不是漏检**，但对外引用的「261 断言」里有 5 条永远不会红。已全部改成可判伪的真实表达式（引导态 `.map-view.guided` + `.tour-panel`；模块卡 `.panel-title` 与点击模块名全等；演示暂停 `dataset.playing` + `animationsPaused()`；滚动用目标行矩形是否落入 `.code-scroll`），**断言条数一条没减**，改后单跑 22/22、28/28、36/36 全绿，证明原判据本来就成立。
+
+**教训**：接手方「36/36 全绿」这句话本身没问题，但永真断言会让指标失去含义——复核回归脚本时先 `grep -n ", true)" scripts/verify/*.mjs`，成本几乎为零，收益是对外数字可信。
