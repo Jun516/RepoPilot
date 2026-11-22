@@ -373,3 +373,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 - 新脚本沿用一次性基线的浏览器真实矩形相交口径，三仓库逐项输出前后数：节点互叠 **0 → 0 / 0 → 0 / 0 → 0**，标签压节点 **7 → 0 / 20 → 0 / 12 → 0**（zustand / httpie / fastify）。同时断言节点与边标签数量完整、控制台错误为 0，并覆盖 httpie 390×844 无横向溢出。
 
 **验证证据**：双 workspace typecheck 通过；web build 通过（607.00 kB js）；三仓库防线自测各 **14/14**；`npm run verify` 冷启动 **9/9 脚本、225/225 断言**（原 207 + 新 18），0 FAIL。前后截图位于 `scripts/verify/.shots/layout-{before,after}-<repo>.png`，另有 `layout-after-httpie-mobile.png`。
+
+---
+
+## 15. V0.2 · L2 交付的 Qoder 独立复核与标签通道遗留问题（2026-11-22，Qoder 执行）
+
+**复核方式**：不复用外部 agent 的终端结论，在基线 `e71d571` 上自己重跑一遍。
+
+- **范围**：`git show --stat e71d571` = 6 文件（`web/src/lib/mapLayout.ts`、`web/src/components/MapView.tsx`、`scripts/verify/layout-overlap-check.mjs`、`scripts/verify/run-all.mjs` 一行、`docs/HANDOFF.md`、`docs/PROGRESS.md`）。schema / pipeline / artifacts / `web/public/data` / 挑战相关文件 / 既有 verify 脚本零命中，与 HANDOFF §6 自述一致；工作区干净。
+- **实现核对**：`mapLayout.ts` 删除了 zustand 专属的 `BAND_ORDER` / `TOUR_ORDER` 硬编码数组，层序改由层间净流向（`outgoing - incoming`，同分入度、层名字典序兜底）派生，同层按图度数排序——这正是 L2 的「基于数据而非层名字符串」要求。`MapView.tsx` 只补 `s-top` / `t-bottom` 连接点并消费 `edgeRoutes`，未动卡片渲染逻辑。
+- **断言强度抽查**：新脚本对 `nodeNode === 0`、`labelHits.length === 0` 是硬判定，`BASELINE` 常量只用于打印前值，`--tag` 只改截图文件名，没有为了绿灯放宽任何一条。
+- **数字**：`npm run verify` 冷启动 **9/9 脚本、exit 0、FAIL 行数 0**；`layout-overlap-check.mjs --tag=qoder-recheck` 单跑 **18/18**（标签压节点 7→0 / 20→0 / 12→0，节点互叠三仓库均 0，httpie 移动端 `scrollWidth/innerWidth = 390/390`）；双 workspace `typecheck` 通过；三仓库防线自测 **14/14 ×3**。
+- **结论**：L2 验收口径（层带可解释、无节点重叠、无标签压节点、移动端不溢出、zustand 不回退）达成，**L2.5 解锁**。
+
+**复核中新发现的问题（记入 HANDOFF §9，本轮未改）**：避碰算法把标签从「压卡片」挪成「挤在 42px 层间通道里」，httpie 顶部通道一次可见 8 条浅灰小字横向排开；矩形之间确实不重叠（算法对已放标签留 +6 padding），但视觉上仍偏糊。这是指标之外的可读性问题，**列为 L2.6 独立任务**，不并入 L2.5（后者被明令不许改 `mapLayout.ts` / `MapView.tsx`）。教训：布局类验收只看矩形计数不够，必须同时看真实截图。
+
+**顺带核实**：`layer` 受 schema 枚举约束（`packages/schema/src/index.ts:68`），三仓库真实层分布只出现 `core/binding/middleware/utility`，因此 `MapView.tsx` 等 6 处 `LAYER_META[...]!` 非空断言当前安全；若将来扩层名需一并检查。

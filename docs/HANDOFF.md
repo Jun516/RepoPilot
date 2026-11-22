@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by 豆包（L2 边标签落位与走线泛化完成，三仓库标签压节点清零，9 脚本 / 225 断言全绿）。
+> 最后更新：2026-11-22 by Qoder（外部 agent 交付 L2 `e71d571`，Qoder 独立复核通过：全量 9/9 脚本 exit 0、布局专项 18/18、三仓库防线 14/14×3、双 typecheck 干净；V0.2 只差用户人工验收）。
 
 ---
 
@@ -23,9 +23,9 @@
 
 **L4 已完成**（commit `50f43fe`）：防线自测用例 9 → **14**，两条新口径（负例必须命中预期防线消息、前置缺失显式 FAIL 不跳过）见 `docs/PROGRESS.md` §11——**给 `validatePack` 加检查时不要改写既有 issue 消息文案**，否则自测会 FAIL。
 
-**L2 已完成**：模块卡内容稳定后，本轮只做布局与边标签泛化；三仓库节点互叠保持 0，标签压节点 7/20/12 全部清零。**L2.5 现已解锁**，仍必须晚于 L2、且不与 L2 共用 `computeLayout`。
+**L2 已完成并经 Qoder 独立复核（`e71d571`）**：层序改为数据驱动（`BAND_ORDER` / `TOUR_ORDER` 硬编码数组已删除），三仓库节点互叠保持 0、标签压节点 7/20/12 全部清零。复核证据见 §8，遗留的标签可读性问题见 §9。
 
-**V0.2 剩余**：~~L3 开放题 UI（本地）~~ 已完成 → open 题真实生成（归 Qoder，见 §5；**需先拍板契约扩展**，冻结 schema 的题型枚举没有 `open`）→ 用户验收 → V0.2 检查点。
+**V0.2 剩余**：~~L3 开放题 UI（本地）~~ 已完成 → ~~L2 布局泛化~~ 已完成并复核（`e71d571`）→ **只剩用户人工验收** → V0.2 检查点。open 题真实生成归 Qoder，已裁定推迟 V0.4（见 §5）。
 
 **主干不变**：V0.2 → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
@@ -92,14 +92,12 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 
 ## 6. 变更
 
-本轮为 **L2 布局泛化轮**（基线 `0a8d40c`）：
+本轮为 **Qoder 对 L2（`e71d571`）的独立复核轮**，只改文档、零代码改动：
 
-- **`web/src/lib/mapLayout.ts`**：层分组直接消费 `module.layer`；按层间净流向与同分入度确定层序，同层按图度数稳定排序；新增同层/跨层与上下方向边路由、标签候选通道及节点/标签双重避碰。卡片尺寸不变、标签不隐藏。
-- **`web/src/components/MapView.tsx`**：仅补反向边所需 `s-top` / `t-bottom` 连接点，并消费 `edgeRoutes` 的 handle、路径中心与标签坐标；其余组件逻辑未动。
-- **`scripts/verify/layout-overlap-check.mjs`**：由一次性 `pipeline/.cache/l2-baseline.mjs` 整理入库，保留真实渲染矩形相交口径；每仓库输出基线 → 当前数，18 项断言含三仓库节点/标签完整、节点互叠 0、标签压节点 0、控制台错误 0，以及 httpie 移动端 3 项。
-- **`scripts/verify/run-all.mjs`**：只新增一行挂载，成为第 9 个回归脚本。
-- **`docs/PROGRESS.md`**：追加 §14 本轮台账；本 HANDOFF 同步更新。
-- 未改 schema、pipeline、真实工件、`web/public/data`、挑战相关文件、卡片尺寸、既有 verify 脚本；零 QCA、零 SQL、零平台操作、未读 `.env`。
+- **`docs/HANDOFF.md`**：§1 标记 L2 复核通过与「V0.2 只剩用户人工验收」；§8 新增 Qoder 独立复核数字与范围核对；§9 新增标签通道可读性遗留问题与 `LAYER_META` 安全性核实；§10 改为「先人工验收 → V0.2 检查点 → L2.5」并新排 L2.6；§11 同步记忆口径。
+- **`docs/PROGRESS.md`**：追加 §15（复核方式、范围核对、断言强度抽查、新发现、教训）。
+- L2 的代码改动本身见 `docs/PROGRESS.md` §14；`web/src/lib/mapLayout.ts` 与 `web/src/components/MapView.tsx` 本轮未再改动。
+- 零 QCA、零 SQL、零平台操作、未读 `.env`；未触碰 schema、pipeline、真实工件、`web/public/data`。
 
 ## 7. 决策
 
@@ -107,6 +105,8 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 - **标签显式分配，不隐藏换指标**：同层边用左右 handle，跨层边按上下方向用 top/bottom handle；在行间横向通道中选择离原中点最近的无碰撞候选点，同时避开节点与已放标签。
 - **按真实内容留安全余量**：`NODE_H=124` 只是布局步进，个别卡片实际渲染更高；节点障碍区向下扩 30px、标签按 28px 高估算，解决首轮 httpie 仅剩的 1 处压签，不改卡片尺寸。
 - **验证脚本只加严**：`layout-overlap-check` 直接断言三仓库标签压节点为 0，而不是只检查「显著下降」；`--tag` 仅改变截图文件名，不改变任何断言。动画/布局落定使用完整条件轮询与连续两帧 transform 一致判定，没有加大固定 sleep。
+- **复核口径固化**：外部 agent 交付后，Qoder 一律自己重跑「全量 verify + 该任务专项单跑 + 双 typecheck + 三仓库防线 + `git show --stat` 核范围 + 真实截图目视」，不采信对方终端数字。本轮据此发现「标签挤通道」是数字看不出来的问题。
+- **顺序裁定**：L2.5 虽已解锁，但**先做用户 V0.2 人工验收**（约 10 分钟、只读当前 HEAD）再由 Qoder 提交 V0.2 检查点，避免 L2.5 的 vite HMR 改动正在被验收的应用；L2.6（标签通道可读性）排在 L2.5 之后，因为两者会争同一批文件。
 
 ## 8. 验证证据
 
@@ -123,10 +123,13 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 - **静态与防线**：双 workspace `typecheck` 通过；web `build` 通过（607.00 kB js）；zustand / httpie / fastify 防线自测各 **14/14**，用例数未减少。
 - **全量**：`npm run verify` 冷启动 **9/9 脚本、225/225 断言**（原 207 + 新 18），exit 0、0 FAIL、控制台错误断言全过。
 - **截图**：`scripts/verify/.shots/layout-before-{zustand,httpie,fastify}.png` 与对应 `layout-after-*.png` 共三对；`layout-after-httpie-mobile.png` 为移动端证据。目录已 gitignore，不入 commit。
+- **Qoder 独立复核（2026-11-22，基线 `e71d571`，未复用对方终端）**：`npm run verify` 冷启动 **9/9 脚本、exit 0、FAIL 行数 0**；`layout-overlap-check.mjs --tag=qoder-recheck` 单跑 **18/18**（标签压节点 7→0 / 20→0 / 12→0，httpie 移动端 390/390）；双 workspace `typecheck` 无输出通过；三仓库防线自测 **14/14 ×3**。`git show --stat e71d571` 仅 6 个文件（`mapLayout.ts` / `MapView.tsx` / 新脚本 / `run-all.mjs` 一行 / 两份文档），受保护路径零命中。断言强度抽查未变：`nodeNode === 0`、`labelHits.length === 0` 为硬判定，`BASELINE` 只用于打印前值。
 
 ## 9. 顺手发现
 
-- **外部 agent 连续两轮不写 `docs/PROGRESS.md`**（L4、L3 都只改 HANDOFF）。建议把「PROGRESS 追加本轮小节」写进 AGENTS.md 的「完成的定义」，否则版本历史只存在于 git log 与 HANDOFF 的临时小节里。
+- **PROGRESS 台账已回到正轨**：此前外部 agent 连续两轮（L4、L3）只改 HANDOFF 不写 `docs/PROGRESS.md`，该要求已写进 AGENTS.md「完成的定义」；本轮 L2 按规则追加了 §14，后续每轮继续核对。
+- **标签避碰把「压卡片」换成了「挤通道」——指标绿了但可读性没到位**（Qoder 复核 httpie 截图实测）：39 条边标签现在几乎全部落在层间 42px 通道里，横向排成一长串浅灰小字（顶部通道一次可见 8 条），矩形之间确实不重叠（算法对已放标签留了 +6 padding），但视觉上仍是一行糊在一起的文字带。**L2 验收口径「无标签压节点」已达成，这条不属于返工**，是下一个独立小任务（暂记 L2.6：同通道标签的横向间距下限 / 层间通道加高 / 非聚焦边标签降透明度或按需显示）。**L2.5 明确不许动 `mapLayout.ts` / `MapView.tsx`**，所以这条不能塞进 L2.5。
+- **`layer` 由 schema 枚举约束，`LAYER_META` 四处键全覆盖**（Qoder 核 `packages/schema/src/index.ts:68` + 三仓库真实层分布）：`MapView.tsx:42/229` 等处的 `LAYER_META[...]!` 非空断言在当前契约下安全。若将来契约扩层名，这 6 处会一起崩，属 V0.4 契约变更时要一并检查的点。
 - **卡片实际高度不恒等于 `NODE_H=124`**：首轮通用避碰后 httpie 仍有 1 条「注册格式化插件」压签，真实矩形显示个别卡片更高；已将节点障碍区高度增加安全余量后清零。后续若改卡片排版，必须复跑 `layout-overlap-check`，不能只看节点互叠。
 - **`open-challenge-check.mjs` 的 27 项断言只覆盖 fixture 开关路径**，真实 open 题进工件后（V0.4）这批断言的基准数据要换成 pack 驱动，否则会变成永真的演示检查。
 - mock open 题是**静态 import 进 bundle** 的，生产包里始终带着 6 道演示题（当前 607.00 kB js 里含它）。PoC 阶段可接受，V1.0 若要给评委看「真实题」需考虑开关或剔除。
@@ -134,16 +137,17 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 
 ## 10. 下一步
 
-- **派发 L2.5 演示模式**：L2 已完成并解锁；按 TASKS 既定边界新建独立 SVG 等轴测画布，不引入 three.js、不改 schema、**不与 L2 共用 `computeLayout`**，先只做 zustand，浏览器实测 ≥15 项且移动端可用。
-- **用户验收 V0.2**：验收清单与操作路径见 `docs/ROADMAP.md` §2 V0.2；仍需用户对「开放题以 fixture 演示、真实 open 题推迟 V0.4」这一偏离表态。验收通过 → Qoder 提交 V0.2 检查点。
+- **用户人工验收 V0.2（当前唯一阻塞项）**：三仓库真实工件 + L1–L6 + L3 开放题 + L2 布局全部就位，验收清单见 `docs/ROADMAP.md` §2 V0.2。需同时对「开放题以 fixture 演示、真实 open 题推迟 V0.4」这一偏离表态。验收通过 → Qoder 提交 V0.2 检查点（基线 `e71d571`）。
+- **派发 L2.5 演示模式**：L2 已复核通过并解锁；按 TASKS 既定边界新建独立 SVG 等轴测画布，不引入 three.js、不改 schema、**不与 L2 共用 `computeLayout`，且不许改 `MapView.tsx` / `mapLayout.ts`**，先只做 zustand，浏览器实测 ≥15 项且移动端可用。派发提示词已交用户。
+- **L2.6 标签通道可读性（本轮新增，排在 L2.5 之后）**：见 §9 第一条，属独立小任务，不要并进 L2.5。
 - 阶段 3 V0.3 本地地基顺序不变：L13 → L7 → L8 → L9 → L14 → L12 → L10 → L11。
 - 「等平台侧」现存 3 条未结（V0.3 平台四步、双账号隔离、open 题契约扩展）。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L2 已完成**：三仓库节点互叠均保持 0，标签压节点 zustand 7→0、httpie 20→0、fastify 12→0；`npm run verify` 现为 **9 脚本 / 225 断言**，新增第 9 条 `layout-overlap-check.mjs`（18 项）。
-- **布局口径**：`computeLayout` 层分组读 `module.layer`，层序按层间净流向，同层按度数；`edgeRoutes` 统一提供 handle、路径中心与标签坐标。L2.5 仍按 TASKS 自建坐标体系，不复用这套函数。
-- **布局新坑**：`NODE_H=124` 不是卡片实际固定高度，避碰必须留内容高度余量并以浏览器真实矩形验收；标签不能隐藏、既有断言不能放宽。
+- **L2 已完成并经 Qoder 独立复核**：三仓库节点互叠保持 0，标签压节点 zustand 7→0、httpie 20→0、fastify 12→0；`npm run verify` = **9 脚本 / 225 断言**，第 9 条 `layout-overlap-check.mjs`（18 项）。复核口径：自己复跑全量 + 单跑布局专项 + 双 typecheck + 防线 14/14×3 + `git show --stat` 核范围，**不采信对方终端输出的数字**。
+- **布局口径**：`computeLayout` 层分组读 `module.layer`，层序按层间净流向（`outgoing - incoming`），同层按度数；`edgeRoutes` 统一提供 handle、路径中心与标签坐标。zustand 专属的 `BAND_ORDER` / `TOUR_ORDER` 硬编码数组已删除，不要再加回来。L2.5 仍按 TASKS 自建坐标体系，不复用这套函数。
+- **布局新坑**：`NODE_H=124` 不是卡片实际固定高度，避碰必须留内容高度余量并以浏览器真实矩形验收；标签不能隐藏、既有断言不能放宽。**「标签压节点 = 0」不等于可读**——避碰会把标签堆到层间通道，验收布局必须同时看真实截图，不能只看矩形计数。
 - **接口裁定保持不变**：`gradeOpen(answer, key, evidence) → {status:'pending'|'self-assessed', explanation, evidence, selfAssessment} | null` 是 V0.4 判分 Function 的权威形状，服务端只扩 `status` 枚举、不改参数与返回键名。
 - **契约裁定保持不变**：`ChallengeType` 不加 `'open'`，真实 open 题、challenges 重跑与 answer-key 下发放到 V0.4；V0.2 开放题仍为 fixture 演示，待用户认可偏离。
 - **交接流程**：本轮已同时更新 HANDOFF 与 PROGRESS §14；后续每轮都必须追加 PROGRESS，不能只改 HANDOFF。
