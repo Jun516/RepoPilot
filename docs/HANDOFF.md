@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by Qoder（外部 agent 交付 L2 `e71d571`，Qoder 独立复核通过：全量 9/9 脚本 exit 0、布局专项 18/18、三仓库防线 14/14×3、双 typecheck 干净；V0.2 只差用户人工验收）。
+> 最后更新：2026-11-22 by Qoder（**V0.2 用户人工验收通过**，开放题 fixture 偏离已获用户认可；下一步只剩 L2.5 演示模式，派发提示词已交用户）。
 
 ---
 
@@ -25,9 +25,9 @@
 
 **L2 已完成并经 Qoder 独立复核（`e71d571`）**：层序改为数据驱动（`BAND_ORDER` / `TOUR_ORDER` 硬编码数组已删除），三仓库节点互叠保持 0、标签压节点 7/20/12 全部清零。复核证据见 §8，遗留的标签可读性问题见 §9。
 
-**V0.2 剩余**：~~L3 开放题 UI（本地）~~ 已完成 → ~~L2 布局泛化~~ 已完成并复核（`e71d571`）→ **只剩用户人工验收** → V0.2 检查点。open 题真实生成归 Qoder，已裁定推迟 V0.4（见 §5）。
+**V0.2 已完成并经用户人工验收（2026-11-22）**：L1–L6 + L2 全部交付并复核，ROADMAP §2 V0.2 五条验收清单逐项达成（见 `docs/PROGRESS.md` §16）。「每仓库 ≥8 题含 1–2 开放题」按已认可偏离执行——真实题全量在工件内（23 道 choice/judge），开放题以 fixture 演示，真实 open 题与 challenges 段重跑一并推到 V0.4。
 
-**主干不变**：V0.2 → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
+**主干不变**：V0.2 已验收通过 → **L2.5（V0.2.5 演示模式）** → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
 ## 2. 坑清单（都是真踩过的，别重复踩）
 
@@ -69,6 +69,7 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 - **dev server 自动启停**：5173 已在跑则复用；没跑则脚本自动起 vite dev 并在结束时结束进程树。
 - 环境变量：`RP_EDGE_PATH` 指定 Edge 可执行路径（缺省自动探测常见安装位置）；`RP_BASE_URL` 指定外部前端地址（设置后不自动启停）。脚本内无写死绝对路径。
 - 截图输出 `scripts/verify/.shots/`（已 gitignore）。
+- **目录敏感**：`npm run verify` 与 `node scripts/cost-report.mjs` 只能在**仓库根**跑（用户实测在 `pipeline/` 下分别报 `Missing script: "verify"` 与 `MODULE_NOT_FOUND`，均非仓库缺陷）；只有 `npm run validate` 的工件路径相对 `pipeline/`。
 - **断言基准数据驱动**：节点数/题数/步数/模块名/层序全部读真实 `pack.json`，工件重生成后无需改脚本。断言条目以 `docs/PROGRESS.md` V0.1 §3 / V0.2 §6–8 为准，**不要为了让脚本通过而放宽断言**。
 
 ## 4. 接口形状归 Qoder 定（"接口在我、实现在他"）
@@ -84,7 +85,7 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
 - [ ] V0.3 平台四步：开 Sites 后端 + 平台 PAT、DB 迁移、公开发布、真实 QCA 问答联调 — Qoder — 阻塞 V0.3 后半
-- [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排。V0.4 判分服务化时本来就要重做该段，届时一并进工件。**V0.2 验收口径相应改为「开放题 UI 就绪 + fixture 演示」**，需用户认可这一偏离。。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
+- [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」），V0.2 验收口径据此判定通过。理由：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排；V0.4 判分服务化时本来就要重做该段。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
 - [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
@@ -92,12 +93,11 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 
 ## 6. 变更
 
-本轮为 **Qoder 对 L2（`e71d571`）的独立复核轮**，只改文档、零代码改动：
+本轮为 **V0.2 检查点轮（Qoder，纯文档，零代码改动）**：
 
-- **`docs/HANDOFF.md`**：§1 标记 L2 复核通过与「V0.2 只剩用户人工验收」；§8 新增 Qoder 独立复核数字与范围核对；§9 新增标签通道可读性遗留问题与 `LAYER_META` 安全性核实；§10 改为「先人工验收 → V0.2 检查点 → L2.5」并新排 L2.6；§11 同步记忆口径。
-- **`docs/PROGRESS.md`**：追加 §15（复核方式、范围核对、断言强度抽查、新发现、教训）。
-- L2 的代码改动本身见 `docs/PROGRESS.md` §14；`web/src/lib/mapLayout.ts` 与 `web/src/components/MapView.tsx` 本轮未再改动。
-- 零 QCA、零 SQL、零平台操作、未读 `.env`；未触碰 schema、pipeline、真实工件、`web/public/data`。
+- 用户按 §3 配方人工验收 V0.2 通过，并接受「开放题以 fixture 演示、真实 open 题推迟 V0.4」的偏离 → 本 HANDOFF §1/§3/§5/§10/§11 与 `docs/PROGRESS.md` §16 记录检查点。
+- 上一轮（L2 复核轮）改动仍有效：`docs/HANDOFF.md` §8/§9 + `docs/PROGRESS.md` §15；代码基线为 `e71d571`，本轮未再动任何源码。
+- 零 QCA、零 SQL、零平台操作、未读 `.env`；未触碰 schema、pipeline、真实工件、`web/public/data`、verify 脚本。
 
 ## 7. 决策
 
@@ -110,6 +110,7 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 
 ## 8. 验证证据
 
+- **V0.2 检查点（2026-11-22，用户人工验收）**：ROADMAP §2 V0.2 五条清单逐项达成——三仓库真实工件 + 人工抽检（L6 已消除 4 处已证实错误）、每仓库 ≥8 道真实题（12/12/11，开放题按已认可偏离以 fixture 演示）、防线注入负例真被拒绝（用户在自己终端复跑 httpie **14 例全通过**）、成本台账由 `node scripts/cost-report.mjs` 自证 **30.67 credits**（6 次调用 / 217,294 上下文 tokens / 8 次跳过文件）、前端真实工件 + V0.1 交互回归全量 **9/9 脚本 exit 0**。逐项记录见 `docs/PROGRESS.md` §16。
 - **布局前后对照（1440×900，真实 DOM 矩形）**：
 
   | 仓库 | 节点互叠 前 → 后 | 标签压节点 前 → 后 |
@@ -137,8 +138,8 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 
 ## 10. 下一步
 
-- **用户人工验收 V0.2（当前唯一阻塞项）**：三仓库真实工件 + L1–L6 + L3 开放题 + L2 布局全部就位，验收清单见 `docs/ROADMAP.md` §2 V0.2。需同时对「开放题以 fixture 演示、真实 open 题推迟 V0.4」这一偏离表态。验收通过 → Qoder 提交 V0.2 检查点（基线 `e71d571`）。
-- **派发 L2.5 演示模式**：L2 已复核通过并解锁；按 TASKS 既定边界新建独立 SVG 等轴测画布，不引入 three.js、不改 schema、**不与 L2 共用 `computeLayout`，且不许改 `MapView.tsx` / `mapLayout.ts`**，先只做 zustand，浏览器实测 ≥15 项且移动端可用。派发提示词已交用户。
+- ~~用户人工验收 V0.2~~ **已完成（2026-11-22）**：清单逐项达成，开放题 fixture 偏离获用户明确接受；V0.2 检查点 = 本 commit（代码基线 `e71d571`）。
+- **派发 L2.5 演示模式（下一步，提示词已交用户）**：按 TASKS 既定边界新建独立 SVG 等轴测画布，不引入 three.js、不改 schema、**不与 L2 共用 `computeLayout`，且不许改 `MapView.tsx` / `mapLayout.ts`**，先只做 zustand，浏览器实测 ≥15 项且移动端可用。交付后 Qoder 按 §8 口径独立重跑，不采信对方终端数字。
 - **L2.6 标签通道可读性（本轮新增，排在 L2.5 之后）**：见 §9 第一条，属独立小任务，不要并进 L2.5。
 - 阶段 3 V0.3 本地地基顺序不变：L13 → L7 → L8 → L9 → L14 → L12 → L10 → L11。
 - 「等平台侧」现存 3 条未结（V0.3 平台四步、双账号隔离、open 题契约扩展）。
@@ -149,5 +150,7 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 - **布局口径**：`computeLayout` 层分组读 `module.layer`，层序按层间净流向（`outgoing - incoming`），同层按度数；`edgeRoutes` 统一提供 handle、路径中心与标签坐标。zustand 专属的 `BAND_ORDER` / `TOUR_ORDER` 硬编码数组已删除，不要再加回来。L2.5 仍按 TASKS 自建坐标体系，不复用这套函数。
 - **布局新坑**：`NODE_H=124` 不是卡片实际固定高度，避碰必须留内容高度余量并以浏览器真实矩形验收；标签不能隐藏、既有断言不能放宽。**「标签压节点 = 0」不等于可读**——避碰会把标签堆到层间通道，验收布局必须同时看真实截图，不能只看矩形计数。
 - **接口裁定保持不变**：`gradeOpen(answer, key, evidence) → {status:'pending'|'self-assessed', explanation, evidence, selfAssessment} | null` 是 V0.4 判分 Function 的权威形状，服务端只扩 `status` 枚举、不改参数与返回键名。
-- **契约裁定保持不变**：`ChallengeType` 不加 `'open'`，真实 open 题、challenges 重跑与 answer-key 下发放到 V0.4；V0.2 开放题仍为 fixture 演示，待用户认可偏离。
+- **契约裁定已闭环**：`ChallengeType` 不加 `'open'`，真实 open 题、challenges 重跑与 answer-key 下放到 V0.4。**用户已于 2026-11-22 明确接受该偏离**，V0.2 据此判定验收通过——这条不再是待办，V0.4 开工时按已定方案执行即可。
+- **V0.2 检查点已提交（2026-11-22）**：三仓库真实工件 + L1–L6 + L2 全部验收通过，成本账本由 `node scripts/cost-report.mjs` 自证 30.67 credits；主干进入 V0.2.5（L2.5 演示模式）。V0.3 平台四步仍等 Qoder 侧。
+- **命令目录坑**：`npm run verify` 与 `node scripts/cost-report.mjs` 必须在仓库根跑，`npm run validate` 的工件路径相对 `pipeline/`；用户在自己终端踩过一次 `Missing script: "verify"` / `MODULE_NOT_FOUND`。
 - **交接流程**：本轮已同时更新 HANDOFF 与 PROGRESS §14；后续每轮都必须追加 PROGRESS，不能只改 HANDOFF。
