@@ -8,7 +8,7 @@ import {
 } from '@schema'
 import type { OpenAnswerRecord, OpenSelfAssessment } from './lib/openChallenges'
 
-export type View = 'map' | 'source' | 'challenges'
+export type View = 'map' | 'demo' | 'source' | 'challenges'
 export type MapMode = 'free' | 'guided'
 
 export interface SourceTarget {

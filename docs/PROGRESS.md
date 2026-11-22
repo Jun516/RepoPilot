@@ -409,3 +409,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **本轮验收中暴露的两条使用侧坑（已写入 HANDOFF §3 / §11，非代码缺陷）**：`npm run verify` 与 `node scripts/cost-report.mjs` 只能在仓库根执行；`npm run validate` 的工件路径相对 `pipeline/`。
 
 **检查点后的主干状态**：V0.2 关闭 → V0.2.5（L2.5 演示模式，派发提示词已交用户）→ V0.3 溯源问答。排队中的独立小任务：L2.6 边标签通道可读性（§15）。未结平台侧事项 3 条：V0.3 平台四步、双账号进度隔离、V0.4 open 题契约扩展执行。
+
+---
+
+## 17. V0.2.5 · L2.5 动态可视化演示模式（2026-11-22，外部 agent 执行）
+
+**交付**：以 `dbc74e3` 为实际起点（相对派发基线 `e88977b` 仅多 V0.2 检查点文档），新建 `DemoView.tsx` / `DemoView.css` / `isoLayout.ts`，在 TopBar、View 类型与 App 挂载处最小接线；新增 `demo-mode-check.mjs` 并在 `run-all.mjs` 加一行。未引入依赖，未改 schema、pipeline、artifacts、`web/public/data`、既有地图/挑战/源码组件与既有 verify 断言。
+
+- **独立 2.5D 画布**：learningPath 顺序驱动蛇形网格与等轴测投影，不复用 L2 `computeLayout`。节点、旁白、当前协作边和证据全部读同一份真实 pack；时长只按模块 summary 长度在客户端推导，未新增演示契约字段。
+- **完整交互闭环**：播放/暂停、自动推进、上/下一步、←/→、时间轴和节点跳步、当前模块与邻居高亮、真实关系边动画；手动导航与暂停会同步暂停 SVG SMIL / CSS 动画。evidence chip 复用现有 `openSource + sourceTarget + nonce` 定位源码，退出演示回自由地图。
+- **移动端**：390×844 下保留全部控件和步骤，画布容器内横滚并自动带入当前节点；新增第四 tab 后仅收起 ≤420px 顶栏品牌文字，文档宽度保持 390，无页面横向溢出。
+
+**验证证据**：新专项 **36/36**、桌面/移动控制台错误 0；`npm run verify` 冷启动 **10/10 脚本、261/261 断言**（原 225 + 新 36），既有地图、导览、挑战、仓库切换与开放题 fixture 全部通过。双 workspace typecheck 通过，web build 通过（主 JS 618.34 kB）；zustand / httpie / fastify 防线自测各 **14/14**。截图 `scripts/verify/.shots/demo-desktop-{overview,step,source}.png` 与 `demo-mobile.png` 已目视复核，其中源码截图有界等待 devtools.ts:562 真实进入可视区。
+
+**范围**：只完成并验收 zustand，httpie / fastify 是否扩展由用户体验后决定；L2.6 标签通道可读性仍独立。零 QCA、零 SQL、零平台操作，未读 `.env`，平台侧未结事项仍为 3 条。

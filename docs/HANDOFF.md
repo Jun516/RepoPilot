@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-22 by Qoder（**V0.2 用户人工验收通过**，开放题 fixture 偏离已获用户认可；下一步只剩 L2.5 演示模式，派发提示词已交用户）。
+> 最后更新：2026-11-22 by 外部 agent（**V0.2.5 / L2.5 动态可视化演示模式本地交付**，10 脚本 / 261 断言全绿；等用户体验与 Qoder 独立复核）。
 
 ---
 
@@ -27,7 +27,9 @@
 
 **V0.2 已完成并经用户人工验收（2026-11-22）**：L1–L6 + L2 全部交付并复核，ROADMAP §2 V0.2 五条验收清单逐项达成（见 `docs/PROGRESS.md` §16）。「每仓库 ≥8 题含 1–2 开放题」按已认可偏离执行——真实题全量在工件内（23 道 choice/judge），开放题以 fixture 演示，真实 open 题与 challenges 段重跑一并推到 V0.4。
 
-**主干不变**：V0.2 已验收通过 → **L2.5（V0.2.5 演示模式）** → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
+**L2.5 已完成本地交付（2026-11-22，外部 agent）**：新增独立 SVG 等轴测演示视图，与架构地图并列切换；播放/暂停、逐步/键盘/时间轴导航、真实关系边动画、模块高亮、evidence 源码定位、退出自由地图及移动端均通过实测。新专项 **36/36**，全量 **10 脚本 / 261 断言**，双 typecheck、web build、三仓库防线 **14/14 ×3** 全绿。只验收 zustand，未推广 httpie/fastify；等用户亲自体验与 Qoder 独立复核。
+
+**主干不变**：V0.2 已验收通过 → **V0.2.5（L2.5 本地交付，待体验/复核）** → V0.3 溯源问答（严格串行，验收不过不进下一版）。`functions/` 目前仍是空目录（只有 `.gitkeep`），V0.3 才启用。
 
 ## 2. 坑清单（都是真踩过的，别重复踩）
 
@@ -50,16 +52,17 @@
 
 ## 3. 验证复跑配方
 
-**L1 已入库，L2 新增第 9 条**：`scripts/verify/` 下 9 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。`_raw/` 已删除。
+**L1 已入库，L2 新增第 9 条，L2.5 新增第 10 条**：`scripts/verify/` 下 10 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。`_raw/` 已删除。
 
 ```bash
-npm run verify                              # 全量：9 脚本 225 项断言（约 3 分钟）
+npm run verify                              # 全量：10 脚本 261 项断言（约 4 分钟）
 node scripts/verify/qca-check.mjs           # 单条冒烟（zustand，7 项）
 node scripts/verify/three-repo-check.mjs    # 三仓库全量 42 项；可传 repo id 只跑部分
 node scripts/verify/repo-switch.mjs         # 仓库切换专项 15 项（zustand↔httpie）
 node scripts/verify/switch-matrix.mjs       # Fix-1 视图切换矩阵 55 项
 node scripts/verify/learningpath-check.mjs  # 导览逐步走完 learningPath 22 项
 node scripts/verify/map-redesign-check.mjs  # 分层地图 + 导览交互 28 项
+node scripts/verify/demo-mode-check.mjs     # L2.5 独立演示 + 源码联动 + 移动端 36 项
 node scripts/verify/layout-overlap-check.mjs # L2 三仓库节点/标签矩形 + httpie 移动端 18 项
 node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/t1200）11 项
 node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌面 23 + 移动 4）
@@ -93,64 +96,52 @@ node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌�
 
 ## 6. 变更
 
-本轮为 **V0.2 检查点轮（Qoder，纯文档，零代码改动）**：
+本轮为 **V0.2.5 / L2.5 动态可视化演示模式**，实际起点 `dbc74e3`；它相对派发基线 `e88977b` 仅多 V0.2 检查点的 HANDOFF / PROGRESS 文档，代码一致且工作区干净。
 
-- 用户按 §3 配方人工验收 V0.2 通过，并接受「开放题以 fixture 演示、真实 open 题推迟 V0.4」的偏离 → 本 HANDOFF §1/§3/§5/§10/§11 与 `docs/PROGRESS.md` §16 记录检查点。
-- 上一轮（L2 复核轮）改动仍有效：`docs/HANDOFF.md` §8/§9 + `docs/PROGRESS.md` §15；代码基线为 `e71d571`，本轮未再动任何源码。
-- 零 QCA、零 SQL、零平台操作、未读 `.env`；未触碰 schema、pipeline、真实工件、`web/public/data`、verify 脚本。
+- 新建 `web/src/components/DemoView.tsx` + `DemoView.css`：独立 SVG 等轴测 2.5D 画布、旁白面板、播放控制与步骤时间轴；支持播放/暂停、上/下一步、←/→、时间轴/节点跳步、当前模块与邻居高亮、真实协作边流动动画。
+- 新建 `web/src/lib/isoLayout.ts`：按 learningPath 顺序生成蛇形网格并做等轴测投影；不复用 `mapLayout.computeLayout`。每步停留时长由真实模块 summary 长度在客户端推导为 3.8–7.2 秒。
+- 源码联动直接渲染现有 `CitationChip`，读取当前 `learningPath.steps[i].evidence`，沿用 `store.openSource → sourceTarget + nonce`；`SourceView.tsx` / `CitationChip.tsx` 零改动。
+- `web/src/store.ts` 仅给 `View` 增加 `'demo'`；`TopBar.tsx` 仅加「动态演示」tab；`App.tsx` 仅在既有 motion `.view` 内增加挂载分支。未新增持久化字段，未给整页切换加 `layout`。
+- 新建 `scripts/verify/demo-mode-check.mjs`（36 项数据驱动断言），`run-all.mjs` 只新增一行挂载。截图输出 `scripts/verify/.shots/demo-desktop-{overview,step,source}.png` 与 `demo-mobile.png`。
+- `mapLayout.ts`、`MapView.tsx`、挑战相关文件、既有 verify 断言、schema、pipeline、artifacts、`web/public/data` 零改动；零新依赖、零 QCA、零 SQL、零平台操作，未读 `.env`。
 
 ## 7. 决策
 
-- **层序由数据决定**：层分组只读 `module.layer`，层间按 `outgoing - incoming` 降序，同分按入度升序、层名字典序兜底；同层按总度数降序、id 字典序兜底。zustand 层序因此保持不变，httpie/fastify 不再套 zustand 固定层名顺序。
-- **标签显式分配，不隐藏换指标**：同层边用左右 handle，跨层边按上下方向用 top/bottom handle；在行间横向通道中选择离原中点最近的无碰撞候选点，同时避开节点与已放标签。
-- **按真实内容留安全余量**：`NODE_H=124` 只是布局步进，个别卡片实际渲染更高；节点障碍区向下扩 30px、标签按 28px 高估算，解决首轮 httpie 仅剩的 1 处压签，不改卡片尺寸。
-- **验证脚本只加严**：`layout-overlap-check` 直接断言三仓库标签压节点为 0，而不是只检查「显著下降」；`--tag` 仅改变截图文件名，不改变任何断言。动画/布局落定使用完整条件轮询与连续两帧 transform 一致判定，没有加大固定 sleep。
-- **复核口径固化**：外部 agent 交付后，Qoder 一律自己重跑「全量 verify + 该任务专项单跑 + 双 typecheck + 三仓库防线 + `git show --stat` 核范围 + 真实截图目视」，不采信对方终端数字。本轮据此发现「标签挤通道」是数字看不出来的问题。
-- **顺序裁定**：L2.5 虽已解锁，但**先做用户 V0.2 人工验收**（约 10 分钟、只读当前 HEAD）再由 Qoder 提交 V0.2 检查点，避免 L2.5 的 vite HMR 改动正在被验收的应用；L2.6（标签通道可读性）排在 L2.5 之后，因为两者会争同一批文件。
+- **演示状态不进全局 store**：`stepIndex / playing / nonce` 都是 DemoView 本地状态；切出视图即销毁，避免把短暂播放状态持久化。进入演示时调用既有 `exitTour`，退出按钮再执行 `exitTour + setView('map')`，所以无论此前地图是否 guided，返回均为自由探索。
+- **只读既定数据**：步骤与证据读 `learningPath.steps`，节点读 `modules`，活动边严格等于当前步 `relationEdgeIds` 对应的 `graph.edges`；旁白直接展示真实模块 summary/details，不生成新的语义内容，不写仓库名特判。
+- **动画暂停语义一致**：播放定时器推进步骤，SVG `pauseAnimations()/unpauseAnimations()` 与 CSS 流动线同步播放状态；手动逐步/跳步会暂停。新视图仍沿用 `.app-body > .view` 单层包装与 opacity 落定，不使用 framer-motion `layout`。
+- **移动端保留全部功能**：390px 下画布在自身容器内横向滚动，跳步后当前节点自动进入可视区；时间轴独立横滚，页面无横向溢出。第四个 tab 加入后，≤420px 仅收起顶栏品牌文字，保留仓库切换与挑战进度。
+- **范围只到 zustand**：实现是数据驱动通用代码，但本轮只对 zustand 验收；httpie / fastify 是否开放演示由用户体验后决定，本轮不自行推广。
 
 ## 8. 验证证据
 
-- **V0.2 检查点（2026-11-22，用户人工验收）**：ROADMAP §2 V0.2 五条清单逐项达成——三仓库真实工件 + 人工抽检（L6 已消除 4 处已证实错误）、每仓库 ≥8 道真实题（12/12/11，开放题按已认可偏离以 fixture 演示）、防线注入负例真被拒绝（用户在自己终端复跑 httpie **14 例全通过**）、成本台账由 `node scripts/cost-report.mjs` 自证 **30.67 credits**（6 次调用 / 217,294 上下文 tokens / 8 次跳过文件）、前端真实工件 + V0.1 交互回归全量 **9/9 脚本 exit 0**。逐项记录见 `docs/PROGRESS.md` §16。
-- **布局前后对照（1440×900，真实 DOM 矩形）**：
-
-  | 仓库 | 节点互叠 前 → 后 | 标签压节点 前 → 后 |
-  |---|---:|---:|
-  | zustand | 0 → 0 | 7/17 → 0/17 |
-  | httpie | 0 → 0 | 20/39 → 0/39 |
-  | fastify | 0 → 0 | 12/36 → 0/36 |
-
-- **新脚本**：`node scripts/verify/layout-overlap-check.mjs --tag=after` = **18/18**；节点与标签数量均按 pack 驱动，控制台错误 0。httpie 390×844 下节点 12/12、`scrollWidth/innerWidth = 390/390`，无横向溢出。
-- **既有专项**：`map-redesign-check` = **28/28**，zustand 层序、交互、导览与移动端不回退；`three-repo-check` = **42/42**。
-- **静态与防线**：双 workspace `typecheck` 通过；web `build` 通过（607.00 kB js）；zustand / httpie / fastify 防线自测各 **14/14**，用例数未减少。
-- **全量**：`npm run verify` 冷启动 **9/9 脚本、225/225 断言**（原 207 + 新 18），exit 0、0 FAIL、控制台错误断言全过。
-- **截图**：`scripts/verify/.shots/layout-before-{zustand,httpie,fastify}.png` 与对应 `layout-after-*.png` 共三对；`layout-after-httpie-mobile.png` 为移动端证据。目录已 gitignore，不入 commit。
-- **Qoder 独立复核（2026-11-22，基线 `e71d571`，未复用对方终端）**：`npm run verify` 冷启动 **9/9 脚本、exit 0、FAIL 行数 0**；`layout-overlap-check.mjs --tag=qoder-recheck` 单跑 **18/18**（标签压节点 7→0 / 20→0 / 12→0，httpie 移动端 390/390）；双 workspace `typecheck` 无输出通过；三仓库防线自测 **14/14 ×3**。`git show --stat e71d571` 仅 6 个文件（`mapLayout.ts` / `MapView.tsx` / 新脚本 / `run-all.mjs` 一行 / 两份文档），受保护路径零命中。断言强度抽查未变：`nodeNode === 0`、`labelHits.length === 0` 为硬判定，`BASELINE` 只用于打印前值。
+- **L2.5 专项**：`node scripts/verify/demo-mode-check.mjs` = **36/36**，桌面与移动控制台错误均 0。覆盖独立 SVG 节点/步骤数、首步与跳步标题、唯一模块高亮、活动边及 animateMotion 数量、播放/暂停、自动推进、上/下一步、←/→、时间轴、进度、真实 evidence 路径与行区间、目标行实际进入可视区、退出自由地图、移动端全部控件与跳步。
+- **全量浏览器回归**：`npm run verify` 冷启动 **10/10 脚本、261/261 断言**（原 225 + 新 36），exit 0、0 FAIL；既有架构地图、导览、挑战、仓库切换与开放题 fixture 全部不回退。
+- **静态与构建**：`npm run typecheck --workspace=@repopilot/web` 与 `--workspace=@repopilot/pipeline` 均通过；`npm run build --workspace=@repopilot/web` 通过（主 JS **618.34 kB**，gzip 197.15 kB）。
+- **三仓库防线**：zustand / httpie / fastify `npm run validate ... --self-test` 各 **14/14**，负例均真实拒绝、无跳过，原始工件均通过，用例数未减少。
+- **移动端**：390×844 下 `document.scrollWidth = body.scrollWidth = innerWidth = 390`；画布/控制区收束视口内，全部步骤与 4 个控制按钮保留，时间轴跳步后当前模块真实进入可视区。
+- **截图**：`demo-desktop-overview.png`（首步全景）、`demo-desktop-step.png`（第 3 步高亮）、`demo-desktop-source.png`（evidence 定位 devtools.ts:562）、`demo-mobile.png`（390×844），均位于 `scripts/verify/.shots/`，已目视复核且目录 gitignore，不入 commit。
 
 ## 9. 顺手发现
 
-- **PROGRESS 台账已回到正轨**：此前外部 agent 连续两轮（L4、L3）只改 HANDOFF 不写 `docs/PROGRESS.md`，该要求已写进 AGENTS.md「完成的定义」；本轮 L2 按规则追加了 §14，后续每轮继续核对。
-- **标签避碰把「压卡片」换成了「挤通道」——指标绿了但可读性没到位**（Qoder 复核 httpie 截图实测）：39 条边标签现在几乎全部落在层间 42px 通道里，横向排成一长串浅灰小字（顶部通道一次可见 8 条），矩形之间确实不重叠（算法对已放标签留了 +6 padding），但视觉上仍是一行糊在一起的文字带。**L2 验收口径「无标签压节点」已达成，这条不属于返工**，是下一个独立小任务（暂记 L2.6：同通道标签的横向间距下限 / 层间通道加高 / 非聚焦边标签降透明度或按需显示）。**L2.5 明确不许动 `mapLayout.ts` / `MapView.tsx`**，所以这条不能塞进 L2.5。
-- **`layer` 由 schema 枚举约束，`LAYER_META` 四处键全覆盖**（Qoder 核 `packages/schema/src/index.ts:68` + 三仓库真实层分布）：`MapView.tsx:42/229` 等处的 `LAYER_META[...]!` 非空断言在当前契约下安全。若将来契约扩层名，这 6 处会一起崩，属 V0.4 契约变更时要一并检查的点。
-- **卡片实际高度不恒等于 `NODE_H=124`**：首轮通用避碰后 httpie 仍有 1 条「注册格式化插件」压签，真实矩形显示个别卡片更高；已将节点障碍区高度增加安全余量后清零。后续若改卡片排版，必须复跑 `layout-overlap-check`，不能只看节点互叠。
-- **`open-challenge-check.mjs` 的 27 项断言只覆盖 fixture 开关路径**，真实 open 题进工件后（V0.4）这批断言的基准数据要换成 pack 驱动，否则会变成永真的演示检查。
-- mock open 题是**静态 import 进 bundle** 的，生产包里始终带着 6 道演示题（当前 607.00 kB js 里含它）。PoC 阶段可接受，V1.0 若要给评委看「真实题」需考虑开关或剔除。
-- `run-all` 的负载会让依赖动画收尾的断言变慢，脚本里还有若干固定 `sleep(450/500/600)`（`switch-matrix.mjs:55/64/68/73/82` 附近）。本轮只改了实际假红的那一条，其余没动；若将来再现假红，按同一口径改成有界轮询，**不要改成加大 sleep 或放宽判定**。
+- **本轮无新增越界改动**。既有 L2.6「标签挤通道可读性」仍保留为独立任务，本轮未碰 `mapLayout.ts` / `MapView.tsx`。
+- **源码截图必须等滚动落定**：仅有 `.code-line.hl` DOM 不代表目标行已可见，平滑滚动尚未结束时截图会仍停在旧位置；演示专项因此增加「目标行真实进入 `.code-scroll` 视口」的有界轮询，没有改 SourceView，也没有用固定 sleep 掩盖。
+- **进度百分比不能按字符串全等**：浏览器会把计算后的 `27.272727…%` 序列化成 `27.2727%`；新脚本用 0.001 的数值容差核对真实比例，业务基准仍由 pack 步骤数推导。
+- **既有发现继续有效**：mock open 题静态进 bundle、若干旧脚本仍有固定 sleep、真实 open 题契约留 V0.4；本轮均未扩大范围处理。
 
 ## 10. 下一步
 
-- ~~用户人工验收 V0.2~~ **已完成（2026-11-22）**：清单逐项达成，开放题 fixture 偏离获用户明确接受；V0.2 检查点 = 本 commit（代码基线 `e71d571`）。
-- **派发 L2.5 演示模式（下一步，提示词已交用户）**：按 TASKS 既定边界新建独立 SVG 等轴测画布，不引入 three.js、不改 schema、**不与 L2 共用 `computeLayout`，且不许改 `MapView.tsx` / `mapLayout.ts`**，先只做 zustand，浏览器实测 ≥15 项且移动端可用。交付后 Qoder 按 §8 口径独立重跑，不采信对方终端数字。
-- **L2.6 标签通道可读性（本轮新增，排在 L2.5 之后）**：见 §9 第一条，属独立小任务，不要并进 L2.5。
+- **用户亲自体验 L2.5**：重点感受等轴测画布、自动播放节奏、旁白信息密度与移动端横滚；体验后再决定是否扩展到 httpie / fastify，本轮未自行推广。
+- **Qoder 独立复核**：按既有口径重跑 `demo-mode-check`、全量 `npm run verify`、双 typecheck、三仓库防线并核对 `git show --stat` 与真实截图，不直接采信本轮终端数字。
+- **L2.6 标签通道可读性**：仍是 L2.5 之后的独立小任务，处理同通道标签横向间距、通道高度或非聚焦标签可读性，不与本轮混改。
 - 阶段 3 V0.3 本地地基顺序不变：L13 → L7 → L8 → L9 → L14 → L12 → L10 → L11。
-- 「等平台侧」现存 3 条未结（V0.3 平台四步、双账号隔离、open 题契约扩展）。
+- 「等平台侧」现存 **3 条未结**：V0.3 平台四步、双账号隔离、open 题契约扩展；本轮没有新增平台依赖。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L2 已完成并经 Qoder 独立复核**：三仓库节点互叠保持 0，标签压节点 zustand 7→0、httpie 20→0、fastify 12→0；`npm run verify` = **9 脚本 / 225 断言**，第 9 条 `layout-overlap-check.mjs`（18 项）。复核口径：自己复跑全量 + 单跑布局专项 + 双 typecheck + 防线 14/14×3 + `git show --stat` 核范围，**不采信对方终端输出的数字**。
-- **布局口径**：`computeLayout` 层分组读 `module.layer`，层序按层间净流向（`outgoing - incoming`），同层按度数；`edgeRoutes` 统一提供 handle、路径中心与标签坐标。zustand 专属的 `BAND_ORDER` / `TOUR_ORDER` 硬编码数组已删除，不要再加回来。L2.5 仍按 TASKS 自建坐标体系，不复用这套函数。
-- **布局新坑**：`NODE_H=124` 不是卡片实际固定高度，避碰必须留内容高度余量并以浏览器真实矩形验收；标签不能隐藏、既有断言不能放宽。**「标签压节点 = 0」不等于可读**——避碰会把标签堆到层间通道，验收布局必须同时看真实截图，不能只看矩形计数。
-- **接口裁定保持不变**：`gradeOpen(answer, key, evidence) → {status:'pending'|'self-assessed', explanation, evidence, selfAssessment} | null` 是 V0.4 判分 Function 的权威形状，服务端只扩 `status` 枚举、不改参数与返回键名。
-- **契约裁定已闭环**：`ChallengeType` 不加 `'open'`，真实 open 题、challenges 重跑与 answer-key 下放到 V0.4。**用户已于 2026-11-22 明确接受该偏离**，V0.2 据此判定验收通过——这条不再是待办，V0.4 开工时按已定方案执行即可。
-- **V0.2 检查点已提交（2026-11-22）**：三仓库真实工件 + L1–L6 + L2 全部验收通过，成本账本由 `node scripts/cost-report.mjs` 自证 30.67 credits；主干进入 V0.2.5（L2.5 演示模式）。V0.3 平台四步仍等 Qoder 侧。
-- **命令目录坑**：`npm run verify` 与 `node scripts/cost-report.mjs` 必须在仓库根跑，`npm run validate` 的工件路径相对 `pipeline/`；用户在自己终端踩过一次 `Missing script: "verify"` / `MODULE_NOT_FOUND`。
-- **交接流程**：本轮已同时更新 HANDOFF 与 PROGRESS §14；后续每轮都必须追加 PROGRESS，不能只改 HANDOFF。
+- **L2.5 已本地交付**：独立 SVG 等轴测演示与架构地图并列；`demo-mode-check.mjs` **36/36**，全量口径从 9 脚本 / 225 断言更新为 **10 脚本 / 261 断言**。双 typecheck、web build、三仓库防线 14/14×3 全绿，等用户体验与 Qoder 独立复核。
+- **演示坐标与状态边界**：`isoLayout.ts` 只按 learningPath 顺序做蛇形网格 + 等轴测投影，不得改成复用 `computeLayout`；播放步骤、播放态、动画 nonce 均为 DemoView 本地状态，不新增 store 持久化字段。
+- **演示数据口径**：当前步活动边 = `learningPath.steps[i].relationEdgeIds` 对应真实 `graph.edges`；evidence 直接给现有 CitationChip，走 `openSource / sourceTarget + nonce`。旁白取模块 summary/details，时长仅按 summary 长度客户端推导，不进 schema。
+- **动画与切换坑**：SVG SMIL 动画要和播放状态一起 `pauseAnimations / unpauseAnimations`；整页切换仍禁止 framer-motion `layout`。源码定位截图除断言高亮行数外，还要有界等待目标行进入 `.code-scroll` 可视区。
+- **第四 tab 的移动口径**：≤420px 收起品牌文字而不是隐藏仓库切换或挑战进度；演示 SVG 允许容器内横滚，但 document 不得横向溢出，跳步后要把当前节点带入可视区。
+- **范围裁定**：本轮只验收 zustand，httpie / fastify 等用户体验后决定；L2.6 仍独立。平台侧未结事项仍为 3 条，本轮零 QCA、零 SQL、零平台操作。
