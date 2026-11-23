@@ -1,3 +1,6 @@
+import ts from 'typescript'
+import { posix } from 'node:path'
+import { checkCitation } from '../../packages/evidence/src/index.ts'
 import {
   BASE, launch, newPage, gotoApp, createReporter, fetchIndex, fetchPack,
   switchRepo, clickTab, ensureServer, shot, sleep,
@@ -53,15 +56,259 @@ function neighborhood(pack, index) {
   return { edges, ids: [...new Set([id, ...edges.flatMap((edge) => [edge.from, edge.to])])] }
 }
 
+const modulePaths = (pack, id) => {
+  const module = pack.modules.find((item) => item.id === id)
+  return new Set(module ? [module.entry.path, ...module.keySymbols.map((symbol) => symbol.path)] : [])
+}
+const sourceLine = (pack, cite) => pack.source[cite.path]?.split('\n')[cite.startLine - 1]
+const lineCite = (pack, path, line) => ({ path, startLine: line, endLine: line,
+  anchor: sourceLine(pack, { path, startLine: line }), repoVersion: pack.repo.commit })
+function citationValid(pack, cite, where) {
+  if (!cite) return false
+  const issues = checkCitation(cite, where, { ...pack, challenges: [] })
+  const lines = pack.source[cite.path]?.split('\n')
+  return issues.length === 0 && !!lines && Number.isInteger(cite.startLine) && Number.isInteger(cite.endLine)
+    && cite.startLine > 0 && cite.startLine <= cite.endLine && cite.endLine <= lines.length
+}
 function validCitations(pack, index) {
-  return pack.learningPath.steps[index].evidence.filter((cite) => {
-    const file = pack.files.find((item) => item.path === cite.path)
-    const source = pack.source[cite.path]
-    return file && typeof source === 'string' && cite.repoVersion === pack.repo.commit
-      && Number.isInteger(cite.startLine) && Number.isInteger(cite.endLine)
-      && cite.startLine > 0 && cite.startLine <= cite.endLine && cite.endLine <= file.lineCount
-      && (!cite.anchor || source.split('\n').slice(cite.startLine - 1, cite.endLine).join('\n').includes(cite.anchor))
+  const input = pack.learningPath.steps[index], paths = modulePaths(pack, input.moduleId)
+  return input.evidence.filter((cite) => paths.has(cite.path) && citationValid(pack, cite, `learningPath:${input.id}`))
+}
+function sceneEvidence(step) {
+  return [...step.actions.flatMap((action) => action.kind === 'stateDelta' ? [action.init, action.update]
+    : action.at ? [action.at] : []), ...step.panel.flatMap((row) => row.kind === 'stateDelta' ? [row.init, row.update]
+    : row.evidence ? [row.evidence] : [])]
+}
+const symbolRef = ({ name, path, line, endLine }) => ({ name, path, line, endLine })
+
+// 独立 oracle：只解析工件源码/符号；禁止 import 生产 derive、reader 或 dependency matcher。
+// JS/TS 用 TypeScript AST，Python 用保留行号的词法 token；字符串/注释内文字不是调用/赋值。
+function sourceOracle(pack) {
+  const cache = new Map()
+  const read = (path) => {
+    if (cache.has(path)) return cache.get(path)
+    const text = pack.source[path] ?? '', result = { calls: [], assignments: [], branches: [], imports: [], functions: [] }
+    if (path.endsWith('.py')) {
+      const tokens = [], pattern = /#[^\n]*|(?:[rubf]{0,2})?(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*')|[A-Za-z_]\w*|-?\d+(?:\.\d+)?|==|!=|<=|>=|:=|\S/gi
+      let line = 1, end = 0
+      for (const match of text.matchAll(pattern)) {
+        line += text.slice(end, match.index).split('\n').length - 1
+        const value = match[0]
+        if (!value.startsWith('#')) tokens.push({ value, line, string: /^(?:[rubf]{0,2})?["']/i.test(value) })
+        line += value.split('\n').length - 1
+        end = match.index + value.length
+      }
+      for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i], previous = tokens[i - 1]?.value, next = tokens[i + 1]?.value
+        if (!token.string && /^[A-Za-z_]\w*$/.test(token.value) && next === '(' && !['.', 'def', 'class'].includes(previous)) {
+          result.calls.push({ name: token.value, line: token.line })
+        }
+      }
+      const byLine = new Map()
+      for (const token of tokens) {
+        const row = byLine.get(token.line) ?? []
+        row.push(token); byLine.set(token.line, row)
+      }
+      for (const [line, row] of byLine) {
+        const values = row.map((token) => token.value), first = values[0]
+        if (['if', 'elif'].includes(first) && values.includes(':')) result.branches.push(line)
+        if (first === 'def' || (first === 'async' && values[1] === 'def')) result.functions.push(line)
+        const equals = values.indexOf('=')
+        const name = values.slice(0, equals).join(''), value = values[equals + 1]
+        if (equals > 0 && /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/.test(name)
+          && /^(?:True|False|None|-?\d+(?:\.\d+)?|"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*')$/.test(value ?? '')
+          && (equals + 2 === values.length || values[equals + 2] === ';')) result.assignments.push({ name, value, line })
+        if (first === 'from' && values.includes('import')) result.imports.push({ specifier: values.slice(1, values.indexOf('import')).join(''), line, kind: 'import', typeOnly: false })
+        if (first === 'import') {
+          for (const group of values.slice(1).join('').split(',')) result.imports.push({ specifier: group.split('as')[0], line, kind: 'import', typeOnly: false })
+        }
+      }
+    } else {
+      const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
+      const lineOf = (node) => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1
+      const literal = (node) => node && (ts.isStringLiteral(node) || ts.isNumericLiteral(node)
+        || [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(node.kind)
+        || (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(node.operand)))
+      const assignment = (name, value) => {
+        if (name && literal(value) && /^(?:[A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)*$/.test(name.getText(file))) {
+          result.assignments.push({ name: name.getText(file), value: value.getText(file), line: lineOf(name) })
+        }
+      }
+      const walk = (node) => {
+        if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isMethodDeclaration(node)) {
+          result.functions.push({ line: lineOf(node), endLine: file.getLineAndCharacterOfPosition(node.end - 1).line + 1 })
+        }
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+          result.calls.push({ name: node.expression.text, line: lineOf(node.expression) })
+          if (node.expression.text === 'require' && node.arguments.length === 1 && ts.isStringLiteral(node.arguments[0])) {
+            result.imports.push({ specifier: node.arguments[0].text, line: lineOf(node), kind: 'import', typeOnly: false })
+          }
+        }
+        if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+          if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) result.imports.push({
+            specifier: node.moduleSpecifier.text, line: lineOf(node.moduleSpecifier),
+            kind: ts.isImportDeclaration(node) ? 'import' : 'reexport',
+            typeOnly: ts.isImportDeclaration(node) ? !!node.importClause?.isTypeOnly : !!node.isTypeOnly,
+          })
+        }
+        if (ts.isVariableDeclaration(node)) assignment(node.name, node.initializer)
+        if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) assignment(node.left, node.right)
+        if (ts.isIfStatement(node)) result.branches.push(lineOf(node))
+        ts.forEachChild(node, walk)
+      }
+      walk(file)
+    }
+    cache.set(path, result)
+    return result
+  }
+  const callable = (symbol) => ['function', 'const', 'variable'].includes(symbol.kind) && read(symbol.path).functions.some((fn) =>
+    typeof fn === 'number' ? fn === symbol.line : fn.line >= symbol.line && fn.endLine <= symbol.endLine)
+  const owner = (path, line) => pack.symbols.filter((symbol) => symbol.path === path && symbol.line <= line
+    && line <= symbol.endLine && callable(symbol)).sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line))[0]
+  const resolve = (path, specifier) => {
+    let candidates
+    if (path.endsWith('.py')) {
+      const dots = specifier.match(/^\.+/)?.[0].length ?? 0
+      let base = dots ? posix.dirname(path) : '.'
+      for (let n = 1; n < dots; n++) base = posix.dirname(base)
+      base = posix.join(base, specifier.slice(dots).replaceAll('.', '/'))
+      candidates = [`${base}.py`, `${base}/__init__.py`]
+    } else {
+      if (!specifier.startsWith('.')) return undefined
+      const base = posix.join(posix.dirname(path), specifier), ext = /\.(?:c|m)?js$/.test(path) ? 'js' : 'ts'
+      candidates = [base, `${base}.${ext}`, ...(ext === 'ts' ? [`${base}.d.ts`] : []), `${base}/index.${ext}`]
+    }
+    return candidates.find((candidate) => pack.files.some((file) => file.path === candidate))
+  }
+  return { read, callable, owner, resolve }
+}
+
+function expectedFlows(pack, step, oracle) {
+  if (!pack.symbols.length) return []
+  const paths = modulePaths(pack, step.moduleId)
+  return pack.depEdges.filter((edge) => paths.has(edge.from)).slice(0, 4).flatMap((edge) => {
+    const statement = oracle.read(edge.from).imports.find((item) => item.kind === edge.kind && item.typeOnly === edge.typeOnly
+      && oracle.resolve(edge.from, item.specifier) === edge.to)
+    if (!statement) return []
+    const cite = { ...lineCite(pack, edge.from, statement.line), anchor: sourceLine(pack, { path: edge.from, startLine: statement.line })?.trim() }
+    if (!citationValid(pack, cite, 'oracle:dependency')) return []
+    const targets = pack.modules.filter((module) => modulePaths(pack, module.id).has(edge.to))
+    const target = targets.find((module) => module.id !== step.moduleId) ?? targets[0]
+    if (!target) return []
+    const graph = pack.graph.edges.find((item) => item.from === step.moduleId && item.to === target.id && step.relationEdgeIds.includes(item.id))
+    return [{ action: { kind: 'flow', edgeId: graph?.id, fromModuleId: step.moduleId, toModuleId: target.id,
+      payloadLabel: `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实` },
+      row: { kind: 'structure', text: sourceLine(pack, cite), evidence: { cite, where: `dependency:${edge.from}:${edge.to}` } } }]
   })
+}
+
+function assertStepEvidence(prefix, pack, step, state, oracle, flowPlan) {
+  const paths = modulePaths(pack, step.moduleId)
+  const assertCite = (evidence, tag, single = true) => {
+    const cite = evidence?.cite
+    r.ok(`${prefix} ${tag} 真实 checkCitation + 本步文件/原文行`, !!evidence?.where
+      && citationValid(pack, cite, evidence.where) && paths.has(cite.path)
+      && (!single || (cite.startLine === cite.endLine && !!sourceLine(pack, cite)?.trim())), JSON.stringify(cite))
+  }
+  const assertSymbol = (ref, tag) => {
+    const cite = { path: ref.path, startLine: ref.line, endLine: ref.endLine, repoVersion: pack.repo.commit }
+    r.ok(`${prefix} ${tag} 精确 symbol-span + checkCitation`, pack.symbols.some((symbol) => same(symbolRef(symbol), ref))
+      && paths.has(ref.path) && citationValid(pack, cite, tag) && citationValid(pack, lineCite(pack, ref.path, ref.line), tag), JSON.stringify(ref))
+  }
+  const invokes = step.actions.filter((action) => action.kind === 'invoke')
+  const states = step.actions.filter((action) => action.kind === 'stateDelta')
+  const branches = step.actions.filter((action) => action.kind === 'branch')
+  const expands = step.actions.filter((action) => action.kind === 'expand')
+  r.ok(`${prefix} 动作上限 flow4/invoke2/state2/branch1/expand3`, flowPlan.length <= 4
+    && invokes.length <= 2 && states.length <= 2 && branches.length <= 1 && expands.length <= 1
+    && expands.every((action) => action.symbols.length > 0 && action.symbols.length <= 3))
+  const module = pack.modules.find((item) => item.id === step.moduleId)
+  assertCite({ cite: module.entry, where: `focus:${step.moduleId}` }, 'focus 入口证据', false)
+  for (const [i, action] of invokes.entries()) {
+    assertCite(action.at, `invoke${i}`)
+    assertSymbol(action.caller, `invoke${i} caller`); assertSymbol(action.callee, `invoke${i} callee`)
+    const cite = action.at.cite, owner = oracle.owner(cite.path, cite.startLine)
+    const named = pack.symbols.filter((symbol) => paths.has(symbol.path) && symbol.name === action.callee.name && oracle.callable(symbol))
+    const local = named.filter((symbol) => symbol.path === cite.path), choices = local.length ? local : named
+    r.ok(`${prefix} invoke${i} 真调用点/最内层 caller/唯一 callee（非注释/字符串/声明）`, !!owner
+      && same(symbolRef(owner), action.caller) && choices.length === 1 && same(symbolRef(choices[0]), action.callee)
+      && oracle.read(cite.path).calls.some((call) => call.line === cite.startLine && call.name === action.callee.name))
+  }
+  for (const [i, action] of states.entries()) {
+    assertCite(action.init, `state${i} init`); assertCite(action.update, `state${i} update`)
+    const init = action.init.cite, update = action.update.cite
+    const first = oracle.owner(init.path, init.startLine), last = oracle.owner(update.path, update.startLine)
+    r.ok(`${prefix} state${i} 双引用不同有序行/同 symbol-span/不同源码字面量`, init.path === update.path
+      && init.startLine < update.startLine && !!first && !!last && same(symbolRef(first), symbolRef(last))
+      && action.from !== action.to && [init, update].every((cite, n) => oracle.read(cite.path).assignments.some((assignment) =>
+        assignment.line === cite.startLine && assignment.name === action.symbol && assignment.value === [action.from, action.to][n])))
+    if (first) assertSymbol(symbolRef(first), `state${i} owner`)
+  }
+  for (const [i, action] of branches.entries()) {
+    assertCite(action.at, `branch${i}`)
+    const cite = action.at.cite, owner = oracle.owner(cite.path, cite.startLine)
+    r.ok(`${prefix} branch${i} symbol-span 内真实条件分支且不推断走向`, !!owner
+      && oracle.read(cite.path).branches.includes(cite.startLine)
+      && same(action.arms, ['条件成立', '条件不成立（未推断执行路径）']))
+    if (owner) assertSymbol(symbolRef(owner), `branch${i} owner`)
+  }
+  const expanded = module.keySymbols.flatMap((ref) => {
+    const candidates = pack.symbols.filter((symbol) => symbol.path === ref.path && symbol.name === ref.name)
+    if (candidates.length !== 1) return []
+    const symbol = candidates[0], cite = lineCite(pack, symbol.path, symbol.line)
+    return symbol.line <= symbol.endLine && symbol.endLine <= (pack.source[symbol.path]?.split('\n').length ?? 0)
+      && !!cite.anchor?.trim() && citationValid(pack, cite, 'oracle:expand') ? [symbolRef(symbol)] : []
+  }).slice(0, 3)
+  const canExpand = invokes.length + states.length + branches.length + flowPlan.length > 0
+  r.ok(`${prefix} expand 仅有机制/结构证据时展开当前模块真实 keySymbols`, same(expands,
+    canExpand && expanded.length ? [{ kind: 'expand', moduleId: step.moduleId, symbols: expanded }] : []))
+  for (const action of expands) for (const ref of action.symbols) assertSymbol(ref, 'expand')
+  const expectedRows = [
+    ...flowPlan.map((item) => item.row),
+    ...invokes.map((action) => ({ kind: 'calls', text: sourceLine(pack, action.at.cite), evidence: action.at })),
+    ...states.map((action) => ({ kind: 'stateDelta', text: `${action.symbol}: ${action.from} → ${action.to}（源码赋值，非运行结果）`, init: action.init, update: action.update })),
+    ...branches.map((action) => ({ kind: 'ops', text: sourceLine(pack, action.at.cite), evidence: action.at })),
+    ...expands.flatMap((action) => action.symbols.map((ref) => ({ kind: 'structure', text: sourceLine(pack, { path: ref.path, startLine: ref.line }),
+      evidence: { cite: lineCite(pack, ref.path, ref.line), where: `expand:${step.id}:${ref.name}` } }))),
+  ]
+  const rows = step.panel.filter((row) => row.kind !== 'metrics' && row.kind !== 'evidenceOnly')
+  r.ok(`${prefix} action ↔ panel 一一对应，原文逐字相等且无无据额外行`, same(rows, expectedRows))
+  for (const [i, row] of step.panel.entries()) {
+    if (row.kind === 'stateDelta') {
+      assertCite(row.init, `panel${i} init`); assertCite(row.update, `panel${i} update`)
+      r.ok(`${prefix} panel${i} state 两引用不同`, row.init.cite.path === row.update.cite.path && row.init.cite.startLine < row.update.cite.startLine)
+    } else if (row.evidence) assertCite(row.evidence, `panel${i} ${row.kind}`, row.kind !== 'evidenceOnly')
+  }
+  const domOrder = [...rows.filter((row) => row.kind === 'stateDelta'), ...rows.filter((row) => row.kind !== 'stateDelta')]
+  r.ok(`${prefix} DOM 每个机制/结构行都 rendered 且顺序/数量精确`, same(state.sourceRows.map((row) => row.kind), domOrder.map((row) => row.kind))
+    && state.sourceRows.every((row) => row.visible))
+  for (const [i, row] of domOrder.entries()) {
+    const cites = row.kind === 'stateDelta' ? [row.init.cite, row.update.cite] : [row.evidence.cite]
+    const dom = state.sourceRows[i]
+    r.ok(`${prefix} DOM 源码行${i} PRE/角色/路径/行号/原文逐字一致 + 每行 chip`, !!dom
+      && same(dom.chips, cites.map(labelOf)) && dom.lines.length === cites.length && cites.every((cite, n) => {
+        const line = dom.lines[n]
+        return line?.tag === 'PRE' && line.visible && line.path === cite.path && line.line === cite.startLine
+          && line.text === sourceLine(pack, cite) && (row.kind !== 'stateDelta' || line.role === ['init', 'update'][n])
+      }) && (row.kind !== 'stateDelta' || dom.text.includes(row.text)))
+  }
+  const cards = step.actions.filter((action) => action.kind !== 'focus' && (action.kind !== 'flow' || action.edgeId === undefined))
+  r.ok(`${prefix} 所有机制与无 graph 映射 flow 均有可见动作卡`, same(state.cards.map((card) => card.kind), cards.map((action) => action.kind))
+    && state.cards.every((card) => card.visible))
+  for (const [i, action] of cards.entries()) {
+    const card = state.cards[i]
+    let grounded = false
+    if (card && action.kind === 'invoke') grounded = same(card.values, [action.caller.name, action.callee.name])
+      && [action.caller, action.callee].every((ref) => card.text.includes(`${ref.path}:${ref.line}`))
+    if (card && action.kind === 'stateDelta') grounded = card.symbol === action.symbol && same(card.values, [action.from, action.to])
+    if (card && action.kind === 'branch') grounded = same(card.list, action.arms)
+    if (card && action.kind === 'expand') grounded = same(card.list, action.symbols.map((ref) => ref.name))
+      && action.symbols.every((ref) => card.text.includes(`${ref.path}:${ref.line}–${ref.endLine}`))
+    if (card && action.kind === 'flow') grounded = card.text.includes(action.payloadLabel) && card.text.includes('非调用事实')
+    r.ok(`${prefix} 动作卡${i} ${action.kind} 内容精确同步 scene 且 SVG 随暂停冻结`, grounded
+      && card.svgs.length > 0 && card.svgs.every((paused) => paused === !state.playing))
+  }
+  return domOrder.flatMap((row) => row.kind === 'stateDelta' ? [row.init.cite, row.update.cite] : [row.evidence.cite])
 }
 
 async function waitStep(page, index, root = APP, settle = true) {
@@ -143,6 +390,23 @@ async function snapshot(page, root = APP) {
       forbiddenActions: all('[data-action-kind="stateDelta"], [data-action-kind="invoke"]').length,
       panelChips: chips('.demo-evidence .cite-chip'), canvasChips: chips('.demo-canvas-evidence .cite-chip'),
       allChips: chips('.cite-chip'),
+      totalChips: all('.cite-chip').length,
+      mechanismChips: chips('[data-row-kind="stateDelta"] .cite-chip, .demo-source-row .cite-chip'),
+      sourceRows: all('[data-row-kind]').filter((el) => !['metrics', 'evidenceOnly'].includes(el.dataset.rowKind)).map((el) => ({
+        kind: el.dataset.rowKind, visible: visible(el), text: el.textContent,
+        chips: [...el.querySelectorAll('.cite-chip')].filter(visible).map((chip) => chip.querySelector('.cite-path')?.textContent.trim()),
+        lines: [...el.querySelectorAll('.demo-source-line')].map((line) => ({
+          tag: line.tagName, role: line.dataset.evidenceRole, path: line.dataset.path, line: Number(line.dataset.line),
+          text: line.textContent, visible: visible(line),
+        })),
+      })),
+      cards: all('.demo-action-card').map((el) => ({
+        kind: el.dataset.actionKind, visible: visible(el), text: el.textContent,
+        symbol: el.querySelector('.demo-action-symbol')?.textContent,
+        values: [...el.querySelectorAll('.demo-action-values code')].map((code) => code.textContent),
+        list: [...el.querySelectorAll('.demo-action-list li code')].map((code) => code.textContent),
+        svgs: [...el.querySelectorAll('svg')].map((svg) => svg.animationsPaused()),
+      })),
       runtimeValues: all('[data-row-kind]').filter((el) => /(?:调用次数|耗时|命中率|队列深度|并发数)\s*[:：]?\s*\d/.test(el.textContent)).length,
     }
   }, root)
@@ -272,8 +536,11 @@ async function checkControls(page, pack, scene, prefix) {
   r.ok(`${prefix} 自动播放真实推进后可暂停`, state.stepId === scene.steps[1].id && !state.playing && state.paused === true)
 }
 
-async function checkEveryChip(page, pack, index, expectedLabels, prefix) {
-  const valid = validCitations(pack, index)
+let legacyChipClicks = 0
+async function checkEveryChip(page, pack, index, step, expectedLabels, prefix) {
+  const valid = sceneEvidence(step).filter((evidence) => citationValid(pack, evidence.cite, evidence.where)).map((evidence) => evidence.cite)
+  const legacy = validCitations(pack, index).map(labelOf)
+  const legacyOrdinals = new Set([...legacy.map((_, n) => n), ...legacy.map((_, n) => expectedLabels.length - legacy.length + n)])
   // 所有 rendered chip（含需滚动的面板 chip）逐一真正点击，不以 openSource mock 替代。
   for (let ordinal = 0; ordinal < expectedLabels.length; ordinal++) {
     const label = expectedLabels[ordinal]
@@ -297,6 +564,7 @@ async function checkEveryChip(page, pack, index, expectedLabels, prefix) {
     r.ok(`${prefix} chip ${ordinal + 1}/${expectedLabels.length} → SourceView ${label}`,
       source.path === cite.path && same(source.lines, Array.from({ length: cite.endLine - cite.startLine + 1 }, (_, n) => cite.startLine + n))
       && source.label?.includes(`演示第 ${index + 1} 步`))
+    if (legacyOrdinals.has(ordinal) && legacy.includes(label)) legacyChipClicks++
     await clickTab(page, '动态演示')
     await waitStep(page, 0, APP, false)
     await jump(page, index, APP, false)
@@ -316,8 +584,14 @@ async function checkRealRepo(page, meta, pack) {
   r.ok(`${prefix} scene commit 与步骤身份完整来自 learningPath`, scene.repoCommit === pack.repo.commit
     && same(scene.steps.map(({ id, moduleId, title }) => ({ id, moduleId, title })),
       pack.learningPath.steps.map(({ id, moduleId, title }) => ({ id, moduleId, title }))))
-  const structural = pack.symbols.length > 0 && pack.depEdges.length > 0 && pack.graph.edges.length > 0
-  r.ok(`${prefix} capabilities 无 mechanism 冒充行为证据`, same(scene.capabilities, structural ? ['structural', 'narration'] : ['narration']))
+  const oracle = sourceOracle(pack)
+  const tierOf = (step) => step.actions.some((action) => ['invoke', 'stateDelta', 'branch'].includes(action.kind)) ? 'mechanism'
+    : step.actions.some((action) => action.kind === 'flow') ? 'structural' : 'narration'
+  const capabilities = pack.symbols.length === 0 ? ['narration'] : [
+    ...(scene.steps.some((step) => tierOf(step) === 'mechanism') ? ['mechanism'] : []),
+    ...(scene.steps.some((step) => step.actions.some((action) => action.kind === 'flow')) ? ['structural'] : []), 'narration',
+  ]
+  r.ok(`${prefix} capabilities 精确来自实际且逐条验源的 step 动作`, same(scene.capabilities, capabilities))
   const durations = scene.steps.map((step) => [step.actions.length, step.durationMs]).sort((a, b) => a[0] - b[0])
   r.ok(`${prefix} duration 随动作数推导而非全程常量`, new Set(durations.map(([count]) => count)).size > 1
     && durations.every(([count, duration], index) => Number.isFinite(duration) && duration > 0 && duration < 15000
@@ -331,25 +605,30 @@ async function checkRealRepo(page, meta, pack) {
     const state = await snapshot(page), step = scene.steps[index], input = pack.learningPath.steps[index]
     const p = `${prefix}[${input.id}]`, near = neighborhood(pack, index)
     const edgeIds = near.edges.map((edge) => edge.id)
-    const tier = structural && edgeIds.length > 0 ? 'structural' : 'narration'
-    const flowIds = tier === 'structural' ? edgeIds : []
+    const tier = tierOf(step), flowPlan = expectedFlows(pack, input, oracle)
     const focus = step.actions.filter((action) => action.kind === 'focus')
     const flows = step.actions.filter((action) => action.kind === 'flow')
+    // 多条源码依赖可能映射到同一模块边；图中只激活一条，旁白仍保留全部 flow。
+    const flowIds = [...new Set(flows.flatMap((flow) => flow.edgeId === undefined ? [] : [flow.edgeId]))]
     r.ok(`${p} 原始 relationEdgeIds = 当前模块单跳关系`, sameIds(input.relationEdgeIds, edgeIds))
     r.ok(`${p} DOM step/module/title 与 pack 一致`, state.index === index && state.stepId === input.id
       && state.moduleId === input.moduleId && state.title === input.title)
-    r.ok(`${p} scene/DOM/badge tier 一致且无伪机制`, step.tier === tier && state.tier === tier && state.badgeTier === tier
-      && (tier !== 'narration' || state.badgeText.includes('无行为证据')))
+    r.ok(`${p} scene/DOM/badge tier = mechanism > structural > narration（按证据动作）`, step.tier === tier && state.tier === tier && state.badgeTier === tier
+      && state.badgeText.includes({ mechanism: '源码机制', structural: '结构演示', narration: '无行为证据' }[tier]))
     r.ok(`${p} focus 恰一条且邻居/镜头聚焦集正确`, focus.length === 1 && focus[0].moduleId === input.moduleId
       && sameIds(focus[0].neighbors, near.ids.filter((id) => id !== input.moduleId)) && sameIds(step.camera.focusModuleIds, near.ids))
-    r.ok(`${p} 本轮只有 focus/flow，无 stateDelta/invoke/B 类或运行时量`, step.actions.length > 0
-      && step.actions.every((action) => ['focus', 'flow'].includes(action.kind))
-      && step.panel.every((row) => ['metrics', 'evidenceOnly'].includes(row.kind))
-      && state.stateDeltaRows === 0 && state.invokeRows === 0 && state.forbiddenActions === 0 && state.runtimeValues === 0
-      && state.rowKinds.every((kind) => ['metrics', 'evidenceOnly'].includes(kind)))
-    r.ok(`${p} flow 标识/端点来自 graph 而非虚构调用`, sameIds(flows.map((flow) => flow.edgeId), flowIds)
-      && flows.every((flow) => near.edges.some((edge) => edge.id === flow.edgeId && edge.from === flow.fromModuleId && edge.to === flow.toModuleId)
-        && flow.payloadLabel?.includes('非调用事实')))
+    r.ok(`${p} 动作/面板/DOM 类型与计数精确对应，无运行时量`, step.actions.length > 0
+      && step.actions.every((action) => ['focus', 'flow', 'invoke', 'stateDelta', 'branch', 'expand'].includes(action.kind))
+      && step.panel.every((row) => ['metrics', 'evidenceOnly', 'stateDelta', 'calls', 'ops', 'structure'].includes(row.kind))
+      && state.stateDeltaRows === step.actions.filter((action) => action.kind === 'stateDelta').length
+      && state.invokeRows === step.actions.filter((action) => action.kind === 'invoke').length
+      && state.forbiddenActions === step.actions.filter((action) => ['stateDelta', 'invoke'].includes(action.kind)).length
+      && state.runtimeValues === 0 && sameIds(state.rowKinds, step.panel.map((row) => row.kind).filter((kind) => kind !== 'evidenceOnly'))
+      && (tier !== 'narration' || (step.actions.length === 1 && state.cards.length === 0)))
+    r.ok(`${p} flow 源自 depEdges 真实 import/reexport/require，方向/payload/可选 graph 映射精确`,
+      same(flows, flowPlan.map((item) => item.action)) && flows.length <= 4)
+    r.ok(`${p} duration 精确为 1600 + actions.length × 420`, step.durationMs === 1600 + step.actions.length * 420)
+    const mechanismCites = assertStepEvidence(p, pack, step, state, oracle, flowPlan)
     r.ok(`${p} 所有 DOM 节点保留且步骤标识正确`, sameIds(state.nodes.map((node) => node.id), pack.modules.map((module) => module.id))
       && state.nodes.every((node) => node.index === pack.learningPath.steps.findIndex((item) => item.moduleId === node.id)))
     r.ok(`${p} 默认可见节点严格等于当前 + 单跳集`, state.context === false && sameIds(state.nodes.filter((node) => node.visible).map((node) => node.id), near.ids))
@@ -360,9 +639,11 @@ async function checkRealRepo(page, meta, pack) {
       && state.nodes.filter((node) => node.visible).every((node) => Math.abs(node.opacity - (node.active ? 1 : 0.16)) < 0.005))
     r.ok(`${p} DOM 全量边保留且单跳可见边精确`, sameIds(state.edges.map((edge) => edge.id), pack.graph.edges.map((edge) => edge.id))
       && sameIds(state.edges.filter((edge) => edge.visible).map((edge) => edge.id), edgeIds))
-    r.ok(`${p} 活动边/flow 动画/旁白关系精确对应本步`,
+    r.ok(`${p} 活动图边/动画仅对应有映射 flow，旁白含全部 flow（含无映射）`,
       sameIds(state.edges.filter((edge) => edge.active).map((edge) => edge.id), flowIds)
-      && sameIds(state.flowEdges, flowIds) && state.flowPaths === flowIds.length && sameIds(state.relationIds, flowIds))
+      && sameIds(state.flowEdges, flowIds) && state.flowPaths === flowIds.length
+      && same(state.relationIds, flows.map((flow) => flow.edgeId))
+      && same(state.relationText, flows.map((flow) => flow.payloadLabel)))
     r.ok(`${p} 图明确说明非调用事实`, state.edgeSemantics?.includes('非调用事实')
       && state.relationText.every((text) => text.includes('非调用事实')))
     const expected = expectedMetrics(pack, index)

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PublicKnowledgePack } from '@schema'
 import { CitationChip } from '../../components/CitationChip'
 import { computeIsoLayout } from '../isoLayout'
-import type { DemoStep } from './scene'
+import type { DemoAction, DemoStep } from './scene'
 
 function nameLines(name: string): string[] {
   const chars = Array.from(name)
@@ -12,6 +12,86 @@ function nameLines(name: string): string[] {
   const split = [...name.matchAll(/\s/g)].map((match) => match.index ?? -1).filter((index) => index > 0 && index <= 12).at(-1)
   if (split !== undefined) return [name.slice(0, split).trim(), name.slice(split).trim()]
   return [chars.slice(0, 12).join(''), chars.slice(12, 24).join('')]
+}
+
+type MechanismAction = Exclude<DemoAction, { kind: 'focus' | 'flow' }>
+
+function MechanismCard({ action, moduleName }: { action: MechanismAction; moduleName: string }) {
+  if (action.kind === 'invoke') {
+    return <article className="demo-action-card" data-action-kind="invoke">
+      <h3>invoke · 源码调用线索</h3>
+      <svg className="demo-action-svg" viewBox="0 0 360 100" role="img" aria-label={`${action.caller.name} 到 ${action.callee.name} 的源码调用线索，非运行追踪`}>
+        <path className="demo-mechanism-link" d="M72 68 Q180 -14 288 68" />
+        <path className="demo-mechanism-arrow" d="m277 68 11 0 -4 -10" />
+        <rect className="demo-mechanism-node" x="12" y="65" width="120" height="30" rx="8" />
+        <rect className="demo-mechanism-node" x="228" y="65" width="120" height="30" rx="8" />
+        <text className="demo-mechanism-label" x="72" y="85">caller</text>
+        <text className="demo-mechanism-label" x="288" y="85">callee</text>
+        <circle className="demo-invoke-pulse" r="5">
+          <animateMotion dur="2s" repeatCount="indefinite" path="M72 68 Q180 -14 288 68" />
+        </circle>
+      </svg>
+      <div className="demo-action-values">
+        <div><span>caller · {action.caller.path}:{action.caller.line}</span><code>{action.caller.name}</code></div>
+        <div><span>callee · {action.callee.path}:{action.callee.line}</span><code>{action.callee.name}</code></div>
+      </div>
+      <p>动画仅示意源码关系，不表示实际调用顺序或次数。</p>
+    </article>
+  }
+  if (action.kind === 'stateDelta') {
+    return <article className="demo-action-card" data-action-kind="stateDelta">
+      <h3>stateDelta · 源码赋值</h3>
+      <code className="demo-action-symbol">{action.symbol}</code>
+      <svg className="demo-action-svg" viewBox="0 0 360 90" role="img" aria-label={`${action.symbol} 的 from 与 to 源码赋值，非执行结果`}>
+        <rect className="demo-mechanism-node demo-state-from" x="12" y="20" width="132" height="50" rx="8" />
+        <path className="demo-mechanism-link" d="M153 45 H207" />
+        <path className="demo-mechanism-arrow" d="m197 39 10 6 -10 6" />
+        <rect className="demo-mechanism-node demo-state-to" x="216" y="20" width="132" height="50" rx="8" />
+        <text className="demo-mechanism-label" x="78" y="50">from · 初始赋值</text>
+        <text className="demo-mechanism-label" x="282" y="50">to · 后续赋值</text>
+      </svg>
+      <div className="demo-action-values">
+        <div className="demo-state-value-from" data-state-role="from"><span>from · 源码赋值</span><code>{action.from}</code></div>
+        <div className="demo-state-value-to" data-state-role="to"><span>to · 源码赋值</span><code>{action.to}</code></div>
+      </div>
+      <p>只对照源码中的赋值表达式，非执行结果。</p>
+    </article>
+  }
+  if (action.kind === 'branch') {
+    return <article className="demo-action-card" data-action-kind="branch">
+      <h3>branch · 源码分支</h3>
+      <svg className="demo-action-svg" viewBox={`0 0 360 ${Math.max(100, action.arms.length * 44 + 20)}`} role="img" aria-label="并列展示全部源码分支，不推断实际走向">
+        <path className="demo-mechanism-node" d="m58 14 26 22 -26 22 -26 -22z" />
+        <text className="demo-mechanism-label" x="58" y="41">?</text>
+        {action.arms.map((arm, index) => <g key={index} className="demo-branch-arm" data-arm-index={index}>
+          <title>{arm}</title>
+          <path className="demo-mechanism-link" d={`M84 36 C128 36 126 ${index * 44 + 36} 160 ${index * 44 + 36}`} />
+          <rect className="demo-mechanism-node" x="160" y={index * 44 + 20} width="188" height="32" rx="7" />
+          <text className="demo-mechanism-label" x="254" y={index * 44 + 41}>分支 {index + 1}</text>
+        </g>)}
+      </svg>
+      <ol className="demo-action-list">{action.arms.map((arm, index) => <li key={index}><code>{arm}</code></li>)}</ol>
+      <p>各分支同时展示；不声称实际走过任何分支。</p>
+    </article>
+  }
+  return <article className="demo-action-card" data-action-kind="expand">
+    <h3>expand · 模块符号展开</h3>
+    <code className="demo-action-symbol">{moduleName}</code>
+    <svg className="demo-action-svg" viewBox={`0 0 360 ${Math.max(106, action.symbols.length * 38 + 62)}`} role="img" aria-label={`${moduleName} 的源码符号列表`}>
+      <rect className="demo-mechanism-node" x="12" y="8" width="336" height="34" rx="8" />
+      <text className="demo-mechanism-label" x="180" y="30">模块 → 源码符号</text>
+      {action.symbols.map((symbol, index) => <g key={`${symbol.path}-${symbol.line}-${index}`} className="demo-expand-symbol" data-path={symbol.path} data-line={symbol.line} style={{ animationDelay: `${index * 120}ms` }}>
+        <title>{symbol.name} · {symbol.path}:{symbol.line}</title>
+        <path className="demo-mechanism-link" d={`M28 42 V${index * 38 + 78} H48`} />
+        <rect className="demo-mechanism-node" x="48" y={index * 38 + 62} width="300" height="30" rx="7" />
+        <text className="demo-mechanism-symbol" x="60" y={index * 38 + 82}>{Array.from(symbol.name).length > 22 ? `${Array.from(symbol.name).slice(0, 21).join('')}…` : symbol.name}</text>
+      </g>)}
+    </svg>
+    <ul className="demo-action-list demo-symbol-list">{action.symbols.map((symbol, index) => <li key={`${symbol.path}-${symbol.line}-${index}`} className="demo-expand-symbol" style={{ animationDelay: `${index * 120}ms` }}>
+      <code>{symbol.name}</code><span>{symbol.path}:{symbol.line}–{symbol.endLine}</span>
+    </li>)}</ul>
+    <p>来自工件中的真实符号，不表示运行时对象展开。</p>
+  </article>
 }
 
 export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep }: {
@@ -25,6 +105,7 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
   const layout = useMemo(() => computeIsoLayout(pack), [pack])
   const moduleById = useMemo(() => new Map(pack.modules.map((module) => [module.id, module])), [pack])
   const svgRef = useRef<SVGSVGElement>(null)
+  const mechanismRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<SVGGElement>(null)
   const position = useRef<{ x: number; y: number; zoom: number } | null>(null)
   const [viewportWidth, setViewportWidth] = useState(layout.width)
@@ -40,6 +121,7 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
   const flows = step.actions.filter((action) => action.kind === 'flow')
   const activeEdgeIds = new Set(flows.map((action) => action.edgeId))
   const citations = step.panel.filter((row) => row.kind === 'evidenceOnly')
+  const mechanisms = step.actions.filter((action): action is MechanismAction => action.kind !== 'focus' && action.kind !== 'flow')
 
   useEffect(() => {
     const camera = cameraRef.current
@@ -73,8 +155,17 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
   }, [layout, showContext, step, viewportWidth])
 
   useEffect(() => {
-    if (playing) svgRef.current?.unpauseAnimations()
-    else svgRef.current?.pauseAnimations()
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const syncAnimations = () => {
+      const svgs = [svgRef.current, ...(mechanismRef.current?.querySelectorAll('svg') ?? [])]
+      for (const svg of svgs) {
+        if (playing && !media.matches) svg?.unpauseAnimations()
+        else svg?.pauseAnimations()
+      }
+    }
+    syncAnimations()
+    media.addEventListener('change', syncAnimations)
+    return () => media.removeEventListener('change', syncAnimations)
   }, [playing, step])
 
   return (
@@ -142,6 +233,13 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
         <span>当前步源码</span>
         {citations.map((row) => <CitationChip key={row.evidence.where} cite={row.evidence.cite} label={`演示第 ${stepIndex + 1} 步 · ${step.title}`} />)}
       </div>
+      {mechanisms.length > 0 && <div ref={mechanismRef} className="demo-mechanism-band" data-playing={playing} aria-label="源码机制带">
+        <div className="demo-mechanism-head"><strong>源码机制</strong><span>源码启发式 · 非运行追踪</span></div>
+        <div className="demo-mechanism-cards">
+          {mechanisms.map((action, index) => <MechanismCard key={`${step.id}-${index}`} action={action}
+            moduleName={moduleById.get(action.kind === 'expand' ? action.moduleId : step.moduleId)?.name ?? step.title} />)}
+        </div>
+      </div>}
     </>
   )
 }

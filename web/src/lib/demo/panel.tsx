@@ -1,6 +1,12 @@
-import type { PublicKnowledgePack } from '@schema'
+import type { Citation, PublicKnowledgePack } from '@schema'
 import { CitationChip } from '../../components/CitationChip'
-import type { DemoScene, DemoStep } from './scene'
+import type { DemoScene, DemoStep, PanelRow } from './scene'
+
+function sourceLine(pack: PublicKnowledgePack, cite: Citation): string {
+  return pack.source[cite.path]?.split('\n')[cite.startLine - 1] ?? ''
+}
+
+const rowLabels = { calls: '调用线索', ops: '源码操作', events: '事件线索', structure: '符号结构' }
 
 export function DemoPanel({ pack, scene, step, stepIndex, onStep }: {
   pack: PublicKnowledgePack
@@ -24,6 +30,7 @@ export function DemoPanel({ pack, scene, step, stepIndex, onStep }: {
         </div>
         <h2 className="demo-narration-title">{step.title}</h2>
         <p className="demo-narration-tagline">{module.tagline}</p>
+        <p className="demo-mechanism-note">源码启发式 · 非运行追踪；展示源码线索，不代表执行结果。</p>
         <span className="demo-provenance">{module.fixture ? 'fixture · 测试示例' : `来源：${pack.generator.semantic}`}</span>
       </div>
       <div className="demo-narration-body">
@@ -39,8 +46,19 @@ export function DemoPanel({ pack, scene, step, stepIndex, onStep }: {
         {step.panel.filter((row) => row.kind === 'stateDelta').map((row, index) => (
           <div key={index} className="demo-state-delta" data-row-kind="stateDelta">
             <p>源码中可见的赋值：{row.text}</p>
+            <span className="demo-source-label">初始赋值 · 源码</span>
+            <pre className="demo-source-line" data-evidence-role="init" data-path={row.init.cite.path} data-line={row.init.cite.startLine}>{sourceLine(pack, row.init.cite)}</pre>
             <CitationChip cite={row.init.cite} label={sourceLabel} />
+            <span className="demo-source-label">后续赋值 · 源码，非执行结果</span>
+            <pre className="demo-source-line" data-evidence-role="update" data-path={row.update.cite.path} data-line={row.update.cite.startLine}>{sourceLine(pack, row.update.cite)}</pre>
             <CitationChip cite={row.update.cite} label={sourceLabel} />
+          </div>
+        ))}
+        {step.panel.filter((row): row is Extract<PanelRow, { kind: keyof typeof rowLabels }> => row.kind === 'calls' || row.kind === 'ops' || row.kind === 'events' || row.kind === 'structure').map((row, index) => (
+          <div key={`${row.kind}-${index}`} className="demo-source-row" data-row-kind={row.kind}>
+            <span className="demo-source-label">{rowLabels[row.kind]} · 源码原文</span>
+            <pre className="demo-source-line" data-path={row.evidence.cite.path} data-line={row.evidence.cite.startLine}>{row.text}</pre>
+            <CitationChip cite={row.evidence.cite} label={sourceLabel} />
           </div>
         ))}
         <div className="demo-section-label">本步旁白 · 来自工件模块卡</div>

@@ -90,6 +90,48 @@
 .demo-canvas-evidence { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px 12px; font-size: 10px; color: var(--demo-muted); }
 .demo-canvas-evidence .cite-chip { max-width: 100%; background: #fff4df; }
 
+.demo-stage:has(.demo-mechanism-band) { overflow-y: auto; }
+.demo-stage:has(.demo-mechanism-band) > * { flex-shrink: 0; }
+.demo-stage:has(.demo-mechanism-band) .demo-canvas-wrap { flex: 1 0 280px; min-height: 280px; }
+.demo-mechanism-band { position: relative; min-width: 0; padding: 0 16px 16px; }
+.demo-mechanism-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 10px 0; border-top: 1px solid #564739; font-size: 12px; }
+.demo-mechanism-head span { color: #cabbab; font-size: 10px; }
+.demo-mechanism-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; align-items: start; }
+.demo-action-card { min-width: 0; padding: 12px; border: 1px solid #65513a; border-radius: 12px; background: #30271f; overflow-wrap: anywhere; }
+.demo-action-card h3 { margin: 0 0 8px; color: #ffd27e; font-size: 12px; font-weight: 700; }
+.demo-action-card p { margin: 10px 0 0; color: #cabbab; font-size: 10px; line-height: 1.6; }
+.demo-action-svg { display: block; width: 100%; height: auto; margin: 8px 0; overflow: visible; }
+.demo-mechanism-node { fill: #473a2c; stroke: #a88754; stroke-width: 1.3; }
+.demo-mechanism-link, .demo-mechanism-arrow { fill: none; stroke: #f5c675; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-mechanism-label { fill: #fff4df; font-family: var(--font-mono); font-size: 12px; text-anchor: middle; }
+.demo-mechanism-symbol { fill: #fff4df; font-family: var(--font-mono); font-size: 12px; }
+.demo-invoke-pulse { fill: #fff2c4; stroke: #e8930c; stroke-width: 2; filter: drop-shadow(0 0 4px #e8930c); }
+.demo-action-symbol, .demo-action-values code, .demo-action-list code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: #fff4df; }
+.demo-action-values { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.demo-action-values > div { min-width: 0; padding: 7px; border: 1px solid #65513a; border-radius: 7px; background: #382d22; }
+.demo-action-values span, .demo-symbol-list span { display: block; margin-bottom: 4px; color: #cabbab; font-size: 9px; line-height: 1.5; }
+.demo-action-list { margin: 8px 0 0; padding-left: 22px; color: #f5c675; font-size: 11px; }
+.demo-action-list li + li { margin-top: 8px; }
+.demo-symbol-list { list-style: none; padding-left: 0; }
+.demo-symbol-list span { margin: 3px 0 0; }
+.demo-state-from, .demo-state-to { animation: demo-state-emphasis 2.4s ease-in-out infinite; }
+.demo-state-to { animation-delay: -1.2s; }
+.demo-state-value-from, .demo-state-value-to { animation: demo-state-value-emphasis 2.4s ease-in-out infinite; }
+.demo-state-value-to { animation-delay: -1.2s; }
+.demo-branch-arm .demo-mechanism-link { stroke-dasharray: 4 6; animation: demo-branch-lines 1.6s linear infinite; }
+.demo-expand-symbol { animation: demo-symbol-arrive 0.65s ease-out both; }
+.demo-mechanism-band[data-playing='false'] * { animation-play-state: paused; }
+@keyframes demo-state-emphasis {
+  0%, 100% { fill: #65471f; stroke: #ffd27e; stroke-width: 2.5; }
+  50% { fill: #473a2c; stroke: #a88754; stroke-width: 1.3; }
+}
+@keyframes demo-state-value-emphasis {
+  0%, 100% { background: #49371f; border-color: #ffd27e; }
+  50% { background: #382d22; border-color: #65513a; }
+}
+@keyframes demo-branch-lines { to { stroke-dashoffset: -20; } }
+@keyframes demo-symbol-arrive { from { opacity: 0.45; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
 .demo-stage-foot {
   position: relative;
   z-index: 2;
@@ -156,6 +198,12 @@
 .demo-tier[data-tier='narration'] { border-color: #c9c7c2; color: #696660; background: #f2f1ee; }
 .demo-provenance { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: 9px; color: var(--ink-3); }
 .demo-metrics-note { margin: 0 0 10px; font-size: 10px; line-height: 1.6; color: var(--ink-3); }
+.demo-mechanism-note { margin: 8px 0 0; color: var(--ink-3); font-size: 10px; line-height: 1.6; }
+.demo-state-delta, .demo-source-row { min-width: 0; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); overflow-wrap: anywhere; }
+.demo-state-delta p { margin: 0 0 8px; color: var(--ink-2); font-size: 11px; line-height: 1.65; white-space: pre-wrap; }
+.demo-source-label { display: block; margin: 8px 0 5px; color: var(--ink-3); font-size: 10px; line-height: 1.5; }
+.demo-source-line { box-sizing: border-box; max-width: 100%; margin: 0 0 7px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink-2); font-family: var(--font-mono); font-size: 10.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; tab-size: 2; }
+.demo-state-delta .cite-chip, .demo-source-row .cite-chip { max-width: 100%; }
 .demo-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .demo-metric { min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
 .demo-metric span { display: block; font-size: 10px; color: var(--ink-3); }
@@ -277,6 +325,10 @@
     padding: 10px;
   }
   .demo-stage { border-radius: 14px; }
+  .demo-view:has(.demo-mechanism-band) { grid-template-rows: max-content max-content max-content; }
+  .demo-stage:has(.demo-mechanism-band) { overflow: visible; }
+  .demo-stage:has(.demo-mechanism-band) .demo-canvas-wrap { flex: none; height: 270px; min-height: 270px; }
+  .demo-mechanism-band { padding: 0 12px 12px; }
   .demo-stage-head { padding: 13px 14px 0; }
   .demo-stage-title { font-size: 15px; }
   .demo-stage-subtitle { max-width: 240px; font-size: 10px; }
@@ -307,4 +359,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .demo-view *, .demo-view *::before, .demo-view *::after { scroll-behavior: auto !important; animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  .demo-mechanism-band * { animation: none !important; }
 }

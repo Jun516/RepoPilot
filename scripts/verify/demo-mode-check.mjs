@@ -6,6 +6,8 @@ import {
   ensureServer, shot,
 } from './lib.mjs'
 
+import path from 'node:path'
+
 const server = await ensureServer()
 const browser = await launch()
 const r = createReporter('demo-mode-check')
@@ -61,6 +63,22 @@ try {
   const pack = await fetchPack('zustand')
   const steps = pack.learningPath.steps
   const moduleOf = (index) => pack.modules.find((m) => m.id === steps[index].moduleId)
+  const filesOf = (module) => new Set([module.entry.path, ...module.keySymbols.map((symbol) => symbol.path)])
+  const dependenciesAt = (index) => pack.depEdges.filter((edge) => filesOf(moduleOf(index)).has(edge.from)).slice(0, 4)
+    .filter((edge) => pack.source[edge.from]?.split('\n').some((line) => {
+      if (/^\s*(?:\/\/|\/\*|\*)/.test(line)) return false
+      return [...line.matchAll(/\b(?:from\s*|import\s*|require\s*\(\s*)['"]([^'"]+)['"]/g)].some((match) => {
+        if (!match[1].startsWith('.')) return false
+        const base = path.posix.normalize(path.posix.join(path.posix.dirname(edge.from), match[1]))
+        return [base, `${base}.ts`, `${base}.d.ts`, `${base}/index.ts`].includes(edge.to)
+      })
+    }))
+    .map((edge) => {
+      const target = pack.modules.find((module) => module.id !== steps[index].moduleId && filesOf(module).has(edge.to))
+        ?? pack.modules.find((module) => filesOf(module).has(edge.to))
+      return { edge, target, graph: pack.graph.edges.find((item) => item.from === steps[index].moduleId && item.to === target?.id) }
+    }).filter((item) => item.target)
+  const mappedEdgesAt = (index) => new Set(dependenciesAt(index).flatMap((item) => item.graph ? [item.graph.id] : [])).size
   const { page, errors } = await newPage(browser, 1440, 900)
   await gotoApp(page)
   await clickTab(page, '动态演示')
@@ -75,8 +93,8 @@ try {
   r.ok(`时间轴步骤 = learningPath(${steps.length})`, await page.$$eval('.demo-step', (els) => els.length) === steps.length)
   r.ok('首步标题与真实 learningPath 一致', state.title === steps[0].title, state.title)
   r.ok('首步模块高亮唯一且正确', state.activeNodes === 1 && state.moduleId === steps[0].moduleId, JSON.stringify(state))
-  r.ok(`首步真实协作边 = relationEdgeIds(${steps[0].relationEdgeIds.length})`, state.activeEdges === steps[0].relationEdgeIds.length, `got ${state.activeEdges}`)
-  r.ok('协作边动画数量与当前关系边一致', state.pulses === steps[0].relationEdgeIds.length, `got ${state.pulses}`)
+  r.ok(`首步活动图边 = 有源码导入证据的 depEdges 映射(${mappedEdgesAt(0)})`, state.activeEdges === mappedEdgesAt(0), `got ${state.activeEdges}`)
+  r.ok('图上流动画数量与真实依赖映射一致', state.pulses === mappedEdgesAt(0), `got ${state.pulses}`)
   r.ok('初始暂停且 SVG 动画同步暂停', !state.playing && state.animationsPaused === true)
   await shot(page, 'demo-desktop-overview')
 
@@ -101,8 +119,8 @@ try {
   state = await demoState(page)
   r.ok(`时间轴跳转到第 ${jumpIndex + 1} 步`, state.stepId === steps[jumpIndex].id && state.title === steps[jumpIndex].title)
   r.ok('跳步后高亮模块与学习路径一致', state.moduleId === steps[jumpIndex].moduleId && state.activeNodes === 1)
-  r.ok('跳步后活动边与真实 relationEdgeIds 一致', state.activeEdges === steps[jumpIndex].relationEdgeIds.length)
-  r.ok('旁白关系列表与真实 relationEdgeIds 一致', state.relations === steps[jumpIndex].relationEdgeIds.length)
+  r.ok('跳步后活动边与真实依赖映射一致', state.activeEdges === mappedEdgesAt(jumpIndex))
+  r.ok('旁白依赖列表与有源码证据的 depEdges 一致', state.relations === dependenciesAt(jumpIndex).length)
   const expectedProgress = ((jumpIndex + 1) / steps.length) * 100
   r.ok('进度条按真实步骤比例推进', Math.abs(Number.parseFloat(state.progress) - expectedProgress) < 0.001, `${state.progress} ≈ ${expectedProgress}%`)
   await shot(page, 'demo-desktop-step')
@@ -129,7 +147,7 @@ try {
   state = await demoState(page)
   const currentStep = steps[state.index]
   r.ok('当前步证据 chip 数与 learningPath.evidence 一致', state.evidence === currentStep.evidence.length)
-  r.ok('当前步活动边在跳步后重新计算', state.activeEdges === currentStep.relationEdgeIds.length)
+  r.ok('当前步有证据的活动边在跳步后重新计算', state.activeEdges === mappedEdgesAt(state.index))
 
   const cite = currentStep.evidence[0]
   await page.click('.demo-evidence .cite-chip')
