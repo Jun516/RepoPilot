@@ -55,7 +55,7 @@
 - **接口形状归 Qoder 定**：`DemoTier` / `DemoAction` / `PanelRow` / `DemoStep` / `DemoScene` / `buildScene(pack)` 见 HANDOFF §4「演示引擎」，**逐字实现，不要自创类型名、字段名或判别联合的分支**。要加动作种类先停下报备。
 - **验收**：
   - 三仓库（zustand / httpie / fastify）用**同一份引擎代码**跑通；切换视图与现有 2D 地图、挑战、源码查看零回退；`npm run build` 通过。
-  - 面板每步都有 A 类数值变化（步进前后 `metrics` 行至少 2 项数值不同，可断言）；A 类数值与 pack 结构逐项可复算（例如 fan-in 等于 `depEdges` 中 `to===该模块` 的计数）。
+  - 面板每步都有 A 类数值变化（步进前后 `metrics` 行至少 2 项数值不同，可断言）；A 类数值与 pack 结构逐项可复算。**判据已由 L2.7 交付轮更正**：`depEdges` 的端点是**文件路径**（如 `src/index.ts → src/vanilla.ts`），不是模块 id，原写法「fan-in 等于 `depEdges` 中 `to===该模块` 的计数」字面不可满足。正确口径见 HANDOFF §7：模块文件集 `F = entry.path ∪ keySymbols[].path`，fan-in = count(to∈F)、fan-out = count(from∈F)，累计值用学习路径前缀的文件并集（可复算，不是会话点击历史）。`graph.edges` 的端点才是模块 id，只用于 focus 邻居与 flow 动画，两套边不得互推。
   - 视觉焦点：非当前步节点 opacity ≤ 0.2 且只保留 1 跳邻居；步间镜头是平移+缩放过渡而非跳变；提供「显示完整上下文」开关。
   - 源码跳转保留：画面与面板里的每个 chip 仍走现有 `CitationChip` → `SourceView` 定位，不新造跳转路径。
   - 移动端 390×844：面板与画布叠放顺序明确、无横向溢出。

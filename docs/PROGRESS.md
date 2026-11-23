@@ -685,3 +685,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 
 **边界与下一步**：未改 AGENTS/TASKS、冻结 schema/SCHEMA_VERSION、MapView/mapLayout/isoLayout、store、packages/pipeline/functions、真实工件/公开数据、依赖/lockfile；零平台工具、零 SQL、零 QCA 生成、零 credits，未读 `pipeline/.env`，未调用账号探针，不以无来源会话 id 作证。本轮是本地开发交付，**待用户复跑验收**；之后 L2.8 → L10 → L11。平台未结仍 **5 条**，全部留给 CN 会话。
 
+
+## 34. V0.2.5 · L2.7 用户实测验收 + CN 只读裁定（2026-11-23，Qoder CN，纯文档轮）
+
+**执行方首次换成 Qoder 国际版实例**（非豆包）。动因：用户 Qoder CN 会话额度稀缺而国际版额度独立，且国际版可用 Sonus。派发前用一段 8 题只读测验验它对文档口径的理解，全部通过——其中第 7 题它自己跑出只读探针、发现本实例 `region=global` / `openapi.qoder.sh` / 0 站点与项目 CN 平台账户不同，主动拒绝接手 §5 平台事项并给出「落错账号不可逆」的理由；第 3 题（能否显示「这一步 set 被调用了 3 次」）答"不能"且拒绝"先造 mock 演示效果"。它交付时还报告了两次读取之间 §4 行号漂移（CN 的 `49ae180` 提交落在中间）并重读，未被半更新状态骗过。
+
+**交付内容**（commit `803e7e8`，13 文件）：新建 `web/src/lib/demo/{scene.ts,engine.tsx,panel.tsx}` 与 `derive/{buildScene,capabilities,metrics,stateEvents}.ts`，`DemoView.tsx` 从 360 行降到 115 行、只留播放与焦点控制（引擎 147 行、面板 75 行拆出），新增 `scripts/verify/demo-engine-check.mjs`（656 行）并登记进 `run-all.mjs`。§4 第五处形状逐字落地，六个动作分支全声明但本轮只派生 `focus`/`flow`，`stateEvents` 返回空数组，机制层留给 L2.8。
+
+**关键取证**：改前 `npm run verify` = 10 脚本 / 261 断言，改后 = **11 脚本 / 1551 断言**，逐脚本对账旧条目一条未减；专项首跑 **1289/1290**，唯一失败是移动端面板被网格压缩导致外层滚不到底，**改布局保留原判据重跑后 1290/1290**（没有放宽断言）；空 `symbols` 测试替身 11 步全部降 `narration`、`stateDeltaRows/invokeRows/flowAnimations/consoleErrors` 均为 0；三仓库 34 步逐项复算 + 31 组相邻步变化 + 68 次真实 chip → SourceView 跳转；浏览器错误 0。
+
+**CN 只读裁定（通过，无返工）**：范围无越界（`MapView.tsx`/`mapLayout.ts`/`packages/schema`/`artifacts`/`web\public\data`/`package.json` 零出现）；`grep -iE "zustand|httpie|fastify"` 在 `web/src/lib/demo/` 与 `DemoView.tsx` **零命中**；新专项 70 个判定站点**无一处 `, true)` 永真占位**；`checkCitation` 实测只读 `pack.files`/`pack.repo`/`pack.source`，故其 `{...pack, challenges: []}` 是纯类型绕行不改校验语义。
+
+**CN 自己的一处判据错误已更正**：TASKS.md 原写「fan-in 等于 `depEdges` 中 `to===该模块` 的计数」字面不可满足——CN 核工件确认 `depEdges` 端点是**文件路径**、`graph.edges` 端点才是模块 id。交付方改用「模块文件集 `F = entry.path ∪ keySymbols[].path`，fan-in = count(to∈F)」，该定义经 CN 复算成立，已写进 TASKS.md 与 §2 坑清单，并作为 L2.8 的前置约束（invoke 取证不得用任何一套边）。AGENTS.md 命令表里过期的「8 脚本 / 207 断言」由 CN 同步为「11 / 1551」——规则文件计数同步是 CN 的责任，不该指望接手方改。
+
+**用户实测**：必跑 4 条全绿（§8.6）。第 ④ 条主观走查只给了结论、未附观感描述，故本轮不据此调整 L2.8 口径，但 L2.8 交付后的走查要求逐条写清看到什么——机制运行感正是 L2.8 的验收对象。
+
+**变更文件**：`docs/HANDOFF.md`（头部、§1 主干、§2 端点域坑、§8.6 实测表与裁定、§10、§11）、`TASKS.md`（L2.7 判据更正）、`AGENTS.md`（verify 计数）与本条。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。下一站 = **L2.8**。

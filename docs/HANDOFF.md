@@ -1,7 +1,9 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-23 by Qoder 国际版（**V0.2.5 L2.7 本地实现轮**：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。**开发交付待用户验收，不等于 CN 平台完成**；未结平台事项仍 5 条，国际版零平台操作。验收后 L2.8 → L10 → L11。）
+> 最后更新：2026-11-23 by Qoder CN（**V0.2.5 L2.7 已验收**：用户 cmd 亲跑必跑 4 条全绿——专项 `PASS 1290/1290` 且空 symbols 降级 `narrationSteps=11 / stateDeltaRows=0 / invokeRows=0 / flowAnimations=0 / consoleErrors=0`、全量逐行解析 `11 scripts 1551/1551` 且 0 FAIL、构建 `459 modules` + 扫描 `116 files 0 hits`、演示主观走查通过。CN 只读裁定：13 文件范围干净、§4 第五处逐字一致、引擎零仓库名命中、新脚本无永真断言、`challenges: []` 是纯类型绕行。**交付方 = Qoder 国际版实例（commit `803e7e8`），本地编码可交给它，平台侧永不可**。下一站 = **L2.8**（机制动作 + 能力探测 + 三级降级），其后 L10 → L11；未结平台事项仍 **5 条**。）
+>
+> 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
 ---
 
@@ -60,7 +62,7 @@
 
 **L14 已完成，待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md`（问答系统提示词权威源：引用硬约束 + 拒答边界）与 `scripts/ask-eval/`（13 题人工评测集 + 23 条显式 `fixture:true` 的 mock 回答 + 判分器 + CLI）。判分全部委托 `@repopilot/evidence` 的 `checkCitation`，工具名只读 `ToolNameSchema`，未重写校验、未复制第二份数组、未 import functions/ 下任何文件。正例 **17/17**、负例自测 **10/10**（五类引用 issue + 四类拒答违规 + 非法工具名全部判红且命中预期原因）、`--case neg-ghost-path` 现场演示幽灵路径判红 exit 1（§8）。四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中，全部不回退。真实问答效果归 Qoder 线上验。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。当前为 **L2.7 本地实现交付（待用户复跑验收，见 §8）**，验收后 L2.8 → L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。当前为 **L2.7 已交付并验收（交付方 = Qoder 国际版，commit `803e7e8`；必跑 4 条用户 cmd 亲跑全绿 + CN 只读裁定范围与形状，静态项按 CN 只读结果归档）**。下一站 = **L2.8**，其后 L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **L2.7 的输入已到位（2026-11-23 用户反馈，推翻上一轮「L2.7 不是可派发任务」的判定）**：用户给出 4 个具体体验问题——①节点漫游只是镜头移动、不代表机制在运行；②右侧面板缺动态反馈；③依赖固定模块、泛化不足；④信息密度高但缺焦点——并指定参考站 `designed-to-scale.vercel.app`，要求升级为「动态机制可视化系统」：引擎与场景数据解耦、通用视觉动作、面板同步、按源码证据区分结构/机制/真实运行并自动降级、保留源码跳转与 2D 地图。Qoder 只读源码后的裁定与 A/B/C 分层见 §4 第五处与 §7；关键偏离：**参考站的数字是作者为一套虚构教学系统手写的**，真实离线仓库没有等价事实来源，故 C 类（运行时计数）不做、已开平台事项，只落 A（结构计数）+ B（源码可读状态迁移）。
 
@@ -69,6 +71,8 @@
 ## 2. 坑清单（都是真踩过的，别重复踩）
 
 - **国际版不能接本项目平台事项**：用户交接的只读探针结论为本实例 `region=global`、站点 API `openapi.qoder.sh`、名下 0 站点，与本项目 CN 平台账户（`productId=qoder-cn` / `region=cn` / `api.qoder.com.cn`）不同，故平台侧操作永不可交给国际版；判据是只读探针输出，不是工具是否可用。本轮未重跑平台探针，当前上下文无原始输出，不冒称本轮实测；§5 的「Qoder」「Qoder + 用户」均指 CN 会话。
+
+- **两套边的端点域不同，别互推**（2026-11-23 L2.7 实测，CN 写判据时踩的）：`pack.depEdges` 的 `from/to` 是**文件路径**（`src/index.ts → src/vanilla.ts`），`pack.graph.edges` 的 `from/to` 是**模块 id**（`package-entrypoints → vanilla-store`）。所以「fan-in = depEdges 中 to===该模块 的计数」这种写法字面不可满足——必须先由模块的 `entry.path ∪ keySymbols[].path` 得到文件集再计数。L2.8 写 `invoke` 派生时同理：**调用事实只能来自源码 + `RepoSymbol.line/endLine`，不能来自任何一套边**。TASKS.md 的该条判据已按此更正。
 
 - **`session.usage` 的 credits 在事件顶层，不是嵌套字段**。读错位置会得到 0 credits 的假账。见 `pipeline/src/qca.ts`。
 - **超时后必须 `--resume <sessionId>` 复用会话**，重跑整段等于双倍计费。zustand 首轮 challenges 240s 超时就是靠这个救回来的。
@@ -405,6 +409,25 @@ node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','li
 
 本清单无中文 findstr 判据、无 grep/sed/awk/heredoc，不以“exit 0”替代测试数；不触发 QCA 真实生成、平台工具、SQL、发布或账号探针。
 
+### 8.6 用户实测结果（2026-11-23，Qoder CN 合并后的必跑 4 条，用户 cmd 亲跑）
+
+| # | 必跑项 | 用户证据 | 判 |
+|---|---|---|---|
+| ① | 专项 + 空 symbols 降级（唯一不可归档的执行证据） | 末行 `PASS 1290/1290`；降级日志 `narrationSteps=11`、`stateDeltaRows=0`、`invokeRows=0`、`flowAnimations=0`、`consoleErrors=0` | ✅ |
+| ② | 全量回归计数（逐行解析，不信 exit code） | 11 个脚本 PASS 行，求和 **1551 / 1551**，FAIL 行 0；脚本清单含 `demo-engine-check`，无删减 | ✅ |
+| ③ | 构建 + 扫描门禁 | `✓ 459 modules transformed`；`scan-secrets: PASS (116 text files scanned, 0 hits)` | ✅ |
+| ④ | 演示主观走查（三仓库播放/跳步/面板同步/焦点/镜头过渡/源码跳转/移动端） | 通过。**注：用户只给了结论、未附具体观感描述**，故本轮不据此调整 L2.8 的验收口径，L2.8 交付后走查项要逐条写清看到什么 | ✅ |
+
+**Qoder CN 只读裁定（本轮由 CN 执行，属接口/范围裁决，不是代跑验收）**：
+
+- **范围干净**：`git show --stat 803e7e8` = 恰好 13 文件；`MapView.tsx` / `mapLayout.ts` / `packages/schema` / `artifacts` / `web\public\data` / `package.json` / `pipeline` / `functions` **零出现**；`run-all.mjs` 只 +1 行登记新专项，旧脚本与 `lib.mjs` 未改。
+- **§4 第五处逐字一致**：`web/src/lib/demo/scene.ts` 的 `DemoTier` / `DemoEvidence` / `SymbolRef` / `DemoAction`（六分支全声明）/ `PanelRow` / `DemoStep` / `DemoScene` 与 §4 完全相同，无自创字段或分支。
+- **降级是真分支不是文案**：`derive/capabilities.ts` 里 `pack.symbols.length === 0 → ['narration']`；`derive/stateEvents.ts` 返回 `[]`（本轮占位，未提前实现 L2.8）；`derive/metrics.ts` 是 A 类唯一实现处。
+- **引擎零仓库知识**：`grep -rn -iE "zustand|httpie|fastify" web/src/lib/demo/ web/src/components/DemoView.tsx` → **零命中**。
+- **断言诚实化未回退**：新专项 70 个 `ok(` 判定站点，**无一处 `, true)` 永真占位**（L2.5 那轮的坑没重犯）；1290 条来自循环覆盖（34 步逐项复算 + 31 组相邻步 + 68 次真实 chip 跳转 + 11 步降级）。
+- **两处技术判断经 CN 复核成立**：① `checkCitation` 只读 `pack.files` / `pack.repo` / `pack.source`，**不读 challenges**，故 `{ ...pack, challenges: [] }` 是纯类型绕行、不改校验语义；② `depEdges` 端点确为文件路径、`graph.edges` 端点为模块 id，他对 A 类判据的修正是必要的（原判据是 CN 写错，已更正 TASKS.md 并记进 §2）。
+- **AGENTS.md 命令表计数已由 CN 同步**：`npm run verify` 从过期的「8 脚本 / 207 断言」改为「11 脚本 / 1551 断言」（他按指令只报 §9 未自行改规则文件，计数同步归 CN）。
+
 ## 9. 顺手发现
 
 - **L2.7 开工回归计数与 AGENTS 命令表不符**：2026-11-23 在现场 HEAD `49ae180f9fee69464eed018fe5642b9e62a06d47`、应用源码未修改时完整执行 `npm run verify`，实测 **10/10 脚本、261/261 断言**（7+42+15+55+22+28+36+18+11+27）；AGENTS.md 命令表仍写 8/207。本轮仅报备，不修改 AGENTS.md，不删减或放宽既有断言。
@@ -425,8 +448,8 @@ node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','li
 
 ## 10. 下一步
 
-- **本轮交付仅 L2.7**：用户按 §8 的完整必跑清单复跑并看三仓库/移动端截图；CN 会话只裁接口与证据，不以“账户不同”把本地编码误判成只读工作。
-- **验收后再派 L2.8**：补真实源码派生的 invoke/stateDelta/branch/expand、SymbolRef.endLine 与机制层证据；当前 stateEvents 是空占位，本轮没有提前实现或宣称这些能力。
+- **L2.7 已验收（2026-11-23，用户必跑 4 条全绿 + CN 只读裁定，证据见 §8.6）**：交付方是 **Qoder 国际版实例**，本地编码类任务可以交给它（额度独立、能跑 shell 与浏览器），平台侧仍归 CN。走这条路要付的代价：**两个实例的记忆不互通**，所以 §11 是 CN 同步的唯一通道，且它开工期间 CN 不要再改文档——本轮实测出现过它两次读取之间 §4 行号漂移（`49ae180` 提交落在中间），它自己发现并重读，没被骗，但下次并发提交仍可能让它的基线中途换。
+- **下一站 = L2.8**：补真实源码派生的 `invoke` / `stateDelta` / `branch` / `expand`、`SymbolRef.endLine` 与机制层证据、三级降级徽章、误报三重护栏；当前 `stateEvents` 是空占位。两条假绿演示必做：空 `symbols` 退 narration（L2.7 已建好通道，L2.8 不许把它改回 structural）、**httpie 与 fastify 面板 0 条状态值行**。另加一条 L2.7 遗留核对：L2.8 不得把 `depEdges` 或 `graph.edges` 当作调用证据（§2 新增的端点域坑）。
 - **其后 L10 → L11**；L10 开工前须确认 L2.7/L2.8 已交付或用户明确放弃签字，L2.6 可另派但不混入本轮；L17 仍需 V0.3 联调与 Function 骨架定型。
 - **L12 已验收的历史不重做**：单飞只证明同进程，内存状态机不证明真实持久化/跨进程锁；历史证据见 PROGRESS §30/31。
 - **平台未结仍 5 条且全部留给 CN 会话**：国际版不处理 Sites/QCA/数据库/日志诊断等；C 类运行时数字仍禁止以离线 mock 冒充。
@@ -446,3 +469,11 @@ node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','li
 - **基线必须现场取数**：本轮开工 HEAD=`49ae180f9fee69464eed018fe5642b9e62a06d47`，改前 verify 为 10 脚本/261 断言，AGENTS 的 8/207 过时，已在 §9 报备但不改 AGENTS；改后实测数字与完整 cmd 清单统一以 §8 为准，不凭 exit 0 猜测用例数。
 - **后续与平台**：本轮只 L2.7；待用户验收后再派 L2.8，其后 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，国际版不接手；L12 的历史验收与边界保存在 PROGRESS §30/31。
 
+
+**CN 补充（2026-11-23 L2.7 验收轮）——上一条的「待用户验收」已失效：**
+
+- **L2.7 已验收**（用户 cmd 亲跑必跑 4 条全绿，逐条见 §8.6）：`PASS 1290/1290`、空 symbols 降级五计数全 0/11、全量 `11 scripts 1551/1551` 且 0 FAIL、构建 `459 modules` + 扫描 `116 files 0 hits`、主观走查通过。交付 commit `803e7e8`，回接基线前移到该轮的 CN 记录轮 commit。
+- **执行方可以是 Qoder 国际版**（新口径，此前只写过豆包）：额度与 CN 独立、能跑本机 shell 与浏览器、原生读 AGENTS.md，所以红线不必每条重贴但仍建议在派发消息里带上。**平台侧永不可交给它**（账户/域名不同，落错账号不可逆，见 §2 第一条）。
+- **代价是记忆不互通**：它的裁定只能靠 §11 回传给 CN，且**两个实例不要并发改文档/提交**——本轮它读到过 §4 行号在两次读取之间漂移（CN 的 `49ae180` 提交落在中间），它选择重读而非信旧值，属正确处理，但并发提交仍是已知风险。
+- **A 类判据以交付方定义为准**：`F = entry.path ∪ keySymbols[].path`，fan-in = count(to∈F)。CN 原写在 TASKS.md 的「`to===该模块`」不可满足，已更正；**L2.8 的 `invoke` 取证不得用任何一套边**。
+- **AGENTS.md 命令表计数已由 CN 同步**为「11 脚本 / 1551 断言」——规则文件的计数同步是 CN 的责任，不该指望接手方改。
