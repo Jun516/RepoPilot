@@ -6,7 +6,7 @@
 
 ## 模型分档（豆包 agent 内选用）
 
-- **Kimi K3.1 Pro（0.95x）+ 推理强度「高」**：L2、L2.5、L5.5、L6、L7、L8、L9、L12 —— 需要架构判断、视觉质量、协议语义，或失败代价高的。
+- **Kimi K3.1 Pro（0.95x）+ 推理强度「高」**：L2、L2.5、**L2.7、L2.8**、L5.5、L6、L7、L8、L9、L12 —— 需要架构判断、视觉质量、协议语义，或失败代价高的。
 - **Qwen 4 Max（0.47x）**：L3、L4、L5、L10、L11、L13、L14 —— 规格清楚、结果可判对错的机械活。
 - 判断依据不是价格而是**失败代价**：改错文案/接口能靠回归发现 → 便宜模型；改错编排、布局、协议 → 强模型。
 
@@ -38,6 +38,46 @@
   3. **不与 L2 共用 `computeLayout`**：演示视图自带坐标体系，只读同一份 pack 数据，避免两条任务改同一函数。
 - **验收**：以 zustand 的**状态更新与订阅流程**为主线，实现播放 / 暂停 / 逐步推进 / 模块高亮 / 协作关系边动画 / 源码联动（点 evidence chip → 现有源码查看器定位行）；键盘 ←/→ 与时间轴跳步可用；退出回自由模式状态正确；**现有架构地图与挑战功能零改动**（回归由 L1 脚本证明）；浏览器实测 ≥15 项断言、0 控制台错误；移动端可用。
 - **备注**：数据已就绪（三仓库 learningPath 全有），**不需要任何 QCA 调用**。做完先交用户亲自体验，是否扩展到 httpie/fastify 由用户定。
+
+### L2.7 · 演示引擎化 + 面板同步（用户 2026-11-23 反馈重定义，原「演示体验优化」）
+
+- **目标**：把 L2.5 的演示视图从「节点漫游」升级成**引擎 + 场景数据解耦**的可泛化系统，并让右侧面板**每一步都有同步变化的内容**。用户反馈的四条问题即本轮范围：① 像节点漫游不像机制运行；② 面板缺动态反馈（对比 `https://designed-to-scale.vercel.app/` 每步数据同步变化）；③ 过度依赖固定模块、缺泛化；④ 非当前步的节点/连线仍占大量空间、缺视觉焦点。
+- **落点**：新建 `web/src/lib/demo/`（`scene.ts` / `engine.tsx` / `panel.tsx` / `derive/buildScene.ts` / `derive/metrics.ts`），`web/src/components/DemoView.tsx` 降级为容器（播放控制 + 焦点态），`DemoView.css` 相应调整。
+- **面板数据分三层，本轮核心口径（用户已拍板「加 A + B」）**：
+  - **A 类 = 结构量，始终渲染，保证面板永不静止**。由 pack 结构 + 播放进度计算：当前模块 fan-in/fan-out、涉及文件数、本步经过的依赖边数、已激活符号数 / 总符号数、累计走过的边。**变的是"图走到哪了"的计数，不是仓库的运行时数据**——这是它合法的根据。数值一律现算，禁止硬编码。
+  - **B 类 = 源码可直读的状态转移，条件渲染**。只有源码里真写着初始值字面量与显式赋值时才出现（例：`{bears: 0}` → `set({bears: n + 1})`），且必须同时带 `init` 与 `update` 两条证据、都过 `checkCitation`。**宁缺毋滥：找不到就整行不渲染。**
+  - **C 类 = 运行时量，禁止出现**：真实调用次数、耗时、命中率、队列深度、并发数等。离线仓库没有任何事实来源，显示即为编造（红线 6）。designed-to-scale 的那些数字是**作者虚构的教学系统**的属性，不是真实仓库的属性，不要照搬这类数值形态。
+- **已定的四个岔路口**（改向需用户裁定，不要自行推翻）：
+  1. 渲染仍是独立 SVG 等轴测画布，**不引入 three.js / framer-motion，零新增依赖**；动画用 SVG + CSS/RAF。
+  2. **不改 `packages/schema`**：`Scene/Step/Action/PanelRow/camera/durationMs` 全是客户端派生类型，不进工件、不进 `PublicKnowledgePack`。标题与旁白文本仍来自 `learningPath`（QCA 产物），客户端只派生镜头、时长、动作、计数。
+  3. **引擎零仓库知识**：`engine.tsx` / `panel.tsx` / `derive/*` 里不得出现任何仓库名或层名字符串特判；能力差异靠 `derive/capabilities.ts` 探测 + 降级表达。
+  4. **不与 2D 架构地图共用代码**：不碰 `MapView.tsx` / `mapLayout.ts`（那是 L2.6 的文件面），只读同一份 pack。
+- **接口形状归 Qoder 定**：`DemoTier` / `DemoAction` / `PanelRow` / `DemoStep` / `DemoScene` / `buildScene(pack)` 见 HANDOFF §4「演示引擎」，**逐字实现，不要自创类型名、字段名或判别联合的分支**。要加动作种类先停下报备。
+- **验收**：
+  - 三仓库（zustand / httpie / fastify）用**同一份引擎代码**跑通；切换视图与现有 2D 地图、挑战、源码查看零回退；`npm run build` 通过。
+  - 面板每步都有 A 类数值变化（步进前后 `metrics` 行至少 2 项数值不同，可断言）；A 类数值与 pack 结构逐项可复算（例如 fan-in 等于 `depEdges` 中 `to===该模块` 的计数）。
+  - 视觉焦点：非当前步节点 opacity ≤ 0.2 且只保留 1 跳邻居；步间镜头是平移+缩放过渡而非跳变；提供「显示完整上下文」开关。
+  - 源码跳转保留：画面与面板里的每个 chip 仍走现有 `CitationChip` → `SourceView` 定位，不新造跳转路径。
+  - 移动端 390×844：面板与画布叠放顺序明确、无横向溢出。
+  - **浏览器实测（puppeteer + 系统 Edge）≥20 项断言、0 控制台错误**，附三仓库各 1 张截图 + 1 张移动端。
+  - 泛化取证：`findstr /S /I /R "zustand httpie fastify" web\src\lib\demo\*.ts*` **在渲染与派生逻辑中不得命中**（注释与测试 fixture 路径除外）。
+- **备注**：纯本地零 credits，不需要 QCA 调用或重生成。本轮**不做** B 类动作的画面表现（`stateDelta`/`invoke`/`branch`/`expand` 的动画），那是 L2.8；本轮只做面板 `stateDelta` 行的探测接口占位（可先返回空数组），别提前实现。
+
+### L2.8 · 机制动作词汇表 + 能力探测 + 三级降级（依赖 L2.7 的引擎）
+
+- **目标**：补上「机制运行感」——画面里发生调用、状态变化、条件分支、结构展开，而不只是高亮与连线闪烁。
+- **落点**：`web/src/lib/demo/derive/calls.ts`、`derive/stateEvents.ts`、`derive/capabilities.ts`、`engine.tsx` 的动作渲染分支。
+- **数据来源（全部已在冻结 schema 内，零改动）**：`RepoSymbol` 带 `line`/`endLine`（`packages/schema/src/index.ts:31-38`）给出函数与类的真实区间；`pack.source`（`:177`）是 path→全文。两者合起来可静态派生「谁在哪一行调用了谁」「哪个符号的初始字面量是什么」「哪一行做了赋值」。`depEdges` 只有 `from/to/kind/typeOnly`、**没有调用语义**，所以结构层只能画 import/reexport 流。
+- **动作种类**（照 §4 的 `DemoAction` 判别联合，不新增）：`focus` / `flow` / `invoke` / `stateDelta` / `branch` / `expand`。**每个动作必须携带 ≥1 条过 `checkCitation` 的证据**，拿不到就不生成该动作。
+- **三级证据分层必须在 UI 上明示**：`mechanism`（源码派生的调用/赋值/分支）> `structural`（depEdges 流）> `narration`（只有镜头+高亮+旁白，明写「无行为证据」）。徽章不许省略。
+- **误报三重护栏**（调用点扫描是启发式；`checkCitation` 只保证「这行真存在」，不保证「这行真是一次调用」）：① 被调名必须在 `pack.symbols` 名称表内；② 扫描限定在调用方 symbol 的 `line..endLine` 区间内；③ 面板显示的就是那一行源码原文，用户点 chip 即可自证。注释与字符串行必须剔除。
+- **验收（两条假绿点必须现场演示）**：
+  1. **降级演示**：构造一份 `symbols` 为空的假 pack 跑引擎，画面必须退到 `narration` 层、面板不得出现任何 `stateDelta` 或 `invoke` 行——若仍画出调用弧线即编造，打回。
+  2. **不编造数值演示**：跑 httpie 与 fastify，面板**不得出现任何状态数值行**（其源码没有可读的全局状态字面量）；若造出 `bears: 0 → 1` 之类或给出运行时计数，即踩红线 6。
+  3. zustand 机制层：至少一条 `invoke` 与一条 `stateDelta`，证据行号与源码逐字吻合（用户点 chip 自证）。
+  4. 性能：`buildScene` 进入演示时算一次并 memo，**只扫当前步涉及的文件**，禁止动画帧内全库扫描；给出三仓库 scene 构建耗时实测。
+  5. 不回退 L2.7 断言集，`npm run verify` 相关脚本条数不减少。
+- **备注**：同样零 credits、零 schema 改动。**真实运行追踪（跑仓库测试并插桩取数）不在本轮范围**，已记入 HANDOFF §5 平台侧。
 
 ### L3 · 开放题（`open`）UI 与判分接口
 
