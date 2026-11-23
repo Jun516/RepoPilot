@@ -627,3 +627,22 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **不回退证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools **33/33、0 fail、0 skipped**；zustand/httpie/fastify 防线各 **14/14、无跳过**；密钥扫描 **108 文件、0 命中**（L14 的 105 + 本轮 3 个新代码文件）。未改前端，不做 puppeteer 或 web build。Deno test 未授予 read/net/env/run 权限，零文件、零网络、零真实时钟、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
 
 **证据边界**：内存锁只证明同进程互斥，内存意图库只证明状态转换与预置 pending 对账；真实 Postgres 原子条件更新、跨进程锁、重启恢复与 Agent/Environment/Session 装配仍归 Qoder。平台侧未结事项仍为 **4 条**，本轮无新增。**L12 待用户按 HANDOFF §8 复跑验收**；通过后下一站 **L2.7**。
+
+## 31. V0.3 · L12 用户实测验收 + 接口形状只读裁定（2026-11-23，Qoder 执行，纯文档轮）
+
+**交付判定：L12 通过、无返工。** 用户 cmd 亲跑 Qoder 合并后的必跑 4 条，全绿：
+
+| 必跑项 | 用户证据 |
+|---|---|
+| 执行证据（唯一会真跑代码的一条） | `ok \| 7 passed \| 0 failed`；`L12_LOST_RESPONSE_DEMO` 行 JSON 逐字达标，**`createCalls=1` 不重复建资源** |
+| 语义编号覆盖 | 恰好 7 行 `Deno.test(`；①`:49`、②`:88`+`:133`、③`:165`+`:197`、④`:133`+`:232`；`:133` 为 ②④ 组合用例，③ 两条覆盖「probe 命中即采纳不 bump」与「未命中才 bump 重建」两分支 |
+| §4 形状逐字 | 六出口命中 `:1/:5/:7/:16/:27/:46`；`findstr /R "^export"` 全量枚举输出与这六行**完全相同** → 无自创公开接口 |
+| attempts 不变量 | 全文件仅 `:22 attempts: 1` 与 `:57 existing.attempts + 1` 两处赋值，无第三处或重置 |
+
+**Qoder 只读裁定**：四条语义不是形状对齐而是逻辑落地——`coordinator.ts:80-93` 的 `catch` 里第一件事是 `probeExisting`、命中即 `markCreated` 采纳、未命中才 `throw createError`（没有盲目重试 create，这条防的是并发首用建出两套 Agent/Environment/Session）；`:61-71` pending 先 probe、未命中才 `bumpAttempts`；`ensure` 整段包在 `lock.withLock(key, …)` 内；`memory.ts:80` 用 `finally` 释放、`:15-17` 对已存在记录原样返回、`:50-52` 对 `created` 记录 bump 直接抛错。import 面 4 行、零 `@repopilot/*`，故 coordinator 不经 `packages/tools/src/contracts.ts:1` 的 zod——§5 那条部署未定项对 L12 不适用（tools 侧仍未结）。
+
+**归档部分**：接手方 §8 清单的 #1、#3–#9（文件数、`deno check`/lint/fmt、四包 typecheck、tools 33/33、三仓库各 14/14、扫描 108 文件、越界 diff）经用户裁定按归档处理——幂等可事后重跑，静态部分 Qoder 已只读核过。**筛选依据是证据类型而非条数**：执行类必须留，静态文本判据可归档（口径已写进 §2 与 §8）。
+
+**本轮新增两条取证规矩（§2）**：① **测试计数才是判据，退出码不是**——`--filter` 无匹配时 Deno 输出 `0 passed | 7 filtered out` 且 **exit 0**（Qoder 实测），cmd 代码页会把中文测试名变成不匹配串，故禁止 `--filter` 单跑中文测试；② **必跑清单一次给全、命令自包含**——本轮 Qoder 先只发「补的第 10–12 条」又说「跑他 §8 的第 2 条」，用户手上没那份表、回头问"第二条是哪个"，属清单交付缺陷。
+
+**变更文件**：`docs/HANDOFF.md`（头部、§1 主干、§2 两条规矩、§8 实测表与裁定、§10 下一站）与本条。零代码、零工件、零平台操作，未读 `pipeline/.env`。阶段 3 剩 **L10 → L11**；下一站 **L2.7**，其输入是用户本人的演示体验评价，非可派发编码任务。

@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-23 by 外部 agent（**L12 已交付、待用户复跑验收**：协调器状态机 + 内存后端 + 7 项 Deno 单测，丢失响应现场演示 `createCalls=1` 且采纳 probe id；原始证据与 cmd 复跑清单见 §8。下一站 = **L2.7**，其后 L10 → L11。）
+> 最后更新：2026-11-23 by Qoder（**L12 已验收**：用户 cmd 亲跑必跑 4 条全绿——`ok | 7 passed | 0 failed`、`createCalls=1` 不重复建资源、§4 六出口逐字一致且 `^export` 全量枚举无额外公开接口、attempts 仅两处赋值；其余条目按裁定归档。Qoder 只读裁定四条语义真落地（`catch` 内先 probe 不盲目重试）、import 面零 `@repopilot/*` 故不经 zod。阶段 3 仅剩 L10 → L11。下一站 = **L2.7**，输入是用户本人的演示体验评价，不是可派发的编码任务。）
 
 ---
 
@@ -56,7 +56,7 @@
 
 **L14 已完成，待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md`（问答系统提示词权威源：引用硬约束 + 拒答边界）与 `scripts/ask-eval/`（13 题人工评测集 + 23 条显式 `fixture:true` 的 mock 回答 + 判分器 + CLI）。判分全部委托 `@repopilot/evidence` 的 `checkCitation`，工具名只读 `ToolNameSchema`，未重写校验、未复制第二份数组、未 import functions/ 下任何文件。正例 **17/17**、负例自测 **10/10**（五类引用 issue + 四类拒答违规 + 非法工具名全部判红且命中预期原因）、`--case neg-ghost-path` 现场演示幽灵路径判红 exit 1（§8）。四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中，全部不回退。真实问答效果归 Qoder 线上验。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已本地交付、待用户复跑验收（本轮 commit 以 git log 为准）**。下一站 = **L2.7**，其后 L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档）**。下一站 = **L2.7**，其后 L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
@@ -96,6 +96,8 @@
 - **中文关键词判据在 cmd 下会因代码页零命中，造成假绿（L14 轮 Qoder 清单缺陷，用户实测暴露）**：我写 `findstr /N /C:"超出当前仓库范围" …` 想验提示词与判分器的标记一致，cmd 代码页与文件 UTF-8 不匹配时**直接搜不到**——零命中在这里被读成"没找到不一致"，而它真实含义是"命令没生效"。**假红会被追问，假绿会静默通过，中文关键词判据一律禁用。** 换法：让命令自己把字面量读出来比对，命中与否由程序判定，命令行里不出现中文：
   `node -e "const fs=require('fs');const g=fs.readFileSync('scripts/ask-eval/grade.ts','utf8');const m=g.match(/REFUSAL_MARKER = '([^']+)'/)[1];const a=fs.readFileSync('docs/prompts/ask.md','utf8');console.log(JSON.stringify(m), a.includes(m))"` → 预期输出标记原文 + `true`（Qoder 已实测此命令可用）。
 - **清单里的参数值/示例 id 必须从代码或 usage 字符串抄，不能按命名习惯推**：同轮我写 `run.ts --case q-zs-01`，实际 `--case` 收的是 **answerId**（`a-zs-01`），`run.ts:134` 的 usage 行就明写着 `--case <answerId>`；`q-*` 是问题 id，喂进去只会得到"未找到用例"。用户照跑必然撞，且容易被读成脚本缺陷。
+- **测试计数才是判据，退出码不是（2026-11-23 实测）**：`deno test --filter <不存在的名字>` 输出 `ok | 0 passed | 0 failed | 7 filtered out` 且 **exit 0**——"一个测试都没跑"和"全绿"在退出码上完全同形。cmd 代码页还会把中文测试名变成不匹配的串，所以**禁止用 `--filter` 单跑中文命名的测试**。清单里凡执行类判据，一律写成"`N passed / 0 failed`"这种可数的输出，别写"exit 0 即通过"。
+- **必跑清单要一次给全、命令自包含，不要引用别人的条目编号**：L12 轮 Qoder 先只发了"我补的第 10–12 条"，又说"跑他 §8 的第 2 条"，用户手上没有那份表，回头问"第二条是哪个"。正确做法是把要跑的条目合并成一份完整清单（每条含命令原文 + 预期 + 红旗），并明写"其余按归档处理、不需要你跑"。**"必跑"的筛选依据是证据类型而非条数**：静态文本判据（名字、import 面）Qoder 只读即可核，可归档；执行类证据只有跑一次才有，尤其并发/时序断言容易写成"看着并发其实串行"（少一个 `await` 就退化成顺序执行），这类必须留下。
 
 ## 3. 验证复跑配方
 
@@ -308,6 +310,19 @@ ok | 7 passed | 0 failed (8ms)
 | 8 | `node scripts/scan-secrets.mjs` | `PASS (108 text files scanned, 0 hits)` | 命中数非 0；文件数低于 108 提示新文件未进扫描面 |
 | 9 | `git diff HEAD^ HEAD --name-only -- packages/schema packages web pipeline artifacts functions/lib/qca-session.ts functions/lib/qca-session.fixtures.ts functions/lib/qca-session.test.ts package-lock.json` | **无输出** | 任何路径输出，均为禁改范围越界 |
 
+**Qoder 合并后的必跑清单与用户实测结果（2026-11-23，4 条全部 ✅，用户 cmd 亲跑）**：
+
+| # | 判据 | 用户证据 |
+|---|---|---|
+| 1 | `deno test --cached-only` 执行证据 | `ok \| 7 passed \| 0 failed`；`L12_LOST_RESPONSE_DEMO` 行 JSON 逐字达标，**`createCalls=1` 不重复建资源** |
+| 2 | 七个测试名 + 语义编号齐全 | 恰好 7 行 `Deno.test(`；①`:49`、②`:88`+`:133`、③`:165`+`:197`、④`:133`+`:232`；`:133` 是 ②④ 组合用例，③ 两条分别覆盖「probe 命中即采纳不 bump」与「未命中才 bump 重建」两分支 |
+| 3 | §4 六个导出名逐字一致 | 六出口命中 `:1/:5/:7/:16/:27/:46`；另用 `findstr /R "^export"` 全量枚举 `coordinator.ts`，输出与这六行**完全相同** → 无 §4 未列的自创公开接口 |
+| 4 | attempts 不变量 | 全文件仅 2 行命中：`:22 attempts: 1`（ensurePending 新建）、`:57 existing.attempts + 1`（bumpAttempts），无第三处赋值或重置 |
+
+**Qoder 只读裁定（L12 通过、无返工）**：`ensure` 四条语义是真落地而非形状对齐——`coordinator.ts:80-93` 的 `catch` 里第一件事是 `probeExisting`，命中即 `markCreated` 采纳、未命中才 `throw createError`（**没有盲目重试 create**）；`:61-71` pending 先 probe、未命中才 `bumpAttempts`；整段包在 `lock.withLock(key, …)` 内；`memory.ts:80` 用 `finally` 释放、`:15-17` 对已存在记录原样返回不重置 attempts、`:50-52` 对 `created` 记录 bump 直接抛错。`createdResourceId` 在 `status!=='created'` 或 id 缺失时抛错而非返回 `undefined`，属状态不变量守卫。**import 面 4 行、零 `@repopilot/*`**，即 coordinator 不经 `packages/tools/src/contracts.ts:1` 的 zod，§5 那条部署未定项对 L12 不适用（tools 侧仍未定）。
+
+**其余条目（他清单 #1、#3–#9：文件数、`deno check`/lint/fmt、四包 typecheck、tools 33/33、三仓库各 14/14、扫描 108 文件、越界 diff）按用户裁定归档**——均为幂等、可事后重跑，且静态部分 Qoder 已只读核过。
+
 本清单**没有中文 `findstr` 判据**：中文测试名和演示字段由 Deno 自己打印，通过与否看 exit code、英文汇总和 JSON 数值，不把 cmd 的中文零命中当成通过；所有示例 id 均逐字取自测试代码。
 
 ## 9. 顺手发现
@@ -319,8 +334,8 @@ ok | 7 passed | 0 failed (8ms)
 
 ## 10. 下一步
 
-- **L12 已本地交付、待用户按 §8 复跑验收**：重点不是只看 7/7，而是看丢失响应演示的 create 计数、两条异常后的放锁断言、pending 两条对账路径和 5 文件改动面。
-- 验收后下一站 = **L2.7**，其后 **L10 → L11**；L10 开工前必须确认 L2.7 已交付或用户明确放弃签字，L2.6 可在后续空隙单独派发。
+- **L12 已验收（2026-11-23 用户 cmd 亲跑必跑 4 条全绿，证据见 §8）**：`7 passed`、`createCalls=1` 且采纳 probe id、§4 六出口逐字一致（`^export` 全量枚举无额外公开接口）、attempts 仅两处赋值。Qoder 只读裁定四条语义真落地、import 面零 `@repopilot/*`。**验收口径的边界要记住**：单飞是**同进程**证据，跨进程互斥与真实重启恢复未证明（见 §9），内存 Map 测试不能写成线上持久化已完成。
+- 下一站 = **L2.7**，其后 **L10 → L11**；L2.7 的输入是用户本人的演示体验评价（观感、自动播放节奏、旁白密度、是否推广 httpie/fastify），**不是可直接派发的编码任务**——先体验、把不满点交回来，Qoder 据此写派发词。L10 开工前必须确认 L2.7 已交付或用户明确放弃签字，L2.6 可在后续空隙单独派发。
 - **持久化协调器装配归 Qoder**：真实 Agent/Environment/Session 的 create/probe、Postgres 条件更新与跨进程锁不在本地 L12 范围；不能把内存 Map 测试写成线上持久化已完成。
 - **L17 仍属储备段**，前置是 V0.3 联调通过 + Function 骨架定型，不提前派发。
 - 「等平台侧」现存 **4 条未结**：V0.3 平台四步、Sites Function 的 zod 部署形态、双账号隔离、open 题契约扩展；本轮没有新增。
