@@ -591,3 +591,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **不回退证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools **33/33、0 fail、0 skipped**；zustand/httpie/fastify 防线自测各 **14/14、无跳过**；密钥扫描 **105 文件 0 命中**（105 = 98 + 本轮 7 个新文件，吻合）。全程离线：只读本地 pack.json 与 fixture，零网络、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。未改前端，按派发约束不做 puppeteer / web build（理由见 HANDOFF §8）。
 
 真实问答效果由 Qoder 在线上验（提示词已备好）；平台侧未结事项仍为 **4 条**，本轮无新增。**L14 待用户按分工复跑验收**；通过后下一站 **L12**。
+
+## 28. V0.3 · L12 接口形状定稿 + L14 追加判据实测（2026-11-23，Qoder 执行，纯文档轮）
+
+**变更**：`docs/HANDOFF.md` §4「持久化协调器」由一行扩成可逐字实现的形状，§2 追加两条取证坑，§8 记用户第 10、11 条实测结果与 L14 验收状态，§10 更新派发点。零代码、零工件改动，commit `2e9ea15`（形状定稿）+ 本轮记录轮 commit。
+
+- **为何派发前先定形**：TASKS 的 L12 要求「`withLock` + 意图记录 + 丢失响应对账」，而 §4 原来只写了 `withLock(key, fn)` 一行——直接派等于让接手方自创 `IntentStore` 方法名与 `ensure` 参数，回接就得推翻（「接口在我、实现在他」）。定稿内容：`LockBackend.withLock<T>(key, fn)` / `IntentRecord{key,status,resourceId?,attempts,startedAt,updatedAt}` / `IntentStore.load·ensurePending·markCreated·bumpAttempts` / `createCoordinator({lock, intents}).ensure(key, {createResource, probeExisting, now})`，并写明 `ensure` 四条语义（同 key 并发只 1 次 create；**create 抛错或超时必须先 `probeExisting`、命中即采纳不许重建**；pending 进来先 probe、未命中才 `bumpAttempts` 且 attempts 单调递增、只有新建时置 1；两条异常路径都要释放锁）。
+- **新增一条硬约束（源自 L8 结论）**：`functions/lib/coordinator/` **不许 import `@repopilot/tools`**——它会经 `packages/tools/src/contracts.ts:1` 拉进 `zod`，而 zod 在 Sites Function 的部署形态是 §5 未定项；本地 Deno 测试绿不代表能部署。意图记录形状用 §4 的本地 `type` 声明。
+- **L14 追加判据的用户实测结果**：第 10 条「拒答标记两处逐字一致」**内容通过**，但我给的 `findstr /C:"超出当前仓库范围"` 因 cmd 代码页**环境性零命中**而命令失效；第 11 条「正例引用实证支持结论」**通过**，但我写的 `--case q-zs-01` 参数错（`--case` 收 answerId `a-zs-01`，`run.ts:134` usage 明写）。**两条均归 Qoder 清单缺陷，不影响交付判定**；L14 第 1–9 条尚无用户证据，本轮不写成全量通过。
+- **由此确立的取证规矩（入 §2）**：① **中文关键词判据一律禁用**——零命中在 cmd 下会被读成"没找到不一致"，是**假绿**，比 L9 轮那次假红更危险；改用读文件比对并由程序判定的一行式命令（已实测：`node -e "…REFUSAL_MARKER…a.includes(m)"` 输出 `"超出当前仓库范围" true`）。② 清单里的示例参数值必须从代码或 usage 字符串抄，不能按命名习惯推。
+- **排期裁定**：L12 与 L14 文件面不重叠（`functions/lib/coordinator/` vs `scripts/ask-eval/` + `docs/prompts/`）且无依赖，**L12 现在即可派发**，L14 的 1–9 条补跑或明确跳过后再进台账。
