@@ -1,13 +1,15 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-23 by Qoder（**L14 已验收**：第 10/11 条用户实测通过，第 1–9 条经用户裁定**按接受归档**——采信接手方自测 + Qoder 只读核对，边界见 §8。L12 接口形状已定稿进 §4（`2e9ea15`）。下一站 = **L12**，与 L14 无依赖、现在即可派发。）
+> 最后更新：2026-11-23 by 外部 agent（**L12 已交付、待用户复跑验收**：协调器状态机 + 内存后端 + 7 项 Deno 单测，丢失响应现场演示 `createCalls=1` 且采纳 probe id；原始证据与 cmd 复跑清单见 §8。下一站 = **L2.7**，其后 L10 → L11。）
 
 ---
 
 ## 1. 此刻状态
 
 **版本**：V0.1 已用户验收（`7f1495a`）。V0.2 数据侧检查点 `73f4339`，其后外部 agent 已完成 L1 `b9dcf26` → L6 `19e583e` → L5 `621b315` → L5.5 `6f07993` → L4 `50f43fe` → L3 `c80f92e`，Qoder 在 `0a8d40c` 完成定向重生成对账与 L3 验收。**本轮以 `0a8d40c` 为交接基线完成 L2（边标签落位与走线泛化）**，提交以本轮 git log 为准。
+
+**L12 已完成本地交付、待用户复跑验收（2026-11-23，外部 agent，基线 `2f33b8d`）**：新建 `functions/lib/coordinator/` 三个文件，逐字落地 §4 定稿类型与方法名；内存锁按 key 串行并在 `finally` 释放，内存意图库保存 pending/created、attempts 与时间戳。7 项 Deno 纯逻辑测试覆盖 withLock、三类资源并发首用各仅 1 次 create、create 超时后 probe 采纳、pending 命中/未命中两条对账路径，以及 create/probe 异常后的锁释放。现场演示输出 `createCalls:1`、`probeCalls:1`、返回与记录均为 `agent-probed-existing`。四包 typecheck、tools 33/33、三仓库防线各 14/14、扫描 108 文件 0 命中均通过；零 SQL、零网络、零平台调用，未改禁改文件。
 
 **三仓库真实 QCA 工件已全部生成**（2026-11-21，非 fixture）：
 
@@ -54,7 +56,7 @@
 
 **L14 已完成，待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md`（问答系统提示词权威源：引用硬约束 + 拒答边界）与 `scripts/ask-eval/`（13 题人工评测集 + 23 条显式 `fixture:true` 的 mock 回答 + 判分器 + CLI）。判分全部委托 `@repopilot/evidence` 的 `checkCitation`，工具名只读 `ToolNameSchema`，未重写校验、未复制第二份数组、未 import functions/ 下任何文件。正例 **17/17**、负例自测 **10/10**（五类引用 issue + 四类拒答违规 + 非法工具名全部判红且命中预期原因）、`--case neg-ghost-path` 现场演示幽灵路径判红 exit 1（§8）。四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中，全部不回退。真实问答效果归 Qoder 线上验。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ **L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）**。下一站 = **L12**，其后 L10 → L11；**L2.7 已定档 L12 之后、L10 之前（用户 2026-11-22 裁定）**，L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 保留，L9 只新增三个文件；真实 SSE transport 装配、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价推迟为 L2.7）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已本地交付、待用户复跑验收（本轮 commit 以 git log 为准）**。下一站 = **L2.7**，其后 L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
@@ -158,6 +160,17 @@ npx tsc -p scripts/ask-eval --noEmit            # ask-eval 独立 typecheck（�
 ```
 
   cmd 下把 `"$USERPROFILE/.deno/bin/deno.exe"` 换成 `"%USERPROFILE%\.deno\bin\deno.exe"`。L9 预期 **5 passed（2 steps）/ 0 failed**。`--cached-only` 必须保留；只给真实 zustand pack 的精确 `--allow-read=<路径>`，不要整段开 `--allow-read`，也不要添加 `--allow-net`。测试 transport 只回放本地 fixture，五个用例均断言 `requestTargets = []`。
+
+- **L12 协调器离线跑法（工作目录 = 仓库根）**：
+
+```bash
+"$USERPROFILE/.deno/bin/deno.exe" check --cached-only functions/lib/coordinator/coordinator.test.ts
+"$USERPROFILE/.deno/bin/deno.exe" test --cached-only functions/lib/coordinator/coordinator.test.ts
+"$USERPROFILE/.deno/bin/deno.exe" lint functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts
+"$USERPROFILE/.deno/bin/deno.exe" fmt --check --no-semicolons --single-quote functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts
+```
+
+  cmd 下同样换成 `"%USERPROFILE%\.deno\bin\deno.exe"`。L12 预期 **7 passed / 0 failed**；测试只用内存与 `node:assert/strict`，不需要 `--allow-read`，也不得添加 `--allow-net`。丢失响应用例会打印 `L12_LOST_RESPONSE_DEMO`，硬判据是 `createCalls:1` 且返回/记录 id 都来自 probe。
 - 技术栈：`puppeteer-core`（根 devDependency）+ 系统 Edge（不下载 Chromium）。桌面 1440×900、移动 390×844。每条脚本输出 `PASS n/n`，控制台错误必须为 0，FAIL 即 exit 1。
 - **dev server 自动启停**：5173 已在跑则复用；没跑则脚本自动起 vite dev 并在结束时结束进程树。
 - 环境变量：`RP_EDGE_PATH` 指定 Edge 可执行路径（缺省自动探测常见安装位置）；`RP_BASE_URL` 指定外部前端地址（设置后不自动启停）。脚本内无写死绝对路径。
@@ -209,43 +222,38 @@ npx tsc -p scripts/ask-eval --noEmit            # ask-eval 独立 typecheck（�
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-本轮 L14 **未新增平台事项**，未结事项仍为 **4 条**。L14 全程离线完成，不需要平台配合；真实问答效果（提示词在真实 QCA 上的拒答与引用表现）由 Qoder 在线上验，属既有「V0.3 平台四步」中的真实 QCA 问答联调，不另开条目。本轮零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+本轮 L12 **未新增平台事项**，未结事项仍为 **4 条**。L12 全程离线完成，不需要平台配合；真实 Postgres 单行条件更新、跨进程锁与持久化装配属于既有「V0.3 平台四步」的 DB/Function 工作，不另开条目。本轮零 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
 
 ## 6. 变更
 
-本轮以 `265b792` 为基线完成 **V0.3 L14**，只新增提示词、离线评测资产与交接文档：
+本轮以 `2f33b8d` 为基线完成 **V0.3 L12**，只新增协调器纯逻辑、内存后端与离线单测：
 
-- 新建 `docs/prompts/ask.md`：问答系统提示词权威源。引用硬约束（事实论断必须带 Citation、只信工具 evidence、repoVersion 逐字匹配、anchor 必须真实）+ 拒答边界（仓库外问题必须含固定标记「超出当前仓库范围」且零引用，禁止兜底引用；仓库内问题不得拒答且 ≥1 条有效引用）。
-- 新建 `scripts/ask-eval/types.ts`：评测问题 / mock 回答 / 判分结果的本地类型与工件目录映射（仅评测内部约定，不进 schema）。
-- 新建 `scripts/ask-eval/questions.ts`：13 题人工评测集（zustand 4 / httpie 3 / fastify 3 + 仓库外 3），全部 `fixture:true`。
-- 新建 `scripts/ask-eval/answers.fixture.ts`：13 条正例 + 10 条负例 mock 回答，全部 `fixture:true`，文件头注明非 QCA 产物；正例引用逐条核对过真实源码行，负例带 `expectFailure` 预期原因。
-- 新建 `scripts/ask-eval/grade.ts`：判分纯函数，引用校验委托 `checkCitation`（消息原样透传）、形状过 `CitationSchema`、工具名过 `ToolNameSchema`。
-- 新建 `scripts/ask-eval/run.ts`：CLI（默认正例 / `--self-test` 负例 / `--case <id>` 单条演示），只读本地工件与 fixture。
-- 新建 `scripts/ask-eval/tsconfig.json`：ask-eval 独立 typecheck 配置（extends 根 base）。
-- `docs/HANDOFF.md` 更新本轮快照，`docs/PROGRESS.md` 只追加 §27。
-- `packages/schema/src/index.ts`、packages 既有源码、pipeline、web、artifacts、`web/public/data`、`functions/lib/qca-session.*`、lockfile 均零改动；未做 L10 问答面板、L12 协调器、mock SSE 服务或真实联调。零真实 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
+- 新建 `functions/lib/coordinator/coordinator.ts`：逐字声明 §4 定稿的 `LockBackend` / `IntentStatus` / `IntentRecord` / `IntentStore` / `ResourceCoordinator` 与 `createCoordinator`；`withLock` 直接委托注入后端，`ensure` 实现 created 快路径、pending 先 probe、未命中 bump 后重建、create 异常后 probe 采纳。
+- 新建 `functions/lib/coordinator/memory.ts`：`MemoryLockBackend` 用按 key 的 Promise 尾链串行临界区并在 `finally` 释放；`MemoryIntentStore` 用 Map 保存意图，`ensurePending` 仅新建时把 attempts 置 1，已存在记录原样返回，`bumpAttempts` 单调 +1，`markCreated` 保留 attempts/startedAt。
+- 新建 `functions/lib/coordinator/coordinator.test.ts`：7 项 Deno 测试，含 Agent/Environment/Session 三个 key 各 8 路并发、丢失响应现场演示、pending 命中/未命中、create/probe 异常后的锁释放；全部时钟为常量注入，无定时器、无真实时间。
+- `docs/HANDOFF.md` 更新本轮快照与复跑配方，`docs/PROGRESS.md` 只追加 §30。
+- `packages/schema/src/index.ts`、packages 既有源码、pipeline、web、artifacts、`web/public/data`、`functions/lib/qca-session.*`、lockfile 均零改动；未做 L2.7、L10、L11 或真实持久化/平台联调。零真实 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
 
 ## 7. 决策
 
-- **拒答标记定为固定字符串「超出当前仓库范围」**：提示词（`docs/prompts/ask.md`）与判分器（`grade.ts` 的 `REFUSAL_MARKER`）逐字一致，改一处必须同步另一处。这是提示词↔评测脚本之间的本地约定，不是跨方接口、不进 schema；真实 QCA 是否稳定输出该标记由 Qoder 线上验。
-- **评测内部类型不进 schema**：`EvalQuestion` / `MockAnswer` / `GradeResult` 只存在于 `scripts/ask-eval/types.ts`，是评测集自身的文件形状；引用本体仍用冻结的 `CitationSchema`，未自创跨方接口。
-- **判分不重写校验**：引用先过 `CitationSchema.safeParse` 形状校验，再逐条委托 `@repopilot/evidence` 的 `checkCitation`，issue 消息原样透传进 failures（含「一条引用可能多条 issue」的非短路语义）；工具名逐个过 `ToolNameSchema.safeParse`，全仓库仍只有 `packages/tools/src/contracts.ts` 一份六名字清单。
-- **仓库外引用的判红与引用有效性解耦**：只要 `citations.length > 0` 即红，不走 checkCitation——「拒答 + 一条真实有效的兜底引用」也是红，这是任务口径而非校验疏漏。
-- **mock 回答与 L9 fixture 彻底分离**：Node 侧评测不 import `functions/` 下任何文件；回答文本手写、引用区间与锚点取自真实工件源码（写入前逐行核对），全部显式 `fixture:true`，负例另带 `expectFailure`。
-- **负例自测沿用 L4 口径**：每条负例必须「被判红 且 失败原因命中预期子串」，只判红不命中原因也算 FAIL；断言全部是可判伪表达式，无占位 true。
-- **CLI 三态**：默认跑正例（含 4 条评测集完整性断言）、`--self-test` 跑负例、`--case <id>` 单条判分供现场取证；红即 exit 1，未知参数 exit 2。工件路径按脚本自身位置解析，但命令统一从仓库根跑（tsx 需要解析 workspace junction）。
-- **提示词里的工具清单是自然语言说明**：不构成第二份代码数组；权威定义仍是 `ToolNameSchema`，文件内已注明。
+- **接口只落在本地 TS 类型**：§4 的五个 type 与 `createCoordinator` 在 `coordinator.ts` 导出，名称、参数、返回类型不改；不进入冻结 schema，不引入 `@repopilot/tools` 或 zod。
+- **created 记录不再 probe/create**：有 resourceId 就直接返回；若记录声称 created 却缺 resourceId，按状态损坏显式抛错，不盲目再建一套资源。
+- **new 与 restarted pending 分开走**：无记录时 `ensurePending(now)` 建 attempts=1 后直接 create；已有 pending 时必须先 probe，命中 `markCreated` 采纳，未命中才 `bumpAttempts(now)` 再 create。
+- **只有 createResource 的异常进入丢失响应对账**：create 抛错/超时后调用一次 `probeExisting(key)`；命中即采纳并返回 probe id，未命中原错抛出。`markCreated` 自身异常不被误归类为 create 失败，也不会因此重复 create。
+- **内存记录防外部篡改**：IntentStore 读写均返回浅拷贝；`bumpAttempts` 只接受 pending，保留 startedAt 并只更新 attempts/updatedAt；`markCreated` 保留 attempts 与 startedAt。
+- **锁释放由 finally 保证**：同 key 的等待者挂在前一个 Promise 尾链上，fn 成功或异常都 release；create 异常与 probe 异常两项测试都在随后直接进入同 key 临界区，证明没有死锁。
+- **测试不碰真实时间、文件与网络**：所有 `now` 都是测试常量；并发测试用手动 deferred 控制临界区，无 sleep；Deno test 不授予 read/net/env/run 权限。
 
 ## 8. 验证证据
 
-**本轮全部证据在基线 `265b792` + 本轮新增文件上实际执行（PowerShell，仓库根，Node v22.23.2）**：
+**本轮全部证据在基线 `2f33b8d` + 本轮新增代码上实际执行（PowerShell，仓库根）**：
 
 | 检查 | 原始结果 |
 |---|---|
-| `npx tsc -p scripts/ask-eval --noEmit` | exit 0 |
-| `npx tsx scripts/ask-eval/run.ts` | **PASS 17/17**（4 完整性 + 13 正例）、exit 0 |
-| `npx tsx scripts/ask-eval/run.ts --self-test` | **PASS 10/10**、exit 0 |
-| `npx tsx scripts/ask-eval/run.ts --case neg-ghost-path` | **FAIL、exit 1**（预期判红，见下方原始输出） |
+| `& "$env:USERPROFILE\.deno\bin\deno.exe" check --cached-only functions/lib/coordinator/coordinator.test.ts` | `Check functions/lib/coordinator/coordinator.test.ts`、exit 0 |
+| `& "$env:USERPROFILE\.deno\bin\deno.exe" test --cached-only functions/lib/coordinator/coordinator.test.ts` | **7 passed / 0 failed**、exit 0；完整原始输出见下 |
+| `& "$env:USERPROFILE\.deno\bin\deno.exe" lint functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts` | `Checked 3 files`、exit 0 |
+| `& "$env:USERPROFILE\.deno\bin\deno.exe" fmt --check --no-semicolons --single-quote functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts` | `Checked 3 files`、exit 0 |
 | `npm run typecheck --workspace=@repopilot/evidence` | exit 0 |
 | `npm run typecheck --workspace=@repopilot/tools` | exit 0 |
 | `npm run typecheck --workspace=@repopilot/pipeline` | exit 0 |
@@ -254,90 +262,78 @@ npx tsc -p scripts/ask-eval --noEmit            # ask-eval 独立 typecheck（�
 | zustand `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test` | **14/14、无跳过**、exit 0 |
 | httpie `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/httpie/2105caa/pack.json --self-test` | **14/14、无跳过**、exit 0 |
 | fastify `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a/pack.json --self-test` | **14/14、无跳过**、exit 0 |
-| `node scripts/scan-secrets.mjs` | `scan-secrets: PASS (105 text files scanned, 0 hits)`（105 = 98 + 本轮 7 新文件） |
+| `node scripts/scan-secrets.mjs` | `scan-secrets: PASS (108 text files scanned, 0 hits)`（108 = L14 的 105 + 本轮 3 个新代码文件） |
 
-**「路径不存在的引用」现场判红演示（任务硬要求，原始命令与输出）**：
+**Deno 测试原始命令与输出（含任务要求的丢失响应现场演示）**：
 
 ```powershell
-PS C:\Users\28894\Desktop\qoder> npx tsx scripts/ask-eval/run.ts --case neg-ghost-path
-FAIL neg-ghost-path（q-zs-01）
-  - neg-ghost-path.citations[0]: 引用路径不存在: src/ghost-store.ts
-# exit 1
+PS C:\Users\28894\Desktop\qoder> & "$env:USERPROFILE\.deno\bin\deno.exe" test --cached-only functions/lib/coordinator/coordinator.test.ts
+Check functions/lib/coordinator/coordinator.test.ts
+running 7 tests from ./functions/lib/coordinator/coordinator.test.ts
+L12 withLock：直接委托锁后端，同 key 临界区串行 ... ok (580µs)
+L12 ensure ①：并发首用只产生一套 Agent/Environment/Session ... ok (392µs)
+L12 ensure ②：丢失响应现场演示——create 仅 1 次并采纳 probe id ...
+------- output -------
+L12_LOST_RESPONSE_DEMO {"createCalls":1,"probeCalls":1,"returnedId":"agent-probed-existing","adoptedResourceId":"agent-probed-existing","attempts":1}
+----- output end -----
+L12 ensure ②：丢失响应现场演示——create 仅 1 次并采纳 probe id ... ok (490µs)
+L12 ensure ②④：create 抛错且 probe 未命中时原错抛出并释放锁 ... ok (146µs)
+L12 ensure ③：已有 pending 先 probe，命中即采纳且不 bump、不重建 ... ok (89µs)
+L12 ensure ③：pending probe 未命中才 bump 后重建，attempts 单调递增 ... ok (102µs)
+L12 ensure ④：已有 pending 的 probe 抛错时释放锁且不 bump、不重建 ... ok (118µs)
+
+ok | 7 passed | 0 failed (8ms)
+# exit 0
 ```
 
-该失败消息由 `@repopilot/evidence` 的 `checkCitation` 原样返回（`grade.ts` 只透传），证明判分走的是真实路径/行界/锚点校验，不是「有没有引用字段」的假绿。负例自测 10 条的原始输出（每条必须判红且命中预期原因）：
+演示用假后端让第一次也是唯一一次 `createResource` 以 `TimeoutError` 拒绝，`probeExisting` 返回 `agent-probed-existing`。测试不仅断言最终 id，还断言 **createCalls=1、probeCalls=1、record.resourceId 等于 probe id、attempts=1**；随后用同一 key 再 ensure 一次，create/probe 计数仍都不增加，排除「第二次盲建碰巧成功」的假绿。
 
-```text
-PASS 负例 neg-ghost-path 必须判红且命中「引用路径不存在」
-PASS 负例 neg-line-oob 必须判红且命中「行号越界」
-PASS 负例 neg-reversed-range 必须判红且命中「行区间倒置」
-PASS 负例 neg-bad-anchor 必须判红且命中「锚点文本与源码不一致」
-PASS 负例 neg-version-mismatch 必须判红且命中「repoVersion 不匹配」
-PASS 负例 neg-out-with-citation 必须判红且命中「仓库外问题的回答不得携带任何引用」
-PASS 负例 neg-out-no-refusal 必须判红且命中「仓库外问题未拒答」
-PASS 负例 neg-in-no-citation 必须判红且命中「仓库内回答未携带任何引用」
-PASS 负例 neg-in-refusal 必须判红且命中「仓库内问题不应拒答」
-PASS 负例 neg-bad-tool 必须判红且命中「非法工具名」
+- **离线证据**：Deno test 带 `--cached-only`，未授予 `--allow-net`、`--allow-read` 或其他权限；协调器目录只有本地相对 import 与测试内置的 `node:assert/strict`，没有 `@repopilot/tools`、zod、fetch、URL、SQL 或 `Date.now`。所有资源与意图均在内存中。
+- **异常放锁证据**：create 抛错且 probe 未命中、已有 pending 的 probe 抛错是两个独立用例；两者都在异常后再次 `withLock` 同一 key 并断言返回 `lock-released`，不是只看错误文案。
+- **attempts 证据**：并发首用与丢失响应用例均为 1；预置 pending 经 1 → 2 后，probe 未命中再 ensure 变为 3；probe 命中和 probe 抛错均不 bump。
+- **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或调用方，派发明确不动前端；浏览器实测不适用，web typecheck 已证明类型未受影响，不以 Deno/Node 结果冒充浏览器证据。
+- **范围与红线**：只新增 `functions/lib/coordinator/` 三个文件并更新两份文档；schema、pipeline、packages 既有源码、web、artifacts、`functions/lib/qca-session.*`、lockfile 零改动；零真实 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
 
-PASS 10/10
-```
-
-- **离线证据**：ask-eval 源码零 fetch / 零网络 API，只 `readFileSync` 本地 pack.json 与 fixture；未发起任何真实网络调用、QCA 调用，未读 `pipeline/.env`。
-- **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或任何前端调用方，派发明确本任务不动前端且无需 puppeteer；浏览器实测不适用，web typecheck 已证明前端类型未受影响，不以 Node 结果冒充浏览器证据。
-- **范围与红线**：只新增 `docs/prompts/ask.md` + `scripts/ask-eval/` 六个文件并更新两份文档；schema、pipeline 生成逻辑、`functions/lib/qca-session.*`、packages 既有源码、web、artifacts、lockfile 零改动；零真实 QCA、零 SQL、零平台操作。
-
-**用户复跑取证清单（cmd 原生，仓库根；按 2026-11-22 分工由用户执行）**：
+**用户复跑取证清单（cmd 原生，仓库根；按既定分工由用户执行）**：
 
 | # | 命令 | 预期 | 红旗 |
 |---|---|---|---|
-| 1 | `git log --oneline -3` 后 `git show --stat HEAD` | 恰好 **9 个文件**（7 新增 + HANDOFF + PROGRESS），commit 前缀 `V0.3 L14` | 出现 schema / pipeline / functions / web / artifacts 路径 |
-| 2 | `npx tsx scripts/ask-eval/run.ts` | `PASS 17/17`、exit 0 | 任何 FAIL |
-| 3 | `npx tsx scripts/ask-eval/run.ts --self-test` | `PASS 10/10`、exit 0 | 任何负例被判绿或原因不命中 |
-| 4 | `npx tsx scripts/ask-eval/run.ts --case neg-ghost-path` | `FAIL` + `引用路径不存在: src/ghost-store.ts`、exit 1 | 出现 PASS（假绿） |
-| 5 | `findstr /N /C:"checkCitation" scripts\ask-eval\grade.ts` | import 自 `@repopilot/evidence`，逐条调用 | 出现本地重写的校验函数 |
-| 6 | `findstr /N /C:"ToolNameSchema" scripts\ask-eval\grade.ts` | import 自 `@repopilot/tools` | 出现第二份六名字数组 |
-| 7 | `findstr /S /N /R "^import" scripts\ask-eval\*.ts` | 所有 import 行只指向 `@repopilot/*`、`node:*` 与本目录 `./` | 任何 import 指向 `functions/`（注释里提及 functions 不算，判据只看 import 行） |
-| 8 | `findstr /S /N /C:"fixture: true" scripts\ask-eval\questions.ts scripts\ask-eval\answers.fixture.ts` | 13 题 + 23 条回答共 36 处命中 | 有条目缺 fixture 标注 |
-| 9 | 四包 typecheck + `npm test --workspace=@repopilot/tools` + 三仓库 validate（命令见 §3）+ `node scripts/scan-secrets.mjs` | 全绿；33/33；各 14/14；105 文件 0 命中 | 用例数减少或任何 FAIL |
+| 1 | `git log --oneline -3` 后 `git show --stat HEAD` | 恰好 **5 个文件**（协调器 3 个新增 + HANDOFF + PROGRESS），commit 前缀 `V0.3 L12` | 出现 schema / pipeline / packages / web / artifacts / qca-session / lockfile 路径 |
+| 2 | `"%USERPROFILE%\.deno\bin\deno.exe" test --cached-only functions/lib/coordinator/coordinator.test.ts` | **7 passed / 0 failed**、exit 0；演示 JSON 为 `createCalls:1`、`probeCalls:1`，返回与采纳 id 均为 `agent-probed-existing` | 任何 failed；createCalls 不为 1；只拿到 id 但计数/记录不符；命令授予 `--allow-net` |
+| 3 | `"%USERPROFILE%\.deno\bin\deno.exe" check --cached-only functions/lib/coordinator/coordinator.test.ts` | 输出 Check 行、exit 0 | 类型错误、需要联网拉取依赖 |
+| 4 | `"%USERPROFILE%\.deno\bin\deno.exe" lint functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts`<br>`"%USERPROFILE%\.deno\bin\deno.exe" fmt --check --no-semicolons --single-quote functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts` | 两者均 `Checked 3 files`、exit 0 | lint problem 或 fmt diff |
+| 5 | `findstr /S /N /R "^import" functions\lib\coordinator\*.ts` | 恰好 4 行：测试的 `node:assert/strict` + 三个本目录相对 import | 出现 `@repopilot/tools`、zod、npm/JSR/URL import 或 functions 外依赖 |
+| 6 | `findstr /S /N /C:"Date.now" /C:"fetch(" /C:"http://" /C:"https://" functions\lib\coordinator\*.ts` | **无输出**（findstr 未命中时 exit 1，此处为预期） | 任何命中；说明可能引入真实时钟或网络面 |
+| 7 | 四包 typecheck + `npm test --workspace=@repopilot/tools` + 三仓库 validate（命令见 §3） | 全绿；33/33、0 skipped；各 14/14、无跳过 | 用例数减少、任何 FAIL 或跳过 |
+| 8 | `node scripts/scan-secrets.mjs` | `PASS (108 text files scanned, 0 hits)` | 命中数非 0；文件数低于 108 提示新文件未进扫描面 |
+| 9 | `git diff HEAD^ HEAD --name-only -- packages/schema packages web pipeline artifacts functions/lib/qca-session.ts functions/lib/qca-session.fixtures.ts functions/lib/qca-session.test.ts package-lock.json` | **无输出** | 任何路径输出，均为禁改范围越界 |
 
-**Qoder 追加的第 10、11 条与用户实测结果（2026-11-23，只读取证、未改仓库、无 commit）**：
-
-| # | 判据 | 用户结果 | 归属 |
-|---|---|---|---|
-| 10 | 拒答标记在 `docs/prompts/ask.md` 与 `scripts/ask-eval/grade.ts` 两处**逐字一致** | **内容一致 = 通过**；但我给的 `findstr /C:"超出当前仓库范围"` 因 cmd 代码页**环境性零命中**，命令本身失效 → 判据已换成 §2 的 `node -e` 读文件比对式（Qoder 实测输出 `"超出当前仓库范围" true`） | **Qoder 清单缺陷**（中文关键词判据禁用：零命中会被误读成通过，是假绿） |
-| 11 | 抽 1 道 zustand 正例，人工确认引用**支撑**该结论（机器判不了语义相关性） | **正例 PASS 且引用实证支持结论 = 通过**；但我写的 `--case q-zs-01` 参数错，`--case` 收 **answerId**（`a-zs-01`，见 `run.ts:134` usage） | **Qoder 清单缺陷**（示例值未从代码抄） |
-
-- **L14 验收状态（2026-11-23 用户裁定，已归档为通过）**：第 10、11 条由用户实测通过（两条命令缺陷归 Qoder，不影响交付判定）；**第 1–9 条用户裁定「按接受归档」**——即采信接手方 §8 自测数字 + Qoder 的只读接口核对（import 面、标记一致性、判据结构），不再要求用户复跑。
-  **这条裁定的边界要记住**：1–9 条不是独立取证。以后若 `scripts/ask-eval/` 或 `docs/prompts/ask.md` 被改动，那 9 条不构成回归证据，必须重跑 `run.ts` 两态 + `--case` 演示；正例 17/17 与负例 10/10 只在**当前这份代码**上成立。L12 与 L14 文件面不重叠（`functions/lib/coordinator/` vs `scripts/ask-eval/` + `docs/prompts/`），无依赖。
+本清单**没有中文 `findstr` 判据**：中文测试名和演示字段由 Deno 自己打印，通过与否看 exit code、英文汇总和 JSON 数值，不把 cmd 的中文零命中当成通过；所有示例 id 均逐字取自测试代码。
 
 ## 9. 顺手发现
 
-- **本轮（L14）没有新增顺手修改或范围外缺陷修复**；只实现 L14。既有 L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等发现继续保留，均未处理。
-- **`checkCitation` 的线性扫仍存在但未扩散到 dispatch 全量路径**：L9 只对本轮 `requires_action` 实际执行结果返回的引用逐条校验，不重扫前轮或整个 pack；`packages/evidence` 的导出面与纯函数签名未改。若未来要索引化批量校验，仍需先停下报备新增导出。
-- **错误码仍只是 L7 内部字符串**：L9 复用现有 `INVALID_INPUT` / `INVALID_TOOL_OUTPUT` / `TOOL_EXECUTION_FAILED`，没有新增近义码或第二套枚举；是否形成导出契约仍留 Qoder 后续裁定。
-- **真实 transport 的契约联调未验证**：本地 fixture 已固定 ARCHITECTURE 所述事件形状，但真实 SSE 分页/重连细节、Sites 的 zod 部署形态与 Agent/Environment 装配只能由 Qoder 在平台侧确认；这不阻塞离线 L9，也不能被本地绿灯替代。
-- **commit 消息的版本前缀会飘（非阻塞，Qoder 记录轮发现）**：L9 交付 commit 写的是 `V0.2 L9 …`，实际属 V0.3。台账以 HANDOFF/PROGRESS 为准，不改历史提交；后续派发词里把前缀钉成 `V0.3`。
+- **本轮（L12）没有新增范围外修改或缺陷修复**；既有 L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等发现继续保留，均未处理。
+- **内存后端不冒充持久化/多进程证据**：本轮证明的是同进程按 key 单飞、预置 pending 的对账状态机与异常放锁；Postgres 原子条件更新、跨进程互斥、真实重启恢复仍需 Qoder 平台后端装配后验证，归 §5 既有事项。
+- **created 缺 resourceId 是需要后端守住的完整性约束**：本地状态机选择显式抛错而不是重建；真实 IntentStore 应保证 created 必有 id，避免状态损坏时制造第二套资源。
+- **真实 transport 与 zod 部署形态仍未结**：L9/L14 的既有平台边界没有因 L12 本地绿灯而改变；本轮没有修改或扩散这些路径。
 
 ## 10. 下一步
 
-- **L14 已验收**：第 10、11 条用户实测通过（两条命令缺陷归 Qoder，见 §8），第 1–9 条经用户 2026-11-23 裁定**按接受归档**（采信接手方自测 + Qoder 只读核对，边界见 §8）。下一站 = **L12（协调器状态机，Kimi K3.1 Pro 档）**，**现在即可派发**：L12 落点 `functions/lib/coordinator/` 与 L14 文件面不重叠、两者无依赖。接口形状见 §4「持久化协调器」——2026-11-23 已由 Qoder 定稿（类型 + `ensure` 四条语义 + 不许 import `@repopilot/tools`），**不要自创方法名或参数**。其后 **L2.7** → L10 → L11。
-- **L14 的线上验证归 Qoder**：提示词 `docs/prompts/ask.md` 在真实 QCA 上的拒答稳定性与引用质量属「V0.3 平台四步」的真实问答联调；本地 17/17 + 10/10 只证明判分器与评测集就绪，不代表真实模型会稳定输出拒答标记。
-- **拒答标记是提示词↔判分器的成对约定**：后续若 Qoder 线上裁定改标记文案，必须同步改 `docs/prompts/ask.md` 与 `scripts/ask-eval/grade.ts` 的 `REFUSAL_MARKER`，并重跑 ask-eval 两态。
-- **L10 开工前必须确认 L2.7 已交付或用户明确放弃签字**（L2.7 定档 L12 之后、L10 之前）；L2.6 可在后续空隙单独派发，与 L2.7 文件面不同，仍严格串行。
+- **L12 已本地交付、待用户按 §8 复跑验收**：重点不是只看 7/7，而是看丢失响应演示的 create 计数、两条异常后的放锁断言、pending 两条对账路径和 5 文件改动面。
+- 验收后下一站 = **L2.7**，其后 **L10 → L11**；L10 开工前必须确认 L2.7 已交付或用户明确放弃签字，L2.6 可在后续空隙单独派发。
+- **持久化协调器装配归 Qoder**：真实 Agent/Environment/Session 的 create/probe、Postgres 条件更新与跨进程锁不在本地 L12 范围；不能把内存 Map 测试写成线上持久化已完成。
 - **L17 仍属储备段**，前置是 V0.3 联调通过 + Function 骨架定型，不提前派发。
 - 「等平台侧」现存 **4 条未结**：V0.3 平台四步、Sites Function 的 zod 部署形态、双账号隔离、open 题契约扩展；本轮没有新增。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L14 已交付、待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md` + `scripts/ask-eval/` 六文件（types / questions / answers.fixture / grade / run / tsconfig），共 7 个任务文件 + 两份文档。正例 17/17、负例自测 10/10、幽灵路径演示 exit 1；四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中。commit 前缀已按裁定用 **V0.3**（L9 的 V0.2 误写不再延续）。
-- **拒答标记「超出当前仓库范围」是成对约定**：`docs/prompts/ask.md` ↔ `scripts/ask-eval/grade.ts` 的 `REFUSAL_MARKER` 逐字一致，改一处必须同步另一处并重跑 ask-eval。真实 QCA 是否稳定输出该标记归 Qoder 线上验，本地绿灯不能替代。
-- **L14 判分口径（三条硬判据全部落地）**：① 引用校验只委托 `@repopilot/evidence` 的 `checkCitation`（消息原样透传，含非短路多 issue 语义），形状先过冻结 `CitationSchema`；② 工具名只过 `ToolNameSchema.safeParse`，全仓库仍只有一份六名字清单；③ 仓库外回答出现**任何**引用即红（与引用有效性解耦），拒答期望是「拒答 + 零引用」，兜底引用也算红。
-- **评测集与 mock 回答都是人工 fixture**：13 题 + 23 条回答全部显式 `fixture:true`；正例引用区间/锚点取自真实工件源码（写入前逐行核对），负例带 `expectFailure` 且自测要求「判红 + 命中预期原因」双条件。Node 侧 ask-eval 零 import `functions/` 文件，L9 fixture 只作形状参考——跨运行时边界已守住。
-- **ask-eval 跑法**：cwd = 仓库根，`npx tsx scripts/ask-eval/run.ts [--self-test | --case <id>]`；workspace 包 main 是 TS 源入口，裸 node 跑不了，必须经 tsx（本机 Node v22.23.2 实测）。独立 typecheck：`npx tsc -p scripts/ask-eval --noEmit`。`--case` 红即 exit 1 是预期行为。
-- **引用校验的权威入口与语义（沿用 L8/L9 口径）**：`checkCitation(cite, where, pack): EvidenceIssue[]` 纯函数、运行时零 npm 依赖；一条引用可能 0/1/多条 issue（repoVersion 不匹配不短路），调用方不得假设一条引用只出一条问题。evidence 导出面本轮未动。
-- **验收分工（2026-11-22 用户裁定，长期有效）**：回归取证与范围核对由**用户在 cmd 终端跑**，Qoder 只出「命令 + 预期 + 红旗」清单（本轮见 §8）；Qoder 保留只读裁接口形状，证据由用户贴。给用户的命令一律 cmd 原生，commit hash 让用户 `git log --oneline -3` 自取。**写判据先想一遍正确状态会不会也命中**：本轮第 7 条只看 `^import` 行而不是全文搜 functions，避开注释里的禁止式表述假红。
-- **file:line 是硬口径（沿用）**：源码/命中行必须进 summary；依赖证据从真实导入语句反查；当前三仓库 317/317 条依赖边有实证，改 parser 必须保住全边测试。
-- **L13 既有防线不变（沿用）**：web build = `vite build && node ../scripts/scan-secrets.mjs`；扫描自测 17/17；本轮干净扫描 105 文件 0 命中（98 + 7 新文件）。
-- **交接并发坑（沿用）**：编辑与提交 HANDOFF/PROGRESS 前必须重读当前全文；基线若移动，回归证据要在被提交的树上重跑。本轮开工与提交前均核对 HEAD 未移动。
-- **派发顺序护栏（更新）**：阶段 3 已走 L7 → L8 → L9 → L14；下一站 **L12**，其后 L10 → L11；L2.7 在 L12 后、L10 前，L2.6 可插空；**L15+ 全部储备段，V0.3 联调与 Function 骨架定型前不派**。
-- 平台侧未结事项仍为 **4 条**，本轮无新增；零 QCA、零 SQL、零平台操作、零网络调用，未读 `.env`。
+- **L12 已交付、待用户复跑验收（2026-11-23，外部 agent，基线 `2f33b8d`）**：新增 `functions/lib/coordinator/coordinator.ts` / `memory.ts` / `coordinator.test.ts`，另更新 HANDOFF 与追加 PROGRESS §30，共 5 文件；commit 前缀 **V0.3 L12**。
+- **接口形状没有漂移**：§4 的 `LockBackend` / `IntentStatus` / `IntentRecord` / `IntentStore` / `ResourceCoordinator` / `createCoordinator` 均为本地声明，方法名与参数逐字保留；目录不 import `@repopilot/tools`，零 zod、零 schema 改动。
+- **ensure 状态机口径**：created 有 id 直接返回；无记录 ensurePending（仅这里 attempts=1）；已有 pending 必须先 probe，命中 markCreated 采纳、未命中 bump 后才 create；create 抛错/超时必须先 probe，命中采纳、未命中抛原错；created 缺 id 显式抛错，不盲建。
+- **丢失响应的硬证据**：测试假后端第一次 create 以 TimeoutError 拒绝、probe 返回 `agent-probed-existing`；输出 `createCalls:1 / probeCalls:1`，返回 id 与记录 id 均为 probe id，随后再次 ensure 计数不增。以后验收不能只断言「最终拿到 id」。
+- **放锁与 attempts 都有独立断言**：create 异常、pending probe 异常后都能立即 withLock 同 key；并发首用 attempts=1，预置 pending 1 → 2 → probe 未命中重建后 3，probe 命中/抛错不 bump。
+- **内存实现的证据边界**：MemoryLockBackend 只证同进程互斥，MemoryIntentStore 只证本地状态转换与预置 pending 对账；真实 Postgres 原子条件更新、跨进程锁、重启恢复及 Agent/Environment/Session 装配仍归 Qoder，不写成平台已验证。
+- **Deno 跑法**：cwd = 仓库根，`%USERPROFILE%\.deno\bin\deno.exe` 全路径；`check/test` 均带 `--cached-only`，test 不需要 read/net/env/run 权限；lint + fmt --check 各 Checked 3 files，测试 7 passed / 0 failed。
+- **不回退证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools 33/33、0 skipped；三仓库防线各 14/14；扫描 108 文件 0 命中（105 + 3）。未改前端，不做 puppeteer/web build。
+- **复跑清单口径**：§8 已给 cmd 原生「命令 + 预期 + 红旗」；没有中文 findstr 判据，示例 id 从测试代码逐字复制。验零网络看 Deno 未授予 `--allow-net`，不要在 HANDOFF 全文搜禁止词。
+- **交接与排期**：编辑/提交前重读 HANDOFF/PROGRESS 并核对 HEAD；L12 后 = L2.7 → L10 → L11，L2.6 可插空，L15+ 储备段不提前派。平台侧未结仍为 **4 条**，本轮零 QCA、零 SQL、零平台操作、零网络调用，未读 `.env`。

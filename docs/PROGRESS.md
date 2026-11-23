@@ -609,3 +609,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 - **接受的到底是什么**：接受的是"这 9 条没有独立取证"这一风险，不是"它们已被验证"。Qoder 只读核过的部分确实是硬的（`grade.ts:1-3` 只 import `checkCitation`/`CitationSchema`/`ToolNameSchema`、全目录 `^import` 零命中 `functions/`、拒答标记两处逐字一致、仓库内外各两条独立判据、`types.ts:23,38` 把 `fixture: true` 做成类型级字面量），但 17/17 与 10/10 的数字本身来自接手方自报。
 - **边界已写进 HANDOFF §8**：以后若 `scripts/ask-eval/` 或 `docs/prompts/ask.md` 被改动，这 9 条不构成回归证据，必须重跑 `run.ts` 两态 + `--case` 演示；正负例结论只在当前这份代码上成立。
 - **变更文件**：`docs/HANDOFF.md`（头部最后更新、§1 主干、§8 验收状态、§10 下一步）与本条。零代码、零工件、零平台操作，未读 `pipeline/.env`。
+
+---
+
+## 30. V0.3 · L12 协调器状态机（内存实现，2026-11-23，外部 agent 执行）
+
+**交付**：交接基线 `2f33b8d`（L14 验收归档，开工时工作区干净），本轮 commit 以 git log 为准。新建 `functions/lib/coordinator/coordinator.ts` / `memory.ts` / `coordinator.test.ts`，另更新 HANDOFF 与本条，共 5 个文件。未改 schema、packages 既有源码、pipeline、web、artifacts、`functions/lib/qca-session.*` 或 lockfile；未做 L2.7、L10、L11、SQL 或平台装配。
+
+- **定稿接口落地**：`LockBackend` / `IntentStatus` / `IntentRecord` / `IntentStore` / `ResourceCoordinator` / `createCoordinator` 的名称、参数与返回形状按 HANDOFF §4 本地声明；`withLock` 直接委托注入后端。目录只有相对 import 与测试内置 `node:assert/strict`，不 import `@repopilot/tools`，零 zod。
+- **状态机语义**：created 有 id 直接返回；无记录由 `ensurePending` 建 attempts=1；已有 pending 必须先 probe，命中 `markCreated` 采纳，未命中才 bump 后重建；create 抛错/超时先 probe，命中采纳外部 id，未命中抛原错。created 缺 resourceId 显式抛错，不盲建第二套资源。
+- **内存后端**：MemoryLockBackend 以按 key 的 Promise 尾链串行并在 finally 放锁；MemoryIntentStore 读写返回浅拷贝，ensurePending 不重置既有 attempts，bump 只作用 pending 且单调 +1，markCreated 保留 attempts/startedAt。所有 now 均由调用方注入。
+
+**七项离线验收**：Deno `7 passed / 0 failed`，check --cached-only、lint、fmt --check 全绿。withLock 串行独立成测；Agent/Environment/Session 三个 key 各 8 路并发均只 create 一次；create 超时后 probe 采纳独立成测；create 抛错且 probe 未命中、pending probe 抛错分别验证原错/不 bump/随后同 key 可立即取锁；pending probe 命中不 create 不 bump，未命中路径 attempts 从预置 1 → 2 → 3。
+
+**丢失响应现场演示（硬判据）**：假后端第一次也是唯一一次 createResource 以 TimeoutError 拒绝，probeExisting 返回 `agent-probed-existing`；测试原始输出为 `L12_LOST_RESPONSE_DEMO {"createCalls":1,"probeCalls":1,"returnedId":"agent-probed-existing","adoptedResourceId":"agent-probed-existing","attempts":1}`。随后同 key 再 ensure 一次，create/probe 计数仍不增加。完整 Deno 命令与未删节输出、cmd 原生「命令 + 预期 + 红旗」清单见 HANDOFF §8。
+
+**不回退证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools **33/33、0 fail、0 skipped**；zustand/httpie/fastify 防线各 **14/14、无跳过**；密钥扫描 **108 文件、0 命中**（L14 的 105 + 本轮 3 个新代码文件）。未改前端，不做 puppeteer 或 web build。Deno test 未授予 read/net/env/run 权限，零文件、零网络、零真实时钟、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+
+**证据边界**：内存锁只证明同进程互斥，内存意图库只证明状态转换与预置 pending 对账；真实 Postgres 原子条件更新、跨进程锁、重启恢复与 Agent/Environment/Session 装配仍归 Qoder。平台侧未结事项仍为 **4 条**，本轮无新增。**L12 待用户按 HANDOFF §8 复跑验收**；通过后下一站 **L2.7**。
