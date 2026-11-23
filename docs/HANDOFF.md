@@ -167,7 +167,30 @@ npx tsc -p scripts/ask-eval --noEmit            # ask-eval 独立 typecheck（�
 以下四处，**外部 agent 只填实现，不要自创接口**。形状有变动需求先停下报备：
 
 - **进度仓储**（V0.4，L20）：本地用 `localStorage` 实现，但必须实现在一层接口后面。真实 Postgres 表由 Qoder 侧设计。形状草案：`loadProfile(learnerId) / recordAttempt(learnerId, attempt) / getMastery(learnerId, moduleId)`—— learnerId 本地阶段用固定占位，将来换成 Qoder 登录态。
-- **持久化协调器**（V0.3，L12）：只做 `withLock(key, fn)` 的**状态机与意图记录逻辑**，锁后端注入（本地用内存 Map 实现）。原子条件更新 SQL 归 Qoder。
+- **持久化协调器**（V0.3，L12，形状已由 Qoder 定稿于 2026-11-23）：只做 `withLock(key, fn)` 的**状态机与意图记录逻辑**，锁后端注入（本地用内存 Map 实现）。原子条件更新 SQL 归 Qoder。落点 `functions/lib/coordinator/`，**以下名字与参数不许改、不许自创**：
+
+  ```ts
+  type LockBackend = { withLock<T>(key: string, fn: () => Promise<T>): Promise<T> }
+  type IntentStatus = 'pending' | 'created'
+  type IntentRecord = {
+    key: string; status: IntentStatus; resourceId?: string
+    attempts: number; startedAt: number; updatedAt: number
+  }
+  type IntentStore = {                       // 本地内存 Map；真实后端是 Postgres 单行条件更新
+    load(key: string): Promise<IntentRecord | undefined>
+    ensurePending(key: string, now: number): Promise<IntentRecord>  // 已存在则原样返回，绝不重置 attempts
+    markCreated(key: string, resourceId: string, now: number): Promise<IntentRecord>
+    bumpAttempts(key: string, now: number): Promise<IntentRecord>
+  }
+  type ResourceCoordinator = {               // createResource / probeExisting 由调用方注入
+    withLock<T>(key: string, fn: () => Promise<T>): Promise<T>       // 直接委托锁后端，供调用方其他临界区用
+    ensure(key: string, dep: { createResource: () => Promise<string>; probeExisting: (key: string) => Promise<string | undefined>; now: () => number }): Promise<string>
+  }
+  function createCoordinator(deps: { lock: LockBackend; intents: IntentStore }): ResourceCoordinator
+  ```
+
+  `ensure` 的四条语义是验收判据，不是建议：① **单飞**——同一 `key` 并发进入只产生 1 次 `createResource`（锁 + `ensurePending` 双保险，锁管同进程，意图管跨进程与重启）；② **丢失响应不许盲目重试**——`createResource` 抛错或超时时**必须先 `probeExisting(key)`**，命中则 `markCreated` 采纳外部已有资源，未命中才允许再建；③ **重启后按 pending 对账**——已有 `status:'pending'` 的记录进来先 probe，probe 命中即采纳，未命中则 `bumpAttempts` 后重建，`attempts` 单调递增且**只有 `ensurePending` 建新记录时置 1**；④ **异常路径必须释放锁**（含 `createResource` 抛错、probe 抛错两条分支），锁未释放要能被单测直接断言死锁不发生。
+  硬约束：`functions/lib/coordinator/` **不许 import `@repopilot/tools`**——它会经 `packages/tools/src/contracts.ts:1` 拉进 `zod`，而 zod 在 Sites Function 的部署形态是 §5 未定项；意图记录形状用上面的本地 `type` 声明。零 SQL、零网络、零平台调用；`now` 一律注入假时钟。
 - **QCA 会话环**（V0.3，L9，本地已按裁定落地）：`createQcaSessionRunner({ transport, tools, pack, checkCitation = checkCitation, now = Date.now, maxDurationMs = 60_000, streamTimeoutMs = 10_000, maxReconnects = 1 })` 返回 `{ run }`；`run({ prompt, context, sessionId?, title? })` 的轮数上限只取 `context.budget.maxToolRounds`。transport 必须提供 `createSession / sendEvents / getHistory / streamEvents`；恢复流收到原 prompt 仅作去重护栏，不代表再次发送。超时以 `QcaTransportTimeoutError` 通知环，环先查历史再恢复。上述时长、重连和时钟参数都在工厂入参层给默认值，**未新增 schema 字段**；真实 transport 的 URL、凭证、Agent/Environment 装配归 Qoder。
 - **判分服务**（V0.4，L17）：**权威形状已由 L3 落地并冻结**——`gradeOpen(answer: OpenAnswerRecord | undefined, key: OpenAnswerKeyEntry | undefined, evidence: Citation[]) → OpenVerdict | null`，`OpenVerdict = { status: 'pending' | 'self-assessed', explanation, evidence, selfAssessment }`（`web/src/lib/openChallenges.ts`）。V0.4 服务端判分 Function **必须返回同一形状**，只把 `status` 扩成 `'pending' | 'self-assessed' | 'ai-graded'` 并填真实 explanation，前端不改组件签名。客观题判分同理仍是纯函数，服务端化时签名不变。`answer-key.json` 最终要从前端下发里摘掉，但**在 Qoder 侧 Function 就绪前不要摘**（摘了判分就没数据了）。
 
@@ -284,7 +307,7 @@ PASS 10/10
 
 ## 10. 下一步
 
-- **L14 已交付，待用户按 §8 清单复跑验收**；通过后下一站 = **L12（协调器状态机，Kimi K3.1 Pro 档）**，接口形状遵循 §4「`withLock(key, fn)` + 意图记录，锁后端注入」，不要自创。其后 L10 → L11。
+- **L14 已交付，待用户按 §8 清单复跑验收**；通过后下一站 = **L12（协调器状态机，Kimi K3.1 Pro 档）**，接口形状见 §4「持久化协调器」——2026-11-23 已由 Qoder 定稿（类型 + `ensure` 四条语义 + 不许 import `@repopilot/tools`），**不要自创方法名或参数**。其后 L10 → L11。
 - **L14 的线上验证归 Qoder**：提示词 `docs/prompts/ask.md` 在真实 QCA 上的拒答稳定性与引用质量属「V0.3 平台四步」的真实问答联调；本地 17/17 + 10/10 只证明判分器与评测集就绪，不代表真实模型会稳定输出拒答标记。
 - **拒答标记是提示词↔判分器的成对约定**：后续若 Qoder 线上裁定改标记文案，必须同步改 `docs/prompts/ask.md` 与 `scripts/ask-eval/grade.ts` 的 `REFUSAL_MARKER`，并重跑 ask-eval 两态。
 - **L10 开工前必须确认 L2.7 已交付或用户明确放弃签字**（L2.7 定档 L12 之后、L10 之前）；L2.6 可在后续空隙单独派发，与 L2.7 文件面不同，仍严格串行。
