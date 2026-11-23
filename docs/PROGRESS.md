@@ -669,3 +669,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 
 **变更文件**：`TASKS.md`（L2.7 重写、L2.8 新增、Kimi 档名单加入 L2.7/L2.8）、`docs/HANDOFF.md`（头部、§1 主干与 L2.7 输入说明、§4 第五处形状、§5 新增事项与条数、§9 五条只读发现、§10 下一站、§11 记忆更新）与本条。零源码改动、零构建、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。下一站 = **派发 L2.7**（Kimi K3.1 Pro + 推理强度「高」），其后 L2.8 → L10 → L11。
 
+## 33. V0.2.5 · L2.7 演示引擎化与结构面板同步（2026-11-23，Qoder 国际版，本地实现）
+
+**授权与基线**：用户确认「通过，开始」，仅授权 L2.7 本地编码、验证与新 commit；平台事项的 Qoder 标签专指 CN 会话，不属于本实例。开工前现场 `git log --oneline -3` 得到 49ae180 / 3620277 / 66944c0，完整 HEAD 为 `49ae180f9fee69464eed018fe5642b9e62a06d47`，工作树干净；先跑完整 `npm run verify`，**10/10 脚本、261/261 断言**（7+42+15+55+22+28+36+18+11+27），未截尾。AGENTS 的 8/207 过时仅向 HANDOFF §9 报备，文件本身不改。
+
+**变更（13 文件）**：新增 `web/src/lib/demo/` 下 scene.ts、engine.tsx、panel.tsx、derive/buildScene.ts、metrics.ts、capabilities.ts、stateEvents.ts 共 7 文件；修改 DemoView.tsx/CSS；新增 demo-engine-check.mjs 并登记 run-all；更新 HANDOFF 与本条。客户端类型逐字实现冻结形状，buildScene 唯一入口，容器 memo 场景；isoLayout 原样复用，零新增依赖。引擎默认当前 + 单跳邻居、非当前 opacity=0.16，其余节点隐藏且不可聚焦；支持完整上下文、650ms RAF 平移缩放与中断续接、减少动态效果设置；390×844 画布→控制→面板纵向排列，原 CitationChip→SourceView 保留。
+
+**计数事实来源**：A 类仅 derive/metrics.ts 一处实现，模块文件集为 entry.path ∪ keySymbols[].path；depEdges.from/to 是文件路径，fan-in/out 分别数 to/from 落入集合，经过边按 OR 每边一次。符号数来自 pack.symbols，累计量按学习路径前缀文件并集复算，回退/跳步不累计点击。图关系 flow 只表示工件叙述关系，明写「非调用事实」，不冒充依赖或调用数据。duration 随 actions 数量推导，是播放器停留时间。stateEvents 空占位，三仓库 0 状态行；invoke/stateDelta/branch/expand 与 mechanism 实现留到 L2.8，C 类运行量禁止伪造。
+
+**引用与测试替身**：所有 evidenceOnly 经现有 checkCitation 校验；为其输入类型使用 `{...pack, challenges: []}` 临时视图，不改 schema/evidence 导出、不填假答案。专用浏览器测试把 symbols=[] 副本放在隔离 React root，明确 TEST DOUBLE / NOT REAL ARTIFACT、mock/fixture，不替换 App pack、不写工件或浏览器持久化。真实调用 buildScene+DemoView，现场输出 **11/11 步 narration、stateDeltaRows=0、invokeRows=0、flowAnimations=0、3 类符号值全部 0、consoleErrors=0**；输入/完整 store/storage 前后不变，卸载不留入口。
+
+**验证**：新专项首次 **1289/1290**，抓到移动端 grid 压缩面板、外层 scrollTop=0 的真实布局问题；将后两行改为 max-content，未放宽判据，重跑 **1290/1290**、3 页 console/pageerror 均 0。覆盖三真实仓库共 34 步的八项独立复算计数、每相邻步至少 2 项变化、焦点/完整上下文、RAF 中间态与快速打断、播放控制、每枚引用真实跳源码、移动端滚动、空 symbols/无效引用/缺学习路径。最终完整 `npm run verify` 为 **11/11 脚本、1551/1551 断言、0 FAIL**；逐脚本为 **7+42+15+55+22+28+36+1290+18+11+27=1551**，相对改前 **10/261** 仅新增专项 **1/1290**，十个旧脚本断言逐项不减。全量中的空 symbols 再次为 11 步 narration、0 状态/调用/flow 动画、0 consoleErrors；所有浏览器错误检查通过。
+
+四包 typecheck 全绿；web build **459 modules transformed**、扫描 **116 files / 0 hits**；tools **33/33、0 skipped**；zustand/httpie/fastify 防线各 **14/14、无跳过**；扫描自测 **17/17**。递归检查 demo **7 文件 / 0 仓库特判或禁用依赖命中**，原生 findstr 同范围 **0 行**；十个旧脚本与 lib.mjs 零修改。四张本机截图为 `.shots/demo-engine-{zustand,httpie,fastify,mobile}.png`；完整前后日志、专项首轮失败/重跑日志及离线验证日志保留在该忽略目录，实际命令/可数输出/cmd 必跑与归档清单见 HANDOFF §8。
+
+**边界与下一步**：未改 AGENTS/TASKS、冻结 schema/SCHEMA_VERSION、MapView/mapLayout/isoLayout、store、packages/pipeline/functions、真实工件/公开数据、依赖/lockfile；零平台工具、零 SQL、零 QCA 生成、零 credits，未读 `pipeline/.env`，未调用账号探针，不以无来源会话 id 作证。本轮是本地开发交付，**待用户复跑验收**；之后 L2.8 → L10 → L11。平台未结仍 **5 条**，全部留给 CN 会话。
+

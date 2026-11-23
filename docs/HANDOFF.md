@@ -1,13 +1,17 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-23 by Qoder（**演示引擎化方案定稿轮**：用户提出 2.5D 演示的 4 个体验问题并给了参考站，Qoder 只读源码后裁定根因是「引擎与场景数据耦合 + 契约里没有动作概念」，把 L2.7 重写为「演示引擎化 + A/B 两类面板数据」、新增 L2.8「机制动作词汇表 + 能力探测 + 三级降级」，§4 补第五处接口形状（`DemoAction` / `PanelRow` / `DemoScene`）并冻结。**C 类运行时数据判定为离线无事实来源，已开平台事项（未结 5 条）**。L12 **已验收**：用户 cmd 亲跑必跑 4 条全绿。下一站 = **派发 L2.7**，提示词见本轮回复。）
+> 最后更新：2026-11-23 by Qoder 国际版（**V0.2.5 L2.7 本地实现轮**：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。**开发交付待用户验收，不等于 CN 平台完成**；未结平台事项仍 5 条，国际版零平台操作。验收后 L2.8 → L10 → L11。）
 
 ---
 
 ## 1. 此刻状态
 
-**版本**：V0.1 已用户验收（`7f1495a`）。V0.2 数据侧检查点 `73f4339`，其后外部 agent 已完成 L1 `b9dcf26` → L6 `19e583e` → L5 `621b315` → L5.5 `6f07993` → L4 `50f43fe` → L3 `c80f92e`，Qoder 在 `0a8d40c` 完成定向重生成对账与 L3 验收。**本轮以 `0a8d40c` 为交接基线完成 L2（边标签落位与走线泛化）**，提交以本轮 git log 为准。
+**L2.7 开工基线（2026-11-23，Qoder 国际版）**：开工前现场执行 `git log --oneline -3`，输出依次为 `49ae180`、`3620277`、`66944c0`；`git rev-parse HEAD` 返回 **`49ae180f9fee69464eed018fe5642b9e62a06d47`**，`git status --short` 无输出。仅实施 L2.7 本地代码、构建与浏览器验收，不接手 CN 平台事项。
+
+**当前 L2.7**：代码已拆分为冻结客户端契约、唯一指标计算、能力/状态探测、场景入口、SVG 引擎与面板；三仓库按原清单与加载路径取真实工件。八项结构量随步骤现算，B 行当前为 0，C 运行时量禁止出现。专项首跑发现移动端网格压缩导致外层不可滚动，已修为 max-content 行高；最终执行证据与改前/改后计数见 §8。用户复跑验收尚未发生。
+
+**版本历史**：V0.1 已用户验收（`7f1495a`）。V0.2 的 L1–L6、L2 已验收，详细历史留在 PROGRESS；`0a8d40c` 是当时 L2 的交接基线，不是本轮基线。
 
 **L12 已交付并验收（2026-11-23，外部 agent，基线 `2f33b8d`；必跑 4 条由用户 cmd 亲跑全绿，其余按用户裁定归档）**：新建 `functions/lib/coordinator/` 三个文件，逐字落地 §4 定稿类型与方法名；内存锁按 key 串行并在 `finally` 释放，内存意图库保存 pending/created、attempts 与时间戳。7 项 Deno 纯逻辑测试覆盖 withLock、三类资源并发首用各仅 1 次 create、create 超时后 probe 采纳、pending 命中/未命中两条对账路径，以及 create/probe 异常后的锁释放。现场演示输出 `createCalls:1`、`probeCalls:1`、返回与记录均为 `agent-probed-existing`。四包 typecheck、tools 33/33、三仓库防线各 14/14、扫描 108 文件 0 命中均通过；零 SQL、零网络、零平台调用，未改禁改文件。
 
@@ -56,13 +60,15 @@
 
 **L14 已完成，待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md`（问答系统提示词权威源：引用硬约束 + 拒答边界）与 `scripts/ask-eval/`（13 题人工评测集 + 23 条显式 `fixture:true` 的 mock 回答 + 判分器 + CLI）。判分全部委托 `@repopilot/evidence` 的 `checkCitation`，工具名只读 `ToolNameSchema`，未重写校验、未复制第二份数组、未 import functions/ 下任何文件。正例 **17/17**、负例自测 **10/10**（五类引用 issue + 四类拒答违规 + 非法工具名全部判红且命中预期原因）、`--case neg-ghost-path` 现场演示幽灵路径判红 exit 1（§8）。四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中，全部不回退。真实问答效果归 Qoder 线上验。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。下一站 = **L2.7（演示引擎化 + A/B 面板同步，方案已定稿、待派发）**，其后 L2.8 → L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。当前为 **L2.7 本地实现交付（待用户复跑验收，见 §8）**，验收后 L2.8 → L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **L2.7 的输入已到位（2026-11-23 用户反馈，推翻上一轮「L2.7 不是可派发任务」的判定）**：用户给出 4 个具体体验问题——①节点漫游只是镜头移动、不代表机制在运行；②右侧面板缺动态反馈；③依赖固定模块、泛化不足；④信息密度高但缺焦点——并指定参考站 `designed-to-scale.vercel.app`，要求升级为「动态机制可视化系统」：引擎与场景数据解耦、通用视觉动作、面板同步、按源码证据区分结构/机制/真实运行并自动降级、保留源码跳转与 2D 地图。Qoder 只读源码后的裁定与 A/B/C 分层见 §4 第五处与 §7；关键偏离：**参考站的数字是作者为一套虚构教学系统手写的**，真实离线仓库没有等价事实来源，故 C 类（运行时计数）不做、已开平台事项，只落 A（结构计数）+ B（源码可读状态迁移）。
 
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
 ## 2. 坑清单（都是真踩过的，别重复踩）
+
+- **国际版不能接本项目平台事项**：用户交接的只读探针结论为本实例 `region=global`、站点 API `openapi.qoder.sh`、名下 0 站点，与本项目 CN 平台账户（`productId=qoder-cn` / `region=cn` / `api.qoder.com.cn`）不同，故平台侧操作永不可交给国际版；判据是只读探针输出，不是工具是否可用。本轮未重跑平台探针，当前上下文无原始输出，不冒称本轮实测；§5 的「Qoder」「Qoder + 用户」均指 CN 会话。
 
 - **`session.usage` 的 credits 在事件顶层，不是嵌套字段**。读错位置会得到 0 credits 的假账。见 `pipeline/src/qca.ts`。
 - **超时后必须 `--resume <sessionId>` 复用会话**，重跑整段等于双倍计费。zustand 首轮 challenges 240s 超时就是靠这个救回来的。
@@ -103,10 +109,10 @@
 
 ## 3. 验证复跑配方
 
-**L1 已入库，L2 新增第 9 条，L2.5 新增第 10 条**：`scripts/verify/` 下 10 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。`_raw/` 已删除。
+**L2.7 新增第 11 条专项**：`scripts/verify/` 下 11 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。十个旧脚本未改；改前/改后逐项实测见 §8。`_raw/` 已删除。
 
 ```bash
-npm run verify                              # 全量：10 脚本 261 项断言（约 4 分钟）
+npm run verify                              # 全量：11 脚本 1551 项断言；逐项对账见 §8，不要截尾
 node scripts/verify/qca-check.mjs           # 单条冒烟（zustand，7 项）
 node scripts/verify/three-repo-check.mjs    # 三仓库全量 42 项；可传 repo id 只跑部分
 node scripts/verify/repo-switch.mjs         # 仓库切换专项 15 项（zustand↔httpie）
@@ -114,6 +120,7 @@ node scripts/verify/switch-matrix.mjs       # Fix-1 视图切换矩阵 55 项
 node scripts/verify/learningpath-check.mjs  # 导览逐步走完 learningPath 22 项
 node scripts/verify/map-redesign-check.mjs  # 分层地图 + 导览交互 28 项
 node scripts/verify/demo-mode-check.mjs     # L2.5 独立演示 + 源码联动 + 移动端 36 项
+node scripts/verify/demo-engine-check.mjs   # L2.7 三仓库逐步指标/焦点/镜头/测试替身，1290 项
 node scripts/verify/layout-overlap-check.mjs # L2 三仓库节点/标签矩形 + httpie 移动端 18 项
 node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/t1200）11 项
 node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌面 23 + 移动 4）
@@ -259,113 +266,152 @@ npx tsc -p scripts/ask-eval --noEmit            # ask-eval 独立 typecheck（�
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-本轮 L12 **未新增平台事项**，未结事项仍为 **4 条**。L12 全程离线完成，不需要平台配合；真实 Postgres 单行条件更新、跨进程锁与持久化装配属于既有「V0.3 平台四步」的 DB/Function 工作，不另开条目。本轮零 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
-
-**Qoder 方案定稿轮（2026-11-23，演示引擎化）** 新增 **1 条**（真实运行追踪需平台侧插桩），未结事项 **5 条**。该轮只改 `TASKS.md`（L2.7 重写 + L2.8 新增）与本文档 §1/§4/§5/§8/§10、`docs/PROGRESS.md` 追加节；零源码改动、零构建、零 QCA、零 SQL、零平台操作。
+**L2.7 本轮未新增平台事项，未结仍为 5 条**（上述已划线推迟项不重复计数）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是国际版实例；国际版不可接手这些事项。本地开发与浏览器验证不受此限制。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
 
 ## 6. 变更
 
-本轮以 `2f33b8d` 为基线完成 **V0.3 L12**，只新增协调器纯逻辑、内存后端与离线单测：
+本轮以现场 HEAD `49ae180f9fee69464eed018fe5642b9e62a06d47` 为基线实施 **V0.2.5 L2.7**：
 
-- 新建 `functions/lib/coordinator/coordinator.ts`：逐字声明 §4 定稿的 `LockBackend` / `IntentStatus` / `IntentRecord` / `IntentStore` / `ResourceCoordinator` 与 `createCoordinator`；`withLock` 直接委托注入后端，`ensure` 实现 created 快路径、pending 先 probe、未命中 bump 后重建、create 异常后 probe 采纳。
-- 新建 `functions/lib/coordinator/memory.ts`：`MemoryLockBackend` 用按 key 的 Promise 尾链串行临界区并在 `finally` 释放；`MemoryIntentStore` 用 Map 保存意图，`ensurePending` 仅新建时把 attempts 置 1，已存在记录原样返回，`bumpAttempts` 单调 +1，`markCreated` 保留 attempts/startedAt。
-- 新建 `functions/lib/coordinator/coordinator.test.ts`：7 项 Deno 测试，含 Agent/Environment/Session 三个 key 各 8 路并发、丢失响应现场演示、pending 命中/未命中、create/probe 异常后的锁释放；全部时钟为常量注入，无定时器、无真实时间。
-- `docs/HANDOFF.md` 更新本轮快照与复跑配方，`docs/PROGRESS.md` 只追加 §30。
-- `packages/schema/src/index.ts`、packages 既有源码、pipeline、web、artifacts、`web/public/data`、`functions/lib/qca-session.*`、lockfile 均零改动；未做 L2.7、L10、L11 或真实持久化/平台联调。零真实 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
+- 新建 `web/src/lib/demo/scene.ts`：逐字落地 §4 的全部类型、六个动作分支与 PanelRow 分支；不进入 schema 或工件。
+- 新建 `derive/buildScene.ts` / `derive/metrics.ts` / `derive/capabilities.ts` / `derive/stateEvents.ts`（均在 demo 目录）：`buildScene(pack)` 唯一场景入口，A 类计数只有 metrics 一处实现；能力探测与空状态探测占位，本轮仅生成 focus/flow。
+- 新建 `web/src/lib/demo/engine.tsx` / `panel.tsx`：SVG 等轴测渲染、RAF 平移缩放、1 跳邻居焦点、八项结构计数、能力徽章、真实/fixture 来源标记、画布和面板均使用 CitationChip。
+- 修改 `web/src/components/DemoView.tsx` / `DemoView.css`：容器只管播放、跳步、焦点与完整上下文开关；移动端画布→控制→面板纵向排列，窄屏镜头适配，遵循减少动态效果设置。
+- 新增浏览器专项 `scripts/verify/demo-engine-check.mjs`，挂入 `scripts/verify/run-all.mjs`；既有十个回归脚本不改，不删断言。假 pack 只存在该测试脚本的内存测试宿主，不写公开数据、不替换正常 App 数据源。
+- `docs/HANDOFF.md` 覆盖本轮状态，`docs/PROGRESS.md` 只追加 §33；不改 AGENTS.md、TASKS.md、schema、MapView/mapLayout/isoLayout、store、packages、pipeline、functions、工件、数据目录、依赖清单或 lockfile。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器仅访问本机开发服务。
+
 
 ## 7. 决策
 
-- **接口只落在本地 TS 类型**：§4 的五个 type 与 `createCoordinator` 在 `coordinator.ts` 导出，名称、参数、返回类型不改；不进入冻结 schema，不引入 `@repopilot/tools` 或 zod。
-- **created 记录不再 probe/create**：有 resourceId 就直接返回；若记录声称 created 却缺 resourceId，按状态损坏显式抛错，不盲目再建一套资源。
-- **new 与 restarted pending 分开走**：无记录时 `ensurePending(now)` 建 attempts=1 后直接 create；已有 pending 时必须先 probe，命中 `markCreated` 采纳，未命中才 `bumpAttempts(now)` 再 create。
-- **只有 createResource 的异常进入丢失响应对账**：create 抛错/超时后调用一次 `probeExisting(key)`；命中即采纳并返回 probe id，未命中原错抛出。`markCreated` 自身异常不被误归类为 create 失败，也不会因此重复 create。
-- **内存记录防外部篡改**：IntentStore 读写均返回浅拷贝；`bumpAttempts` 只接受 pending，保留 startedAt 并只更新 attempts/updatedAt；`markCreated` 保留 attempts 与 startedAt。
-- **锁释放由 finally 保证**：同 key 的等待者挂在前一个 Promise 尾链上，fn 成功或异常都 release；create 异常与 probe 异常两项测试都在随后直接进入同 key 临界区，证明没有死锁。
-- **测试不碰真实时间、文件与网络**：所有 `now` 都是测试常量；并发测试用手动 deferred 控制临界区，无 sleep；Deno test 不授予 read/net/env/run 权限。
+- **场景契约与计算分离**：`scene.ts` 只声明客户端类型，`buildScene(pack)` 派生后由 DemoView `useMemo([pack])` 复用；播放帧只插值镜头，不扫描源码或重算全库。`durationMs = 1600 + actions.length * 420`，是演示停留时长，不是仓库执行耗时。
+- **A 类唯一实现**：`deriveMetrics(pack, stepIndex)` 在 `derive/metrics.ts`；模块文件集 F = entry.path ∪ keySymbols[].path，fan-in=count(to∈F)，fan-out=count(from∈F)，本步边=count(from∈F OR to∈F)，内部边在本步边数中不重复；当前符号=count(path∈F)，总符号=pack.symbols.length。累计值使用学习路径前缀文件并集，因此回退和跳步可复算，不是会话点击历史。
+- **图边不冒充依赖或调用**：保留 learningPath.relationEdgeIds 对应的工件结构关系动画，以免破坏既有演示；图边 label 不作为调用证据或 metrics 来源，flow 的 UI 明写「工件结构关系 · 非调用事实」。依赖计数独立读取 depEdges，二者没有一对一保证。
+- **能力只承诺已实现层**：有 symbols、depEdges 与图关系时支持 structural/narration；当前步无关系或 symbols 为空时为 narration，徽章可见且写「无行为证据」。本轮不宣称 mechanism 能力；invoke/stateDelta/branch/expand 只声明，不生成画面动作。
+- **B 类宁缺毋滥**：`deriveStateEvents()` 返回空数组；面板预留「源码中可见的赋值」行，场景入口要求 init/update 各经 checkCitation 才能保留。本轮三仓库皆 0 状态值行，不以 mock 数字填空。
+- **checkCitation 不做强制类型断言**：现有校验器接受 RepoKnowledgePack，但不读取 challenges；派生入口使用 `{ ...pack, challenges: [] }` 作为临时校验视图（仅内存），不填假答案、不改导出签名或真实工件。每条 evidenceOnly 均过真实 checkCitation，画布/面板使用同一证据。
+- **焦点与上下文**：默认仅当前模块与关系 1 跳邻居可见，其余节点保留 DOM 但 display:none/aria-hidden，不占可视画布；非当前节点 opacity=0.16，完整上下文开关恢复全图。RAF 从当前实际位置插值到新目标，快速跳步取消前帧；移动窄屏加近景缩放，减少动态效果时直接落定。
+- **国际/CN 身份不互换**：§5 事项留给 CN 会话，国际版只交付本地代码；不重新调用平台探针，也不以没有来源的历史会话 id 推断账户关系。
 
 ## 8. 验证证据
 
-**本轮全部证据在基线 `2f33b8d` + 本轮新增代码上实际执行（PowerShell，仓库根）**：
+**L2.7 开发自测（2026-11-23，国际版，本机 Git Bash 调度 Node/npm + 系统 Edge）**：基线是 §1 的现场 HEAD；下列命令均在仓库根实际执行，不把开发自测冒充用户验收。命令使用 cmd 可直接执行的形式，validate 参数相对 pipeline 工作目录。旧 L12 证据保存在 PROGRESS §30/31。
 
-| 检查 | 原始结果 |
+### 8.1 实际命令与可数输出
+
+| 命令原文 | 现场结果 |
 |---|---|
-| `& "$env:USERPROFILE\.deno\bin\deno.exe" check --cached-only functions/lib/coordinator/coordinator.test.ts` | `Check functions/lib/coordinator/coordinator.test.ts`、exit 0 |
-| `& "$env:USERPROFILE\.deno\bin\deno.exe" test --cached-only functions/lib/coordinator/coordinator.test.ts` | **7 passed / 0 failed**、exit 0；完整原始输出见下 |
-| `& "$env:USERPROFILE\.deno\bin\deno.exe" lint functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts` | `Checked 3 files`、exit 0 |
-| `& "$env:USERPROFILE\.deno\bin\deno.exe" fmt --check --no-semicolons --single-quote functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts` | `Checked 3 files`、exit 0 |
-| `npm run typecheck --workspace=@repopilot/evidence` | exit 0 |
-| `npm run typecheck --workspace=@repopilot/tools` | exit 0 |
-| `npm run typecheck --workspace=@repopilot/pipeline` | exit 0 |
-| `npm run typecheck --workspace=@repopilot/web` | exit 0 |
-| `npm test --workspace=@repopilot/tools` | **33 tests / 33 pass / 0 fail / 0 skipped**、exit 0 |
-| zustand `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test` | **14/14、无跳过**、exit 0 |
-| httpie `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/httpie/2105caa/pack.json --self-test` | **14/14、无跳过**、exit 0 |
-| fastify `npm run validate --workspace=@repopilot/pipeline -- ../artifacts/fastify/0c7413a/pack.json --self-test` | **14/14、无跳过**、exit 0 |
-| `node scripts/scan-secrets.mjs` | `scan-secrets: PASS (108 text files scanned, 0 hits)`（108 = L14 的 105 + 本轮 3 个新代码文件） |
+| `npm run verify`（改应用源码前） | **PASS 10/10 scripts；10 条 PASS n/n 求和 261/261**，完整输出未截尾 |
+| `node scripts/verify/demo-mode-check.mjs` | **PASS 36/36**；desktop/mobile console errors 均 0，既有判据未修改 |
+| `node scripts/verify/demo-engine-check.mjs` | 首跑 **1289/1290**，唯一失败为 mobile 外层不可滚动；移动端 grid 后两行改为 max-content，原断言未放宽；重跑 **PASS 1290/1290**，3 页 console/pageerror 均 **0** |
+| `npm run verify`（改后） | **PASS 11/11 scripts；11 条 PASS n/n 求和 1551/1551**，0 FAIL；既有 261 条全部保留，新专项 1290 条 |
+| `npm run typecheck --workspace=@repopilot/web` | `tsc --noEmit`，0 类型错误 |
+| `npm run typecheck --workspace=@repopilot/pipeline` | `tsc --noEmit`，0 类型错误 |
+| `npm run typecheck --workspace=@repopilot/evidence` | `tsc --noEmit`，0 类型错误 |
+| `npm run typecheck --workspace=@repopilot/tools` | `tsc --noEmit`，0 类型错误 |
+| `npm run build --workspace=@repopilot/web` | **459 modules transformed**；扫描门禁 **116 text files scanned, 0 hits** |
+| `npm test --workspace=@repopilot/tools` | **33 tests / 33 pass / 0 fail / 0 skipped** |
+| `npm run validate --workspace=@repopilot/pipeline -- "..\artifacts\zustand\9fed2eb\pack.json" --self-test` | **14/14，无跳过**；11 模块 / 12 挑战 / 16 文件 |
+| `npm run validate --workspace=@repopilot/pipeline -- "..\artifacts\httpie\2105caa\pack.json" --self-test` | **14/14，无跳过**；12 模块 / 12 挑战 / 78 文件 |
+| `npm run validate --workspace=@repopilot/pipeline -- "..\artifacts\fastify\0c7413a\pack.json" --self-test` | **14/14，无跳过**；11 模块 / 11 挑战 / 32 文件 |
+| `node "scripts\scan-secrets.mjs" --self-test` | **scan-secrets self-test: PASS 17/17** |
 
-**Deno 测试原始命令与输出（含任务要求的丢失响应现场演示）**：
+### 8.2 全量回归逐脚本对账
 
-```powershell
-PS C:\Users\28894\Desktop\qoder> & "$env:USERPROFILE\.deno\bin\deno.exe" test --cached-only functions/lib/coordinator/coordinator.test.ts
-Check functions/lib/coordinator/coordinator.test.ts
-running 7 tests from ./functions/lib/coordinator/coordinator.test.ts
-L12 withLock：直接委托锁后端，同 key 临界区串行 ... ok (580µs)
-L12 ensure ①：并发首用只产生一套 Agent/Environment/Session ... ok (392µs)
-L12 ensure ②：丢失响应现场演示——create 仅 1 次并采纳 probe id ...
-------- output -------
-L12_LOST_RESPONSE_DEMO {"createCalls":1,"probeCalls":1,"returnedId":"agent-probed-existing","adoptedResourceId":"agent-probed-existing","attempts":1}
------ output end -----
-L12 ensure ②：丢失响应现场演示——create 仅 1 次并采纳 probe id ... ok (490µs)
-L12 ensure ②④：create 抛错且 probe 未命中时原错抛出并释放锁 ... ok (146µs)
-L12 ensure ③：已有 pending 先 probe，命中即采纳且不 bump、不重建 ... ok (89µs)
-L12 ensure ③：pending probe 未命中才 bump 后重建，attempts 单调递增 ... ok (102µs)
-L12 ensure ④：已有 pending 的 probe 抛错时释放锁且不 bump、不重建 ... ok (118µs)
+| 脚本 | 改前 PASS | 改后 PASS |
+|---|---:|---:|
+| qca-check | 7/7 | 7/7 |
+| three-repo-check | 42/42 | 42/42 |
+| repo-switch | 15/15 | 15/15 |
+| switch-matrix | 55/55 | 55/55 |
+| learningpath-check | 22/22 | 22/22 |
+| map-redesign-check | 28/28 | 28/28 |
+| demo-mode-check | 36/36 | 36/36 |
+| demo-engine-check（新增） | — | 1290/1290 |
+| layout-overlap-check | 18/18 | 18/18 |
+| mobile-overflow-check | 11/11 | 11/11 |
+| open-challenge-check | 27/27 | 27/27 |
+| **脚本数 / 断言数** | **10 / 261** | **11 / 1551** |
 
-ok | 7 passed | 0 failed (8ms)
-# exit 0
+十个既有脚本与共享库 lib.mjs 零修改；run-all 只登记新增专项。完整日志在已忽略的 `scripts\verify\.shots\l2.7-verify-before.log` / `l2.7-verify-after.log`，两次均完整运行、没有截尾，截图同目录；不提交图片/日志，不以截图取代断言。
+
+**实际执行过的日志求和命令（cmd 可直抄）**：
+
+```cmd
+node -e "const fs=require('fs'),p=require('path');for(const phase of ['before','after']){const m=fs.readFileSync(p.join('scripts','verify','.shots','l2.7-verify-'+phase+'.log'),'utf8').split(/\r?\n/).map(s=>s.match(/^PASS (\d+)\/(\d+)$/)).filter(Boolean);console.log(phase,m.length,'scripts',m.reduce((n,x)=>n+Number(x[1]),0),'passed',m.reduce((n,x)=>n+Number(x[2]),0),'total')}"
 ```
 
-演示用假后端让第一次也是唯一一次 `createResource` 以 `TimeoutError` 拒绝，`probeExisting` 返回 `agent-probed-existing`。测试不仅断言最终 id，还断言 **createCalls=1、probeCalls=1、record.resourceId 等于 probe id、attempts=1**；随后用同一 key 再 ensure 一次，create/probe 计数仍都不增加，排除「第二次盲建碰巧成功」的假绿。
+```text
+before 10 scripts 261 passed 261 total
+after 11 scripts 1551 passed 1551 total
+```
 
-- **离线证据**：Deno test 带 `--cached-only`，未授予 `--allow-net`、`--allow-read` 或其他权限；协调器目录只有本地相对 import 与测试内置的 `node:assert/strict`，没有 `@repopilot/tools`、zod、fetch、URL、SQL 或 `Date.now`。所有资源与意图均在内存中。
-- **异常放锁证据**：create 抛错且 probe 未命中、已有 pending 的 probe 抛错是两个独立用例；两者都在异常后再次 `withLock` 同一 key 并断言返回 `lock-released`，不是只看错误文案。
-- **attempts 证据**：并发首用与丢失响应用例均为 1；预置 pending 经 1 → 2 后，probe 未命中再 ensure 变为 3；probe 命中和 probe 抛错均不 bump。
-- **不做 puppeteer / web build 的理由**：本轮未改 `web/`、前端数据或调用方，派发明确不动前端；浏览器实测不适用，web typecheck 已证明类型未受影响，不以 Deno/Node 结果冒充浏览器证据。
-- **范围与红线**：只新增 `functions/lib/coordinator/` 三个文件并更新两份文档；schema、pipeline、packages 既有源码、web、artifacts、`functions/lib/qca-session.*`、lockfile 零改动；零真实 QCA、零 SQL、零平台操作、零网络调用，未读 `pipeline/.env`。
+两次各脚本汇总全部为 PASS；改后 **0 FAIL**、全部浏览器错误检查为 0。全量中的空 symbols 再次输出 11 步 narration、stateDeltaRows/invokeRows/flowAnimations/consoleErrors 均 0，与专项单跑一致。
 
-**用户复跑取证清单（cmd 原生，仓库根；按既定分工由用户执行）**：
+专项成功输出逐行统计的实际覆盖（不是由 pack 数量猜测）：
 
-| # | 命令 | 预期 | 红旗 |
+| 真实仓库 | 八项计数逐步复算 | 相邻步 ≥2 项变化 | 实际点击 chip → SourceView | 捕获 RAF 中间态 |
+|---|---:|---:|---:|---:|
+| zustand | 11 步 | 10 对 | 22 次 | 1 组 |
+| httpie | 12 步 | 11 对 | 24 次 | 1 组 |
+| fastify | 11 步 | 10 对 | 22 次 | 1 组 |
+
+所有步都测完整上下文开/关、单跳集合、透明度与活动关系精确匹配；面板和画布每枚 chip 都实际跳转到原 Citation 的精确路径和高亮行区间。
+
+### 8.3 空 symbols 必须实际进引擎
+
+专项直接动态 import 真实 buildScene 与 DemoView，把内存 symbols=[] 副本挂到隔离 React root，逐步读取 DOM/badge/动作/行/动画/数值；不是只检查 if 分支。副本与测试宿主醒目标注 **TEST DOUBLE / NOT REAL ARTIFACT**，semantic=mock、每张模块卡 fixture=true。真实 App 的 pack 引用、完整 store、输入、localStorage/sessionStorage 在测试前后逐字不变，宿主卸载后不留调试入口；不写 web\public\data，不混入真实数据源。
+
+**实际执行** `node scripts/verify/demo-engine-check.mjs`，输出 `PASS 1290/1290`；同次输出的原始 JSON 含全部 11 步 observations（完整保存于 `scripts\verify\.shots\l2.7-demo-engine-passed.log`）。从该 JSON 提取的可数汇总如下，不是预期值：
+
+```json
+{"label":"TEST DOUBLE / NOT REAL ARTIFACT","case":"empty-symbols","sourceRepo":"zustand","sourceCommit":"9fed2eb2f3af672da9f7bf694b996df3831fc207","steps":11,"narrationSteps":11,"stateDeltaRows":0,"invokeRows":0,"flowAnimations":0,"symbolTriplesAllZero":true,"consoleErrors":0}
+```
+
+11 步均只生成 focus，画布 0 flow 路径/动画，3 类符号值（本步/总数/累计）每步均为 0；A 类其余计数仍由独立 oracle 复算并比对 scene + DOM + 显示文本。三真实仓库共 34 步均无 B 类状态行、invoke 或 C 类运行量。另测无效 path/version/range/anchor 被真实 checkCitation 拒绝、缺 learningPath/空 steps 的显式空态，全部通过。移动端修复后实测 `scrollTop=1228, scrollHeight=2039, height=784, visible=true, reachable=true`，不是仅暂停动画或隐藏溢出的假绿。
+
+首轮失败日志保留在 `scripts\verify\.shots\l2.7-demo-engine-first-failed.log`，最终类型/构建/tools/防线输出保留在 `scripts\verify\.shots\l2.7-offline-checks.log`；本机日志和截图已忽略，不进入 commit。
+
+### 8.4 四张截图
+
+- scripts\verify\.shots\demo-engine-zustand.png — 真实 QCA 工件，桌面 1440×900。
+- scripts\verify\.shots\demo-engine-httpie.png — 真实 QCA 工件，桌面 1440×900。
+- scripts\verify\.shots\demo-engine-fastify.png — 真实 QCA 工件，桌面 1440×900。
+- scripts\verify\.shots\demo-engine-mobile.png — 390×844，无横向溢出；滚到底的证据由实际滚动量 + 末尾 chip 可见性与命中检测证明，不只看截图。
+
+### 8.5 用户必跑清单（cmd 原生、自包含）
+
+以下是**本轮待用户复跑验收**的完整清单，不引用上一位 agent 的编号；开发自测不是用户已验收。工作目录 C:\Users\28894\Desktop\qoder，Node ≥22，已有 npm 依赖与系统 Edge。截图/日志均在本机，不上传平台。
+
+| # | 完整命令或操作 | 预期 | 红旗 |
 |---|---|---|---|
-| 1 | `git log --oneline -3` 后 `git show --stat HEAD` | 恰好 **5 个文件**（协调器 3 个新增 + HANDOFF + PROGRESS），commit 前缀 `V0.3 L12` | 出现 schema / pipeline / packages / web / artifacts / qca-session / lockfile 路径 |
-| 2 | `"%USERPROFILE%\.deno\bin\deno.exe" test --cached-only functions/lib/coordinator/coordinator.test.ts` | **7 passed / 0 failed**、exit 0；演示 JSON 为 `createCalls:1`、`probeCalls:1`，返回与采纳 id 均为 `agent-probed-existing` | 任何 failed；createCalls 不为 1；只拿到 id 但计数/记录不符；命令授予 `--allow-net` |
-| 3 | `"%USERPROFILE%\.deno\bin\deno.exe" check --cached-only functions/lib/coordinator/coordinator.test.ts` | 输出 Check 行、exit 0 | 类型错误、需要联网拉取依赖 |
-| 4 | `"%USERPROFILE%\.deno\bin\deno.exe" lint functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts`<br>`"%USERPROFILE%\.deno\bin\deno.exe" fmt --check --no-semicolons --single-quote functions/lib/coordinator/coordinator.ts functions/lib/coordinator/memory.ts functions/lib/coordinator/coordinator.test.ts` | 两者均 `Checked 3 files`、exit 0 | lint problem 或 fmt diff |
-| 5 | `findstr /S /N /R "^import" functions\lib\coordinator\*.ts` | 恰好 4 行：测试的 `node:assert/strict` + 三个本目录相对 import | 出现 `@repopilot/tools`、zod、npm/JSR/URL import 或 functions 外依赖 |
-| 6 | `findstr /S /N /C:"Date.now" /C:"fetch(" /C:"http://" /C:"https://" functions\lib\coordinator\*.ts` | **无输出**（findstr 未命中时 exit 1，此处为预期） | 任何命中；说明可能引入真实时钟或网络面 |
-| 7 | 四包 typecheck + `npm test --workspace=@repopilot/tools` + 三仓库 validate（命令见 §3） | 全绿；33/33、0 skipped；各 14/14、无跳过 | 用例数减少、任何 FAIL 或跳过 |
-| 8 | `node scripts/scan-secrets.mjs` | `PASS (108 text files scanned, 0 hits)` | 命中数非 0；文件数低于 108 提示新文件未进扫描面 |
-| 9 | `git diff HEAD^ HEAD --name-only -- packages/schema packages web pipeline artifacts functions/lib/qca-session.ts functions/lib/qca-session.fixtures.ts functions/lib/qca-session.test.ts package-lock.json` | **无输出** | 任何路径输出，均为禁改范围越界 |
+| 1 | `git log --oneline -3`<br>`git show --stat HEAD`<br>`git status --short`（逐条执行） | 本轮提交前缀 V0.2.5 L2.7，恰好 13 文件（demo 新增 7、DemoView 两个、专项/总入口两个、文档两个），工作树干净 | 文件数或前缀不符、出现 schema/平台/工件/依赖等禁改路径 |
+| 2 | `npm run verify` | 全部脚本 PASS，精确条数按 §8.2；空 symbols JSON 有 11 步 narration、0 状态行/调用行/flow 动画、0 consoleErrors；每页 console/pageerror=0 | 任一 FAIL、旧脚本断言减少、只有 exit 0 而无可数输出、假 pack 出现在正常 App 数据源 |
+| 3 | `npm run dev --workspace=@repopilot/web`；在终端打印的本地地址打开动态演示（结束用 Ctrl+C） | 三个真实仓库均可播放/前后跳步/源码跳转；相邻步 ≥2 项结构量变化、非当前透明度 ≤0.2、1 跳焦点与完整上下文可切换、镜头非瞬切；390×844 可滚动到底且控件不遮挡 | 面板数字静止、假运行量、缺引用、焦点/面板不同步、移动端横向溢出或底部不可达 |
 
-**Qoder 合并后的必跑清单与用户实测结果（2026-11-23，4 条全部 ✅，用户 cmd 亲跑）**：
+**归档项，不要求用户重复跑**：§8.1 的四包 typecheck、web build/扫描门禁、tools 33/33、三仓库各 14/14、扫描自测 17/17，以及下面的静态范围检查；必要时可用各行完整命令复现。专项已纳入必跑 #2，无需再单独执行；只排查专项时用 node scripts\verify\demo-engine-check.mjs。
 
-| # | 判据 | 用户证据 |
+| 静态核对（cmd） | 预期 | 红旗 |
 |---|---|---|
-| 1 | `deno test --cached-only` 执行证据 | `ok \| 7 passed \| 0 failed`；`L12_LOST_RESPONSE_DEMO` 行 JSON 逐字达标，**`createCalls=1` 不重复建资源** |
-| 2 | 七个测试名 + 语义编号齐全 | 恰好 7 行 `Deno.test(`；①`:49`、②`:88`+`:133`、③`:165`+`:197`、④`:133`+`:232`；`:133` 是 ②④ 组合用例，③ 两条分别覆盖「probe 命中即采纳不 bump」与「未命中才 bump 重建」两分支 |
-| 3 | §4 六个导出名逐字一致 | 六出口命中 `:1/:5/:7/:16/:27/:46`；另用 `findstr /R "^export"` 全量枚举 `coordinator.ts`，输出与这六行**完全相同** → 无 §4 未列的自创公开接口 |
-| 4 | attempts 不变量 | 全文件仅 2 行命中：`:22 attempts: 1`（ensurePending 新建）、`:57 existing.attempts + 1`（bumpAttempts），无第三处赋值或重置 |
+| `findstr /S /I /R "zustand httpie fastify" web\src\lib\demo\*.ts*` | **实测 0 行**（原生 findstr 无命中时 exit 1 为预期；另用下方递归命令证实实际查到 7 文件） | engine/panel/derive 出现仓库特判，或文件数不符导致空搜索假绿 |
+| `git diff HEAD^ HEAD --name-only -- AGENTS.md TASKS.md packages pipeline functions artifacts web\public\data web\src\components\MapView.tsx web\src\lib\mapLayout.ts web\src\lib\isoLayout.ts web\src\store.ts package.json web\package.json package-lock.json` | 0 路径 | 任何受保护路径变化 |
+| `git diff HEAD^ HEAD -- scripts\verify\run-all.mjs` | 仅添加 demo-engine-check.mjs 一条登记 | 删除旧脚本、改旧判据或放宽失败退出行为 |
 
-**Qoder 只读裁定（L12 通过、无返工）**：`ensure` 四条语义是真落地而非形状对齐——`coordinator.ts:80-93` 的 `catch` 里第一件事是 `probeExisting`，命中即 `markCreated` 采纳、未命中才 `throw createError`（**没有盲目重试 create**）；`:61-71` pending 先 probe、未命中才 `bumpAttempts`；整段包在 `lock.withLock(key, …)` 内；`memory.ts:80` 用 `finally` 释放、`:15-17` 对已存在记录原样返回不重置 attempts、`:50-52` 对 `created` 记录 bump 直接抛错。`createdResourceId` 在 `status!=='created'` 或 id 缺失时抛错而非返回 `undefined`，属状态不变量守卫。**import 面 4 行、零 `@repopilot/*`**，即 coordinator 不经 `packages/tools/src/contracts.ts:1` 的 zod，§5 那条部署未定项对 L12 不适用（tools 侧仍未定）。
+递归文件计数命令亦已实际执行，输出 **DEMO_FILES 7**：
 
-**其余条目（他清单 #1、#3–#9：文件数、`deno check`/lint/fmt、四包 typecheck、tools 33/33、三仓库各 14/14、扫描 108 文件、越界 diff）按用户裁定归档**——均为幂等、可事后重跑，且静态部分 Qoder 已只读核过。
+```cmd
+node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','lib','demo');const f=fs.readdirSync(d,{recursive:true}).filter(n=>n.endsWith('.ts')||n.endsWith('.tsx'));console.log('DEMO_FILES',f.length);if(f.length!==7)process.exitCode=1"
+```
 
-本清单**没有中文 `findstr` 判据**：中文测试名和演示字段由 Deno 自己打印，通过与否看 exit code、英文汇总和 JSON 数值，不把 cmd 的中文零命中当成通过；所有示例 id 均逐字取自测试代码。
+本轮提交前用 `git diff` 的工作树对照复查禁改范围（0 路径），并核对 **PROGRESS_APPEND_ONLY true / HANDOFF_SECTION_4_UNCHANGED true**；表中 HEAD^→HEAD 是提交后的同一检查。
+
+本清单无中文 findstr 判据、无 grep/sed/awk/heredoc，不以“exit 0”替代测试数；不触发 QCA 真实生成、平台工具、SQL、发布或账号探针。
 
 ## 9. 顺手发现
 
-- **本轮（L12）没有新增范围外修改或缺陷修复**；既有 L2.6 标签通道、L2.7 体验评价、L13 扫描门禁边界、mock open 题静态进 bundle 等发现继续保留，均未处理。
-- **内存后端不冒充持久化/多进程证据**：本轮证明的是同进程按 key 单飞、预置 pending 的对账状态机与异常放锁；Postgres 原子条件更新、跨进程互斥、真实重启恢复仍需 Qoder 平台后端装配后验证，归 §5 既有事项。
+- **L2.7 开工回归计数与 AGENTS 命令表不符**：2026-11-23 在现场 HEAD `49ae180f9fee69464eed018fe5642b9e62a06d47`、应用源码未修改时完整执行 `npm run verify`，实测 **10/10 脚本、261/261 断言**（7+42+15+55+22+28+36+18+11+27）；AGENTS.md 命令表仍写 8/207。本轮仅报备，不修改 AGENTS.md，不删减或放宽既有断言。
+- **L2.7 计数口径纠偏**：`depEdges.from/to` 实际是文件路径，不是模块 id（`pipeline/src/parse.ts` 的 `collectEdges`）。模块文件集仅取 `entry.path` 与 `keySymbols[].path` 去重；fan-in/out 分别统计 to/from 落在集合中的边，内部边可分别贡献两个方向；“经过边”用 OR 每条只计一次。`graph.edges` 是 QCA 叙述关系，不能把其数量混成解析依赖计数，更不能推出调用事实。本轮不改 schema 或工件。
+
+- **本轮 L2.7 没有范围外修复**：L2.6 标签通道、L13 扫描门禁边界、mock open 题静态进 bundle 等遗留问题均未处理；以下协调器问题保留为 L12 历史约束。
+- **内存后端不冒充持久化/多进程证据**：L12 仅证明同进程按 key 单飞、预置 pending 的对账状态机与异常放锁；Postgres 原子条件更新、跨进程互斥、真实重启恢复仍需 Qoder 平台后端装配后验证，归 §5 既有事项。
 - **created 缺 resourceId 是需要后端守住的完整性约束**：本地状态机选择显式抛错而不是重建；真实 IntentStore 应保证 created 必有 id，避免状态损坏时制造第二套资源。
 - **真实 transport 与 zod 部署形态仍未结**：L9/L14 的既有平台边界没有因 L12 本地绿灯而改变；本轮没有修改或扩散这些路径。
 
@@ -374,39 +420,29 @@ ok | 7 passed | 0 failed (8ms)
 - **`RepoSymbolSchema`（`packages/schema/src/index.ts:31-38`）已带 `line`/`endLine`**，但 `ModuleCardSchema.keySymbols`（`:64-74`）只落 `{name,path,line}`，**丢掉 `endLine`**。演示要做「函数体高亮 / 调用区间」只能从 `pack.symbols` 反查 span，不能指望卡片。**L2.7 的 `SymbolRef` 因此自带 `endLine`，不去动契约**（红线 3）。
 - **`DepEdgeSchema`（`:41-46`）只有 `kind:'import'|'reexport'` + `typeOnly`，没有「谁调用谁」**；`GraphEdgeSchema`（`:85-91`）有 `label?` 但它是叙述文本，不是调用事实。所以任何 `invoke` 动作必须由源码 + 符号跨度解析得出，**绝不能从依赖边编造**——这是 L2.8 存在的根因。
 - **`pack.source`（`:177`）是 `z.record(string,string)` 的 path→全文**，意味着状态迁移取证（初始字面量 + 显式赋值）在本地离线即可完成，**零 credits**。这是 B 类数据能落地的唯一原因。
-- **`DemoView.tsx` 现在 360 行，步骤直接读 `pack.learningPath?.steps ?? []`**，引擎与场景耦合在同一文件；`isoLayout.ts`（92 行）是纯函数可原样复用。**拆分时别碰 `MapView.tsx`（387 行）/ `mapLayout.ts`（251 行）**——那是 L2.6 的文件面。
+- **方案定稿时 DemoView 的 360 行耦合问题已由 L2.7 拆分处理**：现在容器使用 memo 场景；isoLayout 原样复用。MapView/mapLayout 仍属 L2.6 文件面，本轮没有修改。
 - **`checkCitation` 只证明引用落在真实 commit 的路径与行区间内，不证明该段代码支持结论**（L14 §8 已划边界）。故 B 类状态行只能表述为「源码中可见的赋值」，UI 文案写成「运行时值」就是越线。
 
 ## 10. 下一步
 
-- **L12 已验收（2026-11-23 用户 cmd 亲跑必跑 4 条全绿，证据见 §8）**：`7 passed`、`createCalls=1` 且采纳 probe id、§4 六出口逐字一致（`^export` 全量枚举无额外公开接口）、attempts 仅两处赋值。Qoder 只读裁定四条语义真落地、import 面零 `@repopilot/*`。**验收口径的边界要记住**：单飞是**同进程**证据，跨进程互斥与真实重启恢复未证明（见 §9），内存 Map 测试不能写成线上持久化已完成。
-- **L2.7 的输入已于 2026-11-23 到位**（上一条的「先体验再派发」前置已满足）：用户给出 4 个体验问题 + 参考站 + 泛化要求，Qoder 据此把 TASKS.md 的 L2.7 重写为「演示引擎化 + A/B 面板同步」并新增 L2.8「机制动作词汇表 + 能力探测 + 三级降级」，§4 补第五处接口形状。**派发顺序 = L2.7 → L2.8**（L2.8 依赖 L2.7 的引擎解耦，不可并行）。其后 **L10 → L11**；L10 开工前必须确认 L2.7/L2.8 已交付或用户明确放弃签字，L2.6 可在后续空隙单独派发。
-- **持久化协调器装配归 Qoder**：真实 Agent/Environment/Session 的 create/probe、Postgres 条件更新与跨进程锁不在本地 L12 范围；不能把内存 Map 测试写成线上持久化已完成。
-- **L17 仍属储备段**，前置是 V0.3 联调通过 + Function 骨架定型，不提前派发。
-- **「真实运行追踪」不在 L2.7/L2.8 范围**：C 类面板数据（调用次数、耗时、命中率）离线无事实来源，已在 §5 开独立事项；若用户后续坚持要这个观感，讨论的是平台侧插桩方案而不是让前端 agent 造数。
-- 「等平台侧」现存 **5 条未结**：V0.3 平台四步、Sites Function 的 zod 部署形态、双账号隔离、open 题契约扩展、真实运行追踪需平台插桩（本轮新增）。
+- **本轮交付仅 L2.7**：用户按 §8 的完整必跑清单复跑并看三仓库/移动端截图；CN 会话只裁接口与证据，不以“账户不同”把本地编码误判成只读工作。
+- **验收后再派 L2.8**：补真实源码派生的 invoke/stateDelta/branch/expand、SymbolRef.endLine 与机制层证据；当前 stateEvents 是空占位，本轮没有提前实现或宣称这些能力。
+- **其后 L10 → L11**；L10 开工前须确认 L2.7/L2.8 已交付或用户明确放弃签字，L2.6 可另派但不混入本轮；L17 仍需 V0.3 联调与 Function 骨架定型。
+- **L12 已验收的历史不重做**：单飞只证明同进程，内存状态机不证明真实持久化/跨进程锁；历史证据见 PROGRESS §30/31。
+- **平台未结仍 5 条且全部留给 CN 会话**：国际版不处理 Sites/QCA/数据库/日志诊断等；C 类运行时数字仍禁止以离线 mock 冒充。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L12 已交付、待用户复跑验收（2026-11-23，外部 agent，基线 `2f33b8d`）**：新增 `functions/lib/coordinator/coordinator.ts` / `memory.ts` / `coordinator.test.ts`，另更新 HANDOFF 与追加 PROGRESS §30，共 5 文件；commit 前缀 **V0.3 L12**。
-- **接口形状没有漂移**：§4 的 `LockBackend` / `IntentStatus` / `IntentRecord` / `IntentStore` / `ResourceCoordinator` / `createCoordinator` 均为本地声明，方法名与参数逐字保留；目录不 import `@repopilot/tools`，零 zod、零 schema 改动。
-- **ensure 状态机口径**：created 有 id 直接返回；无记录 ensurePending（仅这里 attempts=1）；已有 pending 必须先 probe，命中 markCreated 采纳、未命中 bump 后才 create；create 抛错/超时必须先 probe，命中采纳、未命中抛原错；created 缺 id 显式抛错，不盲建。
-- **丢失响应的硬证据**：测试假后端第一次 create 以 TimeoutError 拒绝、probe 返回 `agent-probed-existing`；输出 `createCalls:1 / probeCalls:1`，返回 id 与记录 id 均为 probe id，随后再次 ensure 计数不增。以后验收不能只断言「最终拿到 id」。
-- **放锁与 attempts 都有独立断言**：create 异常、pending probe 异常后都能立即 withLock 同 key；并发首用 attempts=1，预置 pending 1 → 2 → probe 未命中重建后 3，probe 命中/抛错不 bump。
-- **内存实现的证据边界**：MemoryLockBackend 只证同进程互斥，MemoryIntentStore 只证本地状态转换与预置 pending 对账；真实 Postgres 原子条件更新、跨进程锁、重启恢复及 Agent/Environment/Session 装配仍归 Qoder，不写成平台已验证。
-- **Deno 跑法**：cwd = 仓库根，`%USERPROFILE%\.deno\bin\deno.exe` 全路径；`check/test` 均带 `--cached-only`，test 不需要 read/net/env/run 权限；lint + fmt --check 各 Checked 3 files，测试 7 passed / 0 failed。
-- **不回退证据**：evidence/tools/pipeline/web typecheck 全 exit 0；tools 33/33、0 skipped；三仓库防线各 14/14；扫描 108 文件 0 命中（105 + 3）。未改前端，不做 puppeteer/web build。
-- **复跑清单口径**：§8 已给 cmd 原生「命令 + 预期 + 红旗」；没有中文 findstr 判据，示例 id 从测试代码逐字复制。验零网络看 Deno 未授予 `--allow-net`，不要在 HANDOFF 全文搜禁止词。
-- **交接与排期**：编辑/提交前重读 HANDOFF/PROGRESS 并核对 HEAD；L12 后 = L2.7 → L10 → L11，L2.6 可插空，L15+ 储备段不提前派。平台侧未结仍为 **4 条**，本轮零 QCA、零 SQL、零平台操作、零网络调用，未读 `.env`。
-
-**Qoder 补充（2026-11-23 演示引擎化方案定稿轮）——以上条目的排期与条数已被本轮覆盖：**
-
-- **L12 状态 = 已验收**（用户 cmd 亲跑必跑 4 条全绿 + Qoder 只读裁定）；上一条的「待复跑」与「4 条未结」不再成立，现为 **5 条**。
-- **L2.7 已从「体验评价待办」改为可派发编码任务**：TASKS.md 里重写为「演示引擎化 + A/B 面板同步」，新增 L2.8「机制动作词汇表 + 能力探测 + 三级降级」；派发顺序 L2.7 → L2.8，L2.8 硬依赖 L2.7 的引擎解耦。
-- **演示面板数据分 A/B/C 三类（核心新口径，见 §4 第五处）**：A = 由 pack + 播放进度算出的结构计数（fan-in/out、触达文件数、本步跨越边数、累计边数），任何仓库都有，永远渲染；B = 源码可读的状态迁移（初始字面量 + 显式赋值，两条 citation 都要过 `checkCitation`），有条件渲染、**宁缺毋滥**；C = 运行时量（调用次数/耗时/命中率/队列深度）**禁止渲染**——离线包无事实来源，写出来就是红线 6。
-- **参考站不能作为验收基准**：`designed-to-scale.vercel.app` 面板上的数字是作者为一套**虚构**教学系统手写的，不是从真实仓库推出来的。以后同类参考站提「它每步数字都在变」，回答方式是 A/B/C 分层，不是照抄观感。
-- **演示引擎必须零仓库知识**：`web/src/lib/demo/` 下渲染与推导逻辑不得出现 `zustand`/`httpie`/`fastify` 字面量分支（L2.7 用 `findstr /S /I /R` 取证）；新仓库接进来只要 pack 合规就该自动出场景。
-- **动作词汇表是封闭联合**：`focus / flow / invoke / stateDelta / branch / expand` 六种，新增种类必须先改 §4 再实现；三级 `mechanism > structural > narration` 必须在 UI 上有可见 badge，降级要用户看得见。
-- **两个假绿防线**：空 `symbols` 的伪 pack 必须降到 narration（不许停在 structural 装样子）；httpie/fastify 必须 0 条 B 类状态值行。这两项只能靠 puppeteer 实跑取证，静态读代码抓不到。
-- **不动的文件面**：`MapView.tsx`(387) / `mapLayout.ts`(251) 属 L2.6，`isoLayout.ts`(92，纯函数) 原样复用；`packages/schema/src/index.ts` 零改动（红线 3）——`SymbolRef.endLine` 是演示层自己的类型，不是契约字段。
+- **身份边界是永久约束**：§5 所有 Qoder 标签都指 CN 账户会话，不是国际版；用户交接的探针结论为国际版 region=global / openapi.qoder.sh / 0 站点，本轮未重跑探针、不伪称有原始输出。国际版只做本地代码与验证，不能动任何平台资源；没有证据来源的历史会话 id 已撤回。
+- **L2.7 的入口与文件面**：`web/src/lib/demo/derive/buildScene.ts` 的 `buildScene(pack)` 为唯一入口，DemoView 用 memo 保持场景稳定；`scene.ts` 的类型和六个动作分支逐字按 §4 声明，不进 schema/工件。engine/panel/derive 零仓库或层名特判，isoLayout 原样复用，MapView/mapLayout 不碰。
+- **A 类唯一实现是 derive/metrics.ts**：文件范围只取模块 entry/keySymbols 引用路径去重。depEdges 的端点是文件路径，不能直接拿模块 ID 比较；fan-in/out 是集合内 to/from 的条数，本步边是 OR 去重计数。激活符号只指这些文件里的静态符号，不代表函数执行。
+- **累计值 = 学习路径前缀并集**：跳步、回退按当前 index 重算，与点击次数无关；同一依赖边、同一符号在累计值里只计一次。新专项使用原始 pack 数组独立复算 scene 与 DOM 显示值，不拿 deriveMetrics 当自己的 oracle。
+- **graph 与 depEdges 不混淆**：旧 relationEdgeIds 的结构连线保留，但明确「工件结构关系 · 非调用事实」，不显示 label 为调用结论，也不把图边数冒充依赖计数。L2.8 做 invoke 必须另从真实源码与符号跨度取证。
+- **本轮实际只有 focus/flow**：stateEvents 返回空数组，三仓库 0 条 B 类状态行；mechanism 分支只是类型保留，不因 symbols 非空就宣称机制证据。symbols=[] 时每一步仅 focus，tier/capabilities 降至 narration，UI 明写「无行为证据」。
+- **B/C 边界仍冻结**：B 未来仅渲染「源码中可见的赋值」，init/update 双引用要过 checkCitation；C 的调用次数/耗时/命中率/队列深度/并发数永不凭空生成。演示 duration 按动作数派生，是播放器时长而非仓库运行耗时。
+- **引用校验适配不填假答案**：checkCitation 的输入类型是 RepoKnowledgePack，实际不读 challenges；使用只存在内存的 `{...pack, challenges: []}` 校验视图，未改 evidence 导出、schema 或真实 pack。画布和面板均用现有 CitationChip → SourceView。
+- **视觉焦点规则**：默认保留当前 + 1 跳邻居，非当前 opacity=0.16，远端 display:none/aria-hidden/tabIndex=-1；DOM 节点仍保留以兼容既有数据完整性断言。完整上下文恢复全图；650ms RAF 平移缩放，快速跳步从当前插值位置续接并取消旧帧；减少动态效果设置受尊重。
+- **假 pack 的隔离规则**：只在 scripts/verify/demo-engine-check.mjs 内存里，用 mock/fixture + 醒目 TEST DOUBLE 标记挂到隔离 React root；不替换正常 App pack、不写 storage、不写 web/public/data。无效 citation、缺失 learningPath 测试同样隔离。
+- **基线必须现场取数**：本轮开工 HEAD=`49ae180f9fee69464eed018fe5642b9e62a06d47`，改前 verify 为 10 脚本/261 断言，AGENTS 的 8/207 过时，已在 §9 报备但不改 AGENTS；改后实测数字与完整 cmd 清单统一以 §8 为准，不凭 exit 0 猜测用例数。
+- **后续与平台**：本轮只 L2.7；待用户验收后再派 L2.8，其后 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，国际版不接手；L12 的历史验收与边界保存在 PROGRESS §30/31。
 
