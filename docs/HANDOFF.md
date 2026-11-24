@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-24（**V0.2.5 L2.9 本地实现完成，待用户 cmd 复跑验收**：相机改为实测可见内容 bbox ÷ 实测视口的 fit-to-content，`camera.zoom` 仅作上限；机制带按实际卡种类分组，tier 定义未改。最终 `npm run verify` 为 **12 scripts / 5959 assertions / 0 FAIL**，相对 L2.8 **新增 250 条**；四类相机极端夹具、三仓库逐步标签、指定截图与移动端均通过。§8.18 是本轮证据与 Windows cmd 验收清单；L2.8 及更早历史保留在 §8.1–§8.17。下一站 = 用户复跑并载入第 4 个随机仓库验证泛化；未结平台事项仍 **5 条**。）
+> 最后更新：2026-11-24（**V0.2.5 L2.9R 本地实现完成，待用户 cmd 复跑验收**：机制带改为固定 384px 轨道、SVG 最大 360px 与 non-scaling-stroke；相机公式抽为纯函数 `fitViewport`，包含优先、永不放大、`minZoom` 只产出告警标记；桌面单跳画布按内容比例收缩，完整上下文与移动端保留原 flex/270px 规则。最终 `npm run verify` 为 **12 scripts / 6436 assertions / 0 FAIL**，相对 L2.9 **新增 477 条**；四档窗口 I1–I3、14 组 Node 纯函数退化输入、I4c 输入域/视口下界、I5 与六张指定截图均通过。§8.21 是本轮证据与合并后的 Windows cmd 验收清单；§8.18–§8.20 为被打回轮历史，不覆盖。下一站 = 用户按新清单复跑并载入第 4 个随机仓库验证泛化；未结平台事项仍 **5 条**。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
@@ -9,7 +9,7 @@
 
 ## 1. 此刻状态
 
-**当前 L2.9（2026-11-24）**：在用户已验收的 L2.8 上修掉两处走查缺陷。最终缩放由实测可见节点/基础边的本地 bbox 与 ResizeObserver 实测 SVG 视口共同推导，`camera.zoom=1` 只是默认偏好上限，完整上下文独立上限 `0.88`； tier 检测保持原样，机制带改为 invoke/stateDelta/branch 与 expand/flow 两组实际标签。冻结 schema、scene 六分支与 HANDOFF §4 均未改，`isoLayout.ts` 本轮获授权但无需修改。最终全量 **12 脚本 / 5959 断言 / 0 FAIL**，相对 L2.8 **+250**；本地开发自测已完成，**用户 cmd 复跑与第 4 个随机仓库走查尚未发生**。
+**当前 L2.9R（2026-11-24，L2.9 打回轮）**：保留 L2.9 的实测 bbox fit-to-content 与机制/结构标签分组，修掉卡宽随卡数反函数变化的问题。卡片固定 384px、SVG 最大 360px、描边 non-scaling-stroke；`fitViewport` 纯函数实现 `zoom=min(maxZoom,fitted)`，完整上下文也统一硬上限 1，`minZoom=0.4` 只返回 `belowReadableFloor`、不钳制、不显示 UI。桌面单跳画布按内容比例在 280px 内收缩，移动端仍 270px。I4c 发现旧布局 httpie 超出 1200 viewBox，已用数据驱动归一化与标签裁剪修正。最终全量 **12 脚本 / 6436 断言 / 0 FAIL**，相对 L2.9 **+477**；本地开发自测已完成，**用户 cmd 复跑与第 4 个随机仓库走查尚未发生**。
 
 **L2.8 已验收历史（2026-11-24，commit `d0e4e5e`）**：真实源码派生 invoke/stateDelta/branch/expand、精确导入证据 flow、三级能力按证据降级；真实 stateDelta 逐行验源 zustand/httpie/fastify = **2/5/5**，空 symbols 为 **11 步 narration / 0 invoke/stateDelta/flow**，全量 **5709/5709**。用户验收记录在 §8.17，本轮不重写历史。
 
@@ -64,7 +64,7 @@
 
 **L14 已完成，待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md`（问答系统提示词权威源：引用硬约束 + 拒答边界）与 `scripts/ask-eval/`（13 题人工评测集 + 23 条显式 `fixture:true` 的 mock 回答 + 判分器 + CLI）。判分全部委托 `@repopilot/evidence` 的 `checkCitation`，工具名只读 `ToolNameSchema`，未重写校验、未复制第二份数组、未 import functions/ 下任何文件。正例 **17/17**、负例自测 **10/10**（五类引用 issue + 四类拒答违规 + 非法工具名全部判红且命中预期原因）、`--case neg-ghost-path` 现场演示幽灵路径判红 exit 1（§8）。四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中，全部不回退。真实问答效果归 Qoder 线上验。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。当前为 **L2.8 本地实现完成、待用户验收**（接手基线 `f1de60a`；最终 12 脚本 / 5709 断言全绿，证据见 §8.8–§8.15）。L2.7 已由用户验收（commit `803e7e8`）。下一站 = 用户验收后 **L10 → L11**；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。当前为 **L2.9R 本地实现完成、待用户 cmd 验收**（L2.9 基线 `85793e9`；最终 12 脚本 / 6436 断言全绿，证据与合并清单见 §8.21）。L2.7 已由用户验收（commit `803e7e8`）。下一站 = 用户验收后 **L10 → L11**；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **L2.7 的输入已到位（2026-11-23 用户反馈，推翻上一轮「L2.7 不是可派发任务」的判定）**：用户给出 4 个具体体验问题——①节点漫游只是镜头移动、不代表机制在运行；②右侧面板缺动态反馈；③依赖固定模块、泛化不足；④信息密度高但缺焦点——并指定参考站 `designed-to-scale.vercel.app`，要求升级为「动态机制可视化系统」：引擎与场景数据解耦、通用视觉动作、面板同步、按源码证据区分结构/机制/真实运行并自动降级、保留源码跳转与 2D 地图。Qoder 只读源码后的裁定与 A/B/C 分层见 §4 第五处与 §7；关键偏离：**参考站的数字是作者为一套虚构教学系统手写的**，真实离线仓库没有等价事实来源，故 C 类（运行时计数）不做、已开平台事项，只落 A（结构计数）+ B（源码可读状态迁移）。
 
@@ -115,10 +115,10 @@
 
 ## 3. 验证复跑配方
 
-**L2.8 最终第 12 条专项**：`scripts/verify/` 下 12 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。L2.8 只加强并迁移两处过期限定，未删除旧覆盖；最终逐项对账见 §8.9。`_raw/` 已删除。
+**L2.9R 最终第 12 条专项**：`scripts/verify/` 下 12 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。L2.9R 保留旧覆盖并新增卡片尺寸、纯相机、I4c/I5 与画布高度判据；最终逐项对账见 §8.21。`_raw/` 已删除。
 
 ```bash
-npm run verify                              # 全量：12 脚本 5959 项断言；逐项对账见 §8.18，不要截尾
+npm run verify                              # 全量：12 脚本 6436 项断言；逐项对账见 §8.21，不要截尾
 node scripts/verify/qca-check.mjs           # 单条冒烟（zustand，7 项）
 node scripts/verify/three-repo-check.mjs    # 三仓库全量 42 项；可传 repo id 只跑部分
 node scripts/verify/repo-switch.mjs         # 仓库切换专项 15 项（zustand↔httpie）
@@ -126,8 +126,8 @@ node scripts/verify/switch-matrix.mjs       # Fix-1 视图切换矩阵 55 项
 node scripts/verify/learningpath-check.mjs  # 导览逐步走完 learningPath 22 项
 node scripts/verify/map-redesign-check.mjs  # 分层地图 + 导览交互 28 项
 node scripts/verify/demo-mode-check.mjs     # 独立演示 + 源码联动 + 移动端 36 项
-node scripts/verify/demo-engine-check.mjs   # 三仓库指标/焦点/镜头/机制/chip/测试替身，3074 项
-node scripts/verify/demo-mechanism-check.mjs # 机制正反例/真实 stateDelta/空 symbols/性能/相机极端，2624 项
+node scripts/verify/demo-engine-check.mjs   # 三仓库指标/焦点/纯相机/I4c/I5/画布高度/机制/chip/测试替身，3166 项
+node scripts/verify/demo-mechanism-check.mjs # 机制正反例/真实 stateDelta/空 symbols/性能/I1–I3/相机极端，3009 项
 node scripts/verify/layout-overlap-check.mjs # L2 三仓库节点/标签矩形 + httpie 移动端 18 项
 node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/t1200）11 项
 node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌面 23 + 移动 4）
@@ -281,23 +281,20 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**L2.8 本轮未新增平台事项，未结仍为 5 条**（上述已划线推迟项不重复计数）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是国际版实例；国际版不可接手这些事项。本地开发与浏览器验证不受此限制。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
+**L2.9R 本轮未新增平台事项，未结仍为 5 条**（上述已划线推迟项不重复计数）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是国际版实例；国际版不可接手这些事项。本地开发与浏览器验证不受此限制。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
 
 ## 6. 变更
 
-本轮从 `f1de60a4ce60cdc0da1df6616003d340d26a16c0` 接手 **V0.2.5 L2.8**；`cc4d177` 是未验收的初版快照，已包含 `derive/calls.ts`、`derive/source.ts`、真实 `stateEvents.ts`、三层 `capabilities.ts`、四类机制渲染与 `demo-mechanism-check.mjs` 登记。本轮在其上完成排错、加强判据并交付，只修改以下 9 个源码/测试文件与本文件、`docs/PROGRESS.md`：
+本轮从 `fe93fec` 接手 **V0.2.5 L2.9R**，只修改以下 6 个源码/测试文件与本文件、`docs/PROGRESS.md`：
 
-- `web/src/lib/demo/derive/source.ts`：保留按文件惰性缓存与原文/掩码双视图；可调用符号只认真实函数声明或直接函数/箭头初始化，排除类型注解里的 `=>` 与对象容器。
-- `web/src/lib/demo/derive/calls.ts`：`invoke` 仍只从 `pack.source` + `RepoSymbol.line/endLine` 派生；`branch` 拒绝只有 `if (` 的不完整条件行。
-- `web/src/lib/demo/derive/stateEvents.ts`：改为逐 callable、逐词法作用域配对初始字面量与后续显式赋值；增加同名过滤、声明屏障、块退出/嵌套遮蔽/默认参数/关键字参数护栏，两条引用都经真实 `checkCitation` 才出行。
-- `web/src/lib/demo/derive/buildScene.ts`：移除共享依赖匹配器，改为精确匹配 import/reexport/type-only/require 与 Python 相对/绝对导入；每条 flow 都由真实导入语句引用支撑，graph 只提供可选映射。
-- `web/src/lib/demo/engine.tsx`：为有源码证据但无 graph 映射的 flow 增加独立卡片；机制卡继续覆盖 invoke/stateDelta/branch/expand，播放暂停同步冻结 SVG。
-- `web/src/lib/demo/panel.tsx`：状态/调用/分支/结构行显示原始源码与 CitationChip；关系按钮使用复合 key，消除重复 graph edge id 与无映射 flow 的 React key 警告。
-- `web/src/lib/isoLayout.ts`：学习路径模块 id 去重，避免合成测试宿主中同一模块重复出现时产生重复 SVG key。
-- `scripts/verify/demo-engine-check.mjs`：独立 TypeScript AST/Python 词法 oracle、逐动作源码校验、精确 flow 映射、chip 集合扩展为 learningStep ∪ 本步动作引用；修正 chip 遍历参数与 callable oracle。
-- `scripts/verify/demo-mechanism-check.mjs`：落实仓库无关的逐行 stateDelta 正向校验，补齐 R1–R7、类型箭头别名等硬零行负例；保留真实仓库、空 symbols、真实 chip 点击、SVG 播放、移动端、memo/不重扫与控制台门禁。
+- `web/src/components/DemoView.css`：机制/结构卡片改用固定 384px 轨道，示意图限宽 360px；桌面单跳画布按内容比例收缩，完整上下文与移动端规则保留。
+- `web/src/lib/demo/camera.ts`（新建）：纯函数 `fitViewport` 与 `fitCanvasHeight`；包含优先、硬上限 1、`minZoom` 只返回 `belowReadableFloor`。
+- `web/src/lib/demo/engine.tsx`：DOM 只测稳定 bbox 并委托纯相机；机制图描边加 `non-scaling-stroke`；节点卡片与标签遵守布局归一化后的 `node.scale`。
+- `web/src/lib/isoLayout.ts`：原始节点包围盒等比归一化到 1200×620 viewBox（16px 内边距、scale≤1），修复 httpie 越界。
+- `scripts/verify/demo-engine-check.mjs`：新增 14 组 Node-only 相机用例、I4c 五档固定 1200×620 viewBox 与下界、真实局部/屏幕包含、I5、内容派生画布高度、完整上下文与移动端断言。
+- `scripts/verify/demo-mechanism-check.mjs`：新增 1280/1440/1920/2560 × 三仓库 I1–I3 矩阵、scene/DOM 卡数与分组逐项对齐、非空标签/分组防空过、卡数组合内存夹具、渲染字号/描边/分组等宽与六张截图。
 
-冻结的 `packages/schema/src/index.ts`、`web/src/lib/demo/scene.ts`、HANDOFF §4 均零改动；未改 AGENTS.md、TASKS.md、MapView/mapLayout、store、packages/pipeline/functions、真实工件/公开数据、依赖或 lockfile。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器只访问本机开发服务。
+冻结的 `packages/schema/src/index.ts`、`web/src/lib/demo/scene.ts`、HANDOFF §4 的 `camera` 形状、`artifacts/`、SCHEMA_VERSION 均零改动；未改 AGENTS.md、TASKS.md、MapView/mapLayout、store、packages/pipeline/functions、真实工件/公开数据、依赖或 lockfile。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器只访问本机开发服务。完整交付证据与用户清单见 §8.21。
 
 
 ## 7. 决策
@@ -312,10 +309,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **checkCitation 适配不填假答案**：校验器实际不读 challenges，派生入口使用仅内存的 `{ ...pack, challenges: [] }` 视图；不改 evidence 导出、schema 或真实工件。校验器只证明引用真实，语义结论由独立 AST/词法 oracle 与原文对照补足。
 - **测试替身隔离**：合成 pack 只存在专项脚本的内存 React host，醒目标注 TEST DOUBLE / NOT REAL ARTIFACT、semantic=mock、fixture=true；不替换正常 App pack/store/storage，不写 artifacts 或 web/public/data。正例防「全拒绝假绿」，R1–R7 负例全部硬判 0 行。
 - **视觉与边界**：保留 L2.7 的单跳焦点、完整上下文、RAF、移动端纵向布局与减少动态效果；C 类运行时量仍禁止。§5 平台事项留给 CN，本轮不重跑账户探针、不推断会话归属。
+- **（L2.9R）卡片几何与镜头几何分离**：卡宽固定 384px、SVG 限宽 360px，不再用镜头缩放解释卡片字号；完整上下文也统一 `maxZoom=1`，稀疏步留白由桌面画布按内容缩高让位。
+- **（L2.9R）纯函数与布局归一化**：`fitViewport` 放新建 `camera.ts`，`zoom=min(maxZoom,fitted)`；`minZoom` 只产出标记。`isoLayout.ts` 先保证真实 bounds 落在 viewBox 内，I4c 再以 68 个真实样本和五档视口实测判可达性。
 
 ## 8. 验证证据
 
-**L2.8 最终开发自测（2026-11-24，本机 Git Bash 调度 Node/npm + 系统 Edge）**：基线是 §1 的 `f1de60a`；最终全量日志为 `scripts/verify/.shots/l2.8-final.log`（已忽略、不提交），完整运行未截尾。§8.1–§8.7 保留 L2.7 与中断快照历史；**L2.8 最终证据从 §8.8 开始**。下列结果都是开发自测，不冒充用户验收。
+**L2.9R 最终开发自测（2026-11-24，本机 Git Bash 调度 Node/npm + 系统 Edge）**：基线是 `fe93fec`；最终全量日志为 `scripts/verify/.shots/l2.9r-full-verify-final.log`（已忽略、不提交），完整运行未截尾。§8.1–§8.20 保留 L2.7–L2.9R 规格历史；**L2.9R 最终交付证据从 §8.21 开始**。下列结果都是开发自测，不冒充用户验收。
 
 ### 8.1 实际命令与可数输出
 
@@ -731,11 +730,17 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **（CN L2.9R）修 A 会放大 B 的隐患**：把 1 个 grid 拆成 2 个（为了标签一致性）在结构上是对的，但它改变了每个 grid 的卡数，间接把卡宽乘了 2~4。**任何"拆分容器"的改动都要重新验证容器内尺寸类判据**，不能只验文案与 tier。
 - **（CN L2.9R 自纠）我写的 I4 两条子句在数学上互斥**：原文同时要求 `minZoom ≤ zoom ≤ maxZoom` 与 `bounds.width × zoom ≤ viewport.width − 2×padding`。取 `bounds.width = 10 × viewport.width` 时后者要求 `zoom ≈ 0.0999`，前者要求 `zoom ≥ 0.4`——不可能同时成立。执行方（国际版）在开工前发现并上报，判定正确。**根因是我凭空造了一个真实产品里到不了的输入**：`bounds` 恒 ⊆ 布局尺寸（`isoLayout.ts` 的 `ISO_VIEW_WIDTH = 1200`），桌面最窄档 1280 的 `fitted` 下界约 0.69，永远碰不到 0.4；只有移动端可能触发。这是本会话第 4 个判据缺陷，类型与前三个不同：**造合成夹具时必须先算真实输入域的上/下界**，否则夹具会证明一条不存在的约束。已改为：包含（I4a）与不放大（I4b）为硬不变量、互斥时包含优先，`minZoom` 降级为只产出 `belowReadableFloor` 的告警阈值、不参与钳制，并新增 I4c 要求实测输入域上界。
 
+- **（CN L2.9R）I4c 的旧输入域前提曾被真实数据推翻**：httpie 原始布局最右节点到 x≈1366，超过 1200 viewBox；不是所有 bounds 天然小于布局。已先做等比归一化，再用 68 个真实样本证明最大 1168×518.9044、0 越界。
+- **（CN L2.9R）0.69 粗算混用了坐标系**：桌面 fitted 实测为 0.885714，390 档为 0.913043，均不触发 0.4 告警。`widthOnly` 只是屏幕宽/viewBox 宽，不能直接当局部坐标 zoom。
+- **（CN L2.9R）SVG 文字 bbox 高度不是 font-size**：尺寸回归用 computed font-size × viewBox scale；bbox height 仅作诊断。
+- **（CN L2.9R）卡片数量组合在真实工件里不齐全**：缺项用明确标注的内存 DOM clone 补，不修改真实派生/工件；步 1 规格与真实三卡形状冲突也按事实记录。
+- **（CN L2.9R）AGENTS.md 的 verify 计数仍是历史 5959**：本轮落点清单禁止改 AGENTS.md，因此未越界同步；当前可复跑配方以 HANDOFF §3 与 §8.21 的 **6436** 为准，后续获授权时再改规则文件。
+
 ## 10. 下一步
 
-- **L2.9 打回，改派 L2.9R**：用户走查报「模块少了就自动放大图片、且更多步骤新出现该问题」。CN 定位为 `DemoView.css:100` 的 `auto-fit + 1fr` 卡宽拉伸 + `:104/:107` 的 SVG viewBox 字号缩放，**与画布镜头无关**；L2.9 把机制带拆成两个 grid 反而放大了它（单组卡数更少 → 每张更宽）。L2.9 的 fit-to-content 与标签分组两项**保留不回滚**。§8.18 的 11 条清单**挂起**，与 L2.9R 交付合并成一份清单再跑，避免用户跑两遍。规格见 TASKS.md「L2.9R」。
-- **L2.9R 规格已就地更正（不占额外轮次）**：执行方上报 I4 两条子句互斥，CN 判为规格缺陷并修订 TASKS.md——包含优先、`minZoom` 降级为告警阈值、新增 I4c 输入域上界。答复已转达，本轮代码范围与落点清单未变，**不需要重派**。
-- **L2.9 的两项成果仍然有效**：fit-to-content 与标签分组不回滚，§8.18 的 11 条清单证据作为历史记录保留；但清单**挂起不单独跑**，等 L2.9R 交付后合并成一份新清单一次跑完。
+- **2026-11-24（CN L2.9R，本地全量验证已通过）**：本地 12/12 脚本、6436/6436 断言通过；截图含 2560 与 390。用户验收尚未运行，由用户在 Windows cmd 执行合并后的 §8.21「用户必跑清单」。
+- **先运行 §8.21 合并清单**：第 6 条单独跑 14 个 Node-only camera 用例并核对 I4c，其余条目在一条 cmd 窗口按顺序执行；§8.18 历史清单不再单独挂起。
+- **L2.9 两项成果仍有效**：fit-to-content 与标签分组不回滚；其 11 条仍有效检查已并入 §8.21，并迁移了 #11 不再成立的旧 zoom 判据。
 - **第 4 个随机仓库由用户执行**：本地三仓库与四个合成极端只证明仓库无关算法通过现有判据；随机仓库泛化走查仍待用户加载，不在本轮自动扩范围。
 - **判据更正已落地，不再回到旧版**：L2.7 的「禁止机制动作」「chip 只能来自 learningStep」已迁移并加强为逐动作验源与引用并集；「httpie/fastify 必须 0 状态行」已删除，替身是仓库无关的正向逐条校验 + R1–R7 硬零例。不许改回阈值、warn、跳过或按仓库名分支。
 - **签字后再开 L10 → L11**；L2.6 可另派但不混入 L2.8；L17 仍需 V0.3 联调与 Function 骨架定型。L12 已验收历史不重做。
@@ -753,15 +758,15 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **真实状态计数与证据**：zustand/httpie/fastify = 2/5/5，全部逐条通过双引用/原文/DOM；httpie `downloads.py:113→118`、fastify `reply.js:775→782` 的原文与最终文案见 §8.10。0 行仓库合法，禁止阈值/warn/跳过。
 - **合成正反例隔离**：只在专项内存 React host，醒目标注 TEST DOUBLE / NOT REAL ARTIFACT、semantic=mock、fixture=true；不写 artifacts/public data，不替换正常 App/store/storage。R1–R7 全部硬零，JS/Python 正例防全拒绝假绿。
 - **断言迁移已加强**：旧「禁止机制动作」「chip 只能来自 learningStep」已改为逐动作验源和引用并集；旧「httpie/fastify 0 状态行」已作废。旧断言原文、新断言原文与指定 raw diff 见 §8.11–§8.12，不许回退。
-- **L2.9 相机语义**：`camera.zoom` 只作上限/偏好，不再表示最终 DOM scale；最终 `zoom=min(上限, 实测可用 SVG 宽度/内容宽, 实测可用 SVG 高度/内容高)`，内容居中，完整上下文独立上限 0.88。禁止邻居数系数与 600 魔数；SMIL 脉冲不参与稳定结构 bbox。
-- **（L2.9R 用户裁定）画布永不放大**：`fitViewport(bounds, viewport, {minZoom:0.4, maxZoom:1, padding:16})` 是客户端纯函数，`maxZoom` 恒为 1——画布内容是节点 + 文字标签，宁可留白也不用放大文字换填充。**两条硬不变量互斥时包含优先**：`zoom = min(maxZoom, fitted)` 保证内容永不溢出；`minZoom` **不是钳制下界**，只产出 `belowReadableFloor` 标记，禁止写成 `Math.max(minZoom, fitted)`。DOM 侧只量 bbox 与写 transform，公式不得留在组件里；缩小分支必须能用 node 直跑穷举验证（含 `viewport.height=0`、`bounds.width=0` 等退化输入）。**造合成夹具前先算真实输入域**：`bounds` 恒 ⊆ 布局 1200×620，桌面 `fitted` 下界约 0.69，故 `belowReadableFloor` 在桌面不可能触发。
-- **（L2.9R）机制带卡宽与卡数无关**：轨道 `repeat(auto-fill, 384px)` + `justify-content:start`，示意图 `width:min(360px,100%)`，描边 `non-scaling-stroke`。判据 I1/I2/I3：倍率 ∈[0.90,1.00]、标签实测字高 ∈[10.5,12.6]px、1 卡步与 ≥4 卡步卡宽差 ≤1px、**分组不得改变卡宽**。`auto-fit + 1fr` 在本项目禁用——它把卡宽变成卡数的反函数。
+- **（L2.9R 取代 L2.9 旧相机语义）画布永不放大**：`fitViewport(bounds, viewport, {minZoom:0.4, maxZoom:1, padding:16})` 是客户端纯函数；`maxZoom` 硬封顶 1，完整上下文不再用 0.88。**两条硬不变量互斥时包含优先**：`zoom = min(maxZoom, fitted)`；`minZoom` **不是钳制下界**，只产出 `belowReadableFloor`，禁止写成 `Math.max(minZoom, fitted)`，也不得渲染 UI 告警。DOM 只量稳定可见节点与基础边的 bbox、写 transform；SMIL 脉冲不参与。Node 纯函数用例覆盖 `viewport.height=0`、`bounds.width=0` 等退化输入。
+- **（L2.9R）先证真实输入域，再判告警可达性**：原始 httpie 几何曾越出 1200 viewBox，已用 `isoLayout.ts` 数据驱动等比归一化修复。68 个真实 bounds 样本最大 1168×518.9044、0 越界；1280/1440/1920/2560 实测 fitted 下界 0.885714，390 档 0.913043，五档均 `belowReadableFloor=false`。**旧 0.69 粗算错误，废弃**；不得把当前五档结果外推为所有移动端视口。
+- **（L2.9R）机制带卡宽与卡数无关**：轨道 `repeat(auto-fill, 384px)` + `justify-content:start`，示意图 `width:min(360px,100%)`，描边 `non-scaling-stroke`。判据 I1/I2/I3：倍率 ∈[0.90,1.00]、标签渲染字号 = computed font-size × viewBox scale，∈[10.5,12.6]px、1 卡步与 ≥4 卡步卡宽差 ≤1px、**分组不得改变卡宽**。SVG text bbox height 不是 font-size。`auto-fit + 1fr` 在本项目禁用——它把卡宽变成卡数的反函数。
 - **（L2.9R）验收视口必须含用户实际宽度**：verify 固定 1440×900 会漏掉尺寸类缺陷（同一 bug 在 1440 是 2.67×、2560 是 5.6×）。尺寸类判据一律四档窗口 1280/1440/1920/2560 各测一次。
 - **L2.9 标签语义**：tier 定义不改；只有 invoke/stateDelta/branch 卡进入「源码机制」组，expand/flow 进入「结构展开」组。`tier !== mechanism` 时 DOM 不得出现「源码机制」文本节点。
-- **最终验证事实**：12 脚本 / 5959 断言 / 0 FAIL；逐脚本 `7+42+15+55+22+28+36+3074+2624+18+11+27`，相对 L2.8 新增 250（engine +69、mechanism +181）。web/pipeline typecheck、web build 461 modules + 119 files 0 hits、zustand 防线 14/14 全绿；浏览器 console/pageerror 0。
+- **L2.9R 最终本地验证事实**：12 脚本 / 6436 断言 / 0 FAIL；逐脚本 `7+42+15+55+22+28+36+3166+3009+18+11+27`，相对 5959 新增 477（engine +92、mechanism +385；camera 纯函数另 14/14）。web/pipeline typecheck、web build 462 modules + 120 files 0 hits、zustand 防线 14/14 全绿；浏览器 console/pageerror 0。这是本地证据，不是用户 Windows cmd 复核结论。
 - **失败子任务不是测试失败**：右侧旧断言迁移子代理被推理服务 HTTP 403 中断，不是脚本崩溃或断言红；主会话检查其半成品后完成，最终结果以日志为准。
 - **取证规矩继续有效**：测试计数才是判据，退出码不是；cmd 清单必须自包含；中文 findstr 会假绿；`r.ok(..., true)` 永真占位禁止；仓库名搜索必须同时证明实际文件数。
-- **下一步**：等待用户按 §8.18 复跑验收并载入第 4 个随机仓库；通过后再开 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，全部留给 CN。
+- **下一步**：等待用户按 §8.21 合并清单在 Windows cmd 复跑验收并载入第 4 个随机仓库；本地 6436/6436 不代替用户复核。通过后再开 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，全部留给 CN。
 
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
@@ -972,10 +977,215 @@ node -e "const fs=require('fs');const t=fs.readFileSync('scripts/verify/.shots/l
 
 - **判定：上报成立，缺陷在 CN 的规格原文**（TASKS.md L2.9R 判据 I4，非执行方实现问题）。原文要求 `minZoom ≤ zoom ≤ maxZoom` **且** `bounds.width × zoom ≤ viewport.width − 2×padding`；代入 `bounds.width = 10 × viewport.width` 得 `zoom ≤ 0.0999` 与 `zoom ≥ 0.4`，互斥。
 - **三个候选里选"包含优先"，理由**：本项目的既有裁定是「内容永不溢出画布、也永不靠平移隐藏内容」（L2.9 已把「内容 ⊆ 视口 ±1px」写成硬断言并计入 5959）。若改为 0.4 下限优先，宽内容会溢出，正是本轮要打回的缺陷类别；"暂停"浪费一轮且矛盾不会自行消失。
-- **我漏掉的事实**：`bounds` 恒 ⊆ 布局尺寸（`web/src/lib/isoLayout.ts` 的 `ISO_VIEW_WIDTH = 1200`、`ISO_VIEW_HEIGHT = 620`），所以 `bounds.width = 10 × viewport.width` **在真实调用路径上不可达**——桌面最窄档 1280 的 `fitted` 理论下界约 0.69，永远大于 0.4；只有移动端（~390，下界约 0.30）且本步可见内容横跨整个 1200 布局时才可能低于 0.4。我造了一个产品到不了的夹具，却没写真实输入域上界，这是缺陷得以藏身的直接原因。
+- **我漏掉的事实**：`bounds` 恒 ⊆ 布局尺寸（`web/src/lib/isoLayout.ts` 的 `ISO_VIEW_WIDTH = 1200`、`ISO_VIEW_HEIGHT = 620`），所以 `bounds.width = 10 × viewport.width` **在真实调用路径上不可达**——桌面最窄档 1280 的 `fitted` 理论下界约 0.69，永远大于 0.4；只有移动端（~390，下界约 0.30）且本步可见内容横跨整个 1200 布局时才可能低于 0.4。我造了一个产品到不了的夹具，却没写真实输入域上界，这是缺陷得以藏身的直接原因。**后续 I4c 实测推翻本条前提**：旧 httpie 节点确实越界，0.69 粗算也不成立；以 §8.21 的布局修复与 0.885714/0.913043 实测为准。
 - **修订内容**（已写入 TASKS.md L2.9R，代码范围与落点清单未变）：
   1. 目标 2 补实现形式：`zoom = min(maxZoom, fitted)`，**禁止** `Math.max(minZoom, fitted)`；返回值加 `belowReadableFloor`，`minZoom` 降级为纯告警阈值。
   2. I4 拆成 **I4a 包含**（无例外）与 **I4b 不放大**（`zoom ≤ 1`），并写明 `10×` 那组的正确输出是 `zoom ≈ 0.0999` + 标记 `true`，不是 `0.4`。
   3. 新增 **I4c 输入域上界**：断言 `bounds.width ≤ layout.width`，并输出桌面四档 + 移动 390 的 `fitted` 实测下界，用于证明 `belowReadableFloor` 在桌面不可能触发；CN 的 0.69 粗算若与实测不符，以实测为准并写进 HANDOFF「决策」。
 - **界面提示本轮不加**：`belowReadableFloor` 只进断言与返回值；若真实数据（移动端）触发，再决定是否加文案，属新任务。
 - **本轮 CN 动作**：只改 `TASKS.md` / `docs/HANDOFF.md` / `docs/PROGRESS.md` 三个文档并 commit，零代码、零 credits、零平台操作。答复文本由 CN 起草、用户转达国际版。
+
+### 8.21 V0.2.5 L2.9R 交付证据与合并用户清单（2026-11-24，本地实现完成，**不是用户验收**）
+
+**状态**：L2.9 的 fit-to-content 与标签分组保留；卡宽、纯相机函数、画布高度三项打回目标均已落地。最终 `npm run verify` 为 **12/12 脚本、6436/6436 断言、0 FAIL**，相对 L2.9 的 5959 **新增 477**。冻结 schema、`scene.ts`、HANDOFF §4 的 `camera` 形状、`artifacts/`、`SCHEMA_VERSION` 均零改动；零 QCA、零 credits、零 SQL、零平台操作，未读取 `pipeline/.env`。**用户尚未在 Windows cmd 复跑，第 4 个随机仓库也尚未走查；不得把本地开发自测写成用户验收。**
+
+#### 变更
+
+- `web/src/components/DemoView.css`：机制/结构两个 grid 都改为 `repeat(auto-fill, 384px)` + `justify-content:start`；`.demo-action-svg` 改为 `width:min(360px,100%)`；移动端保留单列 `minmax(0,1fr)`。桌面单跳画布使用 `--demo-canvas-fit-height` 固定 flex basis/height，完整上下文仍 `flex:1 0 280px`，移动端仍 270px。
+- `web/src/lib/demo/camera.ts`（新建）：纯函数 `fitViewport(bounds, viewport, {minZoom,maxZoom,padding}) → {zoom,x,y,belowReadableFloor}`，以及画布高度函数 `fitCanvasHeight`。无 React、DOM、仓库名或依赖，可 Node 直跑。
+- `web/src/lib/demo/engine.tsx`：删除内联 fitted 公式与完整上下文 `0.88` 上限，统一调用 `fitViewport`，`maxZoom=1`；DOM 只量稳定可见节点/基础边 `getBBox()`、换算 viewBox scale、写 transform。`belowReadableFloor` 不渲染 UI。所有机制示意图描边加 `vector-effect="non-scaling-stroke"`。
+- `web/src/lib/isoLayout.ts`：I4c 暴露旧固定原点/网格让 httpie 最右节点超出 1200 viewBox；改为对原始节点包围盒做等比归一化（16px 内边距、scale≤1），节点卡片/标签随 `node.scale` 缩放。长标签每行最多 12 code points，防止文字 bbox 反超节点卡片。
+- `scripts/verify/demo-engine-check.mjs`：新增 14 组 Node-only 相机用例、I4c 五档固定 1200×620 viewBox 与理论下界、真实局部 bounds 四边包含、I5 显式 `z≤1`、34 个真实步骤的内容比例画布高度、完整上下文 flex 恢复与移动端 270px 断言。
+- `scripts/verify/demo-mechanism-check.mjs`：新增四档窗口 × 三仓库逐卡测量、scene/DOM 卡数与分组对齐、I2 一卡/≥四卡、I3 两组独立与等宽、非空标签/分组防空过、标签渲染字号、non-scaling-stroke、指定步骤真实卡片形状与六张截图。真实数据缺卡数组合时只用内存 DOM clone，每张 clone 自身带 `data-l29r-test-double="true"` 与可见 `TEST DOUBLE / NOT REAL ARTIFACT` 文字，不写工件。
+- `docs/HANDOFF.md`：本交付节与合并清单；`docs/PROGRESS.md`：只追加 L2.9R 实施记录。
+
+#### 决策
+
+- **纯函数放新建 `camera.ts`，不放 `isoLayout.ts`**：相机运算属于客户端视图几何，`isoLayout.ts` 继续只负责布局；分开后 Node 无需解析 React/extensionless import 即可直跑 14 组退化输入。
+- **包含优先，永不放大**：实现逐字为 `zoom=Math.min(maxZoom,fitted)`；`maxZoom` 内部再封顶 1。`minZoom=0.4` 只计算 `belowReadableFloor`，不参与钳制；全仓库 grep 禁止 `Math.max(minZoom,fitted)`。
+- **完整上下文也统一上限 1**：L2.9R 用户裁定 `maxZoom` 恒为 1，旧 `CONTEXT_ZOOM_LIMIT=0.88` 删除；完整上下文的保留要求是内容包含与 `flex:1 0 280px`，不是旧 0.88 特例。
+- **画布高度是独立问题，不改镜头来填空**：`showContext=false` 的桌面高度为 `min(280,(viewportWidth-32)×bounds.height/bounds.width+32)`，不附加“必须有机制卡”条件；移动端与完整上下文不套该规则。真实 34 步全部验证该规则，其中 33 步为 280px、1 步为 276.42px；不虚构“大幅收缩”。
+- **I4c 实测纠正 CN 的 0.69 粗算**：`widthOnly=(canvasWidth-32)/1200` 与局部坐标的 `zoom` 不是同一个量。桌面 280px 高度先决定 `viewScale=280/620`，换算后纵向可用高度只剩 549.14 个 viewBox 单位，故四档桌面最坏 fitted 都是 **0.885714**；390×844 的 270px 高度不卡纵向，宽度换算后拟合值为 **0.913043**。五档均 `belowReadableFloor=false`，不能外推为“所有移动端永不触发”。
+- **字号按渲染 font-size 量，不把文字 bbox 高度当字号**：SVG `getBoundingClientRect().height` 实测约 16px，即使渲染字号只有约 11.93px；I1 使用 `parseFloat(getComputedStyle(label).fontSize) × svgRenderedWidth/viewBoxWidth`，bbox height 仅留作诊断。
+- **稳定结构几何排除 SMIL 脉冲**：生产拟合与测试都 union 可见节点 + 基础 `.demo-edge`，不用含 `animateMotion` 的临时父组 bbox；屏幕包含仍独立取稳定节点/基础边矩形。
+- **步 1 规格与真实派生不一致，按事实记录**：TASKS 写“zustand 步 1 只有 1 张 expand 卡”，真实 `buildScene` 在该步派生 **invoke + branch + expand 共 3 张**。真正只有 1 张 expand 的是步 7 和步 11；本轮保留步 1 截图并断言真实三卡，用步 7 承担单卡/2560 回归。没有改生产派生或工件来凑规格。
+
+#### zoom 相关旧断言逐条迁移（基线 `85793e9`）
+
+| 旧断言/口径 | 新断言/口径 | 去向与加强 |
+|---|---|---|
+| engine：`镜头按实测 bbox/视口拟合且不越过偏好上限`，`cameraFitOK(state,step.camera.zoom)` | `镜头按实测 bbox/视口拟合且不越过硬上限`，`cameraFitOK(state,1)` + 局部 bounds 四边在 viewBox 内 | 每条真实步骤保留；上限语义改硬 1，输入域包含新增 |
+| engine：完整上下文 `cameraFitOK(full,0.88)` | `cameraFitOK(full,1)` + `fitContent=false` + `flexGrow=1/flexShrink=0/flexBasis=280px` | 旧 0.88 特例按用户裁定删除，flex 保留改为显式断言 |
+| engine：移动端 `cameraFitOK(state,1)` | 原断言保留并加局部 bounds；另加 `画布不随内容收缩，保持 270px` | 包含加强，移动端规则新增独立断言 |
+| mechanism：逐步 `cameraFitOK(state,step.camera.zoom)` | `cameraFitOK(state)`，内部硬上限 1 | 三仓库每一步保留，不再读偏好字段 |
+| mechanism：指定步 `bandGroupsOK && cameraFitOK(state,step.camera.zoom)` | `bandGroupsOK && cameraFitOK(state)` + 真实卡片形状断言 | 指定步不变量保留，新增步 1/7/10 形状 |
+| mechanism：四个极端夹具 `cameraFitOK(state,scene.steps[0].camera.zoom)` | `cameraFitOK(state)` | 极端夹具不变量保留，统一硬上限 |
+| mechanism 静态：内联 `fittedZoom` 与 `CONTEXT_ZOOM_LIMIT` grep | 独立 `fitViewport` 导出/调用、`Math.min(maxZoom,fitted)`、禁 `Math.max(minZoom,fitted)`、`belowReadableFloor`、组件无 `fittedZoom` | 静态断言替换为纯函数边界，未删覆盖 |
+| engine RAF：moving 落定、起终平移/正缩放、真实中间态、终点复现、旧 RAF 取消 | **五条逐字保留** | L2.7/L2.9 的过渡与取消覆盖不回退 |
+| §8.18 必跑 #11：真实日志必须出现非 1/非 0.88 的缩小值 | 纯函数 10× 宽夹具必须输出 `0.0999 + belowReadableFloor=true`；全部真实 DOM 仍逐条 `z≤1`；I4c 输出五档真实输入域下界 | 旧 0.88 sentinel 已删除，布局归一化后默认真实视口不保证缩小；改用“纯函数缩小分支 + 真实 DOM 不放大/包含 + 理论下界”三项合并证明，不靠伪造工件凑真实缩小 |
+
+L2.8 的“DOM scale 等于 `camera.zoom`”已在 §8.18 迁移为独立拟合公式，L2.9R 没有把它改回去。
+
+#### 验证证据
+
+| 脚本 | L2.9 基线 | L2.9R 最终 | 新增 |
+|---|---:|---:|---:|
+| qca-check | 7/7 | 7/7 | 0 |
+| three-repo-check | 42/42 | 42/42 | 0 |
+| repo-switch | 15/15 | 15/15 | 0 |
+| switch-matrix | 55/55 | 55/55 | 0 |
+| learningpath-check | 22/22 | 22/22 | 0 |
+| map-redesign-check | 28/28 | 28/28 | 0 |
+| demo-mode-check | 36/36 | 36/36 | 0 |
+| demo-engine-check | 3074/3074 | **3166/3166** | **+92** |
+| demo-mechanism-check | 2624/2624 | **3009/3009** | **+385** |
+| layout-overlap-check | 18/18 | 18/18 | 0 |
+| mobile-overflow-check | 11/11 | 11/11 | 0 |
+| open-challenge-check | 27/27 | 27/27 | 0 |
+| **合计** | **5959/5959** | **6436/6436** | **+477** |
+
+- `npm run verify`：**12/12 脚本，6436/6436，0 FAIL**；原有脚本逐项不减，浏览器 console/pageerror 0。
+- 最终汇总前一次运行曾在 `qca-check` 首屏 `.module-node` 等待超时（当时其余 11 脚本通过）；失败日志保留为 `scripts/verify/.shots/l2.9r-full-verify-pre-final-failed.log`，未改脚本或判据，随后最终全量重跑通过。另一次进行中的回归因发现画布收缩范围过窄而主动停止，日志保留为 `l2.9r-full-verify-stopped-for-scope-fix.log`；以 `l2.9r-full-verify-final.log` 为最终证据。
+- engine 新增 **92** = 纯函数 14 + 真实步骤 I5 34 + 内容比例画布高度 34 + I4c 桌面四档 4 + I4c 五档固定 viewBox 5 + 移动端 270px 1。mechanism 新增 **385** 包含四档窗口矩阵、分组独立等宽、卡数组合、字号/描边与指定步形状；纯函数 14 已计入 engine，不重复计数。
+- `node scripts/verify/demo-engine-check.mjs --camera-pure`：**14/14**；`ten-times-wide` 输出 `zoom=0.0999, belowReadableFloor=true`，`zero-viewport-height` / `zero-bounds-width` / 空 bounds / 非有限 viewport 均有限且不 NaN。
+- I4c 真实输入域：engine 日志共 **68** 个单跳/完整上下文样本，viewBox 逐样本固定 **1200×620**，局部 bounds 四边越界 **0**；最大局部宽 **1168**（≤1200）、最大局部高 **518.9044**（≤620）。五档视口另各加 1 条固定 viewBox 断言，布局与 viewBox 同时放大不再能假绿。
+- I4c 五档实测（桌面 canvas 280px、移动 270px）：
+
+  | 视口 | canvas 宽 | widthOnly（仅宽度粗量，非 zoom） | fitted 理论下界 | belowReadableFloor |
+  |---:|---:|---:|---:|---|
+  | 1280×900 | 856 | 0.686667 | 0.885714 | false |
+  | 1440×900 | 1016 | 0.820000 | 0.885714 | false |
+  | 1920×900 | 1496 | 1.000000 | 0.885714 | false |
+  | 2560×900 | 2136 | 1.000000 | 0.885714 | false |
+  | 390×844 | 368 | 0.280000 | 0.913043 | false |
+
+- I1–I3 矩阵：1280/1440/1920/2560 × zustand/httpie/fastify 全逐步通过；真实卡宽均 384px，1 卡与 ≥4 卡差 0px，机制/结构组独立 1→4 卡内存夹具也均为 384px。
+- `npm run typecheck --workspace=@repopilot/pipeline` 与 `--workspace=@repopilot/web`：通过。
+- `npm run build --workspace=@repopilot/web`：**462 modules transformed**；`scan-secrets: PASS (120 text files scanned, 0 hits)`。
+- zustand 防线：`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test`，**14/14，无跳过**。
+- 六张截图已实际查看并核对 PNG 头尺寸：`l2.9r-zustand-step-01.png`（1440×900，真实 invoke/branch/expand 三卡）、`l2.9r-zustand-step-07.png`（1440×900，单 expand）、`l2.9r-zustand-step-10.png`（**2560×1440**，3 机制 + 2 结构完整可见）、`l2.9r-httpie-step-10.png`（1440×900）、`l2.9r-zustand-step-07-2560.png`（2560×900）、`l2.9r-mobile-390x844.png`（390×844）。首版步 10 用 1440×900/1200 高只拍到首行，已改 2560×1440 重抓，未把裁切图当验收图。
+
+#### 顺手发现
+
+- 旧 `isoLayout` 的“bounds 恒 ⊆ viewBox”前提不成立：httpie 原始最右节点到 x≈1366，超出 1200。I4c 不是只补一条断言，而是先修布局归一化，再让所有真实样本四边包含可判伪。
+- 真实工件没有覆盖所有卡数组合：zustand 结构组无 ≥4、httpie 机制组无恰好 1、fastify 无单卡总步。测试用醒目标记的内存 clone 补洞，未改真实派生、工件或公开数据。
+- 标签 bbox 高度与 CSS font-size 是不同指标；首轮误用 bbox 高度造成假红。尺寸类回归必须写清坐标系和换算公式。
+- 尺寸类截图必须让所有要求对象进入画面：步 10 在 1440×900 下第三张机制卡换行、结构组落到首屏外；存在性检查不足以证明“3+2 可见”。
+- **独立复核发现并已修三处假绿风险**：空 `labelFontSizes`/空分组宽度可让 `every` 空过；I4c 原只对比当前 viewBox，未钉死 1200×620；四卡 clone 只有 data 属性、DOM 本身无明示文字。现分别改为非空 + scene 分组对齐、固定 viewBox 逐样本/五档断言、clone 自身 marker 文字 + 可见性/非零几何断言。
+- **交付前范围复核修正画布收缩条件**：去掉实现中额外的 `cards.length>0`，严格覆盖全部桌面 `showContext=false` 步骤；34 步高度断言不再对 0 卡步骤返回 `null` 空过。
+- 本轮没有新增平台事项，未结仍 **5 条**；旁白进画布空白区、把已走过节点纳入视野仍未做。
+
+#### 下一步
+
+1. **用户在 Windows cmd 按下方合并清单亲跑**；助手只提供命令、预期与红灯，不代替用户汇报“复核通过”。
+2. 用户人工走查六张截图与 390×844，并载入第 4 个随机仓库验证仓库无关性。
+3. 用户签字后再开 L10 → L11；L2.6 可另派，L17 仍属储备。若想减少稀疏步留白，需另行裁定允许 `zoom>1`，本轮不扩。
+
+#### 用户必跑清单（Windows cmd 原生、自包含；合并 §8.18 仍有效项 + L2.9R）
+
+工作目录 `C:\Users\28894\Desktop\qoder`，Node ≥22，依赖与系统 Edge 已安装。逐条执行；不要用 `tail` 截掉 `PASS n/n`，不要以 exit 0 代替可数输出。以下每一步都是用户验收，不是助手代跑。
+
+1. **提交与范围**
+
+```cmd
+git log --oneline -3
+git show --stat HEAD
+git status --short
+```
+
+预期：HEAD 前缀 `V0.2.5 L2.9R`；相对 L2.9 恰好 **8 文件**（6 个源码/测试 + HANDOFF + PROGRESS，含新建 `camera.ts`）；工作树干净。红旗：前缀/文件数不符，或出现 schema、scene.ts、AGENTS、TASKS、packages/pipeline/functions、artifacts、public data、依赖/lockfile。
+
+2. **完整回归**
+
+```cmd
+npm run verify > scripts\verify\.shots\l2.9r-user.log 2>&1
+```
+
+预期：末尾 `PASS 12/12 scripts`，日志有 12 条 `PASS n/n`。红旗：任一 FAIL、脚本缺失、控制台错误、日志被截断。
+
+3. **逐脚本计数与总量**
+
+```cmd
+node -e "const fs=require('fs');const l=fs.readFileSync('scripts/verify/.shots/l2.9r-user.log','utf8').split(/\r?\n/);const p=l.map(s=>s.match(/^PASS (\d+)\/(\d+)$/)).filter(Boolean);console.log(p.map(x=>x[1]+'/'+x[2]).join(' '));console.log('SCRIPTS',p.length,'PASSED',p.reduce((n,x)=>n+Number(x[1]),0),'TOTAL',p.reduce((n,x)=>n+Number(x[2]),0),'FAIL',l.filter(s=>/^FAIL(?:\s|$)/.test(s)).length);if(p.length!==12||p.reduce((n,x)=>n+Number(x[2]),0)!==6436||p.some(x=>x[1]!==x[2])||l.some(s=>/^FAIL(?:\s|$)/.test(s)))process.exitCode=1"
+```
+
+预期：`SCRIPTS 12 PASSED 6436 TOTAL 6436 FAIL 0`；分计数 `7/7 42/42 15/15 55/55 22/22 28/28 36/36 3166/3166 3009/3009 18/18 11/11 27/27`。红旗：少于 12 行、总和小于 5959、本轮不是 6436、任一分子不等于分母、FAIL 非 0。
+
+4. **机制带 I1–I3 专项**
+
+```cmd
+node scripts\verify\demo-mechanism-check.mjs
+```
+
+预期：**PASS 3009/3009**；`I1_I2_I3_WINDOW_MATRIX` 覆盖四档窗口 × 三仓库；真实步 1 为 invoke/branch/expand 三卡、步 7 为单 expand、步 10 为 3 机制 + 2 结构；scene/DOM 卡数与分组逐项对齐，标签/分组非空，所有 `TEST DOUBLE / NOT REAL ARTIFACT` clone 自身均有明示、可见且非零几何的 marker。红旗：卡宽不是 384px、倍率越出 [0.90,1.00]、标签渲染字号越出 [10.5,12.6]、1 卡与 ≥4 卡差 >1px、两组不等宽、描边可缩放、空集合空过、marker 被隐藏/零几何、非 mechanism 出现「源码机制」。
+
+5. **引擎/I4c/I5/画布高度专项**
+
+```cmd
+node scripts\verify\demo-engine-check.mjs
+```
+
+预期：**PASS 3166/3166**；`I4C_VIEWPORT_FLOORS` 恰有 1280/1440/1920/2560/390 五行且 `measuredViewBox` 均为 1200×620；真实局部 bounds 全部在固定 1200×620 内；全部 34 个真实单跳步骤（含 0 卡步骤）均按内容比例设置画布高度且 DOM `z≤1`；完整上下文恢复 `flex:1 0 280px`；移动端 270px；console/pageerror 0。红旗：任何 `z>1`、viewBox 被放大、bounds 越界、0 卡步骤跳过高度规则、完整上下文未恢复 flex、移动端被收缩、空 symbols 不再是 11 步 narration。
+
+6. **Node-only 相机纯函数与旧缩小分支迁移**
+
+```cmd
+node scripts\verify\demo-engine-check.mjs --camera-pure
+findstr /C:"I4C_VIEWPORT_FLOORS" scripts\verify\.shots\l2.9r-user.log
+```
+
+预期：纯函数 **PASS 14/14**；`ten-times-wide` 为 `zoom=0.0999` 且 `belowReadableFloor=true`；零 viewport 高度、零 bounds 宽、空 bounds、非有限 viewport 均不返回 NaN/Infinity；I4c 桌面四档 `0.885714/false`、390 档 `0.913043/false`。红旗：出现 `Math.max(minZoom,fitted)` 式 0.4 钳制、10× 宽返回 0.4、退化输入非有限、I4c 缺行。旧 #11 的 0.88 sentinel 已删除，缩小分支由纯函数极端夹具证明，真实 DOM 由 #5 证明不放大且包含。
+
+7. **类型、构建与扫描**
+
+```cmd
+npm run typecheck --workspace=@repopilot/pipeline
+npm run typecheck --workspace=@repopilot/web
+npm run build --workspace=@repopilot/web
+```
+
+预期：两个 typecheck 均 exit 0；构建 `462 modules transformed`；`scan-secrets: PASS (120 text files scanned, 0 hits)`。红旗：类型错误、构建失败、扫描命中或模块数无输出。
+
+8. **仓库无关与静态不变量**
+
+```cmd
+node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','lib','demo'),f=fs.readdirSync(d,{recursive:true}).filter(n=>n.endsWith('.ts')||n.endsWith('.tsx'));const hits=f.flatMap(n=>fs.readFileSync(p.join(d,n),'utf8').split(/\r?\n/).map((s,i)=>[n,i+1,s]).filter(x=>/\b(zustand|httpie|fastify)\b/.test(x[2])));const camera=fs.readFileSync(p.join(d,'camera.ts'),'utf8'),engine=fs.readFileSync(p.join(d,'engine.tsx'),'utf8'),css=fs.readFileSync('web/src/components/DemoView.css','utf8');const forbidden=['derive/buildScene.ts','engine.tsx'].flatMap(n=>fs.readFileSync(p.join(d,n),'utf8').split(/\r?\n/).map((s,i)=>[n,i+1,s]).filter(x=>/\b600\b|neighbors\.length/.test(x[2])));const ok=forbidden.length===0&&camera.includes('Math.min(maxZoom, fitted)')&&camera.includes('Math.max(minZoom, fitted)')===false&&camera.includes('belowReadableFloor')&&engine.includes('fitViewport(bounds,')&&engine.includes('fittedZoom')===false&&/repeat\(auto-fill,\s*384px\)/.test(css)&&/justify-content:\s*start/.test(css)&&/width:\s*min\(360px,\s*100%\)/.test(css)&&css.includes('auto-fit')===false;console.log('DEMO_FILES',f.length,'REPO_NAME_HITS',hits.length,'FORBIDDEN_CAMERA_LINES',forbidden.length,'L29R_STATIC',ok?'PASS':'FAIL');if(f.length!==10||hits.length||ok===false)process.exitCode=1"
+```
+
+预期：`DEMO_FILES 10 REPO_NAME_HITS 0 FORBIDDEN_CAMERA_LINES 0 L29R_STATIC PASS`。红旗：仓库名特判、文件数不为 10、旧 `600`/`neighbors.length` 相机系数复活、纯函数/固定轨道/SVG 上限任一缺失、出现 `auto-fit` 或内联 fitted 公式。
+
+9. **保护路径与冻结契约**
+
+```cmd
+git diff HEAD^ HEAD --name-only -- AGENTS.md TASKS.md packages pipeline functions artifacts web\public\data web\src\components\MapView.tsx web\src\lib\mapLayout.ts web\src\store.ts package.json web\package.json package-lock.json
+git diff HEAD^ HEAD -- packages\schema\src\index.ts web\src\lib\demo\scene.ts
+git diff --check HEAD^ HEAD
+```
+
+预期：三条均无输出。红旗：任一保护路径/冻结契约变化或空白错误。
+
+10. **六张截图存在性与尺寸**
+
+```cmd
+node -e "const fs=require('fs');const expected={'l2.9r-zustand-step-01.png':[1440,900],'l2.9r-zustand-step-07.png':[1440,900],'l2.9r-zustand-step-10.png':[2560,1440],'l2.9r-httpie-step-10.png':[1440,900],'l2.9r-zustand-step-07-2560.png':[2560,900],'l2.9r-mobile-390x844.png':[390,844]};const rows=Object.entries(expected).map(([n,e])=>{const p='scripts/verify/.shots/'+n;if(!fs.existsSync(p))return [n,'MISSING'];const b=fs.readFileSync(p);return [n,b.readUInt32BE(16)+'x'+b.readUInt32BE(20),b.readUInt32BE(16)===e[0]&&b.readUInt32BE(20)===e[1]]});console.log(rows.map(r=>r.join(' ')).join('\n'));if(rows.some(r=>r[2]!==true))process.exitCode=1"
+```
+
+预期：六个文件名、尺寸均匹配且末列为 `True`。红旗：缺图或尺寸不符；更重要的是必须人工查看，不能只凭存在性判过。
+
+11. **人工浏览器走查 + 第 4 个随机仓库**
+
+```cmd
+npm run dev --workspace=@repopilot/web
+```
+
+预期：打开终端本地地址，查看 zustand 步 1（真实三卡）、步 7（单卡）、步 10（3 机制 + 2 结构）、httpie 步 10、2560 宽与 390×844；卡片不随卡数拉伸、文字不放大、描边不随倍率变粗；播放/暂停/跳步/chip/完整上下文/移动端滚动正常。随后由用户载入第 4 个随机仓库重复观察；结束用 Ctrl+C。红旗：任何步骤再现卡宽/字号随卡数变化、structural 配「源码机制」、内容裁切、`z>1`、假运行量、引用打不开或移动端底部不可达。
+
+**归档项，不要求用户重复跑**：三仓库防线各 14/14、tools 33/33、扫描自测 17/17 已在既有轮次通过；本轮重新跑了 zustand 防线 14/14。专项已包含在 #2/#4/#5/#6，不重复计数。清单不触发真实 QCA、SQL、平台工具、发布或账号探针，也不读取 `pipeline/.env`。
+
+#### 给 Qoder 的记忆更新
+
+- **先判坐标系再写尺寸判据**：CSS grid 卡宽、SVG viewBox 单位字号、局部 bbox、屏幕矩形是四层量；必须给出换算公式，不能从 `camera.zoom` 反推所有“图片过大”。
+- **`auto-fit + 1fr` 在本项目禁用**：固定 384px 轨道 + SVG 360px 上限 + non-scaling-stroke 是卡宽/字号/描边三段解耦。
+- **相机硬不变量**：包含优先、`zoom≤1`、`minZoom` 只产标记；完整上下文也不再保留 0.88 特例。DOM 只测量和写 transform，公式在 `camera.ts`。
+- **I4c 先证明输入域**：真实 bounds 必须四边在 viewBox 内；理论 fitted 下界要按 viewBox scale/padding 换算，不能把 widthOnly 当 zoom。本轮五档实测均不触发可读告警，但不外推所有移动端。
+- **尺寸截图要覆盖对象全貌**：步 10 的 3+2 卡需 2560×1440 才完整入屏；脚本存在性 + 人工目检缺一不可。

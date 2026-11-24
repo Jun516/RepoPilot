@@ -34,16 +34,29 @@ const bandGroupsOK = (step, state) => {
   ]
   return same(state.groups, expected) && state.text.includes('源码机制') === (step.tier === 'mechanism')
 }
-const cameraFitOK = (state, maxZoom) => {
+const cameraFitOK = (state, maxZoom = 1) => {
   const camera = parseCamera(state.camera), fit = state.canvasFit
   if (!camera || !fit?.content || fit.local.width <= 0 || fit.local.height <= 0) return false
   const viewScale = Math.min(fit.viewport.width / fit.viewBox.width, fit.viewport.height / fit.viewBox.height)
   const fitted = Math.min((fit.viewport.width - 32) / viewScale / fit.local.width,
     (fit.viewport.height - 32) / viewScale / fit.local.height)
-  return camera.z > 0 && Math.abs(camera.z - Math.min(maxZoom, fitted)) < 0.001 && camera.z <= maxZoom + 0.001
+  return camera.z > 0 && Math.abs(camera.z - Math.min(maxZoom, fitted)) < 0.001 && camera.z <= 1
+    && fit.viewBox.width === 1200 && fit.viewBox.height === 620
+    && fit.local.x >= -1 && fit.local.y >= -1
+    && fit.local.x + fit.local.width <= fit.viewBox.width + 1 && fit.local.y + fit.local.height <= fit.viewBox.height + 1
     && fit.content.left >= fit.viewport.left - 1 && fit.content.top >= fit.viewport.top - 1
     && fit.content.right <= fit.viewport.right + 1 && fit.content.bottom <= fit.viewport.bottom + 1
 }
+const cardDimensionsOK = (state) => state.cards.length === 0 || state.cards.every((card) =>
+  (state.viewportWidth <= 760
+    ? Math.abs(card.scale - Math.min(1, card.svgWidth / card.viewBoxWidth)) <= 0.005
+    : card.scale >= 0.9 && card.scale <= 1)
+  && (state.viewportWidth <= 760 || (Math.abs(card.width - 384) <= 1))
+  && card.labelFontSizes.length > 0
+  && (state.viewportWidth <= 760 || card.labelFontSizes.every((size) => size >= 10.5 && size <= 12.6))
+  && card.strokeEffects.length > 0 && card.strokeEffects.every((effect) => effect === 'non-scaling-stroke'))
+const markedDoublesOK = (cards) => cards.some((card) => card.testDouble)
+  && cards.filter((card) => card.testDouble).every((card) => card.testDoubleLabel === MARKER && card.testDoubleLabelVisible)
 const moduleFiles = (pack, id) => {
   const module = pack.modules.find((item) => item.id === id)
   if (!module) throw new Error(`Missing module: ${id}`)
@@ -130,7 +143,7 @@ async function snapshot(page, scope = APP) {
           paused: svg?.animationsPaused(), time: svg?.getCurrentTime() }
       })
     const svg = demo.querySelector('.demo-canvas')
-    const boxes = [...demo.querySelectorAll('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"]')]
+    const boxes = [...demo.querySelectorAll('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge')]
       .map((element) => element.getBoundingClientRect())
     const localBoxes = [...demo.querySelectorAll('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge')]
       .map((element) => element.getBBox())
@@ -139,15 +152,32 @@ async function snapshot(page, scope = APP) {
       height: Math.max(...localBoxes.map((box) => box.y + box.height)) - Math.min(...localBoxes.map((box) => box.y)) }
       : { x: 0, y: 0, width: 0, height: 0 }
     const canvasBox = svg.getBoundingClientRect()
+    const wrap = demo.querySelector('.demo-canvas-wrap'), wrapBox = wrap.getBoundingClientRect()
+    const cards = [...demo.querySelectorAll('.demo-action-card')].map((card) => {
+      const actionSvg = card.querySelector('.demo-action-svg'), box = card.getBoundingClientRect(), svgBox = actionSvg.getBoundingClientRect()
+      const testDoubleLabel = card.querySelector('[data-l29r-test-double-label]')
+      return { kind: card.dataset.actionKind, groupKind: card.closest('.demo-mechanism-group')?.dataset.groupKind,
+        testDouble: !!card.closest('[data-l29r-test-double="true"]'),
+        testDoubleLabel: testDoubleLabel?.textContent ?? null,
+        testDoubleLabelVisible: !!testDoubleLabel && visible(testDoubleLabel),
+        width: box.width, svgWidth: svgBox.width, viewBoxWidth: actionSvg.viewBox.baseVal.width,
+        scale: svgBox.width / actionSvg.viewBox.baseVal.width,
+        labelFontSizes: [...actionSvg.querySelectorAll('.demo-mechanism-label')].map((label) =>
+          Number.parseFloat(getComputedStyle(label).fontSize) * svgBox.width / actionSvg.viewBox.baseVal.width),
+        labelBoxHeights: [...actionSvg.querySelectorAll('.demo-mechanism-label')].map((label) => label.getBoundingClientRect().height),
+        strokeEffects: [...actionSvg.querySelectorAll('.demo-mechanism-node, .demo-mechanism-link, .demo-mechanism-arrow, .demo-invoke-pulse')]
+          .map((shape) => shape.getAttribute('vector-effect')) }
+    })
     const canvasFit = {
       viewport: { left: canvasBox.left, top: canvasBox.top, right: canvasBox.right, bottom: canvasBox.bottom,
         width: canvasBox.width, height: canvasBox.height },
+      wrap: { width: wrapBox.width, height: wrapBox.height, fitContent: wrap.dataset.fitContent === 'true' },
       content: boxes.length ? { left: Math.min(...boxes.map((box) => box.left)), top: Math.min(...boxes.map((box) => box.top)),
         right: Math.max(...boxes.map((box) => box.right)), bottom: Math.max(...boxes.map((box) => box.bottom)) } : null,
       local: { x: local.x, y: local.y, width: local.width, height: local.height },
       viewBox: { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height },
     }
-    return { index: Number(demo.dataset.stepIndex), stepId: demo.dataset.stepId,
+    return { index: Number(demo.dataset.stepIndex), stepId: demo.dataset.stepId, viewportWidth: innerWidth,
       moduleId: demo.dataset.moduleId, tier: demo.dataset.tier, playing: demo.dataset.playing === 'true',
       badgeTier: demo.querySelector('.demo-tier')?.dataset.tier,
       badgeText: demo.querySelector('.demo-tier')?.textContent, rows, actions,
@@ -156,6 +186,7 @@ async function snapshot(page, scope = APP) {
       groups: [...demo.querySelectorAll('.demo-mechanism-group')].map((group) => ({ kind: group.dataset.groupKind,
         label: group.querySelector('.demo-mechanism-head strong')?.textContent.trim(),
         kinds: [...group.querySelectorAll('.demo-action-card')].map((card) => card.dataset.actionKind) })),
+      cards,
       flowCount: demo.querySelectorAll('[data-action-kind="flow"], .demo-edge-flow, .demo-edge-pulse').length,
       visibleNodeCount: demo.querySelectorAll('.demo-node[data-visible="true"]').length,
       text: demo.textContent }
@@ -284,8 +315,10 @@ function assertStep(pack, step, state, prefix) {
   r.ok(`${prefix} DOM/scene 步骤及三级徽章同步`, state.stepId === step.id && state.moduleId === step.moduleId
     && state.tier === step.tier && state.badgeTier === step.tier && state.badgeText?.includes(step.tier))
   r.ok(`${prefix} 机制带按卡种类分组且非 mechanism 无源码机制文案`, bandGroupsOK(step, state))
+  r.ok(`${prefix} I1/I3 卡宽、示意图倍率、标签字高和 non-scaling-stroke 恒定`, cardDimensionsOK(state),
+    JSON.stringify(state.cards))
   r.ok(`${prefix} 镜头按实测 bbox/视口拟合且内容完整落在视口内`, state.moving === 'false'
-    && cameraFitOK(state, step.camera.zoom), JSON.stringify({ camera: parseCamera(state.camera), fit: state.canvasFit }))
+    && cameraFitOK(state), JSON.stringify({ camera: parseCamera(state.camera), fit: state.canvasFit }))
   const files = moduleFiles(pack, step.moduleId)
   const mechanisms = step.actions.filter((action) => KINDS.includes(action.kind))
   for (const kind of KINDS) {
@@ -533,17 +566,31 @@ async function checkReal(meta, pack) {
   if (invokeCount > 0) r.ok(`[${meta.id}] 调用 chip 点击计划存在`, plans.some((plan) => plan.kind === 'calls'))
   await guarded(`[${meta.id}] 新 SVG 播放/暂停`, () => checkPlayback(page, pack, scene, APP, `[${meta.id}]`))
   await sampleChips(page, pack, scene, plans, meta.id)
-  const requiredSteps = meta.id === 'zustand' ? [6, 10] : meta.id === 'httpie' ? [9] : []
+  const requiredSteps = meta.id === 'zustand' ? [0, 6, 9] : meta.id === 'httpie' ? [9] : []
   for (const index of requiredSteps) {
     if (!scene.steps[index]) throw new Error(`[${meta.id}] 缺少用户指定走查步骤 ${index + 1}`)
     await jump(page, index)
     const state = await snapshot(page), step = scene.steps[index]
     r.ok(`[${meta.id}] 用户指定步 ${index + 1} 标签与 fit-to-content 不变量成立`, state.stepId === step.id
-      && bandGroupsOK(step, state) && cameraFitOK(state, step.camera.zoom), JSON.stringify(state.canvasFit))
+      && bandGroupsOK(step, state) && cameraFitOK(state), JSON.stringify(state.canvasFit))
+    const expectedShape = meta.id === 'zustand' && index === 0 ? { total: 3, mechanism: 2, structural: 1 }
+      : meta.id === 'zustand' && index === 6 ? { total: 1, mechanism: 0, structural: 1 }
+        : meta.id === 'zustand' && index === 9 ? { total: 5, mechanism: 3, structural: 2 } : null
+    r.ok(`[${meta.id}] 用户指定步 ${index + 1} 实际卡片形状符合派生结果`, expectedShape === null
+      || (state.cards.length === expectedShape.total
+        && state.cards.filter((card) => card.groupKind === 'mechanism').length === expectedShape.mechanism
+        && state.cards.filter((card) => card.groupKind === 'structural').length === expectedShape.structural),
+      JSON.stringify(state.cards.map((card) => ({ kind: card.kind, group: card.groupKind, width: card.width }))))
+    const tallScreenshot = meta.id === 'zustand' && index === 9
+    if (tallScreenshot) {
+      await page.setViewport({ width: 2560, height: 1440 })
+      await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
+    }
     await page.evaluate(() => {
       for (const element of document.querySelectorAll('#root .demo-view, #root .demo-stage, #root .demo-narration-body')) element.scrollTop = 0
     })
-    await shot(page, `l2.9-${meta.id}-step-${String(index + 1).padStart(2, '0')}.png`)
+    await shot(page, `l2.9r-${meta.id}-step-${String(index + 1).padStart(2, '0')}.png`)
+    if (tallScreenshot) await page.setViewport({ width: 1440, height: 900 })
   }
   await jump(page, screenshotStep)
   await checkLayout(page, APP, `[${meta.id}] desktop`)
@@ -553,6 +600,171 @@ async function checkReal(meta, pack) {
   })
   await shot(page, `demo-mechanism-${meta.id}.png`)
   return { scene, screenshotStep }
+}
+
+async function checkCardWindowMatrix(page, manifest, packs, results) {
+  const rows = []
+  for (const width of [1280, 1440, 1920, 2560]) {
+    await page.setViewport({ width, height: 900 })
+    for (const id of ['zustand', 'httpie', 'fastify']) {
+      const meta = manifest.repos.find((repo) => repo.id === id), scene = results.get(id).scene
+      await switchRepo(page, id, meta.github)
+      await clickTab(page, '动态演示')
+      await page.waitForFunction(({ count, first }) => document.querySelectorAll('#root .demo-step').length === count
+        && document.querySelector('#root .demo-step')?.dataset.stepId === first,
+        { timeout: 10000 }, { count: scene.steps.length, first: scene.steps[0].id })
+      const cardRows = [], groupRows = []
+      for (let index = 0; index < scene.steps.length; index++) {
+        await page.evaluate((target) => document.querySelector(`#root .demo-step[data-step-index="${target}"]`).click(), index)
+        await page.waitForFunction((target) => Number(document.querySelector('#root .demo-view')?.dataset.stepIndex) === target,
+          { timeout: 10000, polling: 'raf' }, index)
+        await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
+        const state = await snapshot(page)
+        r.ok(`[I1/I3][${id}][${width}px][${scene.steps[index].id}] 卡宽/倍率/字高/描边与卡数和分组无关`,
+          bandGroupsOK(scene.steps[index], state) && cardDimensionsOK(state), JSON.stringify(state.cards))
+        if (state.groups.length > 1) {
+          const groupWidths = state.groups.map((group) => {
+            const cards = state.cards.filter((card) => card.groupKind === group.kind)
+            return { kind: group.kind, count: cards.length, widths: cards.map((card) => card.width) }
+          })
+          const firstWidth = groupWidths[0].widths[0]
+          r.ok(`[I3][${id}][${width}px][${scene.steps[index].id}] 机制组与结构组等宽且同为 384px 口径`,
+            Number.isFinite(firstWidth) && groupWidths.every((group) => group.count > 0
+              && group.widths.length === group.count
+              && group.widths.every((cardWidth) => Math.abs(cardWidth - 384) <= 1
+                && Math.abs(cardWidth - firstWidth) <= 1)), JSON.stringify(groupWidths))
+        }
+        if (state.cards.length > 0) {
+          cardRows.push({ index, count: state.cards.length, widths: state.cards.map((card) => card.width) })
+          for (const kind of new Set(state.cards.map((card) => card.groupKind))) {
+            const cards = state.cards.filter((card) => card.groupKind === kind)
+            groupRows.push({ kind, count: cards.length, widths: cards.map((card) => card.width) })
+          }
+        }
+      }
+      let one = cardRows.find((row) => row.count === 1), syntheticOne = null
+      if (!one && cardRows.length > 0) {
+        const base = cardRows[0]
+        await jump(page, base.index)
+        await page.evaluate((marker) => {
+          const band = document.querySelector('#root .demo-mechanism-band')
+          const group = document.createElement('div')
+          group.className = 'demo-mechanism-group'
+          group.dataset.groupKind = 'structural'
+          group.dataset.l29rTestDouble = 'true'
+          const head = document.createElement('div')
+          head.className = 'demo-mechanism-head'
+          head.textContent = `${marker} · 结构展开`
+          const grid = document.createElement('div')
+          grid.className = 'demo-mechanism-cards'
+          const card = band.querySelector('.demo-action-card').cloneNode(true)
+          card.dataset.l29rTestDouble = 'true'
+          const badge = document.createElement('span')
+          badge.dataset.l29rTestDoubleLabel = 'true'
+          badge.textContent = marker
+          card.append(badge)
+          grid.append(card)
+          group.append(head, grid)
+          band.append(group)
+        }, MARKER)
+        await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
+        syntheticOne = await snapshot(page)
+        one = { index: base.index, count: 1, widths: syntheticOne.cards.filter((card) => card.testDouble).map((card) => card.width) }
+        await page.evaluate(() => document.querySelector('#root [data-l29r-test-double="true"].demo-mechanism-group').remove())
+      }
+      let many = cardRows.find((row) => row.count >= 4), syntheticMany = null
+      if (one && !many) {
+        await jump(page, one.index)
+        await page.evaluate((marker) => {
+          const grids = [...document.querySelectorAll('#root .demo-mechanism-cards')]
+          const total = () => grids.reduce((sum, grid) => sum + grid.querySelectorAll('.demo-action-card').length, 0)
+          while (total() < 4) {
+            const grid = grids.find((item) => item.querySelector('.demo-action-card'))
+            const clone = grid.querySelector('.demo-action-card').cloneNode(true)
+            clone.dataset.l29rTestDouble = 'true'
+            const badge = document.createElement('span')
+            badge.dataset.l29rTestDoubleLabel = 'true'
+            badge.textContent = marker
+            clone.append(badge)
+            grid.append(clone)
+          }
+        }, MARKER)
+        await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
+        syntheticMany = await snapshot(page)
+        many = { count: syntheticMany.cards.length, widths: syntheticMany.cards.map((card) => card.width) }
+        await page.evaluate(() => document.querySelectorAll('[data-l29r-test-double="true"]').forEach((node) => node.remove()))
+      }
+      const counts = await page.$$eval('#root .demo-step', (nodes) => nodes.length)
+      r.ok(`[I2][${id}][${width}px] 1 张卡与 ≥4 张卡等宽`, counts === scene.steps.length
+        && !!one && !!many && Math.abs(one.widths[0] - many.widths[0]) <= 1
+        && (!syntheticMany || (cardDimensionsOK(syntheticMany) && markedDoublesOK(syntheticMany.cards)))
+        && (!syntheticOne || (cardDimensionsOK({ ...syntheticOne, cards: syntheticOne.cards.filter((card) => card.testDouble) })
+          && markedDoublesOK(syntheticOne.cards))),
+        JSON.stringify({ one: one?.widths, many: many?.widths, syntheticOne: !!syntheticOne, syntheticMany: !!syntheticMany }))
+      const groupPairs = [...new Set(groupRows.map((row) => row.kind))].map((kind) => {
+        const rowsForKind = groupRows.filter((row) => row.kind === kind)
+        const groupOne = rowsForKind.find((row) => row.count === 1)
+        const groupMany = rowsForKind.find((row) => row.count >= 4)
+        return { kind, one: groupOne?.widths ?? null, many: groupMany?.widths ?? null,
+          allWidths: rowsForKind.flatMap((row) => row.widths) }
+      })
+      r.ok(`[I3][${id}][${width}px] 机制组与结构组真实卡宽各自恒定`, groupPairs.length === 2
+        && groupPairs.every((pair) => pair.allWidths.every((cardWidth) => Math.abs(cardWidth - 384) <= 1
+          && (!pair.one || !pair.many || Math.abs(pair.one[0] - pair.many[0]) <= 1))), JSON.stringify(groupPairs))
+      const syntheticGroups = []
+      if (id === 'zustand') {
+        await jump(page, 1)
+        for (const kind of ['mechanism', 'structural']) {
+          const before = await snapshot(page)
+          const beforeCards = before.cards.filter((card) => card.groupKind === kind)
+          await page.evaluate((groupKind, marker) => {
+            const grid = document.querySelector(`#root .demo-mechanism-group[data-group-kind="${groupKind}"] .demo-mechanism-cards`)
+            const original = grid.querySelector('.demo-action-card')
+            while (grid.querySelectorAll('.demo-action-card').length < 4) {
+              const clone = original.cloneNode(true)
+              clone.dataset.l29rTestDouble = 'true'
+              const badge = document.createElement('span')
+              badge.dataset.l29rTestDoubleLabel = 'true'
+              badge.textContent = marker
+              clone.append(badge)
+              grid.append(clone)
+            }
+          }, kind, MARKER)
+          await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
+          const after = await snapshot(page), cards = after.cards.filter((card) => card.groupKind === kind)
+          r.ok(`[I3][${MARKER}][${width}px][${kind}] 单组 1 卡→4 卡等宽且 I1 不退化`, beforeCards.length === 1
+            && cards.length === 4 && cards.filter((card) => card.testDouble).length === 3
+            && cards.every((card) => Math.abs(card.width - beforeCards[0].width) <= 1)
+            && cardDimensionsOK({ ...after, cards }) && markedDoublesOK(cards), JSON.stringify({ before: beforeCards, after: cards }))
+          syntheticGroups.push({ kind, one: beforeCards[0]?.width ?? null, four: cards.map((card) => card.width) })
+          await page.evaluate((groupKind) => document.querySelectorAll(
+            `#root .demo-mechanism-group[data-group-kind="${groupKind}"] [data-l29r-test-double="true"]`).forEach((node) => node.remove()), kind)
+        }
+      }
+      rows.push({ width, repo: id, oneCardWidth: one?.widths[0] ?? null, manyCardWidth: many?.widths[0] ?? null,
+        syntheticOne: !!syntheticOne, syntheticMany: !!syntheticMany, groupPairs, syntheticGroups })
+      if (width === 2560 && id === 'zustand') {
+        await jump(page, 0)
+        const first = await snapshot(page)
+        r.ok('[I1][zustand][2560px] 步 1 实际为 invoke/branch/expand 三卡且各自不放大',
+          first.cards.length === 3 && first.cards.map((card) => card.kind).join(',') === 'invoke,branch,expand'
+          && cardDimensionsOK(first), JSON.stringify({ step: scene.steps[0].id, cards: first.cards }))
+        await jump(page, 6)
+        const state = await snapshot(page), step = scene.steps[6]
+        r.ok('[I1][zustand][2560px] 步 7 确实只有 1 张 expand 卡且不放大', state.cards.length === 1
+          && state.cards[0].kind === 'expand' && state.cards[0].scale >= 0.9 && state.cards[0].scale <= 1
+          && state.cards[0].labelFontSizes.length > 0
+          && state.cards[0].labelFontSizes.every((size) => size >= 10.5 && size <= 12.6),
+          JSON.stringify({ step: step.id, cards: state.cards }))
+        await page.evaluate(() => {
+          for (const element of document.querySelectorAll('#root .demo-view, #root .demo-stage, #root .demo-narration-body')) element.scrollTop = 0
+        })
+        await shot(page, 'l2.9r-zustand-step-07-2560.png')
+      }
+    }
+  }
+  console.log(`I1_I2_I3_WINDOW_MATRIX ${JSON.stringify(rows)}`)
+  await page.setViewport({ width: 1440, height: 900 })
 }
 
 function makePack(base, id, sources, symbols, options = {}) {
@@ -631,7 +843,7 @@ async function checkCameraFixtures(page, base) {
     await waitStep(page, 0, HOST)
     const state = await snapshot(page, HOST), prefix = `[${MARKER}][camera:${test.id}]`
     r.ok(`${prefix} 极端夹具实测 bbox/视口拟合且 1px 内容包含不变量成立`, test.shape(pack, state)
-      && cameraFitOK(state, scene.steps[0].camera.zoom), JSON.stringify({ camera: parseCamera(state.camera), fit: state.canvasFit }))
+      && cameraFitOK(state), JSON.stringify({ camera: parseCamera(state.camera), fit: state.canvasFit }))
     r.ok(`${prefix} 合成夹具机制带标签与 tier 一致`, bandGroupsOK(scene.steps[0], state))
   }
 }
@@ -877,17 +1089,31 @@ function checkMemoSource() {
 function checkCameraSource() {
   const buildPath = path.join(ROOT, 'web/src/lib/demo/derive/buildScene.ts')
   const enginePath = path.join(ROOT, 'web/src/lib/demo/engine.tsx')
+  const cameraPath = path.join(ROOT, 'web/src/lib/demo/camera.ts')
+  const cssPath = path.join(ROOT, 'web/src/components/DemoView.css')
   const build = readFileSync(buildPath, 'utf8'), engine = readFileSync(enginePath, 'utf8')
-  r.ok('L2.9 grep：buildScene/engine 无 600 魔数与 neighbors.length 缩放系数',
+  const camera = readFileSync(cameraPath, 'utf8'), css = readFileSync(cssPath, 'utf8')
+  r.ok('L2.9R grep：buildScene/engine 无 600 魔数与 neighbors.length 缩放系数',
     !/\b600\b|neighbors\.length/.test(build) && !/\b600\b|neighbors\.length/.test(engine))
-  const camera = build.match(/camera:\s*\{[^}]+\}/)?.[0] ?? ''
-  r.ok('L2.9 静态：camera.zoom 仅偏好上限，最终缩放来自可见内容 bbox 与实测视口',
-    /zoom:\s*1\s*[,}]/.test(camera)
+  const cameraData = build.match(/camera:\s*\{[^}]+\}/)?.[0] ?? ''
+  r.ok('L2.9R 静态：camera 形状保留，fitViewport 独立纯函数且组件只量 bbox 与调用',
+    /zoom:\s*1\s*[,}]/.test(cameraData)
+    && camera.includes('export function fitViewport(')
+    && camera.includes('Math.min(maxZoom, fitted)')
+    && !camera.includes('Math.max(minZoom, fitted)')
+    && camera.includes('belowReadableFloor')
+    && engine.includes("import { fitCanvasHeight, fitViewport } from './camera'")
+    && engine.includes('fitViewport(bounds,')
+    && !engine.includes('fittedZoom')
     && engine.includes('content.querySelectorAll<SVGGraphicsElement>(')
     && engine.includes('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge')
     && engine.includes('element.getBBox()')
-    && engine.includes('viewport.width / layout.width') && engine.includes('viewport.height / layout.height')
-    && engine.includes('Math.min(showContext ? CONTEXT_ZOOM_LIMIT : step.camera.zoom, fittedZoom)'))
+    && engine.includes('viewport.width / layout.width') && engine.includes('viewport.height / layout.height'))
+  r.ok('L2.9R 静态：固定卡轨道与 SVG 宽度上限切断卡片数量倍率',
+    /grid-template-columns:\s*repeat\(auto-fill,\s*384px\)/.test(css)
+    && /justify-content:\s*start/.test(css)
+    && /width:\s*min\(360px,\s*100%\)/.test(css)
+    && !css.includes('auto-fit'))
 }
 
 async function checkMemoRuntime(page, base) {
@@ -1001,7 +1227,7 @@ async function checkMobile(meta, pack, result) {
   await page.evaluate(() => {
     for (const element of document.querySelectorAll('#root .demo-view, #root .demo-narration-body')) element.scrollTop = 0
   })
-  await shot(page, 'l2.9-mobile-390x844.png')
+  await shot(page, 'l2.9r-mobile-390x844.png')
 }
 
 try {
@@ -1029,6 +1255,11 @@ try {
   })
   const basePack = packs.get('zustand')
   if (!basePack) throw new Error('Missing base real pack for isolated synthetic tests')
+  await guarded('I1-I3 window matrix', async () => {
+    const page = await testPage()
+    await gotoApp(page)
+    await checkCardWindowMatrix(page, manifest, packs, results)
+  })
   await guarded('synthetic suite', () => checkSynthetic(basePack))
   await guarded('mobile real artifact', async () => {
     const result = results.get('zustand')

@@ -797,3 +797,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **修订**（只改文档，代码范围与落点清单不变，不需重派）：① 目标 2 钉死实现形式 `zoom = min(maxZoom, fitted)`、禁止 `Math.max(minZoom, fitted)`，返回值加 `belowReadableFloor`，`minZoom` 降级为纯告警阈值；② I4 拆为 I4a 包含（无例外）/ I4b 不放大（`zoom ≤ 1`），并写明 10× 组的正确输出是 `≈0.0999` + 标记 `true`；③ 新增 I4c 输入域上界，要求断言 `bounds.width ≤ layout.width` 并实测五档视口的 `fitted` 下界，CN 的 0.69 粗算若与实测不符以实测为准。界面提示本轮不加。
 
 **证据**：`TASKS.md` L2.9R 目标 2 + I4/I4c 改写；`HANDOFF` §9 追加自纠条、§10 追加「不占额外轮次」条、§11 修正画布永不放大口径、新增 §8.20。零代码、零 credits、零平台操作；平台未结仍 **5 条**。
+
+## 43. V0.2.5 · L2.9R 固定卡片几何 + 纯相机 + 内容派生画布高度（2026-11-24，本地实现完成，待用户验收）
+
+**接手基线**：`fe93fec`（承接 `e7dd07f` 的 L2.9R 规格自纠；当前 main 历史中的 V0.3 基线为 `49ae180`）。保留 L2.9 的 fit-to-content 与源码机制/结构展开标签分组，针对用户打回的 CSS 卡宽拉伸根因重做；`packages/schema/src/index.ts`、`web/src/lib/demo/scene.ts`、`artifacts/`、SCHEMA_VERSION、依赖与 lockfile 零改动，`camera` 接口形状未改。
+
+**实现**：`DemoView.css` 将机制卡轨道改为 `repeat(auto-fill, 384px)` + `justify-content:start`，示意图限宽 `min(360px,100%)`，移动端仍单列；`engine.tsx` 给机制图描边加 `non-scaling-stroke`，在桌面、非完整上下文时按内容宽高比 + 16px padding 收缩画布，最高 280px，完整上下文仍 `flex:1 0 280px`，移动端仍 270px。新建 `web/src/lib/demo/camera.ts` 放纯函数 `fitViewport`/`fitCanvasHeight`（选择理由见 HANDOFF 决策）：`zoom=min(maxZoom,fitted)`，`maxZoom` 硬封顶 1，`minZoom=0.4` 只返回 `belowReadableFloor`，不钳制、不渲染 UI 告警；DOM 只量稳定可见节点与基础边 bbox、写 transform，SMIL 脉冲不参与。`isoLayout.ts` 对原始节点坐标做数据驱动等比归一化，修复 I4c 暴露的 httpie 越出 1200×620 viewBox 问题，并让节点文字/卡片几何遵守同一 `node.scale`。
+
+**判据与证据**：`demo-engine-check.mjs` 直接 Node import 纯函数，新增 14/14 退化/10×宽内容用例；真实 34 步逐条断言 fitted≤1、局部/屏幕包含、内容派生高度与完整上下文/移动端例外，I4c 逐样本钉死 1200×620 viewBox 并新增五档固定域断言。`demo-mechanism-check.mjs` 在 1280/1440/1920/2560 四档、三仓库全部真实步骤测 SVG 渲染倍率与 computed font-size × viewBox scale，检查 384px 卡宽、non-scaling-stroke、分组独立且等宽，并以 scene/DOM 卡数分组对齐、非空标签/组宽防空过；真实工件缺失的 1 卡/≥4 卡组合仅用 clone 自身带可见 `TEST DOUBLE / NOT REAL ARTIFACT` 文字的内存 DOM 补足，不冒充真实派生。最终 `npm run verify` **12/12 脚本、6436/6436 断言、0 FAIL**；逐脚本 `7+42+15+55+22+28+36+3166+3009+18+11+27`，相对 L2.9 的 5959 **新增 477**（engine +92、mechanism +385），旧脚本逐项不减。旧 zoom 相关断言逐条迁移表见 HANDOFF §8.21。
+
+**I4c 纠正旧结论**：§42 的「bounds 恒 ⊆ 布局、桌面 fitted 下界约 0.69」经实测不成立：旧 httpie 原始节点右缘约 1366。归一化后 68 个真实 bounds 样本最大 **1168×518.9044**、0 越界；1280/1440/1920/2560 桌面档实测 fitted 下界均 **0.885714**，390 档 **0.913043**，五档 `belowReadableFloor=false`。旧 0.69 粗算混用了坐标系且依赖未成立的输入域前提，已废弃，不能把五档结果外推为所有移动端视口。10× 纯函数夹具仍正确得到 zoom **0.0999** + 标记 true。
+
+**其他验证与截图**：web/pipeline typecheck 通过；web build **462 modules transformed**、secret scan **120 files / 0 hits**；zustand 防线 **14/14、无跳过**；`git diff --check` 通过；浏览器 console/pageerror 0。已查看 `.shots/l2.9r-zustand-step-01.png`（1440×900）、`l2.9r-zustand-step-07.png`（1440×900）、`l2.9r-zustand-step-10.png`（2560×1440，完整 3 机制 + 2 结构卡）、`l2.9r-httpie-step-10.png`（1440×900）、`l2.9r-zustand-step-07-2560.png`（2560×900）、`l2.9r-mobile-390x844.png`（390×844）。规格所称 zustand 步 1「只有 1 张 expand」与真实派生不符：实际为 invoke + branch + expand 三卡；未改生产派生掩盖差异，改用真实步 7/11 的单 expand 形状取证。
+
+**边界与下一步**：只改 6 个源码/测试文件 + HANDOFF/PROGRESS；零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。HANDOFF §8.21 已给自包含 Windows cmd 合并清单；**6436 是本地证据，不是用户复核通过**。用户 cmd 验收与第 4 个随机仓库泛化走查尚未发生；本轮到此交付，平台未结仍 **5 条**。

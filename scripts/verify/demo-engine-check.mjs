@@ -1,12 +1,14 @@
 import ts from 'typescript'
 import { posix } from 'node:path'
 import { checkCitation } from '../../packages/evidence/src/index.ts'
+import { fitViewport } from '../../web/src/lib/demo/camera.ts'
 import {
   BASE, launch, newPage, gotoApp, createReporter, fetchIndex, fetchPack,
   switchRepo, clickTab, ensureServer, shot, sleep,
 } from './lib.mjs'
 
 const r = createReporter('demo-engine-check')
+const PURE_CAMERA_ONLY = process.argv.includes('--camera-pure')
 const APP = '#root'
 const HOST = '#demo-engine-test-host'
 const SCENE_URL = '/src/lib/demo/derive/buildScene.ts'
@@ -19,6 +21,41 @@ const sameIds = (a, b) => same([...a].sort(), [...b].sort())
 const labelOf = (cite) => `${cite.path}:${cite.startLine}${cite.endLine === cite.startLine ? '' : `–${cite.endLine}`}`
 let server, browser
 const observedPages = []
+
+function checkFitViewport() {
+  const options = { minZoom: 0.4, maxZoom: 1, padding: 16 }
+  const cases = [
+    { id: 'fits-no-upscale', bounds: { x: 10, y: 20, width: 100, height: 50 }, viewport: { width: 500, height: 300 }, zoom: 1, below: false },
+    { id: 'ten-times-wide', bounds: { x: 0, y: 0, width: 320000, height: 1000 }, viewport: { width: 32000, height: 20000 }, zoom: 0.0999, below: true },
+    { id: 'one-pixel', bounds: { x: 0, y: 0, width: 1, height: 1 }, viewport: { width: 100, height: 100 }, zoom: 1, below: false },
+    { id: 'zero-viewport-height', bounds: { x: 0, y: 0, width: 10, height: 10 }, viewport: { width: 100, height: 0 }, zoom: 1, below: false },
+    { id: 'zero-bounds-width', bounds: { x: 0, y: 0, width: 0, height: 10 }, viewport: { width: 100, height: 100 }, zoom: 1, below: false },
+    { id: 'zero-bounds-height', bounds: { x: 0, y: 0, width: 10, height: 0 }, viewport: { width: 100, height: 100 }, zoom: 1, below: false },
+    { id: 'empty-bounds', bounds: { x: 0, y: 0, width: 0, height: 0 }, viewport: { width: 100, height: 100 }, zoom: 1, below: false },
+    { id: 'ten-times-tall', bounds: { x: 0, y: 0, width: 10, height: 1000 }, viewport: { width: 100, height: 100 }, zoom: 0.068, below: true },
+    { id: 'padding-preserved', bounds: { x: 0, y: 0, width: 32, height: 32 }, viewport: { width: 80, height: 80 }, zoom: 1, below: false },
+    { id: 'max-hard-capped', bounds: { x: 0, y: 0, width: 1, height: 1 }, viewport: { width: 1000, height: 1000 }, zoom: 1, below: false, maxZoom: 2 },
+    { id: 'negative-size-normalized', bounds: { x: 0, y: 0, width: -10, height: 10 }, viewport: { width: 100, height: 100 }, zoom: 1, below: false },
+    { id: 'zero-viewport-width', bounds: { x: 0, y: 0, width: 10, height: 10 }, viewport: { width: 0, height: 100 }, zoom: 1, below: false },
+    { id: 'nonfinite-viewport', bounds: { x: 0, y: 0, width: 10, height: 10 }, viewport: { width: Number.NaN, height: 100 }, zoom: 1, below: false },
+    { id: 'wide-short', bounds: { x: -20, y: 5, width: 1000, height: 10 }, viewport: { width: 200, height: 100 }, zoom: 0.168, below: true },
+  ]
+  for (const test of cases) {
+    const result = fitViewport(test.bounds, test.viewport, { ...options, maxZoom: test.maxZoom ?? options.maxZoom })
+    const width = Math.max(0, Number.isFinite(test.bounds.width) ? test.bounds.width : 0)
+    const height = Math.max(0, Number.isFinite(test.bounds.height) ? test.bounds.height : 0)
+    const expectedX = (Number.isFinite(test.viewport.width) ? test.viewport.width : 0) / 2 - (test.bounds.x + width / 2) * result.zoom
+    const expectedY = (Number.isFinite(test.viewport.height) ? test.viewport.height : 0) / 2 - (test.bounds.y + height / 2) * result.zoom
+    const usable = test.viewport.width > 32 && test.viewport.height > 32
+    const contained = !usable || (width * result.zoom <= test.viewport.width - 32 + 1e-9
+      && height * result.zoom <= test.viewport.height - 32 + 1e-9)
+    r.ok(`[camera-pure:${test.id}] 包含优先且永不放大`, Number.isFinite(result.zoom)
+      && Math.abs(result.zoom - test.zoom) < 1e-9 && result.zoom <= 1
+      && result.belowReadableFloor === test.below && contained
+      && Math.abs(result.x - expectedX) < 1e-9 && Math.abs(result.y - expectedY) < 1e-9,
+    JSON.stringify(result))
+  }
+}
 
 async function testPage(width = 1440, height = 900) {
   const result = await newPage(browser, width, height)
@@ -380,16 +417,19 @@ async function snapshot(page, root = APP) {
     const svg = demo.querySelector('.demo-canvas')
     const camera = demo.querySelector('.demo-camera')
     const badge = demo.querySelector('.demo-tier')
-    const contentBoxes = all('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"]').map((el) => el.getBoundingClientRect())
+    const contentBoxes = all('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge').map((el) => el.getBoundingClientRect())
     const localBoxes = all('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge').map((el) => el.getBBox())
     const localBounds = localBoxes.length ? { x: Math.min(...localBoxes.map((box) => box.x)),
       y: Math.min(...localBoxes.map((box) => box.y)), width: Math.max(...localBoxes.map((box) => box.x + box.width)) - Math.min(...localBoxes.map((box) => box.x)),
       height: Math.max(...localBoxes.map((box) => box.y + box.height)) - Math.min(...localBoxes.map((box) => box.y)) }
       : { x: 0, y: 0, width: 0, height: 0 }
     const canvasBox = svg.getBoundingClientRect()
+    const wrap = demo.querySelector('.demo-canvas-wrap'), wrapBox = wrap.getBoundingClientRect(), wrapStyle = getComputedStyle(wrap)
     const canvasFit = {
       viewport: { left: canvasBox.left, top: canvasBox.top, right: canvasBox.right, bottom: canvasBox.bottom,
         width: canvasBox.width, height: canvasBox.height },
+      wrap: { width: wrapBox.width, height: wrapBox.height, fitContent: wrap.dataset.fitContent === 'true',
+        flexGrow: Number(wrapStyle.flexGrow), flexShrink: Number(wrapStyle.flexShrink), flexBasis: wrapStyle.flexBasis },
       content: contentBoxes.length ? { left: Math.min(...contentBoxes.map((box) => box.left)),
         top: Math.min(...contentBoxes.map((box) => box.top)), right: Math.max(...contentBoxes.map((box) => box.right)),
         bottom: Math.max(...contentBoxes.map((box) => box.bottom)) } : null,
@@ -494,6 +534,9 @@ function cameraFitOK(state, maxZoom) {
     (fit.viewport.height - 32) / viewScale / fit.local.height)
   const expected = Math.min(maxZoom, fitted)
   return camera.z > 0 && Math.abs(camera.z - expected) < 0.001 && camera.z <= maxZoom + 0.001
+    && fit.viewBox.width === 1200 && fit.viewBox.height === 620
+    && fit.local.x >= -1 && fit.local.y >= -1
+    && fit.local.x + fit.local.width <= fit.viewBox.width + 1 && fit.local.y + fit.local.height <= fit.viewBox.height + 1
     && fit.content.left >= fit.viewport.left - 1 && fit.content.top >= fit.viewport.top - 1
     && fit.content.right <= fit.viewport.right + 1 && fit.content.bottom <= fit.viewport.bottom + 1
 }
@@ -717,8 +760,15 @@ async function checkRealRepo(page, meta, pack) {
       && state.totalChips === state.allChips.length)
     chipPlans.push(state.allChips)
     cameras.push(parseCamera(state.camera))
-    r.ok(`${p} 镜头按实测 bbox/视口拟合且不越过偏好上限`, state.moving === 'false' && cameras[index] !== null
-      && cameraFitOK(state, step.camera.zoom), JSON.stringify({ camera: cameras[index], fit: state.canvasFit }))
+    r.ok(`${p} 镜头按实测 bbox/视口拟合且不越过硬上限`, state.moving === 'false' && cameras[index] !== null
+      && cameraFitOK(state, 1) && state.canvasFit.local.width <= state.canvasFit.viewBox.width + 1,
+      JSON.stringify({ camera: cameras[index], fit: state.canvasFit }))
+    r.ok(`${p} I5 单跳 DOM scale 恒 ≤ 1`, cameras[index] !== null && cameras[index].z <= 1,
+      JSON.stringify(cameras[index]))
+    const expectedCanvasHeight = Math.min(280, (state.canvasFit.viewport.width - 32) * state.canvasFit.local.height / state.canvasFit.local.width + 32)
+    r.ok(`${p} 单跳画布按内容比例收缩且保留 16px 留白`, state.canvasFit.wrap.fitContent
+      && Math.abs(state.canvasFit.wrap.height - expectedCanvasHeight) <= 1,
+      JSON.stringify({ expected: expectedCanvasHeight, wrap: state.canvasFit.wrap }))
 
     await page.click('#root .demo-context-toggle')
     await waitStep(page, index)
@@ -728,8 +778,10 @@ async function checkRealRepo(page, meta, pack) {
       && sameIds(full.edges.filter((edge) => edge.visible).map((edge) => edge.id), pack.graph.edges.map((edge) => edge.id)))
     r.ok(`${p} 完整上下文不会改变步骤/结构量/活动边`, full.stepId === input.id
       && same(full.metrics.map((row) => row.value), expected) && sameIds(full.edges.filter((edge) => edge.active).map((edge) => edge.id), flowIds))
-    r.ok(`${p} 完整上下文按实测 bbox 拟合且使用独立上限`, full.moving === 'false'
-      && cameraFitOK(full, 0.88), JSON.stringify({ camera: parseCamera(full.camera), fit: full.canvasFit }))
+    r.ok(`${p} 完整上下文按实测 bbox 拟合且恢复 flex 1 0 280px`, full.moving === 'false'
+      && cameraFitOK(full, 1) && !full.canvasFit.wrap.fitContent
+      && full.canvasFit.wrap.flexGrow === 1 && full.canvasFit.wrap.flexShrink === 0
+      && full.canvasFit.wrap.flexBasis === '280px', JSON.stringify({ camera: parseCamera(full.camera), fit: full.canvasFit }))
     await page.click('#root .demo-context-toggle')
     await waitStep(page, index)
     const restored = await snapshot(page)
@@ -751,6 +803,36 @@ async function checkRealRepo(page, meta, pack) {
   }
 }
 
+async function checkViewportFloors(page, meta) {
+  await switchRepo(page, meta.id, meta.github)
+  await clickTab(page, '动态演示')
+  await page.waitForSelector('#root .demo-step', { timeout: 10000 })
+  await jump(page, 0)
+  const rows = [], viewBox = { width: 1200, height: 620 }
+  for (const width of [1280, 1440, 1920, 2560, 390]) {
+    await page.setViewport({ width, height: width === 390 ? 844 : 900 })
+    await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
+    const measured = await page.evaluate(() => {
+      const wrap = document.querySelector('#root .demo-canvas-wrap').getBoundingClientRect()
+      const svg = document.querySelector('#root .demo-canvas')
+      return { width: wrap.width, viewBoxWidth: svg.viewBox.baseVal.width, viewBoxHeight: svg.viewBox.baseVal.height }
+    })
+    const height = width === 390 ? 270 : 280
+    const viewScale = Math.min(measured.width / viewBox.width, height / viewBox.height)
+    const result = fitViewport({ x: 0, y: 0, width: viewBox.width, height: viewBox.height },
+      { width: measured.width / viewScale, height: height / viewScale }, { minZoom: 0.4, maxZoom: 1, padding: 16 / viewScale })
+    const widthOnly = Math.min(1, (measured.width - 32) / viewBox.width)
+    rows.push({ width, canvasWidth: measured.width, canvasHeight: height, measuredViewBox: { width: measured.viewBoxWidth, height: measured.viewBoxHeight },
+      widthOnly, fittedFloor: result.zoom, belowReadableFloor: result.belowReadableFloor })
+    r.ok(`[I4c] ${width}px viewBox 固定为 1200×620`, measured.viewBoxWidth === viewBox.width && measured.viewBoxHeight === viewBox.height,
+      JSON.stringify(rows.at(-1)))
+    if (width !== 390) r.ok(`[I4c] ${width}px 桌面最坏布局 fitted 下界高于可读阈值`, result.zoom > 0.4 && !result.belowReadableFloor,
+      JSON.stringify(rows.at(-1)))
+  }
+  console.log(`I4C_VIEWPORT_FLOORS ${JSON.stringify(rows)}`)
+  await page.setViewport({ width: 1440, height: 900 })
+}
+
 async function checkMobile(meta, pack) {
   const page = await testPage(390, 844)
   await gotoApp(page)
@@ -760,7 +842,7 @@ async function checkMobile(meta, pack) {
   const layout = await page.evaluate(() => {
     const rect = (selector) => {
       const box = document.querySelector(`#root ${selector}`).getBoundingClientRect()
-      return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, width: box.width }
+      return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, width: box.width, height: box.height }
     }
     return { viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth,
       stage: rect('.demo-stage'), controls: rect('.demo-controls'), narration: rect('.demo-narration'),
@@ -770,6 +852,7 @@ async function checkMobile(meta, pack) {
   r.ok('[mobile] 可视顺序 stage → controls → narration 不重叠', layout.stage.bottom <= layout.controls.top + 1 && layout.controls.bottom <= layout.narration.top + 1)
   r.ok('[mobile] SVG 实际宽度不超过包裹（非仅隐藏溢出）', layout.canvas.width > 0 && layout.canvas.width <= layout.wrap.width + 1
     && layout.canvas.left >= layout.wrap.left - 1 && layout.canvas.right <= layout.wrap.right + 1 && layout.wrap.right <= 391)
+  r.ok('[mobile] 画布不随内容收缩，保持 270px', Math.abs(layout.wrap.height - 270) <= 1)
   r.ok('[mobile] 三段均收束在视口内', [layout.stage, layout.controls, layout.narration].every((rect) => rect.left >= -1 && rect.right <= 391))
   await jump(page, pack.learningPath.steps.length - 1)
   const state = await snapshot(page)
@@ -966,6 +1049,10 @@ async function checkTestDoubles(meta, realPack) {
     && getComputedStyle(document.querySelector('#root')).display !== 'none'))
 }
 
+checkFitViewport()
+if (PURE_CAMERA_ONLY) {
+  r.finish()
+} else {
 try {
   if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname)) throw new Error('本专项只允许本机 RP_BASE_URL')
   server = await ensureServer()
@@ -982,6 +1069,7 @@ try {
     await checkRealRepo(page, meta, pack)
   }
   const meta = index.repos[0], pack = packs.get(meta.id)
+  await checkViewportFloors(page, meta)
   await checkMobile(meta, pack)
   await checkTestDoubles(meta, pack)
 } catch (error) {
@@ -995,4 +1083,5 @@ try {
   try { await browser?.close() } catch (error) { r.ok('关闭浏览器', false, String(error)) }
   try { await server?.stop() } catch (error) { r.ok('停止本地服务器', false, String(error)) }
   r.finish()
+}
 }
