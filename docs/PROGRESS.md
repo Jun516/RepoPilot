@@ -773,3 +773,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **三条发现（不打回，已记 §9 并追加必跑第 11 条）**：① 真实数据上缩小分支只由 httpie 触发 7 次（`0.9841`），zustand/fastify 与四个极端夹具的样本 zoom 全为 `1` 或 `0.88`——夹具只证明了稀疏内容不溢出，没证明宽内容会缩小；② `camera.zoom ≡ 1` 使 fit-to-content 单向（防溢出不填充），zustand 步 7 内容仅占画布约 25%，属 TASKS.md「降级为上限」的字面结果，双向填充需另开 L2.10；③ L2.7「步间平移+缩放过渡」在真实仓库退化为纯平移，旧断言迁移后语义覆盖变窄。
 
 **边界**：纯文档轮，只改 HANDOFF §8.19/§9/§10 与本节；零代码、零平台操作、零 credits。
+
+## 41. V0.2.5 · L2.9 打回 → L2.9R 立项（2026-11-24，Qoder CN，纯文档轮）
+
+**触发**：用户尚未复跑 §8.18 清单，直接走查报出新现象——「只要模块少了就自动把图片放大，且好多以前没有示意图过大的步骤现在也出现了」，附 zustand 步 1/7/10 与宽窗口截图。
+
+**定位（CSS，不是镜头）**：`DemoView.css:100` 的 `repeat(auto-fit, minmax(min(100%,240px),1fr))` 让空轨道塌缩、剩余空间全给存在的卡，卡宽是卡数的反函数；`:104` 的 `.demo-action-svg{width:100%}` 把 viewBox 360 映射到卡内宽；`:107` 的 `.demo-mechanism-label{font-size:12px}` 是 viewBox 单位而非 CSS px。倍率 = 卡内宽 ÷ 360：1 张卡在 1440 下 2.67×、在 ~2500 下 5.6×（12px 字画成约 67px）。L2.9 为修标签把 1 个 grid 拆成 2 个，单组卡数变少，**回归被 L2.9 自身放大**。5959 条断言无一测量卡片或卡内 SVG 尺寸，且 verify 固定 1440，故脚本全绿而用户可见。
+
+**判责**：CN 上一轮把「源码机制部分图片过大」读成画布镜头缩放，未先读 CSS 就按 `camera.zoom` 反推现象，属判据失误（本会话第三次：前两次为 httpie/fastify 0 状态行、模型分档）。L2.9 的 fit-to-content 与标签分组两项成果保留不回滚；§8.18 的 11 条清单挂起，与 L2.9R 合并成一份再跑。
+
+**调研与裁定**：业界 fit-to-content 统一是双向夹 + 像素 padding（xyflow `getViewportForBounds(bounds,width,height,minZoom,maxZoom,padding)`、OpenLayers `view.fit(extent,{padding,maxZoom})`、GGEditor `fitViewPadding+minZoom+maxZoom`）；卡宽解法为 `auto-fill`/显式轨道上限 + SVG `max-width` + `vector-effect="non-scaling-stroke"`。用户裁定 **`maxZoom=1`，画布永不放大**，留白改由画布高度收缩让给机制带解决。
+
+**立项**：TASKS.md 新增 L2.9R，落点写死 5 个代码/测试文件 + docs；判据 I1–I6（示意图倍率 ∈[0.90,1.00]、标签字高 ∈[10.5,12.6]px、1 卡与 ≥4 卡卡宽差 ≤1px、分组不得改变卡宽、纯函数穷举 ≥12 组退化输入、DOM scale ≤1、5959 条不减）；验收截图新增 **2560 宽窗口**一档。§9 追加三条教训、§11 追加三条口径。零代码、零平台操作、零 credits；平台未结仍 **5 条**。
