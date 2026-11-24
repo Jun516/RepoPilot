@@ -79,6 +79,18 @@
   5. 不回退 L2.7 断言集，`npm run verify` 相关脚本条数不减少。
 - **备注**：同样零 credits、零 schema 改动。**真实运行追踪（跑仓库测试并插桩取数）不在本轮范围**，已记入 HANDOFF §5 平台侧。
 
+### L2.9 · 相机 fit-to-content + 层级标签一致性（依赖 L2.8 已交付引擎；2026-11-24 由用户走查报出）
+
+- **目标**：修掉走查两处缺陷，且**修法必须是仓库无关的算法**，不是给 zustand/httpie 调系数——否则载入随机仓库必复发。
+- **落点（写死，只许改这些）**：`web/src/lib/demo/derive/buildScene.ts`、`web/src/lib/demo/engine.tsx`、`web/src/lib/isoLayout.ts`、`web/src/components/DemoView.css`、`scripts/verify/demo-mechanism-check.mjs`、`scripts/verify/demo-engine-check.mjs`、`docs/*`。要动别的文件先停下报备（L2.8 曾为合成夹具改了 `isoLayout.ts`，本轮因 fit-to-content 需要内容尺寸而**正式授权**，下轮不默认）。
+- **缺陷 A：缩放不看内容**。现状 `buildScene.ts:137` `zoom: 1.8 - Math.min(neighbors.length, 12) * 0.04`（邻居越少放大越多）+ `engine.tsx:147` 再乘 `Math.max(1, Math.min(1.65, 600 / viewportWidth))`（600 是魔数）。要求：最终缩放由**实测内容包围盒 ÷ 实测视口**得出，`camera.zoom` 字段保留但降级为上限/偏好，删掉 600 与邻居数系数，`showContext` 走独立上限。
+  - 判据写成不变量，不许写"某步看起来正常"：① 任意仓库任意步骤，本步渲染内容包围盒完整落在视口内（1px 容差）；② 合成极端夹具各 1 条断言——1 个符号 / 3 个 ≥60 字符超长名 / 0 邻居 / 12+ 邻居；③ `buildScene.ts` 与 `engine.tsx` 内不得再有 `neighbors.length` 参与 zoom 计算、不得出现 600 常量（grep 断言）。
+- **缺陷 B：层级标签自相矛盾**。现状 tier 判定（`buildScene.ts:128`）不含 `expand`，机制带集合（`engine.tsx:139`）含 `expand`，导致 badge 写 `structural` 而画布挂「源码机制 · 源码启发式 · 非运行追踪」。**裁定：不改 tier 定义**（`expand` 的证据来自 `keySymbols` + `pack.symbols`，属结构层）。改标签渲染：带标题按卡的实际种类分组，只有 `invoke`/`stateDelta`/`branch` 卡才允许出现「源码机制」字样，`expand`/`flow` 卡标为「结构展开 · 来自模块关键符号」一类文案。
+  - 判据：`tier !== 'mechanism'` 的步骤，DOM 内不得出现「源码机制」文本节点；三仓库逐步 + 合成夹具各断言一次。
+- **不许回退**：L2.8 的 5709 条断言一条不减；`camera` 仍按 HANDOFF §4 形状（改语义不改形状）；`packages/schema`、`web/src/lib/demo/scene.ts`、`artifacts/` 零改动。
+- **验收**：`npm run verify` 逐脚本 `PASS n/n` 求和 ≥ 5709 并单列新增条数；截图必须包含 **zustand 步 7、zustand 步 11、httpie 步 10** 这三张（用户报的具体位置，修没修好以这三张为准）+ 1 张移动端。
+- **备注**：零 credits、零 schema 改动、零平台操作。
+
 ### L3 · 开放题（`open`）UI 与判分接口
 
 - **目标**：让界面能承载主观题。**题目数据不由你生成**——补 open 题需要 QCA 重生成，属 Qoder 侧（见 HANDOFF「等平台侧」）。
