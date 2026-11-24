@@ -701,3 +701,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **用户实测**：必跑 4 条全绿（§8.6）。第 ④ 条主观走查只给了结论、未附观感描述，故本轮不据此调整 L2.8 口径，但 L2.8 交付后的走查要求逐条写清看到什么——机制运行感正是 L2.8 的验收对象。
 
 **变更文件**：`docs/HANDOFF.md`（头部、§1 主干、§2 端点域坑、§8.6 实测表与裁定、§10、§11）、`TASKS.md`（L2.7 判据更正）、`AGENTS.md`（verify 计数）与本条。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。下一站 = **L2.8**。
+
+## 35. V0.2.5 · L2.8 国际版中断快照 + CN 离线接手前基线（2026-11-24，Qoder CN，纯取证轮）
+
+**发生了什么**：国际版实例（会话 `8fdd1a31`）在 L2.7 验收后继续做 L2.8，2026-11-24 积分见底中断。它**没提交、没写任何交付文档**——12 个文件、598 行改动全留在工作树里。该会话在 CN 端点未注册（`CHAT_SESSION_NOT_FOUND`），所以接手方进度只能从仓库实物取证，这也是本仓库「代码与文档是唯一权威」的既定口径。
+
+**快照**：`cc4d177 V0.2.5 L2.8 中断快照（国际版积分耗尽，未验收）`，12 文件 / 1610 新增 / 62 删除。工作树里未提交的他人成果必须先锁进历史——本仓库禁止 stash（AGENTS.md 红线 7），接手方一句 `git checkout .` 就没了。命令由用户在 cmd 亲跑。
+
+**它实际做完了什么（CN 逐项核过，非采信其自述）**：新建 `derive/calls.ts`（46 行，`invoke` 扫描限定在调用方 `line..endLine`、被调名取自 `pack.symbols` 的 callables、重名即弃、排除 `function/def/class/new` 声明行）与 `derive/source.ts`（90 行，`maskSource` 剔除 JS/Python 注释、引号、模板串、正则字面量；`createSourceReader` 按文件缓存 + `cite()` 内嵌 `checkCitation`；`ownerAt` 取最内层区间）；`stateEvents.ts` 从空占位换成真实双引用派生（同行/同值不产事件）；`capabilities.ts` 三层由真实派生步骤判定且**空 symbols → narration 通道保住**；`engine.tsx` +104 / `panel.tsx` +22 / `buildScene.ts` +75 / `DemoView.css` +53；新增 `scripts/verify/demo-mechanism-check.mjs`（876 行）并登记进 `run-all`（现 12 脚本），`demo-engine-check.mjs` +331。契约 `packages/schema` 零改动，`web/src/lib/demo/` 仓库名字面量零命中。
+
+**判据形状的两处裁定（本轮 CN 定，均已写进 HANDOFF §10 供接手方读）**：① L2.7 的「禁止机制动作」「chip 只能来自 learningStep」是按轮划范围的限定，L2.8 起迁移为逐条校验，合法 chip 集 = `learningStep.evidence` ∪ 该步动作自带 `evidence`；② 「httpie/fastify 面板 0 条状态值行」**作废**——那是 CN 凭假设写的，实测它们各有 5 条真实双引用 stateDelta，替它的是仓库无关的正向逐条校验 + 合成 pack 负例 R1/R2/R3a/R3b/R4。国际版把我①的裁定误读成「每个仓库必须有正向状态证据」并写进了断言注释（`demo-mechanism-check.mjs:475`），属接手型派发的固有坑：**给裁定必须连边界一起给，不能只给结论**。
+
+**快速检验的办法（本轮新方法，替代一整轮浏览器回归）**：`web/.vite/l28-probe.ts`（`.vite/` 已 gitignore，不进快照）用 `tsx` 直接调 `buildScene`，10 秒不起浏览器就答出四件事——三仓库空 symbols 全退 narration 且 invoke/stateDelta 计数 0；真实 stateDelta 条数 zustand 1 / httpie 5 / fastify 5；`buildScene` 首算 23.4 / 70.1 / 89.4 ms；样例证据行（httpie `downloads.py:113→118`、fastify `reply.js:775→782`、zustand `devtools.ts:640→649`）。编译三门另计：web typecheck 11.8s、pipeline 6.7s、build 4.3s + scan-secrets PASS（119 文件 0 命中）。必须浏览器的只剩 `npm run verify` 条数、`demo-engine-check.mjs:657` 是否与 mechanism chip 冲突、4 张截图。
+
+**派发换人**：L2.8 收尾改派**豆包新会话**，档位按既有分档表定为 **Kimi K3.1 Pro（0.95x）+ 推理强度「高」**（判断型，判错踩红线 6）。CN 本轮一度把模型推荐建立在「L12/L14 是豆包 2.1 Pro 跑通的」这一错误归因上——台账实为 L8/L9/L12 = Kimi 档、L14 = Qwen 4 Max，2.1 Pro 只是选择器默认勾选；错误已更正并记入记忆。
+
+**变更文件**：`docs/HANDOFF.md`（§8.7 接手前基线、§10 派发点与判据更正）与本条。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。

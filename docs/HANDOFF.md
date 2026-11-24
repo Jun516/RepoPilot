@@ -193,6 +193,14 @@ npx tsc -p scripts/ask-eval --noEmit            # ask-eval 独立 typecheck（�
 - **目录敏感**：`npm run verify` 与 `node scripts/cost-report.mjs` 只能在**仓库根**跑（用户实测在 `pipeline/` 下分别报 `Missing script: "verify"` 与 `MODULE_NOT_FOUND`，均非仓库缺陷）；只有 `npm run validate` 的工件路径相对 `pipeline/`。**例外：`scan-secrets.mjs` 工作目录无关**（仓库根按脚本自身位置解析，已在 `pipeline/` 下实测）；但 `npm run build --workspace=@repopilot/web` 仍须在仓库根。
 - **断言基准数据驱动**：节点数/题数/步数/模块名/层序全部读真实 `pack.json`，工件重生成后无需改脚本。断言条目以 `docs/PROGRESS.md` V0.1 §3 / V0.2 §6–8 为准，**不要为了让脚本通过而放宽断言**。
 
+**离线探针（10 秒级、不起浏览器，接手型/中断型取证首选）**：`web/.vite/l28-probe.ts`（`.vite/` 已 gitignore，**不是交付物**，删了不影响任何脚本）用 `tsx` 直接调 `buildScene` 读三仓库工件，一次输出 capabilities、逐步层级分布、`invoke`/`stateDelta` 计数、空 `symbols` 降级结果、首算耗时与真实证据行样例。
+
+```bash
+cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
+```
+
+红旗：三行 JSON 少一行 = 该仓库工件路径或 commit 目录变了；`Cannot find package '@schema'` = 没在 `web/` 下跑（tsconfig paths 按文件位置解析）。**探针只证明派生层，DOM 渲染/徽章/chip 点击三项仍必须走 `npm run verify`**——别拿它当验收替身。
+
 ## 4. 接口形状归 Qoder 定（"接口在我、实现在他"）
 
 以下五处，**外部 agent 只填实现，不要自创接口**。形状有变动需求先停下报备：
@@ -428,6 +436,26 @@ node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','li
 - **两处技术判断经 CN 复核成立**：① `checkCitation` 只读 `pack.files` / `pack.repo` / `pack.source`，**不读 challenges**，故 `{ ...pack, challenges: [] }` 是纯类型绕行、不改校验语义；② `depEdges` 端点确为文件路径、`graph.edges` 端点为模块 id，他对 A 类判据的修正是必要的（原判据是 CN 写错，已更正 TASKS.md 并记进 §2）。
 - **AGENTS.md 命令表计数已由 CN 同步**：`npm run verify` 从过期的「8 脚本 / 207 断言」改为「11 脚本 / 1551 断言」（他按指令只报 §9 未自行改规则文件，计数同步归 CN）。
 
+### 8.7 国际版 L2.8 中断快照的接手前基线（2026-11-24，CN 离线实测，非用户验收）
+
+快照 = `cc4d177`（12 文件 / 1610 新增 / 62 删除），消息明写「中断快照（积分耗尽，未验收）」。国际版会话 `8fdd1a31` 在 CN 端点未注册（`CHAT_SESSION_NOT_FOUND`），以下结论全部取自仓库实物。
+
+**编译三门（CN 亲跑，秒级）**：`typecheck web` 11.8s 通过；`typecheck pipeline` 6.7s 通过；`build web` 4.3s 通过 + `scan-secrets: PASS (119 text files scanned, 0 hits)`（116→119 是新增源文件所致）。
+
+**离线探针**（`web/.vite/l28-probe.ts`，`.vite/` 已 gitignore、不进快照；命令 `cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts`，约 10 秒，不起浏览器）直接调 `buildScene` 读三仓库工件：
+
+| 仓库 | symbols | buildScene 首算 | capabilities | 步骤层级分布 | invoke | stateDelta 面板行 | 空 symbols |
+|---|---|---|---|---|---|---|---|
+| zustand | 243 | 23.4 ms | mechanism+structural+narration | 9 mech / 2 struct | 11 | **1** | narration，0 invoke/stateDelta |
+| httpie | 1563 | 70.1 ms | 同上 | 11 mech / 1 struct | 22 | **5** | 同上 |
+| fastify | 874 | 89.4 ms | 同上 | 11 mech | 22 | **5** | 同上 |
+
+- **假绿点①（空 symbols 降级）离线已证**：三仓库清空 `pack.symbols` 后全部退 `narration`，`invoke`+`stateDelta` 计数为 **0**。L2.7 建的通道没被改回 structural。浏览器轮只需复现 DOM/徽章层。
+- **TASKS L2.8 剩余任务 4（构建耗时）与任务 5 的证据块已由本探针回答**：真实 stateDelta 样例——httpie `httpie/downloads.py:113 ext = '.txt'` → `:118 ext = '.html'`；fastify `lib/reply.js:775 let errorLogged = false` → `:782 errorLogged = true`（另 `:843/:847 sourceOpen true→false`）；zustand `src/middleware/devtools.ts:640 let inDefaultValue = false` → `:649 inDefaultValue = true`。这些原文取自 `pack.source`，能进面板即已过 `checkCitation`。
+- **CN 上一条判据自我更正**：`demo-mechanism-check.mjs:475` 硬要求每仓库 `records.length >= 1`，我先前判它"会逼执行方编造"。实测真实证据就有 1/5/5，**该断言今天不红**，性质从「打回项」降为「泛化隐患」（换一个真没有可读状态赋值的仓库就会硬失败）。仍建议按裁定③改成条件式 + 降级断言，但优先级低于浏览器回归。
+- **待查（探针答不了，必须浏览器）**：`npm run verify` 一轮的真实条数（1551 基线是否守住）；`demo-engine-check.mjs:657` 的 `same(state.panelChips, labels)`（labels 只来自 learningStep）与 mechanism chip 是否冲突；截图 4 张。
+- **范围自查**：`packages/schema` / `artifacts` / `pipeline` / `functions` / `MapView.tsx` / `mapLayout.ts` 在 `cc4d177` 中零出现，契约未动 ✓；`grep -rn -iE "zustand|httpie|fastify" web/src/lib/demo/` 零命中 ✓。
+
 ## 9. 顺手发现
 
 - **L2.7 开工回归计数与 AGENTS 命令表不符**：2026-11-23 在现场 HEAD `49ae180f9fee69464eed018fe5642b9e62a06d47`、应用源码未修改时完整执行 `npm run verify`，实测 **10/10 脚本、261/261 断言**（7+42+15+55+22+28+36+18+11+27）；AGENTS.md 命令表仍写 8/207。本轮仅报备，不修改 AGENTS.md，不删减或放宽既有断言。
@@ -449,7 +477,9 @@ node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','li
 ## 10. 下一步
 
 - **L2.7 已验收（2026-11-23，用户必跑 4 条全绿 + CN 只读裁定，证据见 §8.6）**：交付方是 **Qoder 国际版实例**，本地编码类任务可以交给它（额度独立、能跑 shell 与浏览器），平台侧仍归 CN。走这条路要付的代价：**两个实例的记忆不互通**，所以 §11 是 CN 同步的唯一通道，且它开工期间 CN 不要再改文档——本轮实测出现过它两次读取之间 §4 行号漂移（`49ae180` 提交落在中间），它自己发现并重读，没被骗，但下次并发提交仍可能让它的基线中途换。
-- **下一站 = L2.8**：补真实源码派生的 `invoke` / `stateDelta` / `branch` / `expand`、`SymbolRef.endLine` 与机制层证据、三级降级徽章、误报三重护栏；当前 `stateEvents` 是空占位。两条假绿演示必做：空 `symbols` 退 narration（L2.7 已建好通道，L2.8 不许把它改回 structural）、**httpie 与 fastify 面板 0 条状态值行**。另加一条 L2.7 遗留核对：L2.8 不得把 `depEdges` 或 `graph.edges` 当作调用证据（§2 新增的端点域坑）。
+- **下一站 = L2.8，执行方改为豆包新会话**（国际版积分 2026-11-24 见底，其未完成工作已锁进快照 `cc4d177`，接手前基线见 §8.7）。任务本身：真实源码派生的 `invoke` / `stateDelta` / `branch` / `expand`、机制层证据、三级降级徽章、误报三重护栏。**豆包只需补 §8.7「待查」那三项**（一轮 `npm run verify`、657 断言冲突判定、4 张截图），派生逻辑与 R1–R4 负例已到位，不许因看不懂就重写。
+- **L2.8 判据两次更正的落点（执行方必读，别按旧版做）**：① L2.7 的「本轮禁止机制动作」「chip 只能来自 learningStep」是按轮划范围的限定，L2.8 起**迁移为逐条校验**——合法 chip 集 = 该步 `learningStep.evidence` ∪ 该步动作自带 `evidence`，且都过 `checkCitation`；不许简化成"只要过 checkCitation 就行"。② 「httpie 与 fastify 面板 0 条状态值行」是 CN 凭假设写的、**已作废**（实测它们有 5/5 条真实双引用 stateDelta）；替它的是仓库无关的正反对照：正向逐条双引用 + 合成 pack 负例 R1 init-only / R2 update-only / R3a 缺源 / R3b 越界 / R4 同行赋值伪装。
+- **不变量三条不许迁移掉**：空 symbols → narration 且 0 条 invoke/stateDelta；C 类运行时量（调用次数/耗时/命中率/队列深度/并发数）一律禁止；`depEdges` 端点是文件路径、`graph.edges` 端点是模块 id，两套边都不得当作调用证据，`invoke` 只能来自 `pack.source` + `RepoSymbol.line/endLine`（`KeySymbolRef` 没有 `endLine` 是有意的，去 `pack.symbols` 按 name+path 反查）。
 - **其后 L10 → L11**；L10 开工前须确认 L2.7/L2.8 已交付或用户明确放弃签字，L2.6 可另派但不混入本轮；L17 仍需 V0.3 联调与 Function 骨架定型。
 - **L12 已验收的历史不重做**：单飞只证明同进程，内存状态机不证明真实持久化/跨进程锁；历史证据见 PROGRESS §30/31。
 - **平台未结仍 5 条且全部留给 CN 会话**：国际版不处理 Sites/QCA/数据库/日志诊断等；C 类运行时数字仍禁止以离线 mock 冒充。
