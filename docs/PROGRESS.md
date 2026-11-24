@@ -717,3 +717,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **派发换人**：L2.8 收尾改派**豆包新会话**，档位按既有分档表定为 **Kimi K3.1 Pro（0.95x）+ 推理强度「高」**（判断型，判错踩红线 6）。CN 本轮一度把模型推荐建立在「L12/L14 是豆包 2.1 Pro 跑通的」这一错误归因上——台账实为 L8/L9/L12 = Kimi 档、L14 = Qwen 4 Max，2.1 Pro 只是选择器默认勾选；错误已更正并记入记忆。
 
 **变更文件**：`docs/HANDOFF.md`（§8.7 接手前基线、§10 派发点与判据更正）与本条。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+
+## 36. V0.2.5 · L2.8 机制动作词汇表 + 能力探测 + 三级降级（2026-11-24，本地实现完成，待用户验收）
+
+**接手基线**：`f1de60a4ce60cdc0da1df6616003d340d26a16c0`；`cc4d177` 是未验收初版快照。本轮在其上完成排错、判据加强与最终交付，只改 9 个源码/测试文件及 HANDOFF/PROGRESS；冻结 `packages/schema/src/index.ts`、`web/src/lib/demo/scene.ts`、HANDOFF §4 零改动。
+
+**实现**：`derive/source.ts` 按文件惰性缓存原文/掩码源码并识别真实 callable；`derive/calls.ts` 只用 `pack.source` + `RepoSymbol.line/endLine` 派生 invoke，扫描限定最内层 caller span，被调名必须存在于 `pack.symbols`，注释/字符串/模板/正则不参与；`derive/stateEvents.ts` 逐 callable/词法作用域配对初始字面量与后续显式赋值，加入同名过滤、声明屏障、块退出/遮蔽/默认参数/关键字参数护栏；`derive/buildScene.ts` 精确匹配 import/reexport/type-only/require 与 Python 绝对/相对导入，flow 必有真实导入语句，graph 仅作可选映射；`engine.tsx`/`panel.tsx` 渲染 invoke/stateDelta/branch/expand 与无映射源码依赖卡，原始源码和 CitationChip 保留；`isoLayout.ts` 仅去重学习路径模块 id。capabilities 按实际证据汇总为 mechanism > structural > narration，`symbols: []` 强制 narration、0 invoke/stateDelta/flow。
+
+**判据迁移与加强**：L2.7 的「禁止机制动作」「chip 只能来自 learningStep」迁移为逐动作验源及 `learningStep.evidence ∪ 本步动作引用` 的精确并集；「httpie/fastify 必须 0 状态行」按用户裁定删除，改为每条真实 stateDelta 双引用/checkCitation/原文逐字/不同行正向校验，加 R1–R7 硬零反例。旧断言原文字符串、新断言原文字符串、`demo-mechanism-check.mjs:475` 与 `demo-engine-check.mjs:657` 的 raw diff 均落在 HANDOFF §8.11–§8.12。
+
+**最终回归**：`npm run verify` **12/12 脚本、5709/5709 断言、0 FAIL**；逐脚本 `7+42+15+55+22+28+36+3005+2443+18+11+27`。相对 L2.7 基线 11 脚本/1551 断言，十个旧脚本逐项不减，engine 扩展为 3005，新增 mechanism 2443。真实 stateDelta zustand/httpie/fastify = **2/5/5**，全部逐条通过；httpie `httpie/downloads.py:113→118`、fastify `lib/reply.js:775→782` 的原始证据与最终面板文案见 HANDOFF §8.10。空 symbols 真实引擎 11 步 narration、0 stateDelta/invoke/flow、三类符号值全 0、consoleErrors=0。最终全量实测冷构建 zustand/httpie/fastify = **12.5/34.3/72.7 ms**，并各测 7 次热构建；memo 与不重扫由 AST/Proxy 断言证明。
+
+**其他验证**：web/pipeline/evidence/tools 四包 typecheck 全绿；web build **461 modules transformed**、扫描 **119 text files / 0 hits**；tools **33/33、0 skipped**；三仓库防线各 **14/14、无跳过**；扫描自测 **17/17**；`git diff --check` 无输出。TypeScript AST 检查三份脚本 `r.ok` 第二参数，永真 `true` 均为 0；原生 cmd 仓库名搜索 0 行且演示目录独立计数 9 文件。四张机制截图已查看，桌面/移动布局、真实 chip 点击、SVG 播放/暂停/跳转、控制台错误门禁通过。
+
+**失败子任务说明**：右侧旧断言迁移子代理被推理服务 HTTP 403 中断（`inference.remoteChat.stream failed`），不是脚本崩溃或断言失败；主会话检查其部分编辑后继续完成，最终以全量日志为准。
+
+**边界与下一步**：零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`，未改真实工件/公开数据/依赖/lockfile。平台未结仍 **5 条**，全部留给 CN。L2.8 为本地开发交付，**待用户按 HANDOFF §8.15 复跑验收**；通过后再开 L10→L11，L2.6 可另派，L17 仍属储备。

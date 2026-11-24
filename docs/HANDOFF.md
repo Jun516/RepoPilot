@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-23 by Qoder CN（**V0.2.5 L2.7 已验收**：用户 cmd 亲跑必跑 4 条全绿——专项 `PASS 1290/1290` 且空 symbols 降级 `narrationSteps=11 / stateDeltaRows=0 / invokeRows=0 / flowAnimations=0 / consoleErrors=0`、全量逐行解析 `11 scripts 1551/1551` 且 0 FAIL、构建 `459 modules` + 扫描 `116 files 0 hits`、演示主观走查通过。CN 只读裁定：13 文件范围干净、§4 第五处逐字一致、引擎零仓库名命中、新脚本无永真断言、`challenges: []` 是纯类型绕行。**交付方 = Qoder 国际版实例（commit `803e7e8`），本地编码可交给它，平台侧永不可**。下一站 = **L2.8**（机制动作 + 能力探测 + 三级降级），其后 L10 → L11；未结平台事项仍 **5 条**。）
+> 最后更新：2026-11-24（**V0.2.5 L2.8 本地实现完成，待用户复跑验收**：真实源码派生 invoke/stateDelta/branch/expand，三级能力按证据降级；最终 `npm run verify` 为 **12 scripts / 5709 assertions / 0 FAIL**，真实 stateDelta 逐行验源 zustand/httpie/fastify = **2/5/5**，空 symbols 为 **11 步 narration / 0 invoke/stateDelta/flow**，四包 typecheck、web build、tools 33/33、三仓库防线各 14/14、扫描 17/17 全绿。§8.8–§8.15 是最终证据、旧新断言对照、指定 diff 原文与 cmd 验收清单；L2.7 历史证据保留在 §8.1–§8.7。下一站 = 用户验收后 **L10 → L11**；未结平台事项仍 **5 条**。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
@@ -9,9 +9,9 @@
 
 ## 1. 此刻状态
 
-**L2.7 开工基线（2026-11-23，Qoder 国际版）**：开工前现场执行 `git log --oneline -3`，输出依次为 `49ae180`、`3620277`、`66944c0`；`git rev-parse HEAD` 返回 **`49ae180f9fee69464eed018fe5642b9e62a06d47`**，`git status --short` 无输出。仅实施 L2.7 本地代码、构建与浏览器验收，不接手 CN 平台事项。
+**当前 L2.8（2026-11-24）**：接手基线为 `f1de60a4ce60cdc0da1df6616003d340d26a16c0`，`cc4d177` 是未验收初版快照。本轮完成有源码证据的 invoke/stateDelta/branch/expand、精确导入证据的 flow、mechanism > structural > narration 徽章与空 symbols 强制 narration；冻结 schema、scene 六分支与 HANDOFF §4 均未改。真实 stateDelta 为 2/5/5 且逐条通过双引用/原文/DOM 校验，R1–R7 全部硬零；最终全量 **12 脚本 / 5709 断言 / 0 FAIL**。本地开发自测已完成，**用户复跑验收尚未发生**。
 
-**当前 L2.7**：代码已拆分为冻结客户端契约、唯一指标计算、能力/状态探测、场景入口、SVG 引擎与面板；三仓库按原清单与加载路径取真实工件。八项结构量随步骤现算，B 行当前为 0，C 运行时量禁止出现。专项首跑发现移动端网格压缩导致外层不可滚动，已修为 max-content 行高；最终执行证据与改前/改后计数见 §8。用户复跑验收尚未发生。
+**L2.7 已验收历史（2026-11-23，commit `803e7e8`）**：客户端场景/引擎/面板解耦、八项结构量、RAF 焦点与移动端滚动由用户 cmd 必跑 4 条验收通过；旧证据保留在 §8.1–§8.6，不把本轮新判据倒写进历史。
 
 **版本历史**：V0.1 已用户验收（`7f1495a`）。V0.2 的 L1–L6、L2 已验收，详细历史留在 PROGRESS；`0a8d40c` 是当时 L2 的交接基线，不是本轮基线。
 
@@ -62,7 +62,7 @@
 
 **L14 已完成，待用户复跑验收（2026-11-22，外部 agent，基线 `265b792`）**：新增 `docs/prompts/ask.md`（问答系统提示词权威源：引用硬约束 + 拒答边界）与 `scripts/ask-eval/`（13 题人工评测集 + 23 条显式 `fixture:true` 的 mock 回答 + 判分器 + CLI）。判分全部委托 `@repopilot/evidence` 的 `checkCitation`，工具名只读 `ToolNameSchema`，未重写校验、未复制第二份数组、未 import functions/ 下任何文件。正例 **17/17**、负例自测 **10/10**（五类引用 issue + 四类拒答违规 + 非法工具名全部判红且命中预期原因）、`--case neg-ghost-path` 现场演示幽灵路径判红 exit 1（§8）。四包 typecheck + tools 33/33 + 三仓库防线各 14/14 + 扫描 105 文件 0 命中，全部不回退。真实问答效果归 Qoder 线上验。
 
-**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。当前为 **L2.7 已交付并验收（交付方 = Qoder 国际版，commit `803e7e8`；必跑 4 条用户 cmd 亲跑全绿 + CN 只读裁定范围与形状，静态项按 CN 只读结果归档）**。下一站 = **L2.8**，其后 L10 → L11；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
+**主干不变**：V0.2 已验收（检查点 `dbc74e3`）→ V0.2.5 L2.5 已交付并复核（`01276c2`，体验评价已由用户于 2026-11-23 给出，见下）→ L13 已交付并复核（`d7749b8`）→ L7 已交付并验收（`4adaa68`）→ L8 已交付并验收（`3dd2841`）→ L9 已交付并验收（`865d518`，验收记录轮 `265b792`）→ L14 已交付并验收（`042a592`；第 10/11 条用户实测，第 1–9 条按用户裁定接受归档）→ **L12 已交付并验收（`66944c0`；必跑 4 条用户 cmd 亲跑全绿 + Qoder 只读裁定四条语义真落地，其余条目按用户裁定归档；阶段 3 仅剩 L10 → L11）**。当前为 **L2.8 本地实现完成、待用户验收**（接手基线 `f1de60a`；最终 12 脚本 / 5709 断言全绿，证据见 §8.8–§8.15）。L2.7 已由用户验收（commit `803e7e8`）。下一站 = 用户验收后 **L10 → L11**；L2.6 顺序无关可插空。`functions/` 原有 `.gitkeep` 与 L9 三个文件保留，L12 只新增 `functions/lib/coordinator/` 三个文件；真实 SSE transport、持久化协调器后端、Sites 部署与 QCA 联调未做，仍归 Qoder。Deno 2.9.8 已装在本机（`%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH，见 §3）。
 
 **L2.7 的输入已到位（2026-11-23 用户反馈，推翻上一轮「L2.7 不是可派发任务」的判定）**：用户给出 4 个具体体验问题——①节点漫游只是镜头移动、不代表机制在运行；②右侧面板缺动态反馈；③依赖固定模块、泛化不足；④信息密度高但缺焦点——并指定参考站 `designed-to-scale.vercel.app`，要求升级为「动态机制可视化系统」：引擎与场景数据解耦、通用视觉动作、面板同步、按源码证据区分结构/机制/真实运行并自动降级、保留源码跳转与 2D 地图。Qoder 只读源码后的裁定与 A/B/C 分层见 §4 第五处与 §7；关键偏离：**参考站的数字是作者为一套虚构教学系统手写的**，真实离线仓库没有等价事实来源，故 C 类（运行时计数）不做、已开平台事项，只落 A（结构计数）+ B（源码可读状态迁移）。
 
@@ -113,18 +113,19 @@
 
 ## 3. 验证复跑配方
 
-**L2.7 新增第 11 条专项**：`scripts/verify/` 下 11 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。十个旧脚本未改；改前/改后逐项实测见 §8。`_raw/` 已删除。
+**L2.8 最终第 12 条专项**：`scripts/verify/` 下 12 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。L2.8 只加强并迁移两处过期限定，未删除旧覆盖；最终逐项对账见 §8.9。`_raw/` 已删除。
 
 ```bash
-npm run verify                              # 全量：11 脚本 1551 项断言；逐项对账见 §8，不要截尾
+npm run verify                              # 全量：12 脚本 5709 项断言；逐项对账见 §8.9，不要截尾
 node scripts/verify/qca-check.mjs           # 单条冒烟（zustand，7 项）
 node scripts/verify/three-repo-check.mjs    # 三仓库全量 42 项；可传 repo id 只跑部分
 node scripts/verify/repo-switch.mjs         # 仓库切换专项 15 项（zustand↔httpie）
 node scripts/verify/switch-matrix.mjs       # Fix-1 视图切换矩阵 55 项
 node scripts/verify/learningpath-check.mjs  # 导览逐步走完 learningPath 22 项
 node scripts/verify/map-redesign-check.mjs  # 分层地图 + 导览交互 28 项
-node scripts/verify/demo-mode-check.mjs     # L2.5 独立演示 + 源码联动 + 移动端 36 项
-node scripts/verify/demo-engine-check.mjs   # L2.7 三仓库逐步指标/焦点/镜头/测试替身，1290 项
+node scripts/verify/demo-mode-check.mjs     # 独立演示 + 源码联动 + 移动端 36 项
+node scripts/verify/demo-engine-check.mjs   # 三仓库指标/焦点/镜头/机制/chip/测试替身，3005 项
+node scripts/verify/demo-mechanism-check.mjs # 机制正反例/真实 stateDelta/空 symbols/性能，2443 项
 node scripts/verify/layout-overlap-check.mjs # L2 三仓库节点/标签矩形 + httpie 移动端 18 项
 node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/t1200）11 项
 node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌面 23 + 移动 4）
@@ -278,34 +279,41 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**L2.7 本轮未新增平台事项，未结仍为 5 条**（上述已划线推迟项不重复计数）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是国际版实例；国际版不可接手这些事项。本地开发与浏览器验证不受此限制。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
+**L2.8 本轮未新增平台事项，未结仍为 5 条**（上述已划线推迟项不重复计数）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是国际版实例；国际版不可接手这些事项。本地开发与浏览器验证不受此限制。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
 
 ## 6. 变更
 
-本轮以现场 HEAD `49ae180f9fee69464eed018fe5642b9e62a06d47` 为基线实施 **V0.2.5 L2.7**：
+本轮从 `f1de60a4ce60cdc0da1df6616003d340d26a16c0` 接手 **V0.2.5 L2.8**；`cc4d177` 是未验收的初版快照，已包含 `derive/calls.ts`、`derive/source.ts`、真实 `stateEvents.ts`、三层 `capabilities.ts`、四类机制渲染与 `demo-mechanism-check.mjs` 登记。本轮在其上完成排错、加强判据并交付，只修改以下 9 个源码/测试文件与本文件、`docs/PROGRESS.md`：
 
-- 新建 `web/src/lib/demo/scene.ts`：逐字落地 §4 的全部类型、六个动作分支与 PanelRow 分支；不进入 schema 或工件。
-- 新建 `derive/buildScene.ts` / `derive/metrics.ts` / `derive/capabilities.ts` / `derive/stateEvents.ts`（均在 demo 目录）：`buildScene(pack)` 唯一场景入口，A 类计数只有 metrics 一处实现；能力探测与空状态探测占位，本轮仅生成 focus/flow。
-- 新建 `web/src/lib/demo/engine.tsx` / `panel.tsx`：SVG 等轴测渲染、RAF 平移缩放、1 跳邻居焦点、八项结构计数、能力徽章、真实/fixture 来源标记、画布和面板均使用 CitationChip。
-- 修改 `web/src/components/DemoView.tsx` / `DemoView.css`：容器只管播放、跳步、焦点与完整上下文开关；移动端画布→控制→面板纵向排列，窄屏镜头适配，遵循减少动态效果设置。
-- 新增浏览器专项 `scripts/verify/demo-engine-check.mjs`，挂入 `scripts/verify/run-all.mjs`；既有十个回归脚本不改，不删断言。假 pack 只存在该测试脚本的内存测试宿主，不写公开数据、不替换正常 App 数据源。
-- `docs/HANDOFF.md` 覆盖本轮状态，`docs/PROGRESS.md` 只追加 §33；不改 AGENTS.md、TASKS.md、schema、MapView/mapLayout/isoLayout、store、packages、pipeline、functions、工件、数据目录、依赖清单或 lockfile。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器仅访问本机开发服务。
+- `web/src/lib/demo/derive/source.ts`：保留按文件惰性缓存与原文/掩码双视图；可调用符号只认真实函数声明或直接函数/箭头初始化，排除类型注解里的 `=>` 与对象容器。
+- `web/src/lib/demo/derive/calls.ts`：`invoke` 仍只从 `pack.source` + `RepoSymbol.line/endLine` 派生；`branch` 拒绝只有 `if (` 的不完整条件行。
+- `web/src/lib/demo/derive/stateEvents.ts`：改为逐 callable、逐词法作用域配对初始字面量与后续显式赋值；增加同名过滤、声明屏障、块退出/嵌套遮蔽/默认参数/关键字参数护栏，两条引用都经真实 `checkCitation` 才出行。
+- `web/src/lib/demo/derive/buildScene.ts`：移除共享依赖匹配器，改为精确匹配 import/reexport/type-only/require 与 Python 相对/绝对导入；每条 flow 都由真实导入语句引用支撑，graph 只提供可选映射。
+- `web/src/lib/demo/engine.tsx`：为有源码证据但无 graph 映射的 flow 增加独立卡片；机制卡继续覆盖 invoke/stateDelta/branch/expand，播放暂停同步冻结 SVG。
+- `web/src/lib/demo/panel.tsx`：状态/调用/分支/结构行显示原始源码与 CitationChip；关系按钮使用复合 key，消除重复 graph edge id 与无映射 flow 的 React key 警告。
+- `web/src/lib/isoLayout.ts`：学习路径模块 id 去重，避免合成测试宿主中同一模块重复出现时产生重复 SVG key。
+- `scripts/verify/demo-engine-check.mjs`：独立 TypeScript AST/Python 词法 oracle、逐动作源码校验、精确 flow 映射、chip 集合扩展为 learningStep ∪ 本步动作引用；修正 chip 遍历参数与 callable oracle。
+- `scripts/verify/demo-mechanism-check.mjs`：落实仓库无关的逐行 stateDelta 正向校验，补齐 R1–R7、类型箭头别名等硬零行负例；保留真实仓库、空 symbols、真实 chip 点击、SVG 播放、移动端、memo/不重扫与控制台门禁。
+
+冻结的 `packages/schema/src/index.ts`、`web/src/lib/demo/scene.ts`、HANDOFF §4 均零改动；未改 AGENTS.md、TASKS.md、MapView/mapLayout、store、packages/pipeline/functions、真实工件/公开数据、依赖或 lockfile。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器只访问本机开发服务。
 
 
 ## 7. 决策
 
-- **场景契约与计算分离**：`scene.ts` 只声明客户端类型，`buildScene(pack)` 派生后由 DemoView `useMemo([pack])` 复用；播放帧只插值镜头，不扫描源码或重算全库。`durationMs = 1600 + actions.length * 420`，是演示停留时长，不是仓库执行耗时。
-- **A 类唯一实现**：`deriveMetrics(pack, stepIndex)` 在 `derive/metrics.ts`；模块文件集 F = entry.path ∪ keySymbols[].path，fan-in=count(to∈F)，fan-out=count(from∈F)，本步边=count(from∈F OR to∈F)，内部边在本步边数中不重复；当前符号=count(path∈F)，总符号=pack.symbols.length。累计值使用学习路径前缀文件并集，因此回退和跳步可复算，不是会话点击历史。
-- **图边不冒充依赖或调用**：保留 learningPath.relationEdgeIds 对应的工件结构关系动画，以免破坏既有演示；图边 label 不作为调用证据或 metrics 来源，flow 的 UI 明写「工件结构关系 · 非调用事实」。依赖计数独立读取 depEdges，二者没有一对一保证。
-- **能力只承诺已实现层**：有 symbols、depEdges 与图关系时支持 structural/narration；当前步无关系或 symbols 为空时为 narration，徽章可见且写「无行为证据」。本轮不宣称 mechanism 能力；invoke/stateDelta/branch/expand 只声明，不生成画面动作。
-- **B 类宁缺毋滥**：`deriveStateEvents()` 返回空数组；面板预留「源码中可见的赋值」行，场景入口要求 init/update 各经 checkCitation 才能保留。本轮三仓库皆 0 状态值行，不以 mock 数字填空。
-- **checkCitation 不做强制类型断言**：现有校验器接受 RepoKnowledgePack，但不读取 challenges；派生入口使用 `{ ...pack, challenges: [] }` 作为临时校验视图（仅内存），不填假答案、不改导出签名或真实工件。每条 evidenceOnly 均过真实 checkCitation，画布/面板使用同一证据。
-- **焦点与上下文**：默认仅当前模块与关系 1 跳邻居可见，其余节点保留 DOM 但 display:none/aria-hidden，不占可视画布；非当前节点 opacity=0.16，完整上下文开关恢复全图。RAF 从当前实际位置插值到新目标，快速跳步取消前帧；移动窄屏加近景缩放，减少动态效果时直接落定。
-- **国际/CN 身份不互换**：§5 事项留给 CN 会话，国际版只交付本地代码；不重新调用平台探针，也不以没有来源的历史会话 id 推断账户关系。
+- **契约与计算分离**：`scene.ts` 六个动作分支逐字冻结；`buildScene(pack)` 是唯一入口，DemoView 以 `useMemo([pack])` 复用。播放帧只插值镜头，不重算场景；`durationMs = 1600 + actions.length * 420` 是播放停留时长，不是仓库运行耗时。
+- **A 类口径不变**：`derive/metrics.ts` 仍是唯一实现，模块文件集 `F = entry.path ∪ keySymbols[].path`，fan-in/out 分别数 depEdges 的 to/from 落入 F，本步边按 OR 去重，累计按学习路径前缀文件并集复算。depEdges 端点是文件路径，graph.edges 端点是模块 id。
+- **调用只来自源码**：invoke 的被调名必须存在于 `pack.symbols`，扫描限定于最内层 caller 的真实 span，先掩码注释/字符串/模板/正则，再唯一匹配 callee；两套边都不参与调用推断。动态调用、别名、重名或证据不足时宁缺毋滥。
+- **状态迁移只来自双引用**：同一 callable 内，初始字面量与后续显式赋值必须位于不同源码行、值不同、同属可见词法绑定，且 init/update 都过 `checkCitation`。嵌套遮蔽、块退出、默认参数、调用关键字参数、自增/同行赋值不构成迁移；不要求 getter，也不按语言/框架/仓库名特判。
+- **结构流来自真实导入语句**：flow 从 depEdges 出发，但必须在源码中精确匹配同 kind、同 typeOnly 的 import/reexport/require；Python 绝对/相对导入分别解析。graph 仅提供可选 edgeId 映射，未映射 flow 用独立卡片显示，所有 flow 都明写「非调用事实」。
+- **能力按证据声明**：本步有 invoke/stateDelta/branch 即 mechanism，否则有 flow 即 structural，再退 narration；capabilities 从实际步骤汇总。`symbols: []` 强制只保留 focus 与 narration，0 invoke/stateDelta/flow。
+- **chip 集合是并集**：合法引用 = 该步 `learningStep.evidence` ∪ 本步动作携带的引用；每一枚都过真实 `checkCitation`，面板/画布/机制卡数量与顺序精确一致，并逐枚真实点击 CitationChip → SourceView。
+- **checkCitation 适配不填假答案**：校验器实际不读 challenges，派生入口使用仅内存的 `{ ...pack, challenges: [] }` 视图；不改 evidence 导出、schema 或真实工件。校验器只证明引用真实，语义结论由独立 AST/词法 oracle 与原文对照补足。
+- **测试替身隔离**：合成 pack 只存在专项脚本的内存 React host，醒目标注 TEST DOUBLE / NOT REAL ARTIFACT、semantic=mock、fixture=true；不替换正常 App pack/store/storage，不写 artifacts 或 web/public/data。正例防「全拒绝假绿」，R1–R7 负例全部硬判 0 行。
+- **视觉与边界**：保留 L2.7 的单跳焦点、完整上下文、RAF、移动端纵向布局与减少动态效果；C 类运行时量仍禁止。§5 平台事项留给 CN，本轮不重跑账户探针、不推断会话归属。
 
 ## 8. 验证证据
 
-**L2.7 开发自测（2026-11-23，国际版，本机 Git Bash 调度 Node/npm + 系统 Edge）**：基线是 §1 的现场 HEAD；下列命令均在仓库根实际执行，不把开发自测冒充用户验收。命令使用 cmd 可直接执行的形式，validate 参数相对 pipeline 工作目录。旧 L12 证据保存在 PROGRESS §30/31。
+**L2.8 最终开发自测（2026-11-24，本机 Git Bash 调度 Node/npm + 系统 Edge）**：基线是 §1 的 `f1de60a`；最终全量日志为 `scripts/verify/.shots/l2.8-final.log`（已忽略、不提交），完整运行未截尾。§8.1–§8.7 保留 L2.7 与中断快照历史；**L2.8 最终证据从 §8.8 开始**。下列结果都是开发自测，不冒充用户验收。
 
 ### 8.1 实际命令与可数输出
 
@@ -452,58 +460,287 @@ node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','li
 
 - **假绿点①（空 symbols 降级）离线已证**：三仓库清空 `pack.symbols` 后全部退 `narration`，`invoke`+`stateDelta` 计数为 **0**。L2.7 建的通道没被改回 structural。浏览器轮只需复现 DOM/徽章层。
 - **TASKS L2.8 剩余任务 4（构建耗时）与任务 5 的证据块已由本探针回答**：真实 stateDelta 样例——httpie `httpie/downloads.py:113 ext = '.txt'` → `:118 ext = '.html'`；fastify `lib/reply.js:775 let errorLogged = false` → `:782 errorLogged = true`（另 `:843/:847 sourceOpen true→false`）；zustand `src/middleware/devtools.ts:640 let inDefaultValue = false` → `:649 inDefaultValue = true`。这些原文取自 `pack.source`，能进面板即已过 `checkCitation`。
-- **CN 上一条判据自我更正**：`demo-mechanism-check.mjs:475` 硬要求每仓库 `records.length >= 1`，我先前判它"会逼执行方编造"。实测真实证据就有 1/5/5，**该断言今天不红**，性质从「打回项」降为「泛化隐患」（换一个真没有可读状态赋值的仓库就会硬失败）。仍建议按裁定③改成条件式 + 降级断言，但优先级低于浏览器回归。
-- **待查（探针答不了，必须浏览器）**：`npm run verify` 一轮的真实条数（1551 基线是否守住）；`demo-engine-check.mjs:657` 的 `same(state.panelChips, labels)`（labels 只来自 learningStep）与 mechanism chip 是否冲突；截图 4 张。
+- **历史判据已被最终裁定替换**：快照中的 `records.length >= 1` 会把「仓库恰好没有状态证据」误判为失败；用户最终明确删除该阈值，改为 §8.10 的逐条正向校验 + R1–R7 硬零例。快照探针的 zustand 1 条也已在最终实现中修正为 2 条；最终事实以 §8.8–§8.15 为准。
+- **当时的待查项已由最终浏览器轮解决**：全量为 12 脚本/5709 断言；chip 判据已迁移为 learningStep ∪ 本步动作引用并逐枚点击；4 张机制截图已查看。最终证据见 §8.8–§8.15。
 - **范围自查**：`packages/schema` / `artifacts` / `pipeline` / `functions` / `MapView.tsx` / `mapLayout.ts` 在 `cc4d177` 中零出现，契约未动 ✓；`grep -rn -iE "zustand|httpie|fastify" web/src/lib/demo/` 零命中 ✓。
+
+### 8.8 L2.8 最终命令与可数输出
+
+所有命令均在仓库根执行；浏览器只访问本机 dev server。完整全量日志未截尾，退出码 0，但验收数字来自逐行 `PASS n/n`，不是退出码。
+
+| 命令原文 | 最终结果 |
+|---|---|
+| `npm run verify` | **PASS 12/12 scripts；12 条 PASS n/n 求和 5709/5709；FAIL 行 0** |
+| `npm run typecheck --workspace=@repopilot/web` | 0 类型错误 |
+| `npm run typecheck --workspace=@repopilot/pipeline` | 0 类型错误 |
+| `npm run typecheck --workspace=@repopilot/evidence` | 0 类型错误 |
+| `npm run typecheck --workspace=@repopilot/tools` | 0 类型错误 |
+| `npm run build --workspace=@repopilot/web` | **461 modules transformed**；`scan-secrets: PASS (119 text files scanned, 0 hits)` |
+| `npm test --workspace=@repopilot/tools` | **33 tests / 33 pass / 0 fail / 0 skipped** |
+| `npm run validate --workspace=@repopilot/pipeline -- "..\artifacts\zustand\9fed2eb\pack.json" --self-test` | **14/14，无跳过** |
+| `npm run validate --workspace=@repopilot/pipeline -- "..\artifacts\httpie\2105caa\pack.json" --self-test` | **14/14，无跳过** |
+| `npm run validate --workspace=@repopilot/pipeline -- "..\artifacts\fastify\0c7413a\pack.json" --self-test` | **14/14，无跳过** |
+| `node "scripts\scan-secrets.mjs" --self-test` | **PASS 17/17** |
+| `git diff --check` | 无输出 |
+| 冻结契约/保护路径对照 `f1de60a` | `packages/schema/src/index.ts`、`web/src/lib/demo/scene.ts`、HANDOFF §4 均无差异 |
+
+额外静态取证：TypeScript AST 逐个检查 `r.ok` 第二参数，`demo-engine-check.mjs` 84 个判定站点、`demo-mechanism-check.mjs` 60 个、`demo-mode-check.mjs` 36 个，**永真 `true` 第二参数均为 0**。原生 cmd 的仓库名泛化搜索实测 0 行；演示目录独立计数 **9 文件**，排除空目录假绿。
+
+### 8.9 全量回归逐脚本对账（基线 1551，只增不减）
+
+| 脚本 | L2.7 验收基线 | L2.8 最终 |
+|---|---:|---:|
+| qca-check | 7/7 | 7/7 |
+| three-repo-check | 42/42 | 42/42 |
+| repo-switch | 15/15 | 15/15 |
+| switch-matrix | 55/55 | 55/55 |
+| learningpath-check | 22/22 | 22/22 |
+| map-redesign-check | 28/28 | 28/28 |
+| demo-mode-check | 36/36 | 36/36 |
+| demo-engine-check | 1290/1290 | **3005/3005** |
+| demo-mechanism-check | — | **2443/2443** |
+| layout-overlap-check | 18/18 | 18/18 |
+| mobile-overflow-check | 11/11 | 11/11 |
+| open-challenge-check | 27/27 | 27/27 |
+| **脚本数 / 断言数** | **11 / 1551** | **12 / 5709** |
+
+最终日志中的 12 条原始计数依次为 `7 + 42 + 15 + 55 + 22 + 28 + 36 + 3005 + 2443 + 18 + 11 + 27 = 5709`。十个旧脚本断言逐项不减；`demo-mode-check` 保留全部 36 个旧判定站点，只把 5 条 relationEdgeIds 限定迁移为有源码证据的依赖映射。`demo-engine-check` 的旧覆盖保留并扩展，新增机制动作、逐条验源、chip 并集与独立 oracle。
+
+实际解析命令（cmd 可直抄）：
+
+```cmd
+node -e "const fs=require('fs');const l=fs.readFileSync('scripts/verify/.shots/l2.8-final.log','utf8').split(/\r?\n/);const p=l.map(s=>s.match(/^PASS (\d+)\/(\d+)$/)).filter(Boolean);console.log(p.map(x=>x[0]+'/'+x[1]).join(' '));console.log('SCRIPTS',p.length,'PASSED',p.reduce((n,x)=>n+Number(x[1]),0),'TOTAL',p.reduce((n,x)=>n+Number(x[2]),0),'FAIL',l.filter(s=>/^FAIL(?:\s|$)/.test(s)).length)"
+```
+
+```text
+7/7 42/42 15/15 55/55 22/22 28/28 36/36 3005/3005 2443/2443 18/18 11/11 27/27
+SCRIPTS 12 PASSED 5709 TOTAL 5709 FAIL 0
+```
+
+### 8.10 stateDelta 正向逐条校验、硬零负例与真实证据
+
+最终判据不要求某仓库必须有状态行，也不要求某仓库必须为 0；**每一行真实 stateDelta 都必须同时满足**：init/update 均存在且都过真实 `checkCitation`、面板源码块与 `pack.source` 对应行逐字一致、两条引用位于不同源码行。任何一条不满足即 FAIL。
+
+| 真实仓库 | 实际行数 | 通过双引用/原文/DOM 校验 |
+|---|---:|---:|
+| zustand | 2 | **2/2** |
+| httpie | 5 | **5/5** |
+| fastify | 5 | **5/5** |
+
+合成负例只在专项的内存 React host 中运行，醒目标注 `TEST DOUBLE / NOT REAL ARTIFACT`、`semantic=mock`、`fixture=true`，不写 artifacts 或 web/public/data。每条负例同时断言 scene action/row 与实际 DOM 为 0：
+
+| 控制 | 语言 | 硬判据 |
+|---|---|---|
+| R1 只有 init、无 update | JS + Python | 0 stateDelta |
+| R2 只有 update、无 init | JS + Python | 0 stateDelta |
+| R3a update 路径不在 source | JS + Python | 0 stateDelta，且真实 cite 拒绝 |
+| R3b update 行号越界 | JS + Python | 0 stateDelta，且真实 cite 拒绝 |
+| R4 同一行赋值 / 自增伪装迁移 | JS + Python | 0 stateDelta |
+| R5 嵌套块遮蔽同名绑定 | JS | 0 stateDelta |
+| R6 块内初始化、块外更新 | JS | 0 stateDelta |
+| R7 默认参数被当作初始化 | JS + Python | 0 stateDelta |
+
+JS/Python 各有真实正例证明不是「全拒绝假绿」；branch/expand 正例、长源码正例、注释/字符串/模板/三引号/未知名/越界 caller/缺源/缺 callee symbol/类型注解箭头别名等 invoke 负例也全部通过。
+
+**httpie 真实证据块**：
+
+```json
+{"repo":"httpie","commit":"2105caa49bae87c5809c274e407619a0de2639d1","stepId":"s01","path":"httpie/downloads.py","initLine":113,"initText":"            ext = '.txt'","updateLine":118,"updateText":"            ext = '.html'","summary":"ext: '.txt' → '.html'（源码赋值，非运行结果）"}
+```
+
+面板最终文案（缩进为源码原样）：
+
+```text
+源码中可见的赋值：ext: '.txt' → '.html'（源码赋值，非运行结果）
+初始赋值 · 源码
+            ext = '.txt'
+httpie/downloads.py:113
+后续赋值 · 源码，非执行结果
+            ext = '.html'
+httpie/downloads.py:118
+```
+
+**fastify 真实证据块**：
+
+```json
+{"repo":"fastify","commit":"0c7413a8332a7892e12dcc351c27a190fefc0053","stepId":"s05","path":"lib/reply.js","initLine":775,"initText":"  let errorLogged = false","updateLine":782,"updateText":"        errorLogged = true","summary":"errorLogged: false → true（源码赋值，非运行结果）"}
+```
+
+面板最终文案（缩进为源码原样）：
+
+```text
+源码中可见的赋值：errorLogged: false → true（源码赋值，非运行结果）
+初始赋值 · 源码
+  let errorLogged = false
+lib/reply.js:775
+后续赋值 · 源码，非执行结果
+        errorLogged = true
+lib/reply.js:782
+```
+
+### 8.11 旧断言原文 → 新断言对照表
+
+旧字符串逐字取自 `.shots/l2.8-old-demo-engine-check.mjs`、`.shots/l2.8-old-demo-mode-check.mjs` 与指定 diff；新字符串逐字取自当前脚本。迁移不是放宽：每条机制/结构动作都要经过独立 AST/词法 oracle、真实 `checkCitation`、原文逐字比对、DOM 数量与顺序检查；chip 还逐枚真实点击到 SourceView。
+
+| 旧断言原文 | 新断言原文 | 加强点 |
+|---|---|---|
+| `` `${prefix} capabilities 无 mechanism 冒充行为证据` `` | `` `${prefix} capabilities 精确来自实际且逐条验源的 step 动作` `` | 不再禁止 mechanism，而是要求能力集合精确来自实际且验源的动作 |
+| `` `${p} scene/DOM/badge tier 一致且无伪机制` `` | `` `${p} scene/DOM/badge tier = mechanism > structural > narration（按证据动作）` `` | 显式验证优先级与证据动作，而非只检查「不是 mechanism」 |
+| `` `${p} 本轮只有 focus/flow，无 stateDelta/invoke/B 类或运行时量` `` | `` `${p} 动作/面板/DOM 类型与计数精确对应，无运行时量` `` | 允许真实机制动作，同时逐类型核对 scene/panel/DOM，C 类仍为 0 |
+| `` `${p} flow 标识/端点来自 graph 而非虚构调用` `` | `` `${p} flow 源自 depEdges 真实 import/reexport/require，方向/payload/可选 graph 映射精确` `` | graph 只作可选映射，flow 必须先有同 kind/typeOnly 的真实导入语句证据 |
+| `` `${p} 活动边/flow 动画/旁白关系精确对应本步` `` | `` `${p} 活动图边/动画仅对应有映射 flow，旁白含全部 flow（含无映射）` `` | 区分图边动画与无映射源码依赖卡，二者都纳入精确对账 |
+| `` `${p} panel/canvas chip 均来自该步已验证证据` `` | `` `${p} panel/canvas chip = learningStep ∪ 本步动作引用且全部验源` `` | 合法集合扩大为并集，但新增动作引用也必须验源，且数量/顺序精确 |
+| `` `首步真实协作边 = relationEdgeIds(${steps[0].relationEdgeIds.length})` `` | `` `首步活动图边 = 有源码导入证据的 depEdges 映射(${mappedEdgesAt(0)})` `` | 用独立依赖 oracle 复算，不再把 relationEdgeIds 当依赖事实 |
+| `协作边动画数量与当前关系边一致` | `图上流动画数量与真实依赖映射一致` | 动画数量对应真实依赖映射 |
+| `跳步后活动边与真实 relationEdgeIds 一致` | `跳步后活动边与真实依赖映射一致` | 跳步后按源码证据重算 |
+| `旁白关系列表与真实 relationEdgeIds 一致` | `旁白依赖列表与有源码证据的 depEdges 一致` | 旁白包含有证据的依赖，不虚构调用 |
+| `当前步活动边在跳步后重新计算` | `当前步有证据的活动边在跳步后重新计算` | 保留重算断言并加上证据约束 |
+| `` `[${meta.id}] 至少一条双引用及原文均通过的真实 stateDelta` `` | `` `[${meta.id}] 每条真实 stateDelta 均通过双引用/原文/DOM 正向校验` `` | 删除每仓库至少一条的阈值；改为逐行全量校验，0 行仓库仍合法，正例防假绿 |
+
+同一次迁移还把 state 点击计划从「固定 2 个」改为「与真实行数一致」：有行时验证 init/update 两枚真实点击，无行时要求 0 个计划，不能跳过也不能伪造。
+
+### 8.12 两条指定改动的 diff 原文
+
+保存的完整 raw diff 在 `scripts/verify/.shots/l2.8-requested-diffs.log`。用户指定的 `demo-mechanism-check.mjs:475` 是快照行号，最终该断言在 **:476**；`demo-engine-check.mjs:657` 最终在 **:672**。以下 hunk 逐字保留，未改写。
+
+```diff
+diff --git a/scripts/verify/demo-engine-check.mjs b/scripts/verify/demo-engine-check.mjs
+--- a/scripts/verify/demo-engine-check.mjs
++++ b/scripts/verify/demo-engine-check.mjs
+@@ -649,19 +664,21 @@ async function checkRealRepo(page, meta, pack) {
+     const expected = expectedMetrics(pack, index)
+     assertMetrics(p, expected, step, state)
+     if (previous) r.ok(`${p} 相邻步骤至少 2 项结构量实际改变`,
+       state.metrics.filter((row, metric) => row.value !== previous.metrics[metric]?.value).length >= 2)
+     previous = state
+     const cites = validCitations(pack, index), labels = cites.map(labelOf)
+     r.ok(`${p} scene evidence 全部为验证通过的 learningStep 引用`, cites.length > 0
+       && same(step.panel.filter((row) => row.kind === 'evidenceOnly').map((row) => row.evidence.cite), cites))
+-    r.ok(`${p} panel/canvas chip 均来自该步已验证证据`, same(state.panelChips, labels)
+-      && state.canvasChips.length > 0 && state.canvasChips.every((label) => labels.includes(label))
+-      && state.allChips.length === state.panelChips.length + state.canvasChips.length)
++    r.ok(`${p} panel/canvas chip = learningStep ∪ 本步动作引用且全部验源`, same(state.panelChips, labels)
++      && same(state.canvasChips, labels) && state.canvasChips.length > 0
++      && same(state.mechanismChips, actionCites.map(labelOf))
++      && same(state.allChips, [...labels, ...actionCites.map(labelOf), ...labels])
++      && state.totalChips === state.allChips.length)
+     chipPlans.push(state.allChips)
+     cameras.push(parseCamera(state.camera))
+     r.ok(`${p} 镜头落定且 scale 与 scene 一致`, state.moving === 'false' && cameras[index] !== null
+       && Math.abs(cameras[index].z - step.camera.zoom) < 0.001)
+```
+
+```diff
+diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mechanism-check.mjs
+--- a/scripts/verify/demo-mechanism-check.mjs
++++ b/scripts/verify/demo-mechanism-check.mjs
+@@ -465,22 +466,22 @@ async function checkReal(meta, pack) {
+     })
+     invokeCount += step.actions.filter((action) => action.kind === 'invoke' && invokeOK(pack, action)).length
+     const calls = step.panel.filter((row) => row.kind === 'calls')
+     if (calls.length > 0 && !plans.some((plan) => plan.kind === 'calls')) {
+       plans.push({ kind: 'calls', row: 0, step: index, cite: calls[0].evidence.cite, evidence: calls[0].evidence })
+     }
+   })
+   r.ok(`[${meta.id}] 实际走完全部步骤`, visited === pack.learningPath.steps.length, `${visited}/${pack.learningPath.steps.length}`)
+-  // Latest user ruling: httpie/fastify MUST have positive real state evidence.
+-  // No zero-state expectation, warning, skip or arbitrary threshold substitutes.
+-  r.ok(`[${meta.id}] 至少一条双引用及原文均通过的真实 stateDelta`, records.length >= 1, `verified=${records.length}`)
++  // Every rendered row must be genuine; a repository with zero rows is valid.
++  // Synthetic positive controls below prevent an all-reject false green.
++  r.ok(`[${meta.id}] 每条真实 stateDelta 均通过双引用/原文/DOM 正向校验`, records.length === stateRowCount, `verified=${records.length}/${stateRowCount}`)
+   if (records.length > 0) console.log(JSON.stringify(records[0]))
+   if (meta.id === 'zustand') r.ok('[zustand] 至少一条独立 oracle 验证的真实 invoke', invokeCount >= 1, `verified=${invokeCount}`)
+-  r.ok(`[${meta.id}] state init/update 点击计划存在`, plans.filter((plan) => plan.kind === 'stateDelta').length === 2)
++  r.ok(`[${meta.id}] state init/update 点击计划与真实行数一致`, plans.filter((plan) => plan.kind === 'stateDelta').length === (records.length > 0 ? 2 : 0))
+   if (invokeCount > 0) r.ok(`[${meta.id}] 调用 chip 点击计划存在`, plans.some((plan) => plan.kind === 'calls'))
+   await guarded(`[${meta.id}] 新 SVG 播放/暂停`, () => checkPlayback(page, pack, scene, APP, `[${meta.id}]`))
+   await sampleChips(page, pack, scene, plans, meta.id)
+   await jump(page, screenshotStep)
+   await checkLayout(page, APP, `[${meta.id}] desktop`)
+   await jump(page, screenshotStep)
+   await page.evaluate(() => {
+     for (const element of document.querySelectorAll('#root .demo-view, #root .demo-narration-body')) element.scrollTop = 0
+```
+
+### 8.13 空 symbols、memo/不重扫与三仓库构建耗时
+
+真实引擎的空 symbols 测试不是只测 if 分支：内存副本挂到隔离 React root，逐步读取 DOM/badge/动作/行/动画/结构量，结束后恢复原 App。最终 JSON 汇总：
+
+```json
+{"label":"TEST DOUBLE / NOT REAL ARTIFACT","case":"empty-symbols","sourceRepo":"zustand","steps":11,"tiers":["narration","narration","narration","narration","narration","narration","narration","narration","narration","narration","narration"],"stateDeltaRows":0,"invokeRows":0,"flowAnimations":0,"symbolValuesAllZero":true,"consoleErrors":0}
+```
+
+11 步均只有 focus，capabilities 仅 narration；0 stateDelta/invoke/flow 动画，三类符号值每步均为 0。源码 Proxy 证明构建只读本步 entry/keySymbol 文件，未扫描 unrelated；静态 AST 证明 DemoView 只有一处 `useMemo(() => buildScene(pack), [pack])`，播放帧不重算场景。
+
+三仓库最终全量日志中的真实 `performance.now` 测量（冷构建 1 次 + 热构建 7 次，单位 ms；数值随运行波动，不是验收阈值）：
+
+| 仓库 | 冷构建 | 七次重复构建 |
+|---|---:|---|
+| zustand | 12.5 | 6.6, 6.2, 6.1, 5.9, 5.0, 5.4, 5.2 |
+| httpie | 34.3 | 26.7, 24.8, 26.6, 26.2, 24.6, 24.1, 25.4 |
+| fastify | 72.7 | 51.9, 52.0, 51.2, 49.7, 47.6, 50.7, 48.6 |
+
+### 8.14 截图、浏览器错误与失败子任务说明
+
+已实际查看的四张截图（均在本机忽略目录，不提交）：
+
+- `scripts/verify/.shots/demo-mechanism-zustand.png`：invoke/stateDelta/branch/expand 与原始状态源码。
+- `scripts/verify/.shots/demo-mechanism-httpie.png`：无 graph 映射的源码依赖卡、invoke 与 `ext` 状态块。
+- `scripts/verify/.shots/demo-mechanism-fastify.png`：源码依赖、invoke 与 `errorLogged` 状态块。
+- `scripts/verify/.shots/demo-mechanism-mobile.png`：390×844 无横向溢出；底部 chip 由实际滚动/点击证明可达。
+
+最终全量中所有浏览器页的 console/pageerror 均为 0；真实 CitationChip 点击、SVG 播放/暂停/跳转、桌面与移动布局、长源码可达性均有断言。
+
+**右侧失败子任务不是脚本崩溃，也不是断言失败**：子代理 `a5b07600dad74f443` 在迁移旧断言时被推理服务以 HTTP 403 中断（`inference.remoteChat.stream failed`），没有产出可信执行结果。它留下了部分编辑；主会话检查这些半成品后继续完成，最终脚本全绿。该 403 与测试代码、断言结果无关。
+
+### 8.15 用户必跑清单（Windows cmd 原生、自包含）
+
+工作目录 `C:\Users\28894\Desktop\qoder`，Node ≥22，已安装依赖与系统 Edge。以下命令逐条执行；不要用 `tail` 截掉 `PASS n/n`，不要用中文 findstr 模式，不要以 exit 0 代替可数输出。
+
+| # | 完整命令或操作 | 预期 | 红旗 |
+|---|---|---|---|
+| 1 | `git log --oneline -3`<br>`git show --stat HEAD`<br>`git status --short` | 本轮提交前缀 `V0.2.5 L2.8`；相对接手基线恰好 **11 文件**（9 个源码/测试 + HANDOFF + PROGRESS）；工作树干净 | 前缀/文件数不符；出现 schema、scene.ts、AGENTS、TASKS、packages/pipeline/functions、artifacts、public data、依赖或 lockfile |
+| 2 | `npm run verify > scripts\verify\.shots\l2.8-user.log 2>&1` | 完整跑完，末尾 `PASS 12/12 scripts`，日志有 12 条 `PASS n/n` | 任一 FAIL、脚本缺失、控制台错误、日志被截断 |
+| 3 | `node -e "const fs=require('fs');const l=fs.readFileSync('scripts/verify/.shots/l2.8-user.log','utf8').split(/\r?\n/);const p=l.map(s=>s.match(/^PASS (\d+)\/(\d+)$/)).filter(Boolean);console.log(p.map(x=>x[0]+'/'+x[1]).join(' '));console.log('SCRIPTS',p.length,'PASSED',p.reduce((n,x)=>n+Number(x[1]),0),'TOTAL',p.reduce((n,x)=>n+Number(x[2]),0),'FAIL',l.filter(s=>/^FAIL(?:\s|$)/.test(s)).length);if(p.length!==12||p.reduce((n,x)=>n+Number(x[1]),0)!==5709||p.some(x=>x[1]!==x[2])||l.some(s=>/^FAIL(?:\s|$)/.test(s)))process.exitCode=1"` | `SCRIPTS 12 PASSED 5709 TOTAL 5709 FAIL 0`；逐脚本计数与 §8.9 一致 | 少于 12 行、总和小于 5709、任一分子不等于分母、FAIL 非 0 |
+| 4 | `node scripts\verify\demo-mechanism-check.mjs` | **PASS 2443/2443**；真实 stateDelta `verified=2/2`、`5/5`、`5/5`；R1–R7 负例 scene/DOM 全 0；三仓库构建耗时 JSON 各 1 行 | 缺真实证据 JSON、把 0 行当失败、把阈值/warn/跳过当通过、负例漏网 |
+| 5 | `node scripts\verify\demo-engine-check.mjs` | **PASS 3005/3005**；空 symbols JSON 为 11 步 narration、0 stateDelta/invoke/flow、符号值全 0、consoleErrors=0；chip 全部真实跳源码 | 空 symbols 出现 structural/mechanism、任何机制行或 flow 动画、chip 集合/数量不符 |
+| 6 | `npm run build --workspace=@repopilot/web` | `461 modules transformed`；`scan-secrets: PASS (119 text files scanned, 0 hits)` | 构建失败、扫描命中、模块数无输出 |
+| 7 | `findstr /S /I /R "zustand httpie fastify" web\src\lib\demo\*.ts*`<br>`node -e "const fs=require('fs'),p=require('path');const d=p.join('web','src','lib','demo');const f=fs.readdirSync(d,{recursive:true}).filter(n=>n.endsWith('.ts')||n.endsWith('.tsx'));console.log('DEMO_FILES',f.length);if(f.length!==9)process.exitCode=1"` | findstr **无输出且 exit 1 为预期**（无命中）；随后必须输出 `DEMO_FILES 9` | 任何仓库名命中；文件数不是 9，防止空搜索假绿 |
+| 8 | `git diff HEAD^ HEAD --name-only -- AGENTS.md TASKS.md packages pipeline functions artifacts web\public\data web\src\components\MapView.tsx web\src\lib\mapLayout.ts web\src\store.ts package.json web\package.json package-lock.json`<br>`git diff HEAD^ HEAD -- packages\schema\src\index.ts web\src\lib\demo\scene.ts`<br>`git diff --check HEAD^ HEAD` | 三条均无输出 | 任一保护路径/冻结契约变化或空白错误 |
+| 9 | `npm run dev --workspace=@repopilot/web`；打开终端打印的本地地址，结束用 Ctrl+C | 三仓库均可播放/暂停/前后跳步；tier 徽章与机制卡同步；httpie `downloads.py:113→118`、fastify `reply.js:775→782` 原文可见；点击 chip 到 SourceView 精确行；390×844 可纵向滚到底且无横向溢出 | 假 C 类运行量、无证据机制卡、引用打不开、面板/画布不同步、移动端底部不可达 |
+
+**归档项，不要求用户重复跑**：四包 typecheck、tools 33/33、三仓库防线各 14/14、扫描自测 17/17 已在本轮开发自测通过；需要复现时使用 §8.8 的完整命令。专项已包含在 #2/#4/#5，不重复计数。清单不触发真实 QCA、SQL、平台工具、发布或账号探针，也不读取 `pipeline/.env`。
 
 ## 9. 顺手发现
 
-- **L2.7 开工回归计数与 AGENTS 命令表不符**：2026-11-23 在现场 HEAD `49ae180f9fee69464eed018fe5642b9e62a06d47`、应用源码未修改时完整执行 `npm run verify`，实测 **10/10 脚本、261/261 断言**（7+42+15+55+22+28+36+18+11+27）；AGENTS.md 命令表仍写 8/207。本轮仅报备，不修改 AGENTS.md，不删减或放宽既有断言。
-- **L2.7 计数口径纠偏**：`depEdges.from/to` 实际是文件路径，不是模块 id（`pipeline/src/parse.ts` 的 `collectEdges`）。模块文件集仅取 `entry.path` 与 `keySymbols[].path` 去重；fan-in/out 分别统计 to/from 落在集合中的边，内部边可分别贡献两个方向；“经过边”用 OR 每条只计一次。`graph.edges` 是 QCA 叙述关系，不能把其数量混成解析依赖计数，更不能推出调用事实。本轮不改 schema 或工件。
-
-- **本轮 L2.7 没有范围外修复**：L2.6 标签通道、L13 扫描门禁边界、mock open 题静态进 bundle 等遗留问题均未处理；以下协调器问题保留为 L12 历史约束。
-- **内存后端不冒充持久化/多进程证据**：L12 仅证明同进程按 key 单飞、预置 pending 的对账状态机与异常放锁；Postgres 原子条件更新、跨进程互斥、真实重启恢复仍需 Qoder 平台后端装配后验证，归 §5 既有事项。
-- **created 缺 resourceId 是需要后端守住的完整性约束**：本地状态机选择显式抛错而不是重建；真实 IntentStore 应保证 created 必有 id，避免状态损坏时制造第二套资源。
-- **真实 transport 与 zod 部署形态仍未结**：L9/L14 的既有平台边界没有因 L12 本地绿灯而改变；本轮没有修改或扩散这些路径。
-
-**Qoder 方案定稿轮（演示引擎化）只读源码时的发现（未处理，仅记录）**：
-
-- **`RepoSymbolSchema`（`packages/schema/src/index.ts:31-38`）已带 `line`/`endLine`**，但 `ModuleCardSchema.keySymbols`（`:64-74`）只落 `{name,path,line}`，**丢掉 `endLine`**。演示要做「函数体高亮 / 调用区间」只能从 `pack.symbols` 反查 span，不能指望卡片。**L2.7 的 `SymbolRef` 因此自带 `endLine`，不去动契约**（红线 3）。
-- **`DepEdgeSchema`（`:41-46`）只有 `kind:'import'|'reexport'` + `typeOnly`，没有「谁调用谁」**；`GraphEdgeSchema`（`:85-91`）有 `label?` 但它是叙述文本，不是调用事实。所以任何 `invoke` 动作必须由源码 + 符号跨度解析得出，**绝不能从依赖边编造**——这是 L2.8 存在的根因。
-- **`pack.source`（`:177`）是 `z.record(string,string)` 的 path→全文**，意味着状态迁移取证（初始字面量 + 显式赋值）在本地离线即可完成，**零 credits**。这是 B 类数据能落地的唯一原因。
-- **方案定稿时 DemoView 的 360 行耦合问题已由 L2.7 拆分处理**：现在容器使用 memo 场景；isoLayout 原样复用。MapView/mapLayout 仍属 L2.6 文件面，本轮没有修改。
-- **`checkCitation` 只证明引用落在真实 commit 的路径与行区间内，不证明该段代码支持结论**（L14 §8 已划边界）。故 B 类状态行只能表述为「源码中可见的赋值」，UI 文案写成「运行时值」就是越线。
+- **共享依赖匹配器会混淆 type-only 引用**：`packages/tools/src/internal.ts` 的 `createDependencyMatcher` 只按 from/to/kind/typeOnly 取边，却用「首个含目标 specifier 的源码行」定位，未区分语句 kind/typeOnly；zustand `src/react.ts` 的普通 import 与多行 `import type` 因此会拿到同一行。L2.8 只在 demo 的 `buildScene.ts` 内做精确匹配，未扩大范围修改共享工具；该工具后续若要修，需独立任务与回归。
+- **源码启发式不是完整类型解析器**：当前实现刻意不推断动态调用、别名调用、跨模块重名、运行时分支走向或控制流；多行条件、复杂解构、特殊语法可能省略。省略优于编造，C 类运行时量仍没有本地事实来源。
+- **词法作用域护栏是必要的**：初版按名字配对会跨变量/嵌套块/默认参数误配；本轮用 brace scope、声明屏障与语句位置守卫修正，并以 R5/R6/R7 硬零例锁住。未来支持 Python 非局部绑定或更复杂 JS 作用域时，要先补正反例，不能直接放宽。
+- **`findstr /S` 必须真在 cmd 里执行**：Git Bash 直接包 `cmd.exe` 时路径被 MSYS 转换，曾错误扫到 node_modules/pipeline 缓存；改用 Node `spawnSync('cmd.exe', ..., {cwd: repo})` 执行用户原始命令，实测 exit 1 / 0 行，且演示目录独立计数为 9 文件，排除空搜索假绿。
+- **重复学习路径模块 id 会触发 React key 警告**：真实工件未复现，合成单步宿主复现；`isoLayout.ts` 仅做 id 去重，未改布局算法或 MapView/mapLayout。
+- **本轮未做范围外修复**：L2.6 标签通道、L13 扫描边界、mock open 题进 bundle、共享依赖匹配器与平台侧事项均保留；内存协调器/真实 transport/zod 部署的历史边界不变。
 
 ## 10. 下一步
 
-- **L2.7 已验收（2026-11-23，用户必跑 4 条全绿 + CN 只读裁定，证据见 §8.6）**：交付方是 **Qoder 国际版实例**，本地编码类任务可以交给它（额度独立、能跑 shell 与浏览器），平台侧仍归 CN。走这条路要付的代价：**两个实例的记忆不互通**，所以 §11 是 CN 同步的唯一通道，且它开工期间 CN 不要再改文档——本轮实测出现过它两次读取之间 §4 行号漂移（`49ae180` 提交落在中间），它自己发现并重读，没被骗，但下次并发提交仍可能让它的基线中途换。
-- **下一站 = L2.8，执行方改为豆包新会话**（国际版积分 2026-11-24 见底，其未完成工作已锁进快照 `cc4d177`，接手前基线见 §8.7）。任务本身：真实源码派生的 `invoke` / `stateDelta` / `branch` / `expand`、机制层证据、三级降级徽章、误报三重护栏。**豆包只需补 §8.7「待查」那三项**（一轮 `npm run verify`、657 断言冲突判定、4 张截图），派生逻辑与 R1–R4 负例已到位，不许因看不懂就重写。
-- **L2.8 判据两次更正的落点（执行方必读，别按旧版做）**：① L2.7 的「本轮禁止机制动作」「chip 只能来自 learningStep」是按轮划范围的限定，L2.8 起**迁移为逐条校验**——合法 chip 集 = 该步 `learningStep.evidence` ∪ 该步动作自带 `evidence`，且都过 `checkCitation`；不许简化成"只要过 checkCitation 就行"。② 「httpie 与 fastify 面板 0 条状态值行」是 CN 凭假设写的、**已作废**（实测它们有 5/5 条真实双引用 stateDelta）；替它的是仓库无关的正反对照：正向逐条双引用 + 合成 pack 负例 R1 init-only / R2 update-only / R3a 缺源 / R3b 越界 / R4 同行赋值伪装。
-- **不变量三条不许迁移掉**：空 symbols → narration 且 0 条 invoke/stateDelta；C 类运行时量（调用次数/耗时/命中率/队列深度/并发数）一律禁止；`depEdges` 端点是文件路径、`graph.edges` 端点是模块 id，两套边都不得当作调用证据，`invoke` 只能来自 `pack.source` + `RepoSymbol.line/endLine`（`KeySymbolRef` 没有 `endLine` 是有意的，去 `pack.symbols` 按 name+path 反查）。
-- **其后 L10 → L11**；L10 开工前须确认 L2.7/L2.8 已交付或用户明确放弃签字，L2.6 可另派但不混入本轮；L17 仍需 V0.3 联调与 Function 骨架定型。
-- **L12 已验收的历史不重做**：单飞只证明同进程，内存状态机不证明真实持久化/跨进程锁；历史证据见 PROGRESS §30/31。
-- **平台未结仍 5 条且全部留给 CN 会话**：国际版不处理 Sites/QCA/数据库/日志诊断等；C 类运行时数字仍禁止以离线 mock 冒充。
+- **L2.8 本地实现已完成，待用户复跑验收**：按 §8.15 的完整 cmd 清单执行；重点独立复算真实 stateDelta 行数（zustand/httpie/fastify = 2/5/5）、每条双引用/原文/不同行，以及空 symbols 的 11 步 narration、0 invoke/stateDelta/flow。开发自测不冒充用户验收。
+- **判据更正已落地，不再回到旧版**：L2.7 的「禁止机制动作」「chip 只能来自 learningStep」已迁移并加强为逐动作验源与引用并集；「httpie/fastify 必须 0 状态行」已删除，替身是仓库无关的正向逐条校验 + R1–R7 硬零例。不许改回阈值、warn、跳过或按仓库名分支。
+- **签字后再开 L10 → L11**；L2.6 可另派但不混入 L2.8；L17 仍需 V0.3 联调与 Function 骨架定型。L12 已验收历史不重做。
+- **平台未结仍 5 条，全部留给 CN 会话**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测均不在本地范围；本轮零平台操作、零 credits。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **身份边界是永久约束**：§5 所有 Qoder 标签都指 CN 账户会话，不是国际版；用户交接的探针结论为国际版 region=global / openapi.qoder.sh / 0 站点，本轮未重跑探针、不伪称有原始输出。国际版只做本地代码与验证，不能动任何平台资源；没有证据来源的历史会话 id 已撤回。
-- **L2.7 的入口与文件面**：`web/src/lib/demo/derive/buildScene.ts` 的 `buildScene(pack)` 为唯一入口，DemoView 用 memo 保持场景稳定；`scene.ts` 的类型和六个动作分支逐字按 §4 声明，不进 schema/工件。engine/panel/derive 零仓库或层名特判，isoLayout 原样复用，MapView/mapLayout 不碰。
-- **A 类唯一实现是 derive/metrics.ts**：文件范围只取模块 entry/keySymbols 引用路径去重。depEdges 的端点是文件路径，不能直接拿模块 ID 比较；fan-in/out 是集合内 to/from 的条数，本步边是 OR 去重计数。激活符号只指这些文件里的静态符号，不代表函数执行。
-- **累计值 = 学习路径前缀并集**：跳步、回退按当前 index 重算，与点击次数无关；同一依赖边、同一符号在累计值里只计一次。新专项使用原始 pack 数组独立复算 scene 与 DOM 显示值，不拿 deriveMetrics 当自己的 oracle。
-- **graph 与 depEdges 不混淆**：旧 relationEdgeIds 的结构连线保留，但明确「工件结构关系 · 非调用事实」，不显示 label 为调用结论，也不把图边数冒充依赖计数。L2.8 做 invoke 必须另从真实源码与符号跨度取证。
-- **本轮实际只有 focus/flow**：stateEvents 返回空数组，三仓库 0 条 B 类状态行；mechanism 分支只是类型保留，不因 symbols 非空就宣称机制证据。symbols=[] 时每一步仅 focus，tier/capabilities 降至 narration，UI 明写「无行为证据」。
-- **B/C 边界仍冻结**：B 未来仅渲染「源码中可见的赋值」，init/update 双引用要过 checkCitation；C 的调用次数/耗时/命中率/队列深度/并发数永不凭空生成。演示 duration 按动作数派生，是播放器时长而非仓库运行耗时。
-- **引用校验适配不填假答案**：checkCitation 的输入类型是 RepoKnowledgePack，实际不读 challenges；使用只存在内存的 `{...pack, challenges: []}` 校验视图，未改 evidence 导出、schema 或真实 pack。画布和面板均用现有 CitationChip → SourceView。
-- **视觉焦点规则**：默认保留当前 + 1 跳邻居，非当前 opacity=0.16，远端 display:none/aria-hidden/tabIndex=-1；DOM 节点仍保留以兼容既有数据完整性断言。完整上下文恢复全图；650ms RAF 平移缩放，快速跳步从当前插值位置续接并取消旧帧；减少动态效果设置受尊重。
-- **假 pack 的隔离规则**：只在 scripts/verify/demo-engine-check.mjs 内存里，用 mock/fixture + 醒目 TEST DOUBLE 标记挂到隔离 React root；不替换正常 App pack、不写 storage、不写 web/public/data。无效 citation、缺失 learningPath 测试同样隔离。
-- **基线必须现场取数**：本轮开工 HEAD=`49ae180f9fee69464eed018fe5642b9e62a06d47`，改前 verify 为 10 脚本/261 断言，AGENTS 的 8/207 过时，已在 §9 报备但不改 AGENTS；改后实测数字与完整 cmd 清单统一以 §8 为准，不凭 exit 0 猜测用例数。
-- **后续与平台**：本轮只 L2.7；待用户验收后再派 L2.8，其后 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，国际版不接手；L12 的历史验收与边界保存在 PROGRESS §30/31。
-
-
-**CN 补充（2026-11-23 L2.7 验收轮）——上一条的「待用户验收」已失效：**
-
-- **L2.7 已验收**（用户 cmd 亲跑必跑 4 条全绿，逐条见 §8.6）：`PASS 1290/1290`、空 symbols 降级五计数全 0/11、全量 `11 scripts 1551/1551` 且 0 FAIL、构建 `459 modules` + 扫描 `116 files 0 hits`、主观走查通过。交付 commit `803e7e8`，回接基线前移到该轮的 CN 记录轮 commit。
-- **执行方可以是 Qoder 国际版**（新口径，此前只写过豆包）：额度与 CN 独立、能跑本机 shell 与浏览器、原生读 AGENTS.md，所以红线不必每条重贴但仍建议在派发消息里带上。**平台侧永不可交给它**（账户/域名不同，落错账号不可逆，见 §2 第一条）。
-- **代价是记忆不互通**：它的裁定只能靠 §11 回传给 CN，且**两个实例不要并发改文档/提交**——本轮它读到过 §4 行号在两次读取之间漂移（CN 的 `49ae180` 提交落在中间），它选择重读而非信旧值，属正确处理，但并发提交仍是已知风险。
-- **A 类判据以交付方定义为准**：`F = entry.path ∪ keySymbols[].path`，fan-in = count(to∈F)。CN 原写在 TASKS.md 的「`to===该模块`」不可满足，已更正；**L2.8 的 `invoke` 取证不得用任何一套边**。
-- **AGENTS.md 命令表计数已由 CN 同步**为「11 脚本 / 1551 断言」——规则文件的计数同步是 CN 的责任，不该指望接手方改。
+- **身份与平台边界永久有效**：§5 的 Qoder 标签指项目 CN 账户会话；国际版只做本地代码与浏览器验证，不处理 Sites/PAT/数据库/SQL/发布/日志诊断/真实 QCA。本轮未重跑账户探针，零平台操作、零 credits，未读 `pipeline/.env`。
+- **L2.8 调用只来自源码**：invoke 只能由 `pack.source` + `RepoSymbol.line/endLine` 派生；被调名必须在 `pack.symbols`，扫描限定最内层 caller 真实 span，先掩码注释/字符串/模板/正则，再唯一匹配。depEdges 是文件路径、graph.edges 是模块 id，两套边都不是调用证据。
+- **stateDelta 必须双引用且不同行**：同一 callable/可见词法绑定内，初始字面量与后续显式赋值值不同、源码行不同，init/update 都过真实 `checkCitation`；嵌套遮蔽、块退出、默认参数、关键字参数、自增/同行赋值不构成迁移。不要求 getter，不按语言/框架/仓库名特判。
+- **结构 flow 必须有真实导入语句**：从 depEdges 出发，精确匹配同 kind/typeOnly 的 import/reexport/require；Python 绝对/相对导入分别解析。graph 只提供可选 edgeId，未映射 flow 用独立卡片，所有 flow 明写「非调用事实」。
+- **能力按证据声明**：本步有 invoke/stateDelta/branch 即 mechanism，否则有 flow 即 structural，再退 narration；capabilities 从实际步骤汇总。`symbols: []` 强制 11 步 narration、0 invoke/stateDelta/flow，三类符号值全 0。
+- **chip 合法集合是并集**：该步 `learningStep.evidence` ∪ 本步动作引用；每一枚都过真实 `checkCitation`，panel/canvas/mechanism 数量与顺序精确一致，并逐枚真实点击 CitationChip → SourceView。
+- **memo 与性能口径**：DemoView 保持唯一 `useMemo(() => buildScene(pack), [pack])`；播放帧不重算场景。源读取按文件惰性缓存，构建只读本步 entry/keySymbol 文件。最终全量实测冷构建 zustand/httpie/fastify = 12.5/34.3/72.7 ms，另测 7 次热构建；耗时随运行波动，不是仓库运行时间。
+- **真实状态计数与证据**：zustand/httpie/fastify = 2/5/5，全部逐条通过双引用/原文/DOM；httpie `downloads.py:113→118`、fastify `reply.js:775→782` 的原文与最终文案见 §8.10。0 行仓库合法，禁止阈值/warn/跳过。
+- **合成正反例隔离**：只在专项内存 React host，醒目标注 TEST DOUBLE / NOT REAL ARTIFACT、semantic=mock、fixture=true；不写 artifacts/public data，不替换正常 App/store/storage。R1–R7 全部硬零，JS/Python 正例防全拒绝假绿。
+- **断言迁移已加强**：旧「禁止机制动作」「chip 只能来自 learningStep」已改为逐动作验源和引用并集；旧「httpie/fastify 0 状态行」已作废。旧断言原文、新断言原文与指定 raw diff 见 §8.11–§8.12，不许回退。
+- **最终验证事实**：12 脚本 / 5709 断言 / 0 FAIL；逐脚本 `7+42+15+55+22+28+36+3005+2443+18+11+27`。四包 typecheck、web build 461 modules + 119 files 0 hits、tools 33/33、三仓库防线各 14/14、扫描 17/17 全绿；浏览器 console/pageerror 0。
+- **失败子任务不是测试失败**：右侧旧断言迁移子代理被推理服务 HTTP 403 中断，不是脚本崩溃或断言红；主会话检查其半成品后完成，最终结果以日志为准。
+- **取证规矩继续有效**：测试计数才是判据，退出码不是；cmd 清单必须自包含；中文 findstr 会假绿；`r.ok(..., true)` 永真占位禁止；仓库名搜索必须同时证明实际文件数。
+- **下一步**：等待用户按 §8.15 复跑验收；通过后再开 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，全部留给 CN。

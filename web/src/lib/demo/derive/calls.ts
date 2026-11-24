@@ -37,7 +37,10 @@ export function deriveBranches(reader: ReturnType<typeof createSourceReader>, pa
     const source = reader.read(path)
     if (!source) continue
     for (let index = 0; index < source.code.length; index++) {
-      if (!/^\s*(?:if|elif)\s*(?:\(|[^\s:]+.*:)/.test(source.code[index]!) || !ownerAt(source.callables, index + 1)) continue
+      const condition = path.endsWith('.py')
+        ? /^\s*(?:if|elif)\b.*:/.test(source.code[index]!)
+        : /^\s*if\s*\([^\n]*\)/.test(source.code[index]!)
+      if (!condition || !ownerAt(source.callables, index + 1)) continue
       const at = reader.cite(path, index + 1, `branch:${path}:${index + 1}`)
       if (at) actions.push({ kind: 'branch', at, arms: ['条件成立', '条件不成立（未推断执行路径）'] })
     }

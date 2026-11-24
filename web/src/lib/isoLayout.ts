@@ -38,7 +38,7 @@ export interface IsoLayout {
  * 再投影到独立 SVG 画布。刻意不消费 L2 的 mapLayout / computeLayout。
  */
 export function computeIsoLayout(pack: PublicKnowledgePack): IsoLayout {
-  const pathIds = pack.learningPath?.steps.map((step) => step.moduleId) ?? []
+  const pathIds = [...new Set(pack.learningPath?.steps.map((step) => step.moduleId) ?? [])]
   const pathSet = new Set(pathIds)
   const orderedIds = [...pathIds, ...pack.modules.map((module) => module.id).filter((id) => !pathSet.has(id))]
   const columns = Math.max(1, Math.ceil(Math.sqrt(orderedIds.length * 1.35)))

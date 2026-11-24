@@ -54,7 +54,7 @@ export function DemoPanel({ pack, scene, step, stepIndex, onStep }: {
             <CitationChip cite={row.update.cite} label={sourceLabel} />
           </div>
         ))}
-        {step.panel.filter((row): row is Extract<PanelRow, { kind: keyof typeof rowLabels }> => row.kind === 'calls' || row.kind === 'ops' || row.kind === 'events' || row.kind === 'structure').map((row, index) => (
+        {step.panel.filter((row): row is Extract<PanelRow, { kind: 'calls' | 'ops' | 'events' | 'structure' }> => row.kind === 'calls' || row.kind === 'ops' || row.kind === 'events' || row.kind === 'structure').map((row, index) => (
           <div key={`${row.kind}-${index}`} className="demo-source-row" data-row-kind={row.kind}>
             <span className="demo-source-label">{rowLabels[row.kind]} · 源码原文</span>
             <pre className="demo-source-line" data-path={row.evidence.cite.path} data-line={row.evidence.cite.startLine}>{row.text}</pre>
@@ -69,10 +69,10 @@ export function DemoPanel({ pack, scene, step, stepIndex, onStep }: {
           <div className="demo-section-label">工件结构关系 · {flows.length} 条</div>
           <p className="demo-metrics-note">连线仅演示工件叙述关系，不证明调用；上方依赖计数独立取自 depEdges。</p>
           <div className="demo-relations">
-            {flows.map((flow) => {
+            {flows.map((flow, flowIndex) => {
               const target = flow.fromModuleId === step.moduleId ? flow.toModuleId : flow.fromModuleId
               const index = scene.steps.findIndex((item) => item.moduleId === target)
-              return <button key={flow.edgeId} className="demo-relation" data-edge-id={flow.edgeId} onClick={() => index >= 0 && onStep(index)} title="跳到相关模块">
+              return <button key={`${flow.edgeId ?? 'source'}:${flow.fromModuleId}:${flow.toModuleId}:${flowIndex}`} className="demo-relation" data-edge-id={flow.edgeId} onClick={() => index >= 0 && onStep(index)} title="跳到相关模块">
                 <span className="demo-relation-name">{nameOf(flow.fromModuleId)}</span>
                 <span className="demo-relation-arrow">→</span>
                 <span className="demo-relation-name">{nameOf(flow.toModuleId)}</span>

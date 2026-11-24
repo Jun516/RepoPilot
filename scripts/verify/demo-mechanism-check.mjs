@@ -441,7 +441,7 @@ async function checkReal(meta, pack) {
   await clickTab(page, '动态演示')
   await waitStep(page, 0)
   const plans = [], records = []
-  let invokeCount = 0, visited = 0, screenshotStep = 0
+  let invokeCount = 0, stateRowCount = 0, visited = 0, screenshotStep = 0
   for (let index = 0; index < scene.steps.length; index++) await guarded(`[${meta.id}] step ${index}`, async () => {
     await jump(page, index)
     const step = scene.steps[index], state = await snapshot(page)
@@ -449,6 +449,7 @@ async function checkReal(meta, pack) {
     visited++
     const states = step.panel.filter((row) => row.kind === 'stateDelta')
     const domStates = state.rows.filter((row) => row.kind === 'stateDelta')
+    stateRowCount += states.length
     states.forEach((row, rowIndex) => {
       if (statePairOK(pack, row) && stateDOMOK(pack, row, domStates[rowIndex])) {
         records.push({ label: 'REAL ARTIFACT stateDelta evidence', repo: meta.id, commit: pack.repo.commit,
@@ -470,12 +471,12 @@ async function checkReal(meta, pack) {
     }
   })
   r.ok(`[${meta.id}] 实际走完全部步骤`, visited === pack.learningPath.steps.length, `${visited}/${pack.learningPath.steps.length}`)
-  // Latest user ruling: httpie/fastify MUST have positive real state evidence.
-  // No zero-state expectation, warning, skip or arbitrary threshold substitutes.
-  r.ok(`[${meta.id}] 至少一条双引用及原文均通过的真实 stateDelta`, records.length >= 1, `verified=${records.length}`)
+  // Every rendered row must be genuine; a repository with zero rows is valid.
+  // Synthetic positive controls below prevent an all-reject false green.
+  r.ok(`[${meta.id}] 每条真实 stateDelta 均通过双引用/原文/DOM 正向校验`, records.length === stateRowCount, `verified=${records.length}/${stateRowCount}`)
   if (records.length > 0) console.log(JSON.stringify(records[0]))
   if (meta.id === 'zustand') r.ok('[zustand] 至少一条独立 oracle 验证的真实 invoke', invokeCount >= 1, `verified=${invokeCount}`)
-  r.ok(`[${meta.id}] state init/update 点击计划存在`, plans.filter((plan) => plan.kind === 'stateDelta').length === 2)
+  r.ok(`[${meta.id}] state init/update 点击计划与真实行数一致`, plans.filter((plan) => plan.kind === 'stateDelta').length === (records.length > 0 ? 2 : 0))
   if (invokeCount > 0) r.ok(`[${meta.id}] 调用 chip 点击计划存在`, plans.some((plan) => plan.kind === 'calls'))
   await guarded(`[${meta.id}] 新 SVG 播放/暂停`, () => checkPlayback(page, pack, scene, APP, `[${meta.id}]`))
   await sampleChips(page, pack, scene, plans, meta.id)
@@ -533,8 +534,20 @@ function stateFixture(base, language, id, variant = 'positive') {
     lines[1] = `${py ? '    count' : '  let count'} = "${'long-source-value-'.repeat(40)}"`
     lines[2] = `${py ? '    ' : '  '}count = "changed"`
   }
+  if (variant === 'shadowed') {
+    lines.splice(0, lines.length, 'function owner() {', '  let count = 1', '  {', '    let count;', '    count = 0', '  }', '  void count', '}')
+  }
+  if (variant === 'block-exit') {
+    lines.splice(0, lines.length, 'function owner() {', '  {', '    let count = 1', '  }', '  count = 0', '  void count', '}')
+  }
+  if (variant === 'default-parameter') {
+    lines.splice(0, lines.length, ...(py ? ['def owner(count=0):', '    count = 1', '    return count']
+      : ['function owner(count = 0) {', '  count = 1', '  return count', '}']))
+  }
   const sources = { [filePath]: lines.join('\n'), [`test/unrelated.${language}`]: py ? 'unrelated = 41\nunrelated += 1' : 'let unrelated = 41\nunrelated += 1' }
-  const symbols = [symbol('owner', filePath, 1, lines.length), symbol('count', filePath, 2, 2, 'variable'),
+  if (variant === 'out-of-range') sources[filePath] = lines.slice(0, 2).join('\n')
+  const countLine = variant === 'block-exit' ? 3 : variant === 'default-parameter' ? 1 : 2
+  const symbols = [symbol('owner', filePath, 1, lines.length), symbol('count', filePath, countLine, countLine, 'variable'),
     symbol('unrelated', `test/unrelated.${language}`, 1, 2, 'variable')]
   if (variant === 'missing-update-source') {
     lines[2] = py ? '    pass' : '  void count'
@@ -547,6 +560,8 @@ function stateFixture(base, language, id, variant = 'positive') {
     lineCounts: variant === 'out-of-range' ? { [filePath]: 2 } : undefined,
   })
   return { id, pack, positive: ['positive', 'long'].includes(variant), kind: 'stateDelta',
+    invalidEvidence: variant === 'missing-update-source' ? { path: other, line: 1 }
+      : variant === 'out-of-range' ? { path: filePath, line: 3 } : undefined,
     expected: { path: filePath, initLine: 2, updateLine: 3, initText: lines[1], updateText: lines[2] } }
 }
 
@@ -566,12 +581,23 @@ function callFixture(base, language, id, body, variant = 'normal') {
     kind: 'invoke', positive: id.endsWith('positive'), expected: { path: filePath, line: 2, text: body[0] } }
 }
 
+function typeAliasFixture(base) {
+  const filePath = 'test/calls.js'
+  const lines = ['function caller() {', '  alias()', '}', 'const alias: (value: string) => void = target',
+    'function target() {', '  return 7', '}']
+  const symbols = [symbol('caller', filePath, 1, 3), symbol('alias', filePath, 4, 4, 'const'), symbol('target', filePath, 5, 7)]
+  return { id: 'js-call-type-arrow-alias', pack: makePack(base, 'js-call-type-arrow-alias',
+    { [filePath]: lines.join('\n'), 'test/unrelated.js': 'function unrelated() { target() }' }, symbols,
+    { modulePaths: [filePath] }), kind: 'invoke', positive: false }
+}
+
 function fixtures(base) {
   const cases = []
   for (const language of ['js', 'py']) {
     cases.push(stateFixture(base, language, `${language}-state-positive`))
     for (const [id, variant] of [['R1', 'init-only'], ['R2', 'update-only'], ['R3a', 'missing-update-source'],
-      ['R3b', 'out-of-range'], ['R4-increment', 'same-line-increment'], ['R4-assignment', 'same-line-assignment']]) {
+      ['R3b', 'out-of-range'], ['R4-increment', 'same-line-increment'], ['R4-assignment', 'same-line-assignment'],
+      ['R7-default-parameter', 'default-parameter']]) {
       cases.push(stateFixture(base, language, `${language}-${id}`, variant))
     }
     const py = language === 'py'
@@ -592,6 +618,9 @@ function fixtures(base) {
     cases.push(callFixture(base, language, `${language}-missing-source`, [py ? '    target()' : '  target()'], 'missing-source'))
     cases.push(callFixture(base, language, `${language}-missing-callee-symbol`, [py ? '    target()' : '  target()'], 'missing-callee-symbol'))
   }
+  cases.push(stateFixture(base, 'js', 'js-R5-shadowed-binding', 'shadowed'))
+  cases.push(stateFixture(base, 'js', 'js-R6-block-exit', 'block-exit'))
+  cases.push(typeAliasFixture(base))
   return cases
 }
 
@@ -647,7 +676,7 @@ async function mountHost(page, realPack) {
 
 async function runFixture(page, test) {
   console.log(JSON.stringify({ label: MARKER, case: test.id, expected: test.positive ? 'positive control' : `zero ${test.kind}` }))
-  const result = await page.evaluate(async (input, name) => {
+  const result = await page.evaluate(async (input, name, invalidEvidence) => {
     const harness = window.__demoMechanismTest, reads = new Set(), before = JSON.stringify(input)
     const pack = { ...input, source: new Proxy(input.source, {
       get(target, key, receiver) {
@@ -658,9 +687,14 @@ async function runFixture(page, test) {
     const scene = harness.buildScene(pack)
     const buildReads = [...reads]
     await harness.render(input, name)
-    return { scene, reads: buildReads, unchanged: JSON.stringify(input) === before,
+    let invalidRejected = true
+    if (invalidEvidence) {
+      const { createSourceReader } = await import('/src/lib/demo/derive/source.ts')
+      invalidRejected = createSourceReader(input).cite(invalidEvidence.path, invalidEvidence.line, 'TEST_DOUBLE:R3') === undefined
+    }
+    return { scene, reads: buildReads, unchanged: JSON.stringify(input) === before, invalidRejected,
       marker: harness.marker.textContent, appUnchanged: harness.unchanged() }
-  }, test.pack, test.id)
+  }, test.pack, test.id, test.invalidEvidence)
   await waitStep(page, 0, HOST)
   const state = await snapshot(page, HOST), prefix = `[${MARKER}][${test.id}]`
   const allowed = moduleFiles(test.pack, test.pack.learningPath.steps[0].moduleId)
@@ -669,6 +703,7 @@ async function runFixture(page, test) {
   r.ok(`${prefix} 单步只读 entry/keySymbol 文件，未扫描 unrelated`, (!test.positive || result.reads.length > 0)
     && result.reads.every((filePath) => allowed.has(filePath)), JSON.stringify({ reads: result.reads, allowed: [...allowed] }))
   r.ok(`${prefix} 真实引擎确实产出并渲染该单步`, result.scene.steps.length === 1 && state.stepId === test.pack.learningPath.steps[0].id)
+  if (test.invalidEvidence) r.ok(`${prefix} R3 缺源/越界引用被真实 cite 防线拒绝`, result.invalidRejected)
   const step = result.scene.steps[0]
   const actions = step.actions.filter((action) => action.kind === test.kind)
   const rows = step.panel.filter((row) => row.kind === (test.kind === 'invoke' ? 'calls' : 'stateDelta'))

@@ -66,8 +66,13 @@ export function createSourceReader(pack: PublicKnowledgePack) {
       if (symbol.line < 1 || symbol.endLine > lines.length || symbol.line > symbol.endLine) return false
       if (symbol.kind === 'function') return true
       if (symbol.kind !== 'const' && symbol.kind !== 'variable') return false
-      const header = code.slice(symbol.line - 1, Math.min(symbol.line + 5, symbol.endLine)).join('\n')
-      return /(?:=\s*(?:async\s*)?function\b|^[^{]*=>)/.test(header)
+      const header = code.slice(symbol.line - 1, symbol.endLine).join('\n')
+      const equals = header.search(/=(?!=|>)/)
+      if (equals < 0) return false
+      const initializer = header.slice(equals + 1).split(/\s+(?:as|satisfies)\s+/)[0]!
+      return /^\s*(?:async\s+)?function\b/.test(initializer)
+        || /^\s*(?:async\s+)?(?:<[^>]+>\s*)?\([\s\S]*?\)\s*(?::[^=]+)?=>/.test(initializer)
+        || /^\s*(?:async\s+)?[A-Za-z_$][\w$]*\s*=>/.test(initializer)
     })
     const result = { lines, code, callables }
     cache.set(path, result)

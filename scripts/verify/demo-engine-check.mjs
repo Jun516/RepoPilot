@@ -134,9 +134,23 @@ function sourceOracle(pack) {
           result.assignments.push({ name: name.getText(file), value: value.getText(file), line: lineOf(name) })
         }
       }
+      const callableValue = (node) => {
+        let value = node
+        while (value && (ts.isParenthesizedExpression(value) || ts.isAsExpression(value)
+          || ts.isTypeAssertionExpression(value) || ts.isNonNullExpression(value) || ts.isSatisfiesExpression(value))) {
+          value = value.expression
+        }
+        return value
+      }
       const walk = (node) => {
-        if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isMethodDeclaration(node)) {
+        if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) {
           result.functions.push({ line: lineOf(node), endLine: file.getLineAndCharacterOfPosition(node.end - 1).line + 1 })
+        }
+        if (ts.isVariableDeclaration(node) && node.initializer) {
+          const value = callableValue(node.initializer)
+          if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+            result.functions.push({ line: lineOf(node), endLine: file.getLineAndCharacterOfPosition(node.end - 1).line + 1 })
+          }
         }
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
           result.calls.push({ name: node.expression.text, line: lineOf(node.expression) })
@@ -162,7 +176,7 @@ function sourceOracle(pack) {
     return result
   }
   const callable = (symbol) => ['function', 'const', 'variable'].includes(symbol.kind) && read(symbol.path).functions.some((fn) =>
-    typeof fn === 'number' ? fn === symbol.line : fn.line >= symbol.line && fn.endLine <= symbol.endLine)
+    typeof fn === 'number' ? fn === symbol.line : fn.line === symbol.line && fn.endLine <= symbol.endLine)
   const owner = (path, line) => pack.symbols.filter((symbol) => symbol.path === path && symbol.line <= line
     && line <= symbol.endLine && callable(symbol)).sort((a, b) => (a.endLine - a.line) - (b.endLine - b.line))[0]
   const resolve = (path, specifier) => {
@@ -272,7 +286,8 @@ function assertStepEvidence(prefix, pack, step, state, oracle, flowPlan) {
       evidence: { cite: lineCite(pack, ref.path, ref.line), where: `expand:${step.id}:${ref.name}` } }))),
   ]
   const rows = step.panel.filter((row) => row.kind !== 'metrics' && row.kind !== 'evidenceOnly')
-  r.ok(`${prefix} action ↔ panel 一一对应，原文逐字相等且无无据额外行`, same(rows, expectedRows))
+  r.ok(`${prefix} action ↔ panel 一一对应，原文逐字相等且无无据额外行`, same(rows, expectedRows),
+    same(rows, expectedRows) ? undefined : JSON.stringify({ rows, expectedRows }))
   for (const [i, row] of step.panel.entries()) {
     if (row.kind === 'stateDelta') {
       assertCite(row.init, `panel${i} init`); assertCite(row.update, `panel${i} update`)
@@ -628,7 +643,7 @@ async function checkRealRepo(page, meta, pack) {
     r.ok(`${p} flow 源自 depEdges 真实 import/reexport/require，方向/payload/可选 graph 映射精确`,
       same(flows, flowPlan.map((item) => item.action)) && flows.length <= 4)
     r.ok(`${p} duration 精确为 1600 + actions.length × 420`, step.durationMs === 1600 + step.actions.length * 420)
-    const mechanismCites = assertStepEvidence(p, pack, step, state, oracle, flowPlan)
+    const actionCites = assertStepEvidence(p, pack, step, state, oracle, flowPlan)
     r.ok(`${p} 所有 DOM 节点保留且步骤标识正确`, sameIds(state.nodes.map((node) => node.id), pack.modules.map((module) => module.id))
       && state.nodes.every((node) => node.index === pack.learningPath.steps.findIndex((item) => item.moduleId === node.id)))
     r.ok(`${p} 默认可见节点严格等于当前 + 单跳集`, state.context === false && sameIds(state.nodes.filter((node) => node.visible).map((node) => node.id), near.ids))
@@ -654,9 +669,11 @@ async function checkRealRepo(page, meta, pack) {
     const cites = validCitations(pack, index), labels = cites.map(labelOf)
     r.ok(`${p} scene evidence 全部为验证通过的 learningStep 引用`, cites.length > 0
       && same(step.panel.filter((row) => row.kind === 'evidenceOnly').map((row) => row.evidence.cite), cites))
-    r.ok(`${p} panel/canvas chip 均来自该步已验证证据`, same(state.panelChips, labels)
-      && state.canvasChips.length > 0 && state.canvasChips.every((label) => labels.includes(label))
-      && state.allChips.length === state.panelChips.length + state.canvasChips.length)
+    r.ok(`${p} panel/canvas chip = learningStep ∪ 本步动作引用且全部验源`, same(state.panelChips, labels)
+      && same(state.canvasChips, labels) && state.canvasChips.length > 0
+      && same(state.mechanismChips, actionCites.map(labelOf))
+      && same(state.allChips, [...labels, ...actionCites.map(labelOf), ...labels])
+      && state.totalChips === state.allChips.length)
     chipPlans.push(state.allChips)
     cameras.push(parseCamera(state.camera))
     r.ok(`${p} 镜头落定且 scale 与 scene 一致`, state.moving === 'false' && cameras[index] !== null
@@ -687,7 +704,7 @@ async function checkRealRepo(page, meta, pack) {
   await shot(page, `demo-engine-${meta.id}.png`)
   for (let index = 0; index < chipPlans.length; index++) {
     await jump(page, index)
-    await checkEveryChip(page, pack, index, chipPlans[index], `${prefix}[${scene.steps[index].id}]`)
+    await checkEveryChip(page, pack, index, scene.steps[index], chipPlans[index], `${prefix}[${scene.steps[index].id}]`)
   }
 }
 

@@ -14,9 +14,24 @@ function nameLines(name: string): string[] {
   return [chars.slice(0, 12).join(''), chars.slice(12, 24).join('')]
 }
 
-type MechanismAction = Exclude<DemoAction, { kind: 'focus' | 'flow' }>
+type MechanismAction = Exclude<DemoAction, { kind: 'focus' }>
 
 function MechanismCard({ action, moduleName }: { action: MechanismAction; moduleName: string }) {
+  if (action.kind === 'flow') {
+    return <article className="demo-action-card" data-action-kind="flow">
+      <h3>flow · 无 graph 映射的源码依赖</h3>
+      <svg className="demo-action-svg" viewBox="0 0 360 100" role="img" aria-label="有源码证据但未映射到 graph 的模块依赖，非调用事实">
+        <rect className="demo-mechanism-node" x="12" y="34" width="120" height="34" rx="8" />
+        <rect className="demo-mechanism-node" x="228" y="34" width="120" height="34" rx="8" />
+        <path className="demo-mechanism-link" d="M132 51 H228" />
+        <path className="demo-mechanism-arrow" d="m217 45 11 6 -11 6" />
+        <text className="demo-mechanism-label" x="72" y="56">源模块</text>
+        <text className="demo-mechanism-label" x="288" y="56">目标模块</text>
+      </svg>
+      <code className="demo-action-symbol">{action.payloadLabel}</code>
+      <p>来自 depEdges 与真实导入语句；未映射 graph 边，非调用事实。</p>
+    </article>
+  }
   if (action.kind === 'invoke') {
     return <article className="demo-action-card" data-action-kind="invoke">
       <h3>invoke · 源码调用线索</h3>
@@ -121,7 +136,8 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
   const flows = step.actions.filter((action) => action.kind === 'flow')
   const activeEdgeIds = new Set(flows.map((action) => action.edgeId))
   const citations = step.panel.filter((row) => row.kind === 'evidenceOnly')
-  const mechanisms = step.actions.filter((action): action is MechanismAction => action.kind !== 'focus' && action.kind !== 'flow')
+  const mechanisms = step.actions.filter((action): action is MechanismAction =>
+    action.kind !== 'focus' && (action.kind !== 'flow' || action.edgeId === undefined))
 
   useEffect(() => {
     const camera = cameraRef.current

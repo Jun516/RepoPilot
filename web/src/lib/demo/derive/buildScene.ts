@@ -1,6 +1,5 @@
-import type { PublicKnowledgePack } from '@schema'
+import type { DepEdge, PublicKnowledgePack } from '@schema'
 import { checkCitation } from '@repopilot/evidence'
-import { createDependencyMatcher } from '../../../../../packages/tools/src/internal'
 import type { DemoAction, DemoEvidence, DemoScene, DemoStep, PanelRow } from '../scene'
 import { detectCapabilities } from './capabilities'
 import { deriveCalls, deriveBranches } from './calls'
@@ -8,10 +7,78 @@ import { deriveMetrics } from './metrics'
 import { deriveStateEvents } from './stateEvents'
 import { createSourceReader, symbolRef } from './source'
 
+function resolveJsImport(from: string, specifier: string, known: Set<string>): string | undefined {
+  if (!specifier.startsWith('.')) return undefined
+  const parts: string[] = []
+  for (const part of `${from.slice(0, from.lastIndexOf('/') + 1)}${specifier}`.split('/')) {
+    if (!part || part === '.') continue
+    if (part === '..') parts.pop()
+    else parts.push(part)
+  }
+  const base = parts.join('/')
+  const extensions = /\.(?:mjs|cjs|js)$/.test(from) ? ['', '.js', '/index.js'] : ['', '.ts', '.d.ts', '/index.ts']
+  return extensions.map((extension) => `${base}${extension}`).find((candidate) => known.has(candidate))
+}
+
+function resolvePythonImport(from: string, specifier: string, known: Set<string>): string | undefined {
+  const level = specifier.match(/^\.+/)?.[0].length ?? 0
+  const parts = specifier.slice(level).split('.').filter(Boolean)
+  if (parts.length === 0) return undefined
+  let directory = level === 0 ? '' : from.slice(0, from.lastIndexOf('/') + 1).replace(/\/$/, '')
+  for (let index = 1; index < level; index++) {
+    const slash = directory.lastIndexOf('/')
+    directory = slash < 0 ? '' : directory.slice(0, slash)
+  }
+  const base = [directory, ...parts].filter(Boolean).join('/')
+  return [`${base}.py`, `${base}/__init__.py`].find((candidate) => known.has(candidate))
+}
+
+function dependencyEvidence(
+  pack: PublicKnowledgePack,
+  reader: ReturnType<typeof createSourceReader>,
+  edge: DepEdge,
+): DemoEvidence | undefined {
+  const source = reader.read(edge.from)
+  if (!source) return undefined
+  const known = new Set(pack.files.map((file) => file.path))
+  const where = `dependency:${edge.from}:${edge.to}`
+  for (let index = 0; index < source.lines.length; index++) {
+    const line = index + 1, raw = source.lines[index]!, code = source.code[index]!
+    if (edge.from.endsWith('.py')) {
+      const from = code.match(/^\s*from\s+([.\w]+)\s+import\b/)
+      const imported = code.match(/^\s*import\s+(.+)$/)?.[1]
+      const specifiers = from ? [from[1]!] : imported?.split(',').map((part) => part.trim().split(/\s+as\s+/)[0]?.trim() ?? '') ?? []
+      if (edge.kind === 'import' && !edge.typeOnly
+        && specifiers.some((specifier) => resolvePythonImport(edge.from, specifier, known) === edge.to)) {
+        return reader.cite(edge.from, line, where)
+      }
+      continue
+    }
+    if (/^\s*(?:import|export)\b/.test(code)) {
+      for (let end = index; end < Math.min(source.lines.length, index + 50); end++) {
+        const statement = source.lines.slice(index, end + 1).join('\n')
+        const match = statement.match(/\bfrom\s*['"]([^'"]+)['"]/)
+          ?? (index === end ? source.lines[end]!.match(/^\s*import\s*['"]([^'"]+)['"]/) : null)
+        if (match) {
+          const kind = /^\s*import\b/.test(code) ? 'import' : 'reexport'
+          const typeOnly = kind === 'import' && /^\s*import\s+type\b/.test(code)
+          if (kind === edge.kind && typeOnly === edge.typeOnly
+            && resolveJsImport(edge.from, match[1]!, known) === edge.to) return reader.cite(edge.from, end + 1, where)
+          break
+        }
+        if (end > index && /^\s*(?:import|export|const|let|var|function|class)\b/.test(source.code[end]!)) break
+      }
+    }
+    const required = raw.match(/(?<![\w$.])require\s*\(\s*['"]([^'"]+)['"]\s*\)/)
+    if (required && code.slice(required.index).startsWith('require') && edge.kind === 'import' && !edge.typeOnly
+      && resolveJsImport(edge.from, required[1]!, known) === edge.to) return reader.cite(edge.from, line, where)
+  }
+  return undefined
+}
+
 export function buildScene(pack: PublicKnowledgePack): DemoScene {
   const evidencePack = { ...pack, challenges: [] }
   const reader = createSourceReader(pack)
-  const dependency = createDependencyMatcher(evidencePack)
   const filesOf = new Map(pack.modules.map((module) => [module.id, new Set([module.entry.path, ...module.keySymbols.map((symbol) => symbol.path)])]))
   const steps = (pack.learningPath?.steps ?? []).map((step, index): DemoStep => {
     const paths = filesOf.get(step.moduleId) ?? new Set<string>()
@@ -26,17 +93,15 @@ export function buildScene(pack: PublicKnowledgePack): DemoScene {
     const panel: PanelRow[] = [...deriveMetrics(pack, index)]
     if (pack.symbols.length > 0) {
       for (const edge of pack.depEdges.filter((edge) => paths.has(edge.from)).slice(0, 4)) {
-        const { citation } = dependency(edge)
-        if (!citation) continue
-        const where = `dependency:${edge.from}:${edge.to}`
-        if (checkCitation(citation, where, evidencePack).length > 0) continue
+        const evidence = dependencyEvidence(pack, reader, edge)
+        if (!evidence) continue
         const target = pack.modules.find((module) => module.id !== step.moduleId && filesOf.get(module.id)?.has(edge.to))
           ?? pack.modules.find((module) => filesOf.get(module.id)?.has(edge.to))
         if (!target) continue
         const graphEdge = edges.find((item) => item.from === step.moduleId && item.to === target.id)
         actions.push({ kind: 'flow', edgeId: graphEdge?.id, fromModuleId: step.moduleId, toModuleId: target.id,
           payloadLabel: `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实` })
-        panel.push({ kind: 'structure', text: reader.read(citation.path)!.lines[citation.startLine - 1]!, evidence: { cite: citation, where } })
+        panel.push({ kind: 'structure', text: reader.read(evidence.cite.path)!.lines[evidence.cite.startLine - 1]!, evidence })
       }
       const invokes = deriveCalls(reader, paths).slice(0, 2)
       const states = deriveStateEvents(reader, paths).slice(0, 2)
