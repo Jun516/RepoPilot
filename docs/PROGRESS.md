@@ -811,3 +811,23 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **其他验证与截图**：web/pipeline typecheck 通过；web build **462 modules transformed**、secret scan **120 files / 0 hits**；zustand 防线 **14/14、无跳过**；`git diff --check` 通过；浏览器 console/pageerror 0。已查看 `.shots/l2.9r-zustand-step-01.png`（1440×900）、`l2.9r-zustand-step-07.png`（1440×900）、`l2.9r-zustand-step-10.png`（2560×1440，完整 3 机制 + 2 结构卡）、`l2.9r-httpie-step-10.png`（1440×900）、`l2.9r-zustand-step-07-2560.png`（2560×900）、`l2.9r-mobile-390x844.png`（390×844）。规格所称 zustand 步 1「只有 1 张 expand」与真实派生不符：实际为 invoke + branch + expand 三卡；未改生产派生掩盖差异，改用真实步 7/11 的单 expand 形状取证。
 
 **边界与下一步**：只改 6 个源码/测试文件 + HANDOFF/PROGRESS；零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。HANDOFF §8.21 已给自包含 Windows cmd 合并清单；**6436 是本地证据，不是用户复核通过**。用户 cmd 验收与第 4 个随机仓库泛化走查尚未发生；本轮到此交付，平台未结仍 **5 条**。
+
+## 43. V0.2.5 · L2.9R CN 只读复核（2026-11-24，`0516667`，纯取证轮）
+
+**取证手段**：`git show --stat/--name-status`、逐文件 diff、`camera.ts` 全文、verify 脚本 grep，以及**离线复算**——纯 node 读三个真实 `pack.json` 复刻 `computeIsoLayout` 公式，不起浏览器、零 credits、未读 `pipeline/.env`。回归/构建/typecheck 一律未跑，§8.21 的 11 条由用户 cmd 亲跑。
+
+**成立项**：恰好 8 文件且全在授权清单内，schema / `scene.ts` / `artifacts` 零命中；`fitViewport` 把「永不放大」写进函数入口（`maxZoom = Math.min(1, …)`）而不是调用点，绕过不了；断言分解 `261+3009+3166 = 6436`，10 个旧脚本计数未动；旧必跑 #11 给了替代论证而非删除；`0.88` 特例删除有迁移表逐行对应；交付前自查抓到 4 处假绿/范围偏离，其中「画布收缩被写成 `cards.length>0`」是他自己发现偏离派发并纠正的。**他证伪了我的 0.69 粗算**：`widthOnly` 与局部 `zoom` 不同量，实测桌面四档 0.885714、390 档 0.913043。
+
+**发现（构成 L2.9S，不构成对 `0516667` 的打回）**：
+
+| 仓库 | 节点数 | columns | rawWidth | `scale` | 卡片宽 | 节点名字号（局部单位） |
+|---|---:|---:|---:|---:|---:|---:|
+| zustand | 11 | 4 | 1078 | 1.0000 | 164 | 12.50 |
+| httpie | 12 | 5 | 1256 | **0.9299** | **152.5** | **11.62** |
+| fastify | 11 | 4 | 1078 | 1.0000 | 164 | 12.50 |
+
+`engine.tsx:286-295` 把 `node.scale` 同时乘到卡片尺寸与 `fontSize`，而 `maxZoom` 恒 1 抬不回来 → httpie 节点比另两仓库小 7%，**包括本不需要缩的稀疏步**（完整上下文视图两者等价）。`scripts/verify/*.mjs` 对 `demo-node-name` / `node.scale` **零命中**——L2.9 被打回的理由（没一条测卡片尺寸）原样搬到了画布节点。附带 `nameLines` 截断到 11 字对三仓库全生效，但 `scale=0.9299` 时 12 个等宽字约 84 单位 < 卡片 152.5，不溢出，所以这条改动没换来东西、只损失了可见信息。
+
+**判责**：根因是我把未证实的前提写成了断言——I4c 要求「`bounds.width ≤ layout.width`」，而该前提在旧实现里就是假的（httpie 最右节点 x=1366 > 1200，CN 复算与他实测一致）。执行方最省事的满足方式是改生产者而不是质疑判据。本会话**第 5 个判据缺陷**，模式与前四次不同：前四次我看错现象，这次我造的断言反向塑造了代码。相机本来就能用 `fitted < 1` 包含超出 viewBox 的内容，归一化从来不是必需的。
+
+**本轮 CN 动作**：`AGENTS.md` 的 verify 计数 5959 → **6436**（计数同步归 CN，执行方按落点清单未越界，正确）；HANDOFF 新增 §8.22、§9 追加三条、§10 改写为「先跑 §8.21 清单 + L2.9S 待派」、§11 追加两条口径；PROGRESS 追加本小节。零代码、零 credits、零平台操作；平台未结仍 **5 条**。
