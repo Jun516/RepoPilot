@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-24（**V0.2.5 L2.8 本地实现完成，待用户复跑验收**：真实源码派生 invoke/stateDelta/branch/expand，三级能力按证据降级；最终 `npm run verify` 为 **12 scripts / 5709 assertions / 0 FAIL**，真实 stateDelta 逐行验源 zustand/httpie/fastify = **2/5/5**，空 symbols 为 **11 步 narration / 0 invoke/stateDelta/flow**，四包 typecheck、web build、tools 33/33、三仓库防线各 14/14、扫描 17/17 全绿。§8.8–§8.15 是最终证据、旧新断言对照、指定 diff 原文与 cmd 验收清单；L2.7 历史证据保留在 §8.1–§8.7。下一站 = 用户验收后 **L10 → L11**；未结平台事项仍 **5 条**。）
+> 最后更新：2026-11-24（**V0.2.5 L2.9 本地实现完成，待用户 cmd 复跑验收**：相机改为实测可见内容 bbox ÷ 实测视口的 fit-to-content，`camera.zoom` 仅作上限；机制带按实际卡种类分组，tier 定义未改。最终 `npm run verify` 为 **12 scripts / 5959 assertions / 0 FAIL**，相对 L2.8 **新增 250 条**；四类相机极端夹具、三仓库逐步标签、指定截图与移动端均通过。§8.18 是本轮证据与 Windows cmd 验收清单；L2.8 及更早历史保留在 §8.1–§8.17。下一站 = 用户复跑并载入第 4 个随机仓库验证泛化；未结平台事项仍 **5 条**。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
@@ -9,7 +9,9 @@
 
 ## 1. 此刻状态
 
-**当前 L2.8（2026-11-24）**：接手基线为 `f1de60a4ce60cdc0da1df6616003d340d26a16c0`，`cc4d177` 是未验收初版快照。本轮完成有源码证据的 invoke/stateDelta/branch/expand、精确导入证据的 flow、mechanism > structural > narration 徽章与空 symbols 强制 narration；冻结 schema、scene 六分支与 HANDOFF §4 均未改。真实 stateDelta 为 2/5/5 且逐条通过双引用/原文/DOM 校验，R1–R7 全部硬零；最终全量 **12 脚本 / 5709 断言 / 0 FAIL**。本地开发自测已完成，**用户复跑验收尚未发生**。
+**当前 L2.9（2026-11-24）**：在用户已验收的 L2.8 上修掉两处走查缺陷。最终缩放由实测可见节点/基础边的本地 bbox 与 ResizeObserver 实测 SVG 视口共同推导，`camera.zoom=1` 只是默认偏好上限，完整上下文独立上限 `0.88`； tier 检测保持原样，机制带改为 invoke/stateDelta/branch 与 expand/flow 两组实际标签。冻结 schema、scene 六分支与 HANDOFF §4 均未改，`isoLayout.ts` 本轮获授权但无需修改。最终全量 **12 脚本 / 5959 断言 / 0 FAIL**，相对 L2.8 **+250**；本地开发自测已完成，**用户 cmd 复跑与第 4 个随机仓库走查尚未发生**。
+
+**L2.8 已验收历史（2026-11-24，commit `d0e4e5e`）**：真实源码派生 invoke/stateDelta/branch/expand、精确导入证据 flow、三级能力按证据降级；真实 stateDelta 逐行验源 zustand/httpie/fastify = **2/5/5**，空 symbols 为 **11 步 narration / 0 invoke/stateDelta/flow**，全量 **5709/5709**。用户验收记录在 §8.17，本轮不重写历史。
 
 **L2.7 已验收历史（2026-11-23，commit `803e7e8`）**：客户端场景/引擎/面板解耦、八项结构量、RAF 焦点与移动端滚动由用户 cmd 必跑 4 条验收通过；旧证据保留在 §8.1–§8.6，不把本轮新判据倒写进历史。
 
@@ -116,7 +118,7 @@
 **L2.8 最终第 12 条专项**：`scripts/verify/` 下 12 个可复跑回归脚本 + 共享库 `lib.mjs` + 总入口 `run-all.mjs`。L2.8 只加强并迁移两处过期限定，未删除旧覆盖；最终逐项对账见 §8.9。`_raw/` 已删除。
 
 ```bash
-npm run verify                              # 全量：12 脚本 5709 项断言；逐项对账见 §8.9，不要截尾
+npm run verify                              # 全量：12 脚本 5959 项断言；逐项对账见 §8.18，不要截尾
 node scripts/verify/qca-check.mjs           # 单条冒烟（zustand，7 项）
 node scripts/verify/three-repo-check.mjs    # 三仓库全量 42 项；可传 repo id 只跑部分
 node scripts/verify/repo-switch.mjs         # 仓库切换专项 15 项（zustand↔httpie）
@@ -124,8 +126,8 @@ node scripts/verify/switch-matrix.mjs       # Fix-1 视图切换矩阵 55 项
 node scripts/verify/learningpath-check.mjs  # 导览逐步走完 learningPath 22 项
 node scripts/verify/map-redesign-check.mjs  # 分层地图 + 导览交互 28 项
 node scripts/verify/demo-mode-check.mjs     # 独立演示 + 源码联动 + 移动端 36 项
-node scripts/verify/demo-engine-check.mjs   # 三仓库指标/焦点/镜头/机制/chip/测试替身，3005 项
-node scripts/verify/demo-mechanism-check.mjs # 机制正反例/真实 stateDelta/空 symbols/性能，2443 项
+node scripts/verify/demo-engine-check.mjs   # 三仓库指标/焦点/镜头/机制/chip/测试替身，3074 项
+node scripts/verify/demo-mechanism-check.mjs # 机制正反例/真实 stateDelta/空 symbols/性能/相机极端，2624 项
 node scripts/verify/layout-overlap-check.mjs # L2 三仓库节点/标签矩形 + httpie 移动端 18 项
 node scripts/verify/mobile-overflow-check.mjs # 移动端瞬时溢出（t0/t300/t1200）11 项
 node scripts/verify/open-challenge-check.mjs # L3 开放题专项 27 项（桌面 23 + 移动 4）
@@ -719,11 +721,13 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **词法作用域护栏是必要的**：初版按名字配对会跨变量/嵌套块/默认参数误配；本轮用 brace scope、声明屏障与语句位置守卫修正，并以 R5/R6/R7 硬零例锁住。未来支持 Python 非局部绑定或更复杂 JS 作用域时，要先补正反例，不能直接放宽。
 - **`findstr /S` 必须真在 cmd 里执行**：Git Bash 直接包 `cmd.exe` 时路径被 MSYS 转换，曾错误扫到 node_modules/pipeline 缓存；改用 Node `spawnSync('cmd.exe', ..., {cwd: repo})` 执行用户原始命令，实测 exit 1 / 0 行，且演示目录独立计数为 9 文件，排除空搜索假绿。
 - **重复学习路径模块 id 会触发 React key 警告**：真实工件未复现，合成单步宿主复现；`isoLayout.ts` 仅做 id 去重，未改布局算法或 MapView/mapLayout。
+- **SVG 动画几何不能直接当稳定 bbox**：L2.9 首轮发现 `animateMotion` 脉冲在 SMIL 尚未启动时会短暂停在 SVG 原点，父组/边组 `getBBox()` 因而把 `(-4.5,-4.5)` 纳入包围盒。生产测量改为 union 本步可见节点与基础 `.demo-edge` 路径；装饰网格、流动覆盖线和脉冲不扩大结构包围盒，实际屏幕包含仍独立检查可见节点/边组矩形。
 - **本轮未做范围外修复**：L2.6 标签通道、L13 扫描边界、mock open 题进 bundle、共享依赖匹配器与平台侧事项均保留；内存协调器/真实 transport/zod 部署的历史边界不变。
 
 ## 10. 下一步
 
-- **L2.8 本地实现已完成，待用户复跑验收**：按 §8.15 的完整 cmd 清单执行；重点独立复算真实 stateDelta 行数（zustand/httpie/fastify = 2/5/5）、每条双引用/原文/不同行，以及空 symbols 的 11 步 narration、0 invoke/stateDelta/flow。开发自测不冒充用户验收。
+- **L2.9 本地实现已完成，待用户复跑验收**：按 §8.18 的完整 cmd 清单执行；重点看 12 脚本 / 5959 条 / 0 FAIL、四个相机极端夹具、tier 非 mechanism 时零「源码机制」文本，并人工查看 zustand 步 7/11、httpie 步 10 与 390×844 截图。开发自测不冒充用户验收。
+- **第 4 个随机仓库由用户执行**：本地三仓库与四个合成极端只证明仓库无关算法通过现有判据；随机仓库泛化走查仍待用户加载，不在本轮自动扩范围。
 - **判据更正已落地，不再回到旧版**：L2.7 的「禁止机制动作」「chip 只能来自 learningStep」已迁移并加强为逐动作验源与引用并集；「httpie/fastify 必须 0 状态行」已删除，替身是仓库无关的正向逐条校验 + R1–R7 硬零例。不许改回阈值、warn、跳过或按仓库名分支。
 - **签字后再开 L10 → L11**；L2.6 可另派但不混入 L2.8；L17 仍需 V0.3 联调与 Function 骨架定型。L12 已验收历史不重做。
 - **平台未结仍 5 条，全部留给 CN 会话**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测均不在本地范围；本轮零平台操作、零 credits。
@@ -740,10 +744,12 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **真实状态计数与证据**：zustand/httpie/fastify = 2/5/5，全部逐条通过双引用/原文/DOM；httpie `downloads.py:113→118`、fastify `reply.js:775→782` 的原文与最终文案见 §8.10。0 行仓库合法，禁止阈值/warn/跳过。
 - **合成正反例隔离**：只在专项内存 React host，醒目标注 TEST DOUBLE / NOT REAL ARTIFACT、semantic=mock、fixture=true；不写 artifacts/public data，不替换正常 App/store/storage。R1–R7 全部硬零，JS/Python 正例防全拒绝假绿。
 - **断言迁移已加强**：旧「禁止机制动作」「chip 只能来自 learningStep」已改为逐动作验源和引用并集；旧「httpie/fastify 0 状态行」已作废。旧断言原文、新断言原文与指定 raw diff 见 §8.11–§8.12，不许回退。
-- **最终验证事实**：12 脚本 / 5709 断言 / 0 FAIL；逐脚本 `7+42+15+55+22+28+36+3005+2443+18+11+27`。四包 typecheck、web build 461 modules + 119 files 0 hits、tools 33/33、三仓库防线各 14/14、扫描 17/17 全绿；浏览器 console/pageerror 0。
+- **L2.9 相机语义**：`camera.zoom` 只作上限/偏好，不再表示最终 DOM scale；最终 `zoom=min(上限, 实测可用 SVG 宽度/内容宽, 实测可用 SVG 高度/内容高)`，内容居中，完整上下文独立上限 0.88。禁止邻居数系数与 600 魔数；SMIL 脉冲不参与稳定结构 bbox。
+- **L2.9 标签语义**：tier 定义不改；只有 invoke/stateDelta/branch 卡进入「源码机制」组，expand/flow 进入「结构展开」组。`tier !== mechanism` 时 DOM 不得出现「源码机制」文本节点。
+- **最终验证事实**：12 脚本 / 5959 断言 / 0 FAIL；逐脚本 `7+42+15+55+22+28+36+3074+2624+18+11+27`，相对 L2.8 新增 250（engine +69、mechanism +181）。web/pipeline typecheck、web build 461 modules + 119 files 0 hits、zustand 防线 14/14 全绿；浏览器 console/pageerror 0。
 - **失败子任务不是测试失败**：右侧旧断言迁移子代理被推理服务 HTTP 403 中断，不是脚本崩溃或断言红；主会话检查其半成品后完成，最终结果以日志为准。
 - **取证规矩继续有效**：测试计数才是判据，退出码不是；cmd 清单必须自包含；中文 findstr 会假绿；`r.ok(..., true)` 永真占位禁止；仓库名搜索必须同时证明实际文件数。
-- **下一步**：等待用户按 §8.15 复跑验收；通过后再开 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，全部留给 CN。
+- **下一步**：等待用户按 §8.18 复跑验收并载入第 4 个随机仓库；通过后再开 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，全部留给 CN。
 
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
@@ -773,3 +779,150 @@ CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**�
 
 - **放大感**：zustand 步 7 与 11、httpie 步 10 的源码机制带"像被放大"。根因经 CN 定位：`buildScene.ts:137` `zoom: 1.8 - Math.min(neighbors.length,12)*0.04`（邻居越少放大越多）+ `engine.tsx:147` 再乘 `Math.max(1, Math.min(1.65, 600/viewportWidth))`（600 是魔数）。**两处都不测量内容包围盒**，所以这不是仓库问题而是算法问题——不改成 fit-to-content，载入任意仓库必复发。
 - **层级标签自相矛盾（CN 从截图新发现，比放大更要紧）**：上述三步 badge 均为 `structural · 结构演示`，画布却挂「源码机制 · 源码启发式 · 非运行追踪」标题。代码证据：`buildScene.ts:128` 判 tier 时 `mechanism = ['invoke','stateDelta','branch']`（**不含 expand**），而 `engine.tsx:139` 的 `mechanisms` 集合含 `expand`。这是"降级静默装成高级层"的反向实例，直接破坏三级徽章可信度。
+
+### 8.18 L2.9 相机 fit-to-content + 层级标签一致性（2026-11-24，本地实现完成，待用户 cmd 验收）
+
+**状态**：两处走查缺陷已在本地修复并全量回归通过；本节是开发自测证据，不是用户验收。冻结 schema、`scene.ts`、`artifacts/`、`SCHEMA_VERSION` 均零改动；零 QCA、零 credits、零 SQL、零平台操作，未读取 `pipeline/.env`。
+
+#### 变更
+
+- `web/src/lib/demo/derive/buildScene.ts`：删除邻居数 zoom 系数，`camera.zoom` 固定为偏好上限 `1`；tier 判定逐字保持 L2.8。
+- `web/src/lib/demo/engine.tsx`：ResizeObserver 实测 SVG 视口宽高，布局提交后 union 本步可见节点与基础边的 `getBBox()`，按 viewBox scale 和 16px 内容留白计算最终 zoom；完整上下文独立上限 `0.88`；保留 650ms RAF、中断取消与 reduced-motion。
+- `web/src/lib/demo/engine.tsx`：机制带按实际卡种类拆成「源码机制」（invoke/stateDelta/branch）与「结构展开」（expand/flow）；非 mechanism 步骤不再出现「源码机制」文本。
+- `web/src/components/DemoView.css`：两个真实分组之间增加 4px 间距。
+- `scripts/verify/demo-engine-check.mjs`：新增独立 bbox/视口拟合、1px 包含、完整上下文与移动端断言；RAF 步对改按真实不同落点选择，不依赖已降级为上限的 `camera.zoom` 差值。
+- `scripts/verify/demo-mechanism-check.mjs`：三仓库逐步 + 合成夹具标签断言、四个相机极端夹具、禁用系数/600 静态断言、指定步骤截图与不变量断言。
+- `web/src/lib/isoLayout.ts`：本轮正式授权但最终无需修改；`docs/HANDOFF.md` 与本轮 PROGRESS 追加记录。
+
+#### 决策
+
+- **最终 scale 只由实测决定**：`viewScale=min(viewportW/viewBoxW, viewportH/viewBoxH)`，`fittedZoom=min((viewportW-32)/viewScale/contentW,(viewportH-32)/viewScale/contentH)`，最终 `zoom=min(step.camera.zoom, fittedZoom)`；完整上下文把上限换成 `0.88`。
+- **稳定结构 bbox 与屏幕包含分开验证**：拟合使用可见节点 + 基础 `.demo-edge` 路径，排除装饰网格和 SMIL 流动覆盖层；包含断言仍取可见节点/边组的实际 `getBoundingClientRect()`，要求四边均在 SVG 视口内（1px 容差）。
+- **标签服从卡种类，不反过来改 tier**：`expand` 仍属结构层；只有机制卡组允许写「源码机制」。
+- **旧断言只迁移、不削弱**：原“DOM scale 等于 camera.zoom”迁移为独立拟合公式 + 上限 + 包含；原 RAF 测试保留真实中间态、终点复现和快速打断，只把步对选择改为实际镜头落点不同。
+
+#### 验证证据
+
+| 脚本 | L2.8 基线 | L2.9 最终 | 新增 |
+|---|---:|---:|---:|
+| qca-check | 7/7 | 7/7 | 0 |
+| three-repo-check | 42/42 | 42/42 | 0 |
+| repo-switch | 15/15 | 15/15 | 0 |
+| switch-matrix | 55/55 | 55/55 | 0 |
+| learningpath-check | 22/22 | 22/22 | 0 |
+| map-redesign-check | 28/28 | 28/28 | 0 |
+| demo-mode-check | 36/36 | 36/36 | 0 |
+| demo-engine-check | 3005/3005 | **3074/3074** | **+69** |
+| demo-mechanism-check | 2443/2443 | **2624/2624** | **+181** |
+| layout-overlap-check | 18/18 | 18/18 | 0 |
+| mobile-overflow-check | 11/11 | 11/11 | 0 |
+| open-challenge-check | 27/27 | 27/27 | 0 |
+| **合计** | **5709/5709** | **5959/5959** | **+250** |
+
+- `npm run verify`：**12/12 脚本，5959/5959，0 FAIL**；十个旧脚本逐项不减，浏览器 console/pageerror 均为 0。
+- `npm run typecheck --workspace=@repopilot/pipeline` 与 `--workspace=@repopilot/web`：通过。
+- `npm run build --workspace=@repopilot/web`：**461 modules transformed**；`scan-secrets: PASS (119 text files scanned, 0 hits)`。
+- zustand 防线：`npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test`，**14/14，无跳过**。
+- 四个合成相机极端均单独通过：1 个符号、3 个 ≥60 字符超长名、0 邻居、12 邻居；全部标记 `TEST DOUBLE / NOT REAL ARTIFACT`、`semantic=mock`、`fixture=true`，只在内存 React host 运行。
+- 已实际查看 `.shots/l2.9-zustand-step-07.png`、`.shots/l2.9-zustand-step-11.png`、`.shots/l2.9-httpie-step-10.png`、`.shots/l2.9-mobile-390x844.png`：指定步骤均为「结构展开」且未出现矛盾「源码机制」标题，内容未裁切；移动端为 390×844。截图与日志被 gitignore，不提交。
+
+#### 顺手发现
+
+- 首轮父组 `getBBox()` 会把尚未启动的 `animateMotion` 脉冲短暂算在 SVG 原点，导致 scale 偏小但内容仍包含；改为稳定几何 union 后断言保持不变并全绿。这个 SVG/SMIL 时序坑已记入 §9 与 §11。
+- 本轮没有新增平台侧事项；既有未结仍 **5 条**。
+
+#### 下一步
+
+1. 用户在 Windows cmd 按下方清单复跑；助手不代替用户汇报“复核通过”。
+2. 用户人工查看三张指定桌面截图与一张移动端截图，并载入第 4 个随机仓库验证泛化。
+3. 用户签字后再开 L10 → L11；L2.6 可另派，L17 仍属储备。
+
+#### 用户必跑清单（Windows cmd 原生、自包含）
+
+工作目录 `C:\Users\28894\Desktop\qoder`，Node ≥22，依赖与系统 Edge 已安装。逐条执行；不要用 `tail` 截掉 `PASS n/n`，不要以 exit 0 代替可数输出。
+
+1. **提交与范围**
+
+```cmd
+git log --oneline -3
+git show --stat HEAD
+git status --short
+```
+
+预期：HEAD 前缀 `V0.2.5 L2.9`；相对 L2.8 恰好 **7 文件**（5 个源码/测试 + HANDOFF + PROGRESS）；工作树干净。红旗：前缀/文件数不符，或出现 schema、scene.ts、AGENTS、TASKS、packages/pipeline/functions、artifacts、public data、依赖/lockfile。
+
+2. **完整回归**
+
+```cmd
+npm run verify > scripts\verify\.shots\l2.9-user.log 2>&1
+```
+
+预期：末尾 `PASS 12/12 scripts`，日志有 12 条 `PASS n/n`。红旗：任一 FAIL、脚本缺失、控制台错误、日志被截断。
+
+3. **逐脚本计数**
+
+```cmd
+node -e "const fs=require('fs');const l=fs.readFileSync('scripts/verify/.shots/l2.9-user.log','utf8').split(/\r?\n/);const p=l.map(s=>s.match(/^PASS (\d+)\/(\d+)$/)).filter(Boolean);console.log(p.map(x=>x[0]+'/'+x[1]).join(' '));console.log('SCRIPTS',p.length,'PASSED',p.reduce((n,x)=>n+Number(x[1]),0),'TOTAL',p.reduce((n,x)=>n+Number(x[2]),0),'FAIL',l.filter(s=>/^FAIL(?:\s|$)/.test(s)).length);if(p.length!==12||p.reduce((n,x)=>n+Number(x[1]),0)!==5959||p.some(x=>x[1]!==x[2])||l.some(s=>/^FAIL(?:\s|$)/.test(s)))process.exitCode=1"
+```
+
+预期：`SCRIPTS 12 PASSED 5959 TOTAL 5959 FAIL 0`；分计数 `7/7 42/42 15/15 55/55 22/22 28/28 36/36 3074/3074 2624/2624 18/18 11/11 27/27`。红旗：少于 12 行、总和小于 5959、任一分子不等于分母、FAIL 非 0。
+
+4. **机制/相机专项**
+
+```cmd
+node scripts\verify\demo-mechanism-check.mjs
+```
+
+预期：**PASS 2624/2624**；四个 `[TEST DOUBLE / NOT REAL ARTIFACT][camera:...]` 极端夹具均 PASS；zustand 步 7/11、httpie 步 10 的指定不变量均 PASS。红旗：缺夹具、非 mechanism 出现「源码机制」、bbox 超出 1px、出现 600 或 neighbors.length 缩放命中。
+
+5. **引擎专项**
+
+```cmd
+node scripts\verify\demo-engine-check.mjs
+```
+
+预期：**PASS 3074/3074**；RAF 真实中间态、快速打断、完整上下文和移动端 bbox 断言通过；console/pageerror 为 0。红旗：任何 FAIL、终点被旧 RAF 覆盖、空 symbols 不再是 11 步 narration。
+
+6. **类型、构建与扫描**
+
+```cmd
+npm run typecheck --workspace=@repopilot/pipeline
+npm run typecheck --workspace=@repopilot/web
+npm run build --workspace=@repopilot/web
+```
+
+预期：两个 typecheck 均 exit 0；构建 `461 modules transformed`；`scan-secrets: PASS (119 text files scanned, 0 hits)`。红旗：类型错误、构建失败、扫描命中或模块数无输出。
+
+7. **禁用相机系数静态核对**
+
+```cmd
+node -e "const fs=require('fs');const files=['web/src/lib/demo/derive/buildScene.ts','web/src/lib/demo/engine.tsx'];const hits=files.flatMap(f=>fs.readFileSync(f,'utf8').split(/\r?\n/).map((s,i)=>[f,i+1,s]).filter(x=>/\b600\b|neighbors\.length/.test(x[2])));console.log('FORBIDDEN_CAMERA_LINES',hits.length);if(hits.length){console.log(hits);process.exitCode=1}"
+```
+
+预期：`FORBIDDEN_CAMERA_LINES 0`。红旗：输出大于 0 或 Node 非零退出。
+
+8. **保护路径与冻结契约**
+
+```cmd
+git diff HEAD^ HEAD --name-only -- AGENTS.md TASKS.md packages pipeline functions artifacts web\public\data web\src\components\MapView.tsx web\src\lib\mapLayout.ts web\src\store.ts package.json web\package.json package-lock.json
+git diff HEAD^ HEAD -- packages\schema\src\index.ts web\src\lib\demo\scene.ts
+git diff --check HEAD^ HEAD
+```
+
+预期：三条均无输出。红旗：任一保护路径/冻结契约变化或空白错误。
+
+9. **指定截图存在性**
+
+```cmd
+node -e "const fs=require('fs');const names=['l2.9-zustand-step-07.png','l2.9-zustand-step-11.png','l2.9-httpie-step-10.png','l2.9-mobile-390x844.png'];const rows=names.map(n=>[n,fs.existsSync('scripts/verify/.shots/'+n)]);console.log(rows.map(r=>r[0]+' '+r[1]).join('\n'));if(rows.some(r=>!r[1]))process.exitCode=1"
+```
+
+预期：四个文件名均为 `True`。红旗：缺图、尺寸/步骤不符，或只凭存在性而不人工查看。
+
+10. **人工浏览器走查 + 第 4 个随机仓库**
+
+```cmd
+npm run dev --workspace=@repopilot/web
+```
+
+预期：打开终端本地地址，逐项查看 zustand 步 7/11、httpie 步 10、390×844；结构步骤只显示「结构展开」，图内容完整落在画布内，播放/跳步/chip/移动端滚动正常；随后由用户载入第 4 个随机仓库重复观察。结束用 Ctrl+C。红旗：任何步骤再现放大裁切、structural 徽章配「源码机制」标题、假运行量、引用打不开或移动端底部不可达。

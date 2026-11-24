@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PublicKnowledgePack } from '@schema'
 import { CitationChip } from '../../components/CitationChip'
 import { computeIsoLayout } from '../isoLayout'
@@ -14,12 +14,15 @@ function nameLines(name: string): string[] {
   return [chars.slice(0, 12).join(''), chars.slice(12, 24).join('')]
 }
 
-type MechanismAction = Exclude<DemoAction, { kind: 'focus' }>
+type BandAction = Exclude<DemoAction, { kind: 'focus' }>
 
-function MechanismCard({ action, moduleName }: { action: MechanismAction; moduleName: string }) {
+const CONTENT_PADDING_PX = 16
+const CONTEXT_ZOOM_LIMIT = 0.88
+
+function ActionCard({ action, moduleName }: { action: BandAction; moduleName: string }) {
   if (action.kind === 'flow') {
     return <article className="demo-action-card" data-action-kind="flow">
-      <h3>flow · 无 graph 映射的源码依赖</h3>
+      <h3>flow · 源码依赖（结构）</h3>
       <svg className="demo-action-svg" viewBox="0 0 360 100" role="img" aria-label="有源码证据但未映射到 graph 的模块依赖，非调用事实">
         <rect className="demo-mechanism-node" x="12" y="34" width="120" height="34" rx="8" />
         <rect className="demo-mechanism-node" x="228" y="34" width="120" height="34" rx="8" />
@@ -29,7 +32,7 @@ function MechanismCard({ action, moduleName }: { action: MechanismAction; module
         <text className="demo-mechanism-label" x="288" y="56">目标模块</text>
       </svg>
       <code className="demo-action-symbol">{action.payloadLabel}</code>
-      <p>来自 depEdges 与真实导入语句；未映射 graph 边，非调用事实。</p>
+      <p>来自 depEdges 与真实导入语句；属结构层，未映射 graph 边，非调用事实。</p>
     </article>
   }
   if (action.kind === 'invoke') {
@@ -90,7 +93,7 @@ function MechanismCard({ action, moduleName }: { action: MechanismAction; module
     </article>
   }
   return <article className="demo-action-card" data-action-kind="expand">
-    <h3>expand · 模块符号展开</h3>
+    <h3>expand · 结构展开</h3>
     <code className="demo-action-symbol">{moduleName}</code>
     <svg className="demo-action-svg" viewBox={`0 0 360 ${Math.max(106, action.symbols.length * 38 + 62)}`} role="img" aria-label={`${moduleName} 的源码符号列表`}>
       <rect className="demo-mechanism-node" x="12" y="8" width="336" height="34" rx="8" />
@@ -105,7 +108,7 @@ function MechanismCard({ action, moduleName }: { action: MechanismAction; module
     <ul className="demo-action-list demo-symbol-list">{action.symbols.map((symbol, index) => <li key={`${symbol.path}-${symbol.line}-${index}`} className="demo-expand-symbol" style={{ animationDelay: `${index * 120}ms` }}>
       <code>{symbol.name}</code><span>{symbol.path}:{symbol.line}–{symbol.endLine}</span>
     </li>)}</ul>
-    <p>来自工件中的真实符号，不表示运行时对象展开。</p>
+    <p>来自模块关键符号与 pack.symbols；属结构层，不表示运行时对象展开。</p>
   </article>
 }
 
@@ -120,14 +123,20 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
   const layout = useMemo(() => computeIsoLayout(pack), [pack])
   const moduleById = useMemo(() => new Map(pack.modules.map((module) => [module.id, module])), [pack])
   const svgRef = useRef<SVGSVGElement>(null)
+  const contentRef = useRef<SVGGElement>(null)
   const mechanismRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<SVGGElement>(null)
   const position = useRef<{ x: number; y: number; zoom: number } | null>(null)
-  const [viewportWidth, setViewportWidth] = useState(layout.width)
+  const [viewport, setViewport] = useState({ width: 0, height: 0 })
 
   useEffect(() => {
     const svg = svgRef.current!
-    const observer = new ResizeObserver(() => setViewportWidth(svg.clientWidth))
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      if (!entry) return
+      const { width, height } = entry.contentRect
+      setViewport((current) => current.width === width && current.height === height ? current : { width, height })
+    })
     observer.observe(svg)
     return () => observer.disconnect()
   }, [])
@@ -136,17 +145,33 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
   const flows = step.actions.filter((action) => action.kind === 'flow')
   const activeEdgeIds = new Set(flows.map((action) => action.edgeId))
   const citations = step.panel.filter((row) => row.kind === 'evidenceOnly')
-  const mechanisms = step.actions.filter((action): action is MechanismAction =>
+  const cards = step.actions.filter((action): action is BandAction =>
     action.kind !== 'focus' && (action.kind !== 'flow' || action.edgeId === undefined))
+  const mechanismCards = cards.filter((action) => ['invoke', 'stateDelta', 'branch'].includes(action.kind))
+  const structuralCards = cards.filter((action) => action.kind === 'expand' || action.kind === 'flow')
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const camera = cameraRef.current
-    if (!camera) return
-    const nodes = layout.nodes.filter((node) => showContext || step.camera.focusModuleIds.includes(node.id))
-    const active = nodes.find((node) => node.id === step.moduleId)!
-    const zoom = showContext ? 0.88 : step.camera.zoom * Math.max(1, Math.min(1.65, 600 / viewportWidth))
-    const centerX = showContext ? (Math.min(...nodes.map((node) => node.x)) + Math.max(...nodes.map((node) => node.x))) / 2 : active.x
-    const centerY = showContext ? (Math.min(...nodes.map((node) => node.y - 112)) + Math.max(...nodes.map((node) => node.y + 36))) / 2 : active.y - 38
+    const content = contentRef.current
+    if (!camera || !content || viewport.width <= 0 || viewport.height <= 0) return
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+    for (const element of content.querySelectorAll<SVGGraphicsElement>(
+      '.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge')) {
+      const box = element.getBBox()
+      left = Math.min(left, box.x)
+      top = Math.min(top, box.y)
+      right = Math.max(right, box.x + box.width)
+      bottom = Math.max(bottom, box.y + box.height)
+    }
+    if (right <= left || bottom <= top) return
+    const bounds = { x: left, y: top, width: right - left, height: bottom - top }
+    const viewScale = Math.min(viewport.width / layout.width, viewport.height / layout.height)
+    const availableWidth = (viewport.width - CONTENT_PADDING_PX * 2) / viewScale
+    const availableHeight = (viewport.height - CONTENT_PADDING_PX * 2) / viewScale
+    const fittedZoom = Math.min(availableWidth / bounds.width, availableHeight / bounds.height)
+    const zoom = Math.min(showContext ? CONTEXT_ZOOM_LIMIT : step.camera.zoom, fittedZoom)
+    const centerX = bounds.x + bounds.width / 2
+    const centerY = bounds.y + bounds.height / 2
     const target = { x: layout.width / 2 - centerX * zoom, y: layout.height / 2 - centerY * zoom, zoom }
     const start = position.current ?? target
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -168,7 +193,7 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
     }
     tick(started)
     return () => cancelAnimationFrame(frame)
-  }, [layout, showContext, step, viewportWidth])
+  }, [layout, showContext, step, viewport])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -195,6 +220,7 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
           </defs>
           <g ref={cameraRef} className="demo-camera">
             <path className="demo-grid-plane" d="M88 380 560 112 1110 374 636 590Z" />
+            <g ref={contentRef} className="demo-canvas-content" data-demo-content>
             <g className="demo-edges" aria-label="工件结构关系，非调用事实">
               {layout.edges.map((route) => {
                 const edge = pack.graph.edges.find((item) => item.id === route.id)!
@@ -242,6 +268,7 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
                 )
               })}
             </g>
+            </g>
           </g>
         </svg>
       </div>
@@ -249,12 +276,22 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
         <span>当前步源码</span>
         {citations.map((row) => <CitationChip key={row.evidence.where} cite={row.evidence.cite} label={`演示第 ${stepIndex + 1} 步 · ${step.title}`} />)}
       </div>
-      {mechanisms.length > 0 && <div ref={mechanismRef} className="demo-mechanism-band" data-playing={playing} aria-label="源码机制带">
-        <div className="demo-mechanism-head"><strong>源码机制</strong><span>源码启发式 · 非运行追踪</span></div>
-        <div className="demo-mechanism-cards">
-          {mechanisms.map((action, index) => <MechanismCard key={`${step.id}-${index}`} action={action}
-            moduleName={moduleById.get(action.kind === 'expand' ? action.moduleId : step.moduleId)?.name ?? step.title} />)}
-        </div>
+      {cards.length > 0 && <div ref={mechanismRef} className="demo-mechanism-band" data-playing={playing}
+        aria-label={mechanismCards.length > 0 ? '源码机制与结构展开' : '结构展开'}>
+        {mechanismCards.length > 0 && <section className="demo-mechanism-group" data-group-kind="mechanism">
+          <div className="demo-mechanism-head"><strong>源码机制</strong><span>源码启发式 · 非运行追踪</span></div>
+          <div className="demo-mechanism-cards">
+            {mechanismCards.map((action, index) => <ActionCard key={`${step.id}-mechanism-${index}`} action={action}
+              moduleName={moduleById.get(step.moduleId)?.name ?? step.title} />)}
+          </div>
+        </section>}
+        {structuralCards.length > 0 && <section className="demo-mechanism-group" data-group-kind="structural">
+          <div className="demo-mechanism-head"><strong>结构展开</strong><span>来自模块关键符号与真实依赖 · 非运行追踪</span></div>
+          <div className="demo-mechanism-cards">
+            {structuralCards.map((action, index) => <ActionCard key={`${step.id}-structural-${index}`} action={action}
+              moduleName={moduleById.get(action.kind === 'expand' ? action.moduleId : step.moduleId)?.name ?? step.title} />)}
+          </div>
+        </section>}
       </div>}
     </>
   )

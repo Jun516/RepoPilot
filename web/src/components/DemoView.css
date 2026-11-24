@@ -94,6 +94,7 @@
 .demo-stage:has(.demo-mechanism-band) > * { flex-shrink: 0; }
 .demo-stage:has(.demo-mechanism-band) .demo-canvas-wrap { flex: 1 0 280px; min-height: 280px; }
 .demo-mechanism-band { position: relative; min-width: 0; padding: 0 16px 16px; }
+.demo-mechanism-group + .demo-mechanism-group { margin-top: 4px; }
 .demo-mechanism-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 10px 0; border-top: 1px solid #564739; font-size: 12px; }
 .demo-mechanism-head span { color: #cabbab; font-size: 10px; }
 .demo-mechanism-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; align-items: start; }

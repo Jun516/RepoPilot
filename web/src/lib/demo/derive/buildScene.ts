@@ -134,7 +134,7 @@ export function buildScene(pack: PublicKnowledgePack): DemoScene {
     panel.push(...evidence.map((item): PanelRow => ({ kind: 'evidenceOnly', text: step.title, evidence: item })))
     return {
       id: step.id, moduleId: step.moduleId, title: step.title, tier, actions, panel,
-      camera: { focusModuleIds: [step.moduleId, ...neighbors], zoom: 1.8 - Math.min(neighbors.length, 12) * 0.04 },
+      camera: { focusModuleIds: [step.moduleId, ...neighbors], zoom: 1 },
       durationMs: 1600 + actions.length * 420,
     }
   })

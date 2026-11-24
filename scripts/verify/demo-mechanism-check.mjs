@@ -16,8 +16,34 @@ const KINDS = ['invoke', 'stateDelta', 'branch', 'expand']
 const MARKER = 'TEST DOUBLE / NOT REAL ARTIFACT'
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const labelOf = (cite) => `${cite.path}:${cite.startLine}${cite.endLine === cite.startLine ? '' : `–${cite.endLine}`}`
+const parseCamera = (text) => {
+  const match = text?.match(/^translate\(\s*([-\d.e+]+)[ ,]+([-\d.e+]+)\s*\)\s*scale\(\s*([-\d.e+]+)\s*\)$/i)
+  if (!match) return null
+  const [x, y, z] = match.slice(1).map(Number)
+  return [x, y, z].every(Number.isFinite) && z > 0 ? { x, y, z } : null
+}
 const lineOf = (pack, cite) => pack.source[cite.path]?.split('\n')[cite.startLine - 1]
 const citeKey = (cite) => JSON.stringify([cite.path, cite.startLine, cite.endLine, cite.repoVersion])
+const bandGroupsOK = (step, state) => {
+  const cards = step.actions.filter((action) => action.kind !== 'focus' && (action.kind !== 'flow' || action.edgeId === undefined))
+  const mechanism = cards.filter((action) => ['invoke', 'stateDelta', 'branch'].includes(action.kind))
+  const structural = cards.filter((action) => action.kind === 'expand' || action.kind === 'flow')
+  const expected = [
+    ...(mechanism.length ? [{ kind: 'mechanism', label: '源码机制', kinds: mechanism.map((action) => action.kind) }] : []),
+    ...(structural.length ? [{ kind: 'structural', label: '结构展开', kinds: structural.map((action) => action.kind) }] : []),
+  ]
+  return same(state.groups, expected) && state.text.includes('源码机制') === (step.tier === 'mechanism')
+}
+const cameraFitOK = (state, maxZoom) => {
+  const camera = parseCamera(state.camera), fit = state.canvasFit
+  if (!camera || !fit?.content || fit.local.width <= 0 || fit.local.height <= 0) return false
+  const viewScale = Math.min(fit.viewport.width / fit.viewBox.width, fit.viewport.height / fit.viewBox.height)
+  const fitted = Math.min((fit.viewport.width - 32) / viewScale / fit.local.width,
+    (fit.viewport.height - 32) / viewScale / fit.local.height)
+  return camera.z > 0 && Math.abs(camera.z - Math.min(maxZoom, fitted)) < 0.001 && camera.z <= maxZoom + 0.001
+    && fit.content.left >= fit.viewport.left - 1 && fit.content.top >= fit.viewport.top - 1
+    && fit.content.right <= fit.viewport.right + 1 && fit.content.bottom <= fit.viewport.bottom + 1
+}
 const moduleFiles = (pack, id) => {
   const module = pack.modules.find((item) => item.id === id)
   if (!module) throw new Error(`Missing module: ${id}`)
@@ -103,11 +129,35 @@ async function snapshot(page, scope = APP) {
           stepId: element.dataset.stepId ?? svg?.dataset.stepId,
           paused: svg?.animationsPaused(), time: svg?.getCurrentTime() }
       })
+    const svg = demo.querySelector('.demo-canvas')
+    const boxes = [...demo.querySelectorAll('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"]')]
+      .map((element) => element.getBoundingClientRect())
+    const localBoxes = [...demo.querySelectorAll('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge')]
+      .map((element) => element.getBBox())
+    const local = localBoxes.length ? { x: Math.min(...localBoxes.map((box) => box.x)),
+      y: Math.min(...localBoxes.map((box) => box.y)), width: Math.max(...localBoxes.map((box) => box.x + box.width)) - Math.min(...localBoxes.map((box) => box.x)),
+      height: Math.max(...localBoxes.map((box) => box.y + box.height)) - Math.min(...localBoxes.map((box) => box.y)) }
+      : { x: 0, y: 0, width: 0, height: 0 }
+    const canvasBox = svg.getBoundingClientRect()
+    const canvasFit = {
+      viewport: { left: canvasBox.left, top: canvasBox.top, right: canvasBox.right, bottom: canvasBox.bottom,
+        width: canvasBox.width, height: canvasBox.height },
+      content: boxes.length ? { left: Math.min(...boxes.map((box) => box.left)), top: Math.min(...boxes.map((box) => box.top)),
+        right: Math.max(...boxes.map((box) => box.right)), bottom: Math.max(...boxes.map((box) => box.bottom)) } : null,
+      local: { x: local.x, y: local.y, width: local.width, height: local.height },
+      viewBox: { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height },
+    }
     return { index: Number(demo.dataset.stepIndex), stepId: demo.dataset.stepId,
       moduleId: demo.dataset.moduleId, tier: demo.dataset.tier, playing: demo.dataset.playing === 'true',
       badgeTier: demo.querySelector('.demo-tier')?.dataset.tier,
       badgeText: demo.querySelector('.demo-tier')?.textContent, rows, actions,
+      camera: demo.querySelector('.demo-camera')?.getAttribute('transform'),
+      moving: demo.querySelector('.demo-camera')?.dataset.moving, canvasFit,
+      groups: [...demo.querySelectorAll('.demo-mechanism-group')].map((group) => ({ kind: group.dataset.groupKind,
+        label: group.querySelector('.demo-mechanism-head strong')?.textContent.trim(),
+        kinds: [...group.querySelectorAll('.demo-action-card')].map((card) => card.dataset.actionKind) })),
       flowCount: demo.querySelectorAll('[data-action-kind="flow"], .demo-edge-flow, .demo-edge-pulse').length,
+      visibleNodeCount: demo.querySelectorAll('.demo-node[data-visible="true"]').length,
       text: demo.textContent }
   }, scope, KINDS)
 }
@@ -233,6 +283,9 @@ function actionTextOK(action, text) {
 function assertStep(pack, step, state, prefix) {
   r.ok(`${prefix} DOM/scene 步骤及三级徽章同步`, state.stepId === step.id && state.moduleId === step.moduleId
     && state.tier === step.tier && state.badgeTier === step.tier && state.badgeText?.includes(step.tier))
+  r.ok(`${prefix} 机制带按卡种类分组且非 mechanism 无源码机制文案`, bandGroupsOK(step, state))
+  r.ok(`${prefix} 镜头按实测 bbox/视口拟合且内容完整落在视口内`, state.moving === 'false'
+    && cameraFitOK(state, step.camera.zoom), JSON.stringify({ camera: parseCamera(state.camera), fit: state.canvasFit }))
   const files = moduleFiles(pack, step.moduleId)
   const mechanisms = step.actions.filter((action) => KINDS.includes(action.kind))
   for (const kind of KINDS) {
@@ -480,6 +533,18 @@ async function checkReal(meta, pack) {
   if (invokeCount > 0) r.ok(`[${meta.id}] 调用 chip 点击计划存在`, plans.some((plan) => plan.kind === 'calls'))
   await guarded(`[${meta.id}] 新 SVG 播放/暂停`, () => checkPlayback(page, pack, scene, APP, `[${meta.id}]`))
   await sampleChips(page, pack, scene, plans, meta.id)
+  const requiredSteps = meta.id === 'zustand' ? [6, 10] : meta.id === 'httpie' ? [9] : []
+  for (const index of requiredSteps) {
+    if (!scene.steps[index]) throw new Error(`[${meta.id}] 缺少用户指定走查步骤 ${index + 1}`)
+    await jump(page, index)
+    const state = await snapshot(page), step = scene.steps[index]
+    r.ok(`[${meta.id}] 用户指定步 ${index + 1} 标签与 fit-to-content 不变量成立`, state.stepId === step.id
+      && bandGroupsOK(step, state) && cameraFitOK(state, step.camera.zoom), JSON.stringify(state.canvasFit))
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll('#root .demo-view, #root .demo-stage, #root .demo-narration-body')) element.scrollTop = 0
+    })
+    await shot(page, `l2.9-${meta.id}-step-${String(index + 1).padStart(2, '0')}.png`)
+  }
   await jump(page, screenshotStep)
   await checkLayout(page, APP, `[${meta.id}] desktop`)
   await jump(page, screenshotStep)
@@ -515,6 +580,60 @@ function makePack(base, id, sources, symbols, options = {}) {
   pack.challenges = []
   delete pack.graphMermaid
   return pack
+}
+
+function cameraFixture(base, id, names, neighborCount) {
+  const pack = structuredClone(base), filePath = 'test/camera.ts', commit = `TEST_DOUBLE_${id}`
+  const lines = names.map((_, index) => `function cameraSymbol${index}() { return ${index} }`)
+  const cite = (line) => ({ path: filePath, startLine: line, endLine: line, repoVersion: commit, anchor: lines[line - 1] })
+  const symbols = names.map((_, index) => symbol(`cameraSymbol${index}`, filePath, index + 1, index + 1))
+  const modules = names.map((name, index) => ({ ...structuredClone(base.modules[0]), id: `camera-module-${index}`,
+    name, fixture: true, entry: cite(index + 1), keySymbols: [{ name: symbols[index].name, path: filePath, line: index + 1 }],
+    tagline: MARKER, summary: 'Memory-only fit-to-content camera test.', details: [MARKER] }))
+  const edges = Array.from({ length: neighborCount }, (_, index) => ({ id: `camera-edge-${index}`,
+    from: modules[0].id, to: modules[index + 1].id, typeOnly: false }))
+  pack.repo = { ...pack.repo, name: `${MARKER}: ${id}`, commit }
+  pack.generator = { ...pack.generator, semantic: 'mock' }
+  pack.source = { [filePath]: lines.join('\n') }
+  pack.files = [{ path: filePath, size: lines.join('\n').length, lineCount: lines.length }]
+  pack.symbols = symbols
+  pack.modules = modules
+  pack.learningPath = { steps: [{ id: `camera-step-${id}`, moduleId: modules[0].id, title: `${MARKER}: ${id}`,
+    relationEdgeIds: edges.map((edge) => edge.id), evidence: [cite(1)] }] }
+  pack.depEdges = []
+  pack.graph = { nodes: modules.map((module) => ({ id: module.id, moduleId: module.id, x: 0, y: 0 })), edges }
+  pack.challenges = []
+  delete pack.graphMermaid
+  return pack
+}
+
+async function checkCameraFixtures(page, base) {
+  const longName = `camera-long-module-name-${'x'.repeat(64)}`
+  const cases = [
+    { id: 'single-symbol', names: ['camera-single'], neighbors: 0,
+      shape: (pack, state) => pack.symbols.length === 1 && state.visibleNodeCount === 1 },
+    { id: 'three-long-names', names: [longName, `${longName}-b`, `${longName}-c`], neighbors: 2,
+      shape: (pack, state) => pack.modules.length === 3 && state.visibleNodeCount === 3
+        && pack.modules.every((module) => Array.from(module.name).length >= 60) },
+    { id: 'zero-neighbors', names: ['camera-isolated'], neighbors: 0,
+      shape: (pack, state) => pack.graph.edges.length === 0 && state.visibleNodeCount === 1 },
+    { id: 'twelve-neighbors', names: Array.from({ length: 13 }, (_, index) => `camera-module-${index}`), neighbors: 12,
+      shape: (pack, state) => pack.graph.edges.length === 12 && state.visibleNodeCount === 13 },
+  ]
+  for (const test of cases) {
+    const pack = cameraFixture(base, test.id, test.names, test.neighbors)
+    const scene = await page.evaluate(async (input) => {
+      const harness = window.__demoMechanismTest
+      const scene = harness.buildScene(input)
+      await harness.render(input, input.repo.name)
+      return scene
+    }, pack)
+    await waitStep(page, 0, HOST)
+    const state = await snapshot(page, HOST), prefix = `[${MARKER}][camera:${test.id}]`
+    r.ok(`${prefix} 极端夹具实测 bbox/视口拟合且 1px 内容包含不变量成立`, test.shape(pack, state)
+      && cameraFitOK(state, scene.steps[0].camera.zoom), JSON.stringify({ camera: parseCamera(state.camera), fit: state.canvasFit }))
+    r.ok(`${prefix} 合成夹具机制带标签与 tier 一致`, bandGroupsOK(scene.steps[0], state))
+  }
 }
 
 const symbol = (name, filePath, line, endLine, kind = 'function') => ({ name, path: filePath, line, endLine, kind, exported: true })
@@ -755,6 +874,22 @@ function checkMemoSource() {
   r.ok('DemoView 静态 AST：唯一 useMemo(() => buildScene(pack), [pack])', found === 1, `${filePath}: matches=${found}`)
 }
 
+function checkCameraSource() {
+  const buildPath = path.join(ROOT, 'web/src/lib/demo/derive/buildScene.ts')
+  const enginePath = path.join(ROOT, 'web/src/lib/demo/engine.tsx')
+  const build = readFileSync(buildPath, 'utf8'), engine = readFileSync(enginePath, 'utf8')
+  r.ok('L2.9 grep：buildScene/engine 无 600 魔数与 neighbors.length 缩放系数',
+    !/\b600\b|neighbors\.length/.test(build) && !/\b600\b|neighbors\.length/.test(engine))
+  const camera = build.match(/camera:\s*\{[^}]+\}/)?.[0] ?? ''
+  r.ok('L2.9 静态：camera.zoom 仅偏好上限，最终缩放来自可见内容 bbox 与实测视口',
+    /zoom:\s*1\s*[,}]/.test(camera)
+    && engine.includes('content.querySelectorAll<SVGGraphicsElement>(')
+    && engine.includes('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge')
+    && engine.includes('element.getBBox()')
+    && engine.includes('viewport.width / layout.width') && engine.includes('viewport.height / layout.height')
+    && engine.includes('Math.min(showContext ? CONTEXT_ZOOM_LIMIT : step.camera.zoom, fittedZoom)'))
+}
+
 async function checkMemoRuntime(page, base) {
   const test = stateFixture(base, 'js', 'memo-positive')
   test.pack.learningPath.steps.push({ ...structuredClone(test.pack.learningPath.steps[0]), id: 'memo-second-step' })
@@ -829,6 +964,7 @@ async function checkSynthetic(base) {
   await mountHost(page, base)
   try {
     for (const test of fixtures(base)) await guarded(`[TEST DOUBLE] ${test.id}`, () => runFixture(page, test))
+    await guarded('[TEST DOUBLE] camera extremes', () => checkCameraFixtures(page, base))
     // Branch/expand are derived from SOURCE, not hand-authored DemoScene actions.
     const branch = callFixture(base, 'js', 'branch-expand-positive', ['  if (true) { target() }'])
     await guarded('[TEST DOUBLE] branch/expand positive', async () => {
@@ -865,7 +1001,7 @@ async function checkMobile(meta, pack, result) {
   await page.evaluate(() => {
     for (const element of document.querySelectorAll('#root .demo-view, #root .demo-narration-body')) element.scrollTop = 0
   })
-  await shot(page, 'demo-mechanism-mobile.png')
+  await shot(page, 'l2.9-mobile-390x844.png')
 }
 
 try {
@@ -876,6 +1012,7 @@ try {
   ;({ default: ts } = await import('typescript'))
   ;({ checkCitation } = await import('@repopilot/evidence'))
   checkMemoSource()
+  checkCameraSource()
   server = await ensureServer()
   browser = await launch()
   const manifest = await fetchIndex()

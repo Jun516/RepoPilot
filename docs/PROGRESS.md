@@ -751,3 +751,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **CN 另从截图查出第二处、判定更重**：这三步徽章写 `structural`，画布标题却写「源码机制」。代码上 tier 判定不含 `expand`（`buildScene.ts:128`），而机制带集合含 `expand`（`engine.tsx:139`）——低层步骤挂高层标签，正是 L2.7 定的"降级必须可见、不许静默装成高级层"被反向违反。**裁定：不改 tier 定义**（`expand` 的证据来自 `keySymbols` + `pack.symbols`，确属结构层而非行为层），改的是标签渲染分组与一致性断言。两条合并为 **L2.9**，落点写死 `derive/buildScene.ts` / `engine.tsx` / `lib/isoLayout.ts`（本轮授权，因 fit-to-content 需要内容尺寸）。
 
 **同步**：AGENTS.md 命令表 `npm run verify` 计数由 CN 从「11 脚本 / 1551 断言」改为「12 脚本 / 5709 断言」——规则文件计数同步是 CN 的责任。零代码改动、零 QCA、零 SQL、零平台操作，未读 `pipeline/.env`。
+
+## 39. V0.2.5 · L2.9 相机 fit-to-content + 层级标签一致性（2026-11-24，本地实现完成，待用户验收）
+
+**触发与基线**：L2.8 用户验收通过，但走查发现 zustand 步 7/11、httpie 步 10 的机制带像被放大，且 structural 徽章配「源码机制」标题。用户明确裁定这是算法问题，必须改成仓库无关的 fit-to-content；tier 定义不改，改标签渲染分组。L2.9 立项基线 `7dfe5fb`。
+
+**实现**：`buildScene.ts` 删除 `1.8 - min(neighbors.length,12)*0.04`，`camera.zoom` 固定为偏好上限 `1`；`engine.tsx` 用 ResizeObserver 的 contentRect 实测 SVG 视口宽高，布局提交后 union 本步可见节点与基础 `.demo-edge` 路径的本地 bbox，按 viewBox scale 和 16px 留白计算最终 zoom，完整上下文独立上限 `0.88`，内容居中并保留 650ms RAF/中断取消/reduced-motion。机制带按实际种类拆成 invoke/stateDelta/branch「源码机制」与 expand/flow「结构展开」，CSS 只补分组间距。`isoLayout.ts` 获本轮授权但无需改动。
+
+**判据加强与失败定位**：独立 oracle 同时复算 fitted zoom、上限和可见节点/边组实际屏幕矩形的 1px 包含；四个内存夹具分别覆盖 1 符号、3 个 ≥60 字符超长名、0 邻居、12 邻居，并逐仓库逐步检查非 mechanism 零「源码机制」文本。首轮父组 `getBBox()` 抓到 SMIL 脉冲启动前暂居原点导致的 scale 偏小；生产与测试改为稳定节点/基础边几何 union，实际屏幕包含仍独立检查，未放宽任何判据。RAF 步对改按真实不同镜头落点选择，不再依赖已降级为上限的 zoom 差值。
+
+**最终回归**：`npm run verify` **12/12 脚本、5959/5959 断言、0 FAIL**；逐脚本 `7+42+15+55+22+28+36+3074+2624+18+11+27`。相对 L2.8 的 5709 **新增 250**：engine `3005→3074`（+69），mechanism `2443→2624`（+181），十个旧脚本逐项不减。web/pipeline typecheck 通过；web build **461 modules transformed**、扫描 **119 files / 0 hits**；zustand 防线 **14/14、无跳过**；浏览器 console/pageerror 0。
+
+**截图与边界**：已实际查看 `.shots/l2.9-zustand-step-07.png`、`l2.9-zustand-step-11.png`、`l2.9-httpie-step-10.png`、`l2.9-mobile-390x844.png`，指定步骤标签一致且内容未裁切。只改 5 个源码/测试文件及 HANDOFF/PROGRESS；冻结 schema、scene.ts、artifacts、SCHEMA_VERSION 零改动，零 QCA、零 credits、零 SQL、零平台操作，未读 `pipeline/.env`。平台未结仍 **5 条**。本轮为本地开发交付，**用户 cmd 复跑与第 4 个随机仓库泛化走查尚未发生**；完整清单见 HANDOFF §8.18，用户签字后再开 L10→L11。

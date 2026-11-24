@@ -308,9 +308,18 @@ function assertStepEvidence(prefix, pack, step, state, oracle, flowPlan) {
       }) && (row.kind !== 'stateDelta' || dom.text.includes(row.text)))
   }
   const cards = step.actions.filter((action) => action.kind !== 'focus' && (action.kind !== 'flow' || action.edgeId === undefined))
-  r.ok(`${prefix} 所有机制与无 graph 映射 flow 均有可见动作卡`, same(state.cards.map((card) => card.kind), cards.map((action) => action.kind))
+  const mechanismCards = cards.filter((action) => ['invoke', 'stateDelta', 'branch'].includes(action.kind))
+  const structuralCards = cards.filter((action) => action.kind === 'expand' || action.kind === 'flow')
+  const groupedCards = [...mechanismCards, ...structuralCards]
+  const expectedGroups = [
+    ...(mechanismCards.length ? [{ kind: 'mechanism', label: '源码机制', kinds: mechanismCards.map((action) => action.kind) }] : []),
+    ...(structuralCards.length ? [{ kind: 'structural', label: '结构展开', kinds: structuralCards.map((action) => action.kind) }] : []),
+  ]
+  r.ok(`${prefix} 机制带按实际卡种类分组且非 mechanism 无源码机制文案`, same(state.groups, expectedGroups)
+    && state.text.includes('源码机制') === (step.tier === 'mechanism'))
+  r.ok(`${prefix} 所有机制与结构卡按分组顺序完整渲染`, same(state.cards.map((card) => card.kind), groupedCards.map((action) => action.kind))
     && state.cards.every((card) => card.visible))
-  for (const [i, action] of cards.entries()) {
+  for (const [i, action] of groupedCards.entries()) {
     const card = state.cards[i]
     let grounded = false
     if (card && action.kind === 'invoke') grounded = same(card.values, [action.caller.name, action.callee.name])
@@ -371,6 +380,22 @@ async function snapshot(page, root = APP) {
     const svg = demo.querySelector('.demo-canvas')
     const camera = demo.querySelector('.demo-camera')
     const badge = demo.querySelector('.demo-tier')
+    const contentBoxes = all('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"]').map((el) => el.getBoundingClientRect())
+    const localBoxes = all('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge').map((el) => el.getBBox())
+    const localBounds = localBoxes.length ? { x: Math.min(...localBoxes.map((box) => box.x)),
+      y: Math.min(...localBoxes.map((box) => box.y)), width: Math.max(...localBoxes.map((box) => box.x + box.width)) - Math.min(...localBoxes.map((box) => box.x)),
+      height: Math.max(...localBoxes.map((box) => box.y + box.height)) - Math.min(...localBoxes.map((box) => box.y)) }
+      : { x: 0, y: 0, width: 0, height: 0 }
+    const canvasBox = svg.getBoundingClientRect()
+    const canvasFit = {
+      viewport: { left: canvasBox.left, top: canvasBox.top, right: canvasBox.right, bottom: canvasBox.bottom,
+        width: canvasBox.width, height: canvasBox.height },
+      content: contentBoxes.length ? { left: Math.min(...contentBoxes.map((box) => box.left)),
+        top: Math.min(...contentBoxes.map((box) => box.top)), right: Math.max(...contentBoxes.map((box) => box.right)),
+        bottom: Math.max(...contentBoxes.map((box) => box.bottom)) } : null,
+      local: { x: localBounds.x, y: localBounds.y, width: localBounds.width, height: localBounds.height },
+      viewBox: { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height },
+    }
     const chips = (selector) => all(selector).filter(visible).map((el) => el.querySelector('.cite-path')?.textContent.trim())
     return {
       index: Number(demo.dataset.stepIndex), stepId: demo.dataset.stepId, moduleId: demo.dataset.moduleId,
@@ -379,8 +404,11 @@ async function snapshot(page, root = APP) {
       playing: demo.dataset.playing === 'true', paused: svg?.animationsPaused(),
       prevDisabled: demo.querySelector('.demo-prev')?.disabled,
       nextDisabled: demo.querySelector('.demo-next')?.disabled,
-      camera: camera?.getAttribute('transform'), moving: camera?.dataset.moving,
+      camera: camera?.getAttribute('transform'), moving: camera?.dataset.moving, canvasFit,
       context: demo.querySelector('.demo-context-toggle')?.checked,
+      groups: all('.demo-mechanism-group').map((group) => ({ kind: group.dataset.groupKind,
+        label: group.querySelector('.demo-mechanism-head strong')?.textContent.trim(),
+        kinds: [...group.querySelectorAll('.demo-action-card')].map((card) => card.dataset.actionKind) })),
       nodes: all('.demo-node').map((el) => ({
         id: el.dataset.moduleId, active: el.dataset.active === 'true', index: Number(el.dataset.stepIndex),
         visible: visible(el), display: getComputedStyle(el).display,
@@ -423,6 +451,7 @@ async function snapshot(page, root = APP) {
         svgs: [...el.querySelectorAll('svg')].map((svg) => svg.animationsPaused()),
       })),
       runtimeValues: all('[data-row-kind]').filter((el) => /(?:调用次数|耗时|命中率|队列深度|并发数)\s*[:：]?\s*\d/.test(el.textContent)).length,
+      text: demo.textContent,
     }
   }, root)
 }
@@ -457,11 +486,23 @@ function parseCamera(text) {
 }
 const nearCamera = (a, b) => !!a && !!b && ['x', 'y', 'z'].every((key) => Math.abs(a[key] - b[key]) < 0.001)
 
+function cameraFitOK(state, maxZoom) {
+  const camera = parseCamera(state.camera), fit = state.canvasFit
+  if (!camera || !fit?.content || fit.local.width <= 0 || fit.local.height <= 0) return false
+  const viewScale = Math.min(fit.viewport.width / fit.viewBox.width, fit.viewport.height / fit.viewBox.height)
+  const fitted = Math.min((fit.viewport.width - 32) / viewScale / fit.local.width,
+    (fit.viewport.height - 32) / viewScale / fit.local.height)
+  const expected = Math.min(maxZoom, fitted)
+  return camera.z > 0 && Math.abs(camera.z - expected) < 0.001 && camera.z <= maxZoom + 0.001
+    && fit.content.left >= fit.viewport.left - 1 && fit.content.top >= fit.viewport.top - 1
+    && fit.content.right <= fit.viewport.right + 1 && fit.content.bottom <= fit.viewport.bottom + 1
+}
+
 async function checkCamera(page, pack, scene, cameras, prefix) {
-  const from = 0
-  const to = scene.steps.findIndex((step) => step.moduleId !== scene.steps[from].moduleId
-    && Math.abs(step.camera.zoom - scene.steps[from].camera.zoom) > 0.001)
-  r.ok(`${prefix} 存在不同聚焦且不同 zoom 的可测步对`, to >= 0)
+  const from = 0, startCamera = cameras[from]
+  const to = cameras.findIndex((camera, index) => index !== from && camera && startCamera
+    && Math.hypot(camera.x - startCamera.x, camera.y - startCamera.y) > 1)
+  r.ok(`${prefix} 存在不同落点镜头的可测步对`, to >= 0)
   if (to < 0) return
   await jump(page, from)
   const trace = await page.evaluate(async (target) => {
@@ -483,12 +524,12 @@ async function checkCamera(page, pack, scene, cameras, prefix) {
   const start = parseCamera(trace.start.transform), end = parseCamera(trace.end.transform)
   r.ok(`${prefix} RAF 镜头从 moving=true 落定 false`, !trace.timedOut
     && trace.frames.some((frame) => frame.moving === 'true') && trace.end.moving === 'false')
-  r.ok(`${prefix} 镜头起终态平移与缩放均改变`, !!start && !!end
-    && Math.hypot(end.x - start.x, end.y - start.y) > 1 && Math.abs(end.z - start.z) > 0.001)
+  r.ok(`${prefix} 镜头起终态平移改变且缩放保持有限正数`, !!start && !!end
+    && Math.hypot(end.x - start.x, end.y - start.y) > 1 && end.z > 0)
   r.ok(`${prefix} 捕获非起点/非终点的真实中间态`, !!start && !!end && trace.frames.some((frame) => {
     const middle = parseCamera(frame.transform)
     return frame.moving === 'true' && middle && !nearCamera(middle, start) && !nearCamera(middle, end)
-      && middle.z > Math.min(start.z, end.z) && middle.z < Math.max(start.z, end.z)
+      && (Math.abs(start.z - end.z) < 0.001 || (middle.z > Math.min(start.z, end.z) && middle.z < Math.max(start.z, end.z)))
       && Math.hypot(middle.x - start.x, middle.y - start.y) > 0.01
       && Math.hypot(middle.x - end.x, middle.y - end.y) > 0.01
   }))
@@ -676,8 +717,8 @@ async function checkRealRepo(page, meta, pack) {
       && state.totalChips === state.allChips.length)
     chipPlans.push(state.allChips)
     cameras.push(parseCamera(state.camera))
-    r.ok(`${p} 镜头落定且 scale 与 scene 一致`, state.moving === 'false' && cameras[index] !== null
-      && Math.abs(cameras[index].z - step.camera.zoom) < 0.001)
+    r.ok(`${p} 镜头按实测 bbox/视口拟合且不越过偏好上限`, state.moving === 'false' && cameras[index] !== null
+      && cameraFitOK(state, step.camera.zoom), JSON.stringify({ camera: cameras[index], fit: state.canvasFit }))
 
     await page.click('#root .demo-context-toggle')
     await waitStep(page, index)
@@ -687,6 +728,8 @@ async function checkRealRepo(page, meta, pack) {
       && sameIds(full.edges.filter((edge) => edge.visible).map((edge) => edge.id), pack.graph.edges.map((edge) => edge.id)))
     r.ok(`${p} 完整上下文不会改变步骤/结构量/活动边`, full.stepId === input.id
       && same(full.metrics.map((row) => row.value), expected) && sameIds(full.edges.filter((edge) => edge.active).map((edge) => edge.id), flowIds))
+    r.ok(`${p} 完整上下文按实测 bbox 拟合且使用独立上限`, full.moving === 'false'
+      && cameraFitOK(full, 0.88), JSON.stringify({ camera: parseCamera(full.camera), fit: full.canvasFit }))
     await page.click('#root .demo-context-toggle')
     await waitStep(page, index)
     const restored = await snapshot(page)
@@ -732,6 +775,7 @@ async function checkMobile(meta, pack) {
   const state = await snapshot(page)
   r.ok('[mobile] 末步时间轴跳转与 8 项结构量正确', state.stepId === pack.learningPath.steps.at(-1).id
     && same(state.metrics.map((row) => row.value), expectedMetrics(pack, pack.learningPath.steps.length - 1)))
+  r.ok('[mobile] 390×844 镜头按实测 bbox 拟合且内容不溢出', cameraFitOK(state, 1), JSON.stringify(state.canvasFit))
   await page.evaluate(() => {
     const demo = document.querySelector('#root .demo-view')
     demo.scrollTop = demo.scrollHeight
