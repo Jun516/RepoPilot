@@ -763,3 +763,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **最终回归**：`npm run verify` **12/12 脚本、5959/5959 断言、0 FAIL**；逐脚本 `7+42+15+55+22+28+36+3074+2624+18+11+27`。相对 L2.8 的 5709 **新增 250**：engine `3005→3074`（+69），mechanism `2443→2624`（+181），十个旧脚本逐项不减。web/pipeline typecheck 通过；web build **461 modules transformed**、扫描 **119 files / 0 hits**；zustand 防线 **14/14、无跳过**；浏览器 console/pageerror 0。
 
 **截图与边界**：已实际查看 `.shots/l2.9-zustand-step-07.png`、`l2.9-zustand-step-11.png`、`l2.9-httpie-step-10.png`、`l2.9-mobile-390x844.png`，指定步骤标签一致且内容未裁切。只改 5 个源码/测试文件及 HANDOFF/PROGRESS；冻结 schema、scene.ts、artifacts、SCHEMA_VERSION 零改动，零 QCA、零 credits、零 SQL、零平台操作，未读 `pipeline/.env`。平台未结仍 **5 条**。本轮为本地开发交付，**用户 cmd 复跑与第 4 个随机仓库泛化走查尚未发生**；完整清单见 HANDOFF §8.18，用户签字后再开 L10→L11。
+
+## 40. V0.2.5 · L2.9 CN 只读复核（2026-11-24，`85793e9`，纯取证轮）
+
+**手段**：`git show --stat/--name-status`、逐文件 diff 阅读、四张截图查看、对交付轮自带 `l2.9-verify.log` 做 zoom 值分布挖掘。未跑任何回归/构建/typecheck——§8.18 第 1–11 条全部留给用户在 cmd 执行。
+
+**成立**：7 文件全在授权清单内，`isoLayout.ts` 授权后未改（改用 DOM `getBBox()` 取内容尺寸）；保护路径与冻结契约零命中。断言分解自洽 `261+2624+3074=5959`、新增 `+181/+69=+250`，十个旧脚本逐条不变。缺陷 B 的断言写成双向等价 `text.includes('源码机制') === (tier==='mechanism')`，比派发的单向判据更严，无法靠删文案绕过；缺陷 A 的 `/\b600\b|neighbors\.length/` 全文 0 命中，`camera.zoom` 形状保留。包含不变量用页面坐标 `getBoundingClientRect()`、缩放用局部坐标 `getBBox()`，两个坐标系不构成公式自证。canvas 的 `viewBox` 恒等于 `ISO_VIEW_WIDTH×ISO_VIEW_HEIGHT`（1200×620 常量），故 `viewScale` 推导无隐藏耦合。
+
+**三条发现（不打回，已记 §9 并追加必跑第 11 条）**：① 真实数据上缩小分支只由 httpie 触发 7 次（`0.9841`），zustand/fastify 与四个极端夹具的样本 zoom 全为 `1` 或 `0.88`——夹具只证明了稀疏内容不溢出，没证明宽内容会缩小；② `camera.zoom ≡ 1` 使 fit-to-content 单向（防溢出不填充），zustand 步 7 内容仅占画布约 25%，属 TASKS.md「降级为上限」的字面结果，双向填充需另开 L2.10；③ L2.7「步间平移+缩放过渡」在真实仓库退化为纯平移，旧断言迁移后语义覆盖变窄。
+
+**边界**：纯文档轮，只改 HANDOFF §8.19/§9/§10 与本节；零代码、零平台操作、零 credits。
