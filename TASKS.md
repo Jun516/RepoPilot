@@ -96,14 +96,18 @@
 - **判责与背景**：用户报「模块少了就自动把图片放大，且更多以前正常的步骤也出现了」。CN 定位根因在 CSS，不在镜头：`DemoView.css:100` 用 `repeat(auto-fit, minmax(min(100%,240px),1fr))` —— `auto-fit` 会塌缩空轨道并把剩余空间全部分给存在的卡，**卡越少每张越宽**；`:104` 又让 `.demo-action-svg { width: 100% }`，而 `:107` 的 `.demo-mechanism-label { font-size: 12px }` 是 **viewBox 单位**，于是倍率 = 卡内宽 ÷ 360：1 张卡在 1440 窗口是 2.67×、在 ~2500 窗口是 5.6×（12px 字画成约 67px）。L2.9 为修标签矛盾把机制带从 1 个 grid 拆成 2 个，单组卡数更少 → 每张更宽 → **回归被 L2.9 放大**。L2.9 交付的 fit-to-content 修的是画布镜头，与本缺陷无关，**保留不回滚**（CN 判据失误：未先读 CSS 就按 `camera.zoom` 反推现象；5959 条断言中没有任何一条测量卡片或卡内 SVG 尺寸，故脚本全绿而用户可见）。
 - **目标（三条，必须同时满足"仓库无关"与"窗口宽度无关"）**：
   1. **卡宽与卡片数量解耦**：`.demo-mechanism-cards` → `repeat(auto-fill, 384px)` + `justify-content: start`（384 = 示意图 360 + 卡片左右内边距 24）；`.demo-action-svg` → `width: min(360px, 100%)`；示意图描边加 `vector-effect="non-scaling-stroke"`。
-  2. **镜头公式抽成纯函数** `fitViewport(bounds, viewport, { minZoom, maxZoom, padding }) → { zoom, x, y }`，取值 **`minZoom: 0.4` / `maxZoom: 1` / `padding: 16`**。**用户裁定：`maxZoom` 恒为 1，禁止任何放大**——画布内容是节点 + 文字标签，宁可留白也不放大文字换填充。DOM 侧只负责量 `getBBox()` 与写 `transform`，不得保留公式。
+  2. **镜头公式抽成纯函数** `fitViewport(bounds, viewport, { minZoom, maxZoom, padding }) → { zoom, x, y }`，取值 **`maxZoom: 1` / `padding: 16` 是硬约束**；**`minZoom: 0.4` 是"可读下限告警阈值"，不是钳制下界**——实现必须是 `zoom = min(maxZoom, fitted)`，当 `fitted < minZoom` 时**仍返回 `fitted`**（包含优先，宁可文字小也不让内容溢出画布），同时把返回值里的 `belowReadableFloor` 置 `true` 供断言与后续提示使用；**禁止**写成 `Math.max(minZoom, fitted)`。**用户裁定：`maxZoom` 恒为 1，禁止任何放大**——画布内容是节点 + 文字标签，宁可留白也不放大文字换填充。DOM 侧只负责量 `getBBox()` 与写 `transform`，不得保留公式。
   3. **画布高度随内容收缩**：`showContext=false` 时 `.demo-canvas-wrap` 高度按本步内容包围盒比例（含 padding）计算，省下的竖向空间让给机制带（机制带才是信息密度高的区域，现被挤到需滚动）；`showContext=true` 保持现有 `flex: 1 0 280px`；移动端沿用现规则不收缩。
 - **落点（写死，只许改这些）**：`web/src/components/DemoView.css`、`web/src/lib/demo/engine.tsx`、`web/src/lib/isoLayout.ts` 或新建 `web/src/lib/demo/camera.ts`（`fitViewport` 放哪二选一，写进 HANDOFF「决策」）、`scripts/verify/demo-mechanism-check.mjs`、`scripts/verify/demo-engine-check.mjs`、`docs/*`。要动别的文件先停下报备。**`packages/schema`、`web/src/lib/demo/scene.ts`、`artifacts/` 零改动**——`fitViewport` 是客户端函数，不进契约。
 - **判据（写成不变量，不许写"某步看起来正常"）**：
   - **I1 示意图倍率恒定**：任意仓库任意步骤，窗口宽 1280 / 1440 / 1920 / 2560 四档下，`.demo-action-svg` 渲染宽 ÷ 其 viewBox 宽 ∈ **[0.90, 1.00]**；`.demo-mechanism-label` 实测字高 ∈ **[10.5, 12.6] px**。
   - **I2 与卡数无关**：同仓库内「1 张卡步骤」与「≥4 张卡步骤」的 `.demo-action-card` 渲染宽之差 ≤ 1px。
   - **I3 分组不得改变卡宽**（本回归的直接来源）：机制组与结构组各自独立跑 I1/I2，并断言两组卡宽相等、且等于拆分前单 grid 的等宽口径。
-  - **I4 纯函数性质（不开浏览器，node 直跑）**：合成 bounds/viewport 组合穷举 ≥12 组，必须含 `bounds.width = 10× viewport.width`、`bounds = 1px`、`viewport.height = 0`（须返回不缩放而非 NaN/Infinity）、`bounds.width = 0`；输出恒满足 `minZoom ≤ zoom ≤ maxZoom`，且内容非空时 `bounds.width×zoom ≤ viewport.width − 2×padding`。
+  - **I4 纯函数性质（不开浏览器，node 直跑）**：合成 bounds/viewport 组合穷举 ≥12 组，必须含 `bounds.width = 10× viewport.width`、`bounds = 1px`、`viewport.height = 0`（须返回不缩放而非 NaN/Infinity）、`bounds.width = 0`。两条硬不变量**互斥时包含优先**：
+    - **I4a 包含**：内容非空时 `bounds.width × zoom ≤ viewport.width − 2×padding`，纵向同理，**无例外**。
+    - **I4b 不放大**：`zoom ≤ maxZoom = 1` 恒成立。
+    - `minZoom` 不参与钳制，只产出 `belowReadableFloor`。故 `bounds.width = 10× viewport.width` 这组的**正确输出是 `zoom ≈ 0.0999` + `belowReadableFloor = true`，不是 `0.4`**。
+  - **I4c 输入域上界**（防止上述矛盾复发的事实依据）：断言真实调用路径上 `bounds.width ≤ layout.width`（`isoLayout.ts` 的 `ISO_VIEW_WIDTH = 1200`），并输出桌面 1280 / 1440 / 1920 / 2560 与移动 390 各档的 `fitted` 理论下界实测值。CN 粗算：桌面最窄档 1280 的下界约 0.69 > 0.4，即 `belowReadableFloor` **在桌面不可能触发**；只有移动端且本步可见内容横跨整个 1200 布局时才可能。执行方须用自己的实测数复核这个粗算，不一致就以实测为准并写进 HANDOFF「决策」。
   - **I5 禁止放大**：三仓库逐步实测 DOM scale ≤ 1（`showContext=false`）；出现任何 `z > 1` 即打回。
   - **I6 不回退**：L2.9 的 **5959 条断言一条不减**；zoom 相关旧断言可迁移语义，但必须逐条列出去向；`camera` 仍按 HANDOFF §4 形状（改语义不改形状）。
 - **验收**：`npm run verify` 逐脚本 `PASS n/n` 求和 ≥ 5959 并单列本轮新增条数。截图必须包含 **zustand 步 1（只有 1 张 expand 卡的极端）、zustand 步 7、zustand 步 10（3 机制卡 + 2 结构卡）、httpie 步 10** 四张桌面，**外加 1 张 2560 宽窗口截图**（用户实际宽度——本缺陷在 1440 下只有 2.67×，脚本抓不到，2560 才是判据现场），以及 1 张 390×844 移动端。

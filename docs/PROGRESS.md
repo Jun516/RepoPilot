@@ -785,3 +785,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **调研与裁定**：业界 fit-to-content 统一是双向夹 + 像素 padding（xyflow `getViewportForBounds(bounds,width,height,minZoom,maxZoom,padding)`、OpenLayers `view.fit(extent,{padding,maxZoom})`、GGEditor `fitViewPadding+minZoom+maxZoom`）；卡宽解法为 `auto-fill`/显式轨道上限 + SVG `max-width` + `vector-effect="non-scaling-stroke"`。用户裁定 **`maxZoom=1`，画布永不放大**，留白改由画布高度收缩让给机制带解决。
 
 **立项**：TASKS.md 新增 L2.9R，落点写死 5 个代码/测试文件 + docs；判据 I1–I6（示意图倍率 ∈[0.90,1.00]、标签字高 ∈[10.5,12.6]px、1 卡与 ≥4 卡卡宽差 ≤1px、分组不得改变卡宽、纯函数穷举 ≥12 组退化输入、DOM scale ≤1、5959 条不减）；验收截图新增 **2560 宽窗口**一档。§9 追加三条教训、§11 追加三条口径。零代码、零平台操作、零 credits；平台未结仍 **5 条**。
+
+## 42. V0.2.5 · L2.9R 规格自纠：I4 互斥子句（2026-11-24，Qoder CN，纯文档轮）
+
+**触发**：国际版在 L2.9R 开工前上报——「`bounds.width = 10 × viewport.width` 时，I4 的包含不等式与 `minZoom = 0.4` 无法同时成立」。代入验算：包含要求 `zoom ≤ (viewport.width − 32) / (10 × viewport.width) ≈ 0.0999`，钳制要求 `zoom ≥ 0.4`，二者互斥。**判责在 CN 的规格原文**（TASKS.md L2.9R 判据 I4），不在执行方；上报行为正确，未算越权改动范围。
+
+**裁定**：三候选（包含优先 / 0.4 下限优先 / 暂停）取**包含优先**。理由是既有裁定已把「内容 ⊆ 视口」写成 L2.9 的硬断言并计入 5959，且 L2.9 明令禁止靠平移隐藏内容；若改为守 0.4 让宽内容溢出，等于把本轮要打回的缺陷类别请回来。
+
+**我漏掉的事实**：`bounds` 恒 ⊆ 布局尺寸（`isoLayout.ts` 的 `ISO_VIEW_WIDTH = 1200` / `ISO_VIEW_HEIGHT = 620`），故 10× 那组**在真实调用路径不可达**——桌面最窄档 1280 的 `fitted` 下界约 0.69 > 0.4，只有移动端（~390，下界约 0.30）且可见内容横跨整个 1200 布局时才可能触发。凭空造夹具而未先算输入域上界，是这条矛盾能写进规格的成因；记为**本会话第 4 个判据缺陷**，类型与前三次不同。
+
+**修订**（只改文档，代码范围与落点清单不变，不需重派）：① 目标 2 钉死实现形式 `zoom = min(maxZoom, fitted)`、禁止 `Math.max(minZoom, fitted)`，返回值加 `belowReadableFloor`，`minZoom` 降级为纯告警阈值；② I4 拆为 I4a 包含（无例外）/ I4b 不放大（`zoom ≤ 1`），并写明 10× 组的正确输出是 `≈0.0999` + 标记 `true`；③ 新增 I4c 输入域上界，要求断言 `bounds.width ≤ layout.width` 并实测五档视口的 `fitted` 下界，CN 的 0.69 粗算若与实测不符以实测为准。界面提示本轮不加。
+
+**证据**：`TASKS.md` L2.9R 目标 2 + I4/I4c 改写；`HANDOFF` §9 追加自纠条、§10 追加「不占额外轮次」条、§11 修正画布永不放大口径、新增 §8.20。零代码、零 credits、零平台操作；平台未结仍 **5 条**。

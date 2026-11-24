@@ -729,10 +729,12 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **（CN L2.9R）"图片过大"类观感反馈必须先定位是哪条渲染路径**：本轮用户报「源码机制部分图片过大」，CN 按 `camera.zoom` 反推成画布镜头，实际是机制带示意卡——`auto-fit + 1fr` 让卡宽随卡数反向变化，SVG 内 `font-size` 又是 viewBox 单位，倍率 = 卡内宽 ÷ 360。教训：**先读 CSS 与 SVG 的坐标系归属，再写判据**；判据必须附"放大倍率的算术来源"，否则整轮方向错。这是本会话第三次按猜测写判据（前两次：httpie/fastify 0 状态行、模型分档）。
 - **（CN L2.9R）断言集对"卡片/示意图尺寸"完全无覆盖**：5959 条里没有一条测 `.demo-action-card` 或 `.demo-action-svg` 的渲染宽度，所以脚本全绿而用户可见缺陷。且 verify 固定 1440×900，该缺陷在 1440 只有 2.67×、在用户 ~2500 窗口是 5.6×——**自动化视口档位必须包含用户实际宽度**，否则"回归通过"没有意义。
 - **（CN L2.9R）修 A 会放大 B 的隐患**：把 1 个 grid 拆成 2 个（为了标签一致性）在结构上是对的，但它改变了每个 grid 的卡数，间接把卡宽乘了 2~4。**任何"拆分容器"的改动都要重新验证容器内尺寸类判据**，不能只验文案与 tier。
+- **（CN L2.9R 自纠）我写的 I4 两条子句在数学上互斥**：原文同时要求 `minZoom ≤ zoom ≤ maxZoom` 与 `bounds.width × zoom ≤ viewport.width − 2×padding`。取 `bounds.width = 10 × viewport.width` 时后者要求 `zoom ≈ 0.0999`，前者要求 `zoom ≥ 0.4`——不可能同时成立。执行方（国际版）在开工前发现并上报，判定正确。**根因是我凭空造了一个真实产品里到不了的输入**：`bounds` 恒 ⊆ 布局尺寸（`isoLayout.ts` 的 `ISO_VIEW_WIDTH = 1200`），桌面最窄档 1280 的 `fitted` 下界约 0.69，永远碰不到 0.4；只有移动端可能触发。这是本会话第 4 个判据缺陷，类型与前三个不同：**造合成夹具时必须先算真实输入域的上/下界**，否则夹具会证明一条不存在的约束。已改为：包含（I4a）与不放大（I4b）为硬不变量、互斥时包含优先，`minZoom` 降级为只产出 `belowReadableFloor` 的告警阈值、不参与钳制，并新增 I4c 要求实测输入域上界。
 
 ## 10. 下一步
 
 - **L2.9 打回，改派 L2.9R**：用户走查报「模块少了就自动放大图片、且更多步骤新出现该问题」。CN 定位为 `DemoView.css:100` 的 `auto-fit + 1fr` 卡宽拉伸 + `:104/:107` 的 SVG viewBox 字号缩放，**与画布镜头无关**；L2.9 把机制带拆成两个 grid 反而放大了它（单组卡数更少 → 每张更宽）。L2.9 的 fit-to-content 与标签分组两项**保留不回滚**。§8.18 的 11 条清单**挂起**，与 L2.9R 交付合并成一份清单再跑，避免用户跑两遍。规格见 TASKS.md「L2.9R」。
+- **L2.9R 规格已就地更正（不占额外轮次）**：执行方上报 I4 两条子句互斥，CN 判为规格缺陷并修订 TASKS.md——包含优先、`minZoom` 降级为告警阈值、新增 I4c 输入域上界。答复已转达，本轮代码范围与落点清单未变，**不需要重派**。
 - **L2.9 的两项成果仍然有效**：fit-to-content 与标签分组不回滚，§8.18 的 11 条清单证据作为历史记录保留；但清单**挂起不单独跑**，等 L2.9R 交付后合并成一份新清单一次跑完。
 - **第 4 个随机仓库由用户执行**：本地三仓库与四个合成极端只证明仓库无关算法通过现有判据；随机仓库泛化走查仍待用户加载，不在本轮自动扩范围。
 - **判据更正已落地，不再回到旧版**：L2.7 的「禁止机制动作」「chip 只能来自 learningStep」已迁移并加强为逐动作验源与引用并集；「httpie/fastify 必须 0 状态行」已删除，替身是仓库无关的正向逐条校验 + R1–R7 硬零例。不许改回阈值、warn、跳过或按仓库名分支。
@@ -752,7 +754,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **合成正反例隔离**：只在专项内存 React host，醒目标注 TEST DOUBLE / NOT REAL ARTIFACT、semantic=mock、fixture=true；不写 artifacts/public data，不替换正常 App/store/storage。R1–R7 全部硬零，JS/Python 正例防全拒绝假绿。
 - **断言迁移已加强**：旧「禁止机制动作」「chip 只能来自 learningStep」已改为逐动作验源和引用并集；旧「httpie/fastify 0 状态行」已作废。旧断言原文、新断言原文与指定 raw diff 见 §8.11–§8.12，不许回退。
 - **L2.9 相机语义**：`camera.zoom` 只作上限/偏好，不再表示最终 DOM scale；最终 `zoom=min(上限, 实测可用 SVG 宽度/内容宽, 实测可用 SVG 高度/内容高)`，内容居中，完整上下文独立上限 0.88。禁止邻居数系数与 600 魔数；SMIL 脉冲不参与稳定结构 bbox。
-- **（L2.9R 用户裁定）画布永不放大**：`fitViewport(bounds, viewport, {minZoom:0.4, maxZoom:1, padding:16})` 是客户端纯函数，`maxZoom` 恒为 1——画布内容是节点 + 文字标签，宁可留白也不用放大文字换填充。DOM 侧只量 bbox 与写 transform，公式不得留在组件里；缩小分支必须能用 node 直跑穷举验证（含 `viewport.height=0`、`bounds.width=0` 等退化输入）。
+- **（L2.9R 用户裁定）画布永不放大**：`fitViewport(bounds, viewport, {minZoom:0.4, maxZoom:1, padding:16})` 是客户端纯函数，`maxZoom` 恒为 1——画布内容是节点 + 文字标签，宁可留白也不用放大文字换填充。**两条硬不变量互斥时包含优先**：`zoom = min(maxZoom, fitted)` 保证内容永不溢出；`minZoom` **不是钳制下界**，只产出 `belowReadableFloor` 标记，禁止写成 `Math.max(minZoom, fitted)`。DOM 侧只量 bbox 与写 transform，公式不得留在组件里；缩小分支必须能用 node 直跑穷举验证（含 `viewport.height=0`、`bounds.width=0` 等退化输入）。**造合成夹具前先算真实输入域**：`bounds` 恒 ⊆ 布局 1200×620，桌面 `fitted` 下界约 0.69，故 `belowReadableFloor` 在桌面不可能触发。
 - **（L2.9R）机制带卡宽与卡数无关**：轨道 `repeat(auto-fill, 384px)` + `justify-content:start`，示意图 `width:min(360px,100%)`，描边 `non-scaling-stroke`。判据 I1/I2/I3：倍率 ∈[0.90,1.00]、标签实测字高 ∈[10.5,12.6]px、1 卡步与 ≥4 卡步卡宽差 ≤1px、**分组不得改变卡宽**。`auto-fit + 1fr` 在本项目禁用——它把卡宽变成卡数的反函数。
 - **（L2.9R）验收视口必须含用户实际宽度**：verify 固定 1440×900 会漏掉尺寸类缺陷（同一 bug 在 1440 是 2.67×、2560 是 5.6×）。尺寸类判据一律四档窗口 1280/1440/1920/2560 各测一次。
 - **L2.9 标签语义**：tier 定义不改；只有 invoke/stateDelta/branch 卡进入「源码机制」组，expand/flow 进入「结构展开」组。`tier !== mechanism` 时 DOM 不得出现「源码机制」文本节点。
@@ -963,3 +965,17 @@ node -e "const fs=require('fs');const t=fs.readFileSync('scripts/verify/.shots/l
 1. **四个极端夹具没有测到新的缩小分支**。交付轮日志实测：zustand `24×z=1 + 11×z=0.88`、fastify `24×z=1 + 11×z=0.88`、httpie `19×z=1 + 11×z=0.88 + 7×z=0.9841`、`TEST DOUBLE` 47 条全 `z=1`。即真实与合成数据上 `fittedZoom` 几乎总是 ≥ 1 而被上限夹住，唯一真正缩小的是 httpie 的 7 条。缩小路径目前只靠 httpie 偶然触发——所以追加必跑第 11 条把它变成可判对错的硬指标。
 2. **`camera.zoom ≡ 1` 使 fit-to-content 变成单向**（只防溢出、不填充）。zustand 步 7 截图实测内容约占画布 25%，稀疏步骤留白明显。这是 TASKS.md「字段保留但降级为上限」的字面实现，不算违规；若要双向填充需允许 `z > 1`（例如上限 1.4），属新任务 L2.10，本轮不扩。
 3. **L2.7「步间平移+缩放过渡」在真实仓库上退化为纯平移**：相邻步 z 全等，旧断言「镜头起终态缩放均改变」迁移为「平移改变且 z 为正」，中间态断言加了 `|Δz|<0.001` 豁免。语义覆盖变窄（条数没少），记 §9。
+
+### 8.20 CN 规格自纠：I4 两条子句互斥（2026-11-24 修订，`e7dd07f` 之后，**不是用户验收**）
+
+国际版在 L2.9R 开工前用选择器上报：「10× 宽内容时，I4 的包含不等式与 `minZoom=0.4` 无法同时成立；哪一条应保持为硬约束？」
+
+- **判定：上报成立，缺陷在 CN 的规格原文**（TASKS.md L2.9R 判据 I4，非执行方实现问题）。原文要求 `minZoom ≤ zoom ≤ maxZoom` **且** `bounds.width × zoom ≤ viewport.width − 2×padding`；代入 `bounds.width = 10 × viewport.width` 得 `zoom ≤ 0.0999` 与 `zoom ≥ 0.4`，互斥。
+- **三个候选里选"包含优先"，理由**：本项目的既有裁定是「内容永不溢出画布、也永不靠平移隐藏内容」（L2.9 已把「内容 ⊆ 视口 ±1px」写成硬断言并计入 5959）。若改为 0.4 下限优先，宽内容会溢出，正是本轮要打回的缺陷类别；"暂停"浪费一轮且矛盾不会自行消失。
+- **我漏掉的事实**：`bounds` 恒 ⊆ 布局尺寸（`web/src/lib/isoLayout.ts` 的 `ISO_VIEW_WIDTH = 1200`、`ISO_VIEW_HEIGHT = 620`），所以 `bounds.width = 10 × viewport.width` **在真实调用路径上不可达**——桌面最窄档 1280 的 `fitted` 理论下界约 0.69，永远大于 0.4；只有移动端（~390，下界约 0.30）且本步可见内容横跨整个 1200 布局时才可能低于 0.4。我造了一个产品到不了的夹具，却没写真实输入域上界，这是缺陷得以藏身的直接原因。
+- **修订内容**（已写入 TASKS.md L2.9R，代码范围与落点清单未变）：
+  1. 目标 2 补实现形式：`zoom = min(maxZoom, fitted)`，**禁止** `Math.max(minZoom, fitted)`；返回值加 `belowReadableFloor`，`minZoom` 降级为纯告警阈值。
+  2. I4 拆成 **I4a 包含**（无例外）与 **I4b 不放大**（`zoom ≤ 1`），并写明 `10×` 那组的正确输出是 `zoom ≈ 0.0999` + 标记 `true`，不是 `0.4`。
+  3. 新增 **I4c 输入域上界**：断言 `bounds.width ≤ layout.width`，并输出桌面四档 + 移动 390 的 `fitted` 实测下界，用于证明 `belowReadableFloor` 在桌面不可能触发；CN 的 0.69 粗算若与实测不符，以实测为准并写进 HANDOFF「决策」。
+- **界面提示本轮不加**：`belowReadableFloor` 只进断言与返回值；若真实数据（移动端）触发，再决定是否加文案，属新任务。
+- **本轮 CN 动作**：只改 `TASKS.md` / `docs/HANDOFF.md` / `docs/PROGRESS.md` 三个文档并 commit，零代码、零 credits、零平台操作。答复文本由 CN 起草、用户转达国际版。
