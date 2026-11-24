@@ -756,3 +756,20 @@ CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**�
 - **永真占位复查**：`, true)` 在两个专项里各 1 处，均为 API 参数（`checkLayout(..., true)`、`ts.createSourceFile(..., true)`），非 `r.ok` 第二参 ✓。
 - **文档完整性**：反引号事故只波及 §11，现已恢复；HANDOFF 结构 1–11 齐全、§8.8–§8.15 连续，PROGRESS §36 编号未撞。
 - **一处越界（已自曝于 §9，不返工）**：`web/src/lib/isoLayout.ts` +1/-1 给 `learningPath` 模块 id 去重。CN 实测三份真实工件 `learningPath.steps` 的 moduleId **无重复**（11/12/11 全唯一），所以这行是为**合成夹具**改的生产代码；在合法工件上是 no-op，风险可接受，但正确做法是改夹具而不是改 L2.5 的布局入口。**下次派发要在落点里写死文件清单**，否则这类"测试数据倒逼生产码"会累积。
+
+### 8.17 用户实测结果（2026-11-24，L2.8 必跑 7 条，用户 cmd 亲跑）
+
+| # | 必跑项 | 用户证据 | 判 |
+|---|---|---|---|
+| 1 | 最终代码上 `npm run build` | `✓ 461 modules transformed` + `scan-secrets: PASS (119 text files scanned, 0 hits)`，覆盖 `d0e4e5e` 而非快照 | ✅ |
+| 2 | `npm run verify` 全量 | 末尾 `PASS 12/12 scripts`，12 条 `PASS n/n`，无 FAIL、无缺失、无截断 | ✅ |
+| 3 | 逐行计数解析 | `SCRIPTS 12 PASSED 5709 TOTAL 5709 FAIL 0`；分脚本 `7/42/15/55/22/28/36/3005/2443/18/11/27`，`261+3005+2443=5709` 与 L2.7 基线完全对账 | ✅ |
+| 4 | 机制专项单跑 | `PASS 2443/2443`；stateDelta `verified=2/2`、`5/5`、`5/5`；R1–R7 负例（js/py 双变体含 R3a/b、R4 双变体）scene+DOM 全 0；真实证据 JSON 在场 | ✅ |
+| 5 | 引擎专项单跑 | `PASS 3005/3005`；空 symbols = 11 步全 narration、stateDelta/invoke/flow 全 0、consoleErrors=0 | ✅ |
+| 6 | 泛化取证 | 仓库名零命中；`DEMO_FILES 9` | ✅ |
+| 7 | 主观走查 | 总体不错，**但报出两处缺陷**（见下），其余（播放/跳步/徽章同步/源码原文可见/chip 跳转/移动端）通过 | ⚠️ 有条件 |
+
+**走查报出的两处缺陷 → 开成 L2.9**：
+
+- **放大感**：zustand 步 7 与 11、httpie 步 10 的源码机制带"像被放大"。根因经 CN 定位：`buildScene.ts:137` `zoom: 1.8 - Math.min(neighbors.length,12)*0.04`（邻居越少放大越多）+ `engine.tsx:147` 再乘 `Math.max(1, Math.min(1.65, 600/viewportWidth))`（600 是魔数）。**两处都不测量内容包围盒**，所以这不是仓库问题而是算法问题——不改成 fit-to-content，载入任意仓库必复发。
+- **层级标签自相矛盾（CN 从截图新发现，比放大更要紧）**：上述三步 badge 均为 `structural · 结构演示`，画布却挂「源码机制 · 源码启发式 · 非运行追踪」标题。代码证据：`buildScene.ts:128` 判 tier 时 `mechanism = ['invoke','stateDelta','branch']`（**不含 expand**），而 `engine.tsx:139` 的 `mechanisms` 集合含 `expand`。这是"降级静默装成高级层"的反向实例，直接破坏三级徽章可信度。
