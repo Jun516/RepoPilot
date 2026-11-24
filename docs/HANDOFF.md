@@ -744,3 +744,15 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **失败子任务不是测试失败**：右侧旧断言迁移子代理被推理服务 HTTP 403 中断，不是脚本崩溃或断言红；主会话检查其半成品后完成，最终结果以日志为准。
 - **取证规矩继续有效**：测试计数才是判据，退出码不是；cmd 清单必须自包含；中文 findstr 会假绿；`r.ok(..., true)` 永真占位禁止；仓库名搜索必须同时证明实际文件数。
 - **下一步**：等待用户按 §8.15 复跑验收；通过后再开 L10→L11，L2.6 可另派，L17 仍属储备。平台未结仍 5 条，全部留给 CN。
+
+### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
+
+CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
+
+- **派生层数字在最终 commit 上复算一致**：`tsx web/.vite/l28-probe.ts`（HEAD=`d0e4e5e`，工作树干净）得 stateDelta 面板行 **zustand 2 / httpie 5 / fastify 5**、invoke **10 / 22 / 22**、空 symbols 三仓库全 `narration` 且 invoke+stateDelta 计数 0、`buildScene` 首算 17.7 / 29.6 / 40.3 ms。与他 §8.10/§8.13 自报值吻合。
+- **zustand 1→2 不是凑断言**：§8.7 基线记的是 1 条，本轮新增的是 `src/middleware/devtools.ts:361 → :373 didWarnAboutReservedActionType`（模块级 `let` 标志位 + 后续显式赋值，真实存在）。同轮 invoke 反而 **11→10**，方向是收紧。`demo-engine-check.mjs` 的 oracle 把 `fn.line >= symbol.line` 改成 `fn.line === symbol.line`（精确匹配声明行）可佐证。
+- **逐脚本求和对得上且旧脚本一条未减**：`7+42+15+55+22+28+36+18+11+27 = 261`（L2.7 的十个旧专项原样）+ engine `3005`（原 1290）+ mechanism `2443`（新增）= **5709** ✓。
+- **657 那条 chip 判据已按裁定落地**：现为 `demo-engine-check.mjs:672`「panel/canvas chip = learningStep ∪ 本步动作引用且全部验源」，不是我警告过的"只要过 checkCitation 就行"。
+- **永真占位复查**：`, true)` 在两个专项里各 1 处，均为 API 参数（`checkLayout(..., true)`、`ts.createSourceFile(..., true)`），非 `r.ok` 第二参 ✓。
+- **文档完整性**：反引号事故只波及 §11，现已恢复；HANDOFF 结构 1–11 齐全、§8.8–§8.15 连续，PROGRESS §36 编号未撞。
+- **一处越界（已自曝于 §9，不返工）**：`web/src/lib/isoLayout.ts` +1/-1 给 `learningPath` 模块 id 去重。CN 实测三份真实工件 `learningPath.steps` 的 moduleId **无重复**（11/12/11 全唯一），所以这行是为**合成夹具**改的生产代码；在合法工件上是 no-op，风险可接受，但正确做法是改夹具而不是改 L2.5 的布局入口。**下次派发要在落点里写死文件清单**，否则这类"测试数据倒逼生产码"会累积。
