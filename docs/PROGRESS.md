@@ -887,3 +887,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **取证方法学两处新坑**：比较跨版本断言必须看标签集合差分而非条数；`git show HEAD^:file` 在 cmd.exe 里 `^` 被当转义符吃掉、`bash` 双引号内的 `node -e` 会吞 `$`——两次探针因此返回假的「零增删」，改为写 `.mjs` 文件并显式传 sha 后才拿到真数据。
 
 **本轮 CN 动作**：`AGENTS.md` verify 计数 6436 → **7672（L2.10 起）**；HANDOFF 新增 §8.23、§10 改写（含 L2.11 行号需重定位）、§11 追加四条口径并把 AGENTS 同步职责写进边界条；PROGRESS 追加本节。零代码、零脚本改动、零 credits、零平台操作；平台未结仍 **5 条**。
+
+## 49. V0.2.5 · L2.10 用户签字 + L2.11 立项（2026-11-25，Qoder CN，纯文档轮）
+
+**签字**：用户在 Windows cmd 亲跑 §8.21 的 11 条，① – ⑩ 全绿——`7672/7672`、逐脚本分解吻合、`L210_STATIC PASS`、保护路径三 diff 无输出、五图尺寸全 MATCH、engine 专项 `z` 全集 `[1]`。⑪ 人工走查「比上次好多了」并提两条新观感需求。**L2.10 据此判定通过，回接基线前移到 `720fd2d`。**
+
+**两条反馈的只读定位（都在派生层与 CSS，不在布局与相机）**：① 「大部分步骤只有主体亮，勾了完整上下文也一样」= `engine.tsx:277` 类名只有 `active ? is-active : is-neighbor` 两档，邻居与无关在 DOM 上不可区分，加上 `DemoView.css:175` 单值 `opacity: 0.16` 落在米白卡片上等于隐形；用户要的「无关模块不显示」这半条其实**已成立**（`engine.tsx:274` 单跳 `display:none`），本轮只补断言钉住。② 「只有输出路线亮、输入路线暗」= `engine.tsx:161` 的 `activeEdgeIds` 只从 flow 动作取，而 flow 在 `buildScene.ts:95` 只取 `depEdges.filter(paths.has(edge.from))`、`:101` 再只匹配 `from === 本模块`，两次都是出边；`neighbors` 与边可见性本来双向，几何已在画布上，缺的只是高亮。
+
+**真实输入域（离线探针 `scripts/verify/.shots/edge-direction-probe.mjs`，零 QCA、零浏览器）**：zustand 第 1 步 graph 出边 0 / 入边 **9** / 现亮边 **0**；第 4 步 1/2/1；第 7 步 2/1/2；第 11 步 8/0/8；第 3、5、11 步入边天然为 0 故**不许硬判**。另测出两套边不同源：第 5 步 `depIn=12` 而 graph 入边 0，第 1 步 `depOut=0` 而 graph 入边 9——因此反向 flow 只在 graph 确有对应边时生成，否则 `engine.tsx:164` 会把无 edgeId 的 flow 降级成机制带卡片、悄悄改面板内容，新增 J6 用 `cards.length` 逐步骤等值钉死。
+
+**裁定与文档动作**：neighbor 亮度用户拍 **0.55**（focus 1 / neighbor 0.55 / other 0.16，other 不得高于 0.16 即 L2.7 上限不回退）。接口增补两处由 CN 定并写进 HANDOFF §4：`focus.relationEdgeIds: string[]`、`flow.direction: 'in' | 'out'`（必填，由 graph 端点现场判定，不许从 payloadLabel 反解或按名特判）；`scene.ts` 本轮正式授权、只加这两字段，不动 schema 与 SCHEMA_VERSION。TASKS.md 的 L2.11 整段重写（旧稿把方向错放在节点亮度分档上，现改为亮度只分邻居/无关、方向体现在边）；HANDOFF 新增 §8.24 用户实测结果、§5 新增平台事项第 6 条（第 4 个随机仓库真实 QCA，未结 5 → **6 条**）、§9 追加四条、§10/§11 改写；PROGRESS 追加本节。零代码、零脚本改动、零 credits、零平台操作。

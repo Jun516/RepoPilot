@@ -242,8 +242,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
   export type DemoEvidence = { cite: Citation; where: string }          // cite 必须过 checkCitation
   export type SymbolRef = { name: string; path: string; line: number; endLine: number }  // 直接取 RepoSymbol 字段
   export type DemoAction =
-    | { kind: 'focus'; moduleId: string; neighbors: string[] }
-    | { kind: 'flow'; edgeId?: string; fromModuleId: string; toModuleId: string; payloadLabel?: string }
+    | { kind: 'focus'; moduleId: string; neighbors: string[]; relationEdgeIds: string[] }
+    | { kind: 'flow'; edgeId?: string; direction: 'in' | 'out'; fromModuleId: string; toModuleId: string; payloadLabel?: string }
     | { kind: 'invoke'; caller: SymbolRef; callee: SymbolRef; at: DemoEvidence }
     | { kind: 'stateDelta'; symbol: string; from: string; to: string; init: DemoEvidence; update: DemoEvidence }
     | { kind: 'branch'; at: DemoEvidence; arms: string[] }
@@ -264,6 +264,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
   export function buildScene(pack: PublicKnowledgePack): DemoScene   // derive/buildScene.ts 唯一入口
   ```
 
+  **L2.11 接口增补（Qoder 于 2026-11-25 定，仍属"接口在我"，执行方只填实现）**：
+  - `focus.relationEdgeIds: string[]` = 该步 `pack.graph.edges` 中**双向**命中本模块且 id 在 `step.relationEdgeIds` 内的边集合，即 `buildScene.ts:85-86` 现有 `edges` 的 id，**白送、不新造数据**。渲染层的"静态亮边"底集必须取它，而不是取 flow 动作——这正是入边永远不亮的根因（`engine.tsx:161` 现在只从 flow 取 `edgeId`）。
+  - `flow.direction: 'in' | 'out'` **必填不可选**，由 `pack.graph.edges` 的端点现场判定（`from === step.moduleId` → `out`，`to === step.moduleId` → `in`），不许按仓库名/层名/模块名特判，也不许从 `payloadLabel` 反解。它只决定文案与箭头语义：`out` = 「依赖 · 非调用事实」，`in` = 「被依赖 · 非调用事实」。
+  - **反向 flow 只在 `graph.edges` 上确有对应模块边时才生成**。文件级 `depEdges` 有反向引用但 graph 上没有对应边时（实测 zustand 第 5 步 depIn=12、graph 入边=0）**不生成任何动作**——因为 `engine.tsx:164` 会把「无 edgeId 的 flow」降级成机制带卡片，生成即悄悄改变机制带内容。判据：本轮前后每步 `cards.length` 不许变。
+  - 增补只加字段、不改分支名、不动 `PanelRow`、不动 `DemoStep.camera` 形状、不动 schema 与 `SCHEMA_VERSION`（红线 3）。亮度分档是渲染层的事，走 DOM 属性，**不进 DemoAction**。
+
   **面板数据三层是硬口径，不是风格建议**：A 类 `metrics` 由 pack 结构 + 播放进度计算（fan-in/fan-out、涉及文件数、本步经过边数、已激活符号数/总数、累计经过边），**保证面板每步都在变**；B 类 `stateDelta` 仅当源码里真写着初始值字面量与显式赋值、且 `init`+`update` 两条证据都过 `checkCitation` 时出现，否则整行不渲染；**C 类运行时量（调用次数、耗时、命中率、队列深度、并发数）一律禁止**——离线仓库没有事实来源，显示即编造（红线 6）。参考站 `designed-to-scale.vercel.app` 的那些数字是作者虚构的教学系统属性，不可照搬其数值形态。
   引擎零仓库知识：`engine.tsx` / `panel.tsx` / `derive/*` 不得出现仓库名或层名字符串特判，能力差异靠 `derive/capabilities.ts` 探测 + 三级降级表达。真实运行追踪（跑仓库测试插桩取数）不属本地范围，见 §5。
 - **判分服务**（V0.4，L17）：**权威形状已由 L3 落地并冻结**——`gradeOpen(answer: OpenAnswerRecord | undefined, key: OpenAnswerKeyEntry | undefined, evidence: Citation[]) → OpenVerdict | null`，`OpenVerdict = { status: 'pending' | 'self-assessed', explanation, evidence, selfAssessment }`（`web/src/lib/openChallenges.ts`）。V0.4 服务端判分 Function **必须返回同一形状**，只把 `status` 扩成 `'pending' | 'self-assessed' | 'ai-graded'` 并填真实 explanation，前端不改组件签名。客观题判分同理仍是纯函数，服务端化时签名不变。`answer-key.json` 最终要从前端下发里摘掉，但**在 Qoder 侧 Function 就绪前不要摘**（摘了判分就没数据了）。
@@ -278,10 +284,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
 - [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
 - [ ] **真实运行追踪（C 类面板数据）需要平台侧插桩**：要像参考站那样显示调用次数、耗时、命中率、队列深度，必须在 Sites Function 沙箱里 clone 仓库后真的跑一遍测试/入口并采集遥测——涉及网络、执行他人代码、credits，属红线 1/4/6 的交叉区。离线包内**没有任何运行时事实来源**，所以 L2.7 只做 A（结构计数）+ B（源码可读的状态迁移），C 层先留桩不渲染。要推进需 Qoder 决定：是否在 V0.3+ 用 Function 跑受限采样，或干脆以「本产品只呈现可溯源的静态事实」作为定位 — Qoder — 阻塞 C 层，**不阻塞 L2.7/L2.8**
+- [ ] **第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**：L2.7 起演示引擎与三档亮度/双向亮边判据只在 zustand / httpie / fastify 上跑过，而这三张卡同源（同为 pmndrs 系小型 TS 库、模块数 11–12、学习路径 11–12 步）。要证明「不是仓库特判」需再生成一个结构差异大的仓库（建议文件数与模块数明显更多、或有循环依赖的），命令是 `npm run index --workspace=@repopilot/pipeline -- --repo <名字>` **不带 `--dry-run`**，属红线 4 的真实 QCA 生成、花用户账户 credits（历史单价 5.7–9.1 credits/仓库）— **Qoder** — 阻塞 V0.2.5 的泛化签字与 L2.11 的「第 4 仓库」走查项
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**L2.9R 本轮未新增平台事项，未结仍为 5 条**（上述已划线推迟项不重复计数）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是国际版实例；国际版不可接手这些事项。本地开发与浏览器验证不受此限制。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
+**L2.11 立项轮新增 1 条平台事项（第 4 个随机仓库真实生成），未结由 5 条升为 6 条**。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是国际版实例；国际版不可接手这些事项。本地开发与浏览器验证不受此限制。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
 
 ## 6. 变更
 
@@ -719,14 +726,19 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **httpie 原始布局天然越界**：24 个真实样本中 17 个越出 1200×620 viewBox，最大宽 1256、右界 1366；相机可以包含它们，越界不是需要归一化布局的缺陷。httpie 步 10 完整上下文 `z=1` 同样可完整包含，不能额外要求所有真实场景 `z<1`。
 - **首次测量需要非零初始高度**：有机制带时若把授权 flex/min-height 整段删除，首测画布可为 0，稳定 bbox 被过滤、transform 不写。最终仅在授权规则设 420 初始下限；`data-fit-content` 两段 280 fallback 和移动端 270 与基线逐字一致。
 - **本轮未做范围外修复**：L2.11 的 neighbors、`.demo-node.is-neighbor` opacity 与旧 opacity 判据未动；共享依赖匹配器、L2.6、L13 等历史事项不扩。平台未结仍 **5 条**，本轮零平台操作、零 credits。
+- **用户反馈的前半条其实已经成立**（2026-11-25 L2.11 立项时 CN 只读核出）：单跳模式无关模块**已经是** `display:none`（`engine.tsx:274` `visible = showContext || visibleIds.has(id)` + `:280` 的 inline display），用户仍说「其余模块都不亮」，说明他要的从来不是"显示/隐藏"，而是**邻居该比无关节更亮**。所以 L2.11 的 J2 只加断言钉住现状，不写实现——把已成立的行为当成待修项会让执行方去"修"一个没坏的东西。
+- **`depEdges` 与 `graph.edges` 是两套不同源的边，判据不许混用**（探针实测）：zustand 第 5 步（Immer）文件级反向引用 `depIn=12`，但 `graph.edges` 的模块级入边为 **0**；第 1 步相反，`depOut=0` 而 graph 入边 9。所以「画布上有路线」只由 graph 边决定，「有没有源码证据」只由 depEdges 决定。若把 depEdges 的数量当亮边预期，就会在第 5 步造出画布上不存在的路径——那是新造数据。
+- **取证探针已入库可复跑**：`scripts/verify/.shots/edge-direction-probe.mjs`（gitignored，非交付物）纯 node 读 `pack.json` 输出逐步 rel/out/in/nbr/depOut/depIn 与「无入边步骤」清单，10 秒、零浏览器、零 credits。L2.11 的 J4/J8 期望值应从它取，而不是从截图猜。
+- **第 4 个随机仓库仍未走查，已升为 §5 平台事项第 6 条**：L2.7 起泛化判据只在三张同源小库上验过（均 11–12 模块、11–12 步）。要真正证「不是仓库特判」需再生成结构差异更大的仓库，属真实 QCA（红线 4、花 credits），**由 CN 执行且需用户点头**，不交给执行方。
 
 ## 10. 下一步
 
-1. **停在用户验收点**：CN 已对 `720fd2d` 做完只读复核（§8.23，结论不打回、零追问项）。由用户在 Windows cmd 原样执行 §8.21 的 L2.10 版 11 条清单，核对精确 7672 分解、五张截图与第 4 个随机仓库。本地全绿不代替用户签字。
-2. **用户签字后再开 L2.11**：焦点方向化与邻居亮度分层必须迁移旧 opacity 判据，不得删除覆盖；本轮没有提前实现。行号需按 L2.10 落地后的文件重新定位（`buildScene.ts:87` 的无向 `neighbors`、`demo-engine-check.mjs:738` 的 `opacity === 0.16` 硬等值）。
-3. **两个观感问题分开裁定**：390 宽度绑定与宽屏留白都不是调高度可通解；若用户要改，应分别讨论移动端布局/横向提示和 `zoom>1` 或可复现布局铺展，不能混入已交付判据。
-4. **平台未结仍 5 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续留给 CN；第 4 个随机仓库 pack 若需真实 QCA，也由平台侧提供。
-5. **台账计数已同步**：AGENTS.md 的 `npm run verify` 注释从 6436 改为 **7672（L2.10 起）**，6436 降级为 L2.9R 历史值。
+1. **L2.10 已签字**：用户 2026-11-25 在 cmd 亲跑 §8.21 的 11 条，① – ⑩ 全绿（`7672/7672`、逐脚本分解吻合、`L210_STATIC PASS`、保护路径三 diff 无输出、五图尺寸全 MATCH），⑪ 人工走查提出两条新需求。CN 据此记为签字通过，回接基线前移到 `720fd2d`（文档轮 `5c55c22`）。
+2. **当前待派 = L2.11**（TASKS.md 那一节已按本轮反馈整段重写）：邻居亮度三档（focus 1 / neighbor **0.55**，用户 2026-11-25 拍定 / other 0.16）+ **双向亮边**（亮边底集改取 `focus.relationEdgeIds`，入边 pulse 仅在反向取证成功且 graph 有边时生成）。执行方 = 豆包 **Kimi K3.1 Pro 0.95x + 推理强度「高」**，新会话，红线 8 条与开场提示词合成一条消息。接口增补两处已由 CN 写进 §4，执行方只填实现。
+3. **第 4 个随机仓库仍未做**（§5 第 6 条）：需 CN 跑真实 QCA，用户点头后执行；建议**等 L2.11 交付后一次跑**，避免同一仓库为两轮验证各生成一次。
+4. **两个观感问题继续分开裁定**：390 宽度绑定与宽屏留白都不是调高度可通解；L2.11 明确不承诺修好，若用户要改需另立项。
+5. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续留给 CN；本轮把「第 4 个随机仓库真实 QCA 生成」从走查附项升为 §5 正式条目。
+6. **台账计数已同步**：AGENTS.md 的 `npm run verify` 注释从 6436 改为 **7672（L2.10 起）**，6436 降级为 L2.9R 历史值。用户已签字，该计数现为 L2.11 的回接基线。
 
 ## 11. 给 Qoder 的记忆更新
 
@@ -735,14 +747,19 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **不要为错误断言改生产者**：真实 bounds 可以超出 viewBox，正确判据是允许超出并证明包含。L2.9R 的等比归一化、`node.scale` 和 11 字截断已回退，不得复活；`zoom=min(maxZoom,fitted)`、`maxZoom=1`、包含优先于 minZoom 不动。
 - **I9 分档是最终裁定**：<1200 高硬判 clamp+高度 ≥420，字高仅信息值；1920×1200 与 2560×1440 两档两态硬判实测 SVG 文本高度 ≥9px。55% 渲染宽条款已彻底删除，390 不适用 I9。
 - **真实场景不强制 `z<1`**：越界内容在 `z=1` 时也可能完整包含；`fitted<1` 分支由 1728/868 合成夹具证明。测试要区分真实输入域信息与合成分支覆盖。
-- **L2.10 最终本地证据**：12 脚本 / **7672/7672** / 0 FAIL；分解 `7+42+15+55+22+28+36+3230+4181+18+11+27=7672`，相对 6436 新增 1236。纯相机 16/16、zustand 防线 14/14、两个 workspace typecheck、build 462 modules + 120 files 0 hits，console/pageerror 0。最终日志 `l2.10-verify-final.log`，不是用户验收。
+- **L2.10 最终本地证据（已于 2026-11-25 由用户 cmd 亲跑签字，不再是"仅本地"）**：12 脚本 / **7672/7672** / 0 FAIL；分解 `7+42+15+55+22+28+36+3230+4181+18+11+27=7672`，相对 6436 新增 1236。纯相机 16/16、zustand 防线 14/14、两个 workspace typecheck、build 462 modules + 120 files 0 hits，console/pageerror 0。**7672 自此是 L2.11 的回接基线，一条不许减。**
 - **HANDOFF 清单已原位替换**：§8.21 现在是唯一 L2.10 版 11 条用户清单，旧 L2.9R 的 6436、I4c 下界、280px 收缩和六张旧截图不再作为当前预期；§8.22 之后是历史复核，不得误当待跑清单。
 - **边界继续有效**：本轮恰好 6 个源码/测试 + HANDOFF/PROGRESS 共 8 文件；schema/scene/artifacts/TASKS/L2.11 零改动。禁止真实 QCA、SQL、平台操作、读取 `pipeline/.env`；git 只显式 add 本轮文件。AGENTS.md 由 CN 在复核轮同步（verify 计数 6436 → 7672），执行方不碰。
 - **复核取证用标签差分，不用条数**：判断「旧断言是否被悄悄放宽」要比较两个显式 sha 之间 `r.ok(` 的标签集合（新增/消失各列出），条数只证明增长不证明迁移。本仓库探针 `scripts/verify/.shots/assert-label-diff.mjs`（gitignored）即为此写。
 - **Windows/cmd 取证两个坑**：`git show HEAD^:file` 在 cmd.exe 里 `^` 被当转义符吃掉、静默退化成 `HEAD:file`，会得到假的「零增删」；bash 双引号里的 `node -e` 会吞 `$`，模板串探针根本不再跑。跨版本比较一律传显式 sha、并把脚本写成 `.mjs` 文件而不是内联。
 - **共享 helper 才是硬约束的家**：viewBox 恒 1200×620、16px padding、`z ≤ maxZoom` 都并进了 `cameraFitOK()`（engine:571 / mechanism:44），逐视口独立标签删掉不等于覆盖丢失。删标签前必须先 grep 该条件是否已在共享判定里，否则会误报回归。
 - **两条字号 oracle 分工不许混用**：I9 用 SVG 文本 `getBoundingClientRect().height`（含相机 `zoom` 与 meet 因子 `k`）；I7 用 nominal `fontSize × viewScale` 隔离生产者写的字号。用不含 zoom 的量冒充屏幕实测字高 = 假绿。
-- **下一步**：L2.10 已交付并经 §8.23 只读复核（不打回、零追问项），等待用户 cmd 复跑 §8.21 的 11 条、截图走查与第 4 个随机仓库验收；不要自行开始 L2.11。平台未结仍 5 条。
+- **L2.11 亮度分档是最终裁定**：focus **1** / neighbor **0.55**（用户 2026-11-25 拍定）/ other **0.16**，三档必须由 DOM 属性可判（`data-relation`），**不许用「邻居与无关同属 is-neighbor」的两档写法**继续——那正是用户看不到交互的直接原因。other 档不得高于 0.16（L2.7 上限不回退），单跳模式无关节点仍 `display:none`。
+- **亮边底集 ≠ flow 动作集**：静态亮边取 `focus.relationEdgeIds`（graph 双向），pulse 才取 flow。`engine.tsx:161` 那种「只从 flow 取 edgeId」的写法会让入边永远不亮，且**第 1 步（核心 Store）实测亮边数为 0**——这是算法缺陷不是仓库差异，换任何"只被依赖"的模块必复发。
+- **两套边不许混用**：画布上有没有路线只看 `pack.graph.edges`（端点 = 模块 id），有没有源码证据只看 `pack.depEdges`（端点 = 文件路径）。实测 zustand 第 5 步 depIn=12 / graph 入边=0，第 1 步 depOut=0 / graph 入边=9。反向 flow 只在 graph 确有对应边时生成，否则 `engine.tsx:164` 会把它降级成机制带卡片、悄悄改变面板内容——J6 用 `cards.length` 逐步骤等值钉死。
+- **不许写"每步必须有入边"这类硬指标**：实测第 3、5、11 步 graph 入边天然为 0。期望值一律写成"亮边数 = 现场复算的 graph 度数"。本会话第 5 类缺陷（判据反向塑造生产者）的同型风险，预防手段是先跑 `edge-direction-probe.mjs` 拿真实输入域再写断言。
+- **入边语义只能写「被依赖 · 非调用事实」**：`flow.direction` 必填、由 graph 端点现场判定，不许从 `payloadLabel` 反解、不许按名字特判。把入边动画表述成调用或运行时数据流即踩红线 6。
+- **下一步**：L2.10 已交付 `720fd2d`、经 §8.23 只读复核且**用户 cmd 亲跑 11 条签字**；当前待派 = **L2.11**（邻居三档亮度 + 双向亮边，接口增补见 §4）。平台未结 **6 条**（新增第 4 个随机仓库真实 QCA 生成，由 CN 执行、需用户点头）。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
@@ -1178,3 +1195,23 @@ npm run dev --workspace=@repopilot/web
 - **我唯一的追问已自证闭合**：GONE 的「`[I4c] *px viewBox 固定为 1200×620`」并非失去覆盖——该条件从 `b7c3cf1:537` 起就在 `cameraFitOK()` 的合取里（现 `demo-engine-check.mjs:571`、`demo-mechanism-check.mjs:44`），被删的只是逐视口重复标签；16px 留白同理落在共享 helper 的 `(viewport − 32)` 项，且它现在随视口重新计算，比旧标签写死一档更严。
 
 结论：**L2.10 成立，不打回**，无需向执行方追问。停在用户 cmd 亲跑 §8.21 的 L2.10 版 11 条 + 五张截图走查 + 第 4 个随机仓库；本地全绿不代替签字。
+
+### 8.24 用户实测结果（2026-11-25，L2.10 必跑 11 条，用户 cmd 亲跑 = **签字通过**）
+
+| # | 结果 | 用户给出的关键证据 |
+|---|---|---|
+| ① 提交范围 | ✅ | 实现 commit `720fd2d` 恰好 8 文件；工作树干净 |
+| ② 完整回归 | ✅ | `PASS 12/12 scripts`，FAIL 行 0，桌面/移动端无控制台错误，日志完整 |
+| ③ 计数 | ✅ | 12 条分脚本计数逐条匹配，合计 **7672** |
+| ④ mechanism | ✅ | 4181/4181；I7 四档 900 高视口 delta:0；I8 ≤8px；I9 高视口两态实测 ≥9px |
+| ⑤ engine | ✅ | 3230/3230；bounds 22/24/22、httpie `maxWidth=1256`、`outOfViewBox=17` 合法信息；**z 全集 [1]** |
+| ⑥ camera-pure | ✅ | 16/16；两 zoom 值逐字匹配；退化输入有限 |
+| ⑦ typecheck/build | ✅ | 双 typecheck 0 错；462 modules；scan 120/0 |
+| ⑧ 静态检查 | ✅ | `DEMO_FILES 10 REPO_NAME_HITS 0 L210_STATIC PASS` |
+| ⑨ 保护路径 | ✅ | 三 diff 均无输出 |
+| ⑩ 截图尺寸 | ✅ | 五张全 MATCH、末列 true |
+| ⑪ 人工走查 | ⚠ 提新需求 | 「比上次好多了」，但报两条观感缺陷（见下）；第 4 个随机仓库**未做** |
+
+**⑪ 的两条反馈（已翻译成 L2.11 判据，非打回）**：① 大部分步骤只有主体模块亮，其余都不亮，即使勾了完整上下文——期望「单跳时相关模块微亮、无关不显示；完整上下文时无关保持不亮」；② 主体模块只有**输出**路线亮，**输入**路线是暗的，不像学习地图那样全（举例 zustand 第 4 步，且明说不止这一步）。CN 只读定位：① 是 `engine.tsx:277` 两档类名 + `DemoView.css:175` 单值 0.16，且邻居与无关在 DOM 上不可分；② 是 `engine.tsx:161` 亮边只从 flow 取、而 flow 在 `buildScene.ts:95/:101` 两次都只匹配出边。离线探针实测第 1 步 graph 入边 9 条而亮边 0 条，证实是算法缺陷而非仓库差异。neighbor 亮度用户拍 **0.55**。
+
+**归档项**：⑤ 里 `z` 全集为 `[1]` 说明三仓库真实步骤全在"不放大"边界上，缩小分支的证据由 ⑥ 的 1728/868 合成夹具承担——这条继续有效，不许为凑"真实缩小值"改工件。第 4 个随机仓库改由 §5 平台事项第 6 条跟踪，建议 L2.11 交付后一次跑。

@@ -1,7 +1,7 @@
 # TASKS — 可本地完成的任务清单
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（坑与接口）。
-> **本轮派发范围：L1 → L14，外加新立项的 L2.10（待派）与 L2.11（L2.10 签字前不要动）。** L15 起是储备，未获 Qoder 明确派发前不要做。
+> **本轮派发范围：L1 → L14，外加新立项的 L2.11（当前待派）。** L2.10 已交付 `720fd2d` 并经用户 cmd 亲跑 11 条全绿签字。**L15 起是储备，未获 Qoder 明确派发前不要做。**
 > 每条任务的"验收"是完成定义，缺一不算完成。
 
 ## 模型分档（豆包 agent 内选用）
@@ -133,13 +133,38 @@
 - **验收**：`npm run verify` 逐脚本 `PASS n/n` 求和 ≥ 6436 并单列本轮新增条数；`npm run typecheck` 两个 workspace + `npm run build` 通过；防线自测 14/14 不减少。截图必含 **zustand 步 7、httpie 步 10、httpie 完整上下文（证越界内容被相机包含而非缩小）、2560 宽窗口一张、390×844 移动端一张**，另附 I8 偏差实测数值表（三仓库 × 四档）。
 - **备注**：零 credits、零 schema 改动、零平台操作。**模型：Kimi K3.1 Pro 0.95x + 推理强度「高」**（判断型：本轮要改判据 I4c 并迁移旧断言，不是机械活）。
 
-### L2.11 · 焦点方向化 + 邻居亮度分层（依赖 L2.10 已交付；**L2.10 用户签字前不要动**）
+### L2.11 · 邻居亮度分层 + 双向亮边（依赖 L2.10 已交付并签字）
 
-- **目标**：用户报「有些步骤该模块只是单纯亮起来，没有与其他模块的交互，而学习地图里有明显交互」。要区分两种成因：① 该步 `graph.edges` 里真没有与本模块相连的边（数据事实，只能靠文案说明，不许造边）；② 有边但邻居与 out/in 方向同样暗到 0.16，视觉上等于不存在。本轮修 ②。
-- **落点**：`web/src/lib/demo/derive/buildScene.ts:87`（`neighbors` 现在是 `[...new Set(edges.flatMap(e => [e.from, e.to]))]` 的**无向并集**，要拆成 out/in 两个方向集合）、`engine.tsx` 节点 class、`DemoView.css`（`:175` 现只有 `is-neighbor { opacity: 0.16 }` 与 `:158/:159` 的活动边通道）、`scripts/verify/demo-engine-check.mjs:738`（现硬相等 `opacity === 0.16`，即 L2.7 单档焦点判据，必须**迁移不是删除**）。
-- **判据**：三档亮度 `active = 1` > `out/in 邻居 ≥ 0.45` > `其余 1 跳邻居 ≤ 0.2`（L2.7 上限不回退）；方向必须由 `pack.graph.edges` 现场复算（`from === step.moduleId` → out，`to === step.moduleId` → in），**不许按仓库名/层名/模块名特判**；L2.7「只保留 1 跳邻居」与「显示完整上下文」开关不改；成因 ① 的步骤要在面板明写「本步无结构连接」而不是画假边。
-- **验收**：`npm run verify` 求和不低于 L2.10 交付后的条数并单列新增；`demo-engine-check.mjs:738` 的迁移逐条列去向；三仓库逐步实测截图 + 2560 档 + 移动端各 1 张；0 控制台错误。
-- **备注**：零 credits、零 schema 改动。**模型：Kimi K3.1 Pro 0.95x + 推理强度「高」**（要迁移 L2.7 判据，属判断型）。
+- **背景（用户 2026-11-25 亲跑 L2.10 全部 11 条全绿后的人工反馈，两条）**：① 「动态演示中大部分步骤只有主题模块亮，其余模块都不亮，即使显示完整上下文也是这样」——希望**不显示完整上下文时与主体有关的模块微亮、无关模块不显示；显示完整上下文时无关模块保持不亮**；② 「主体模块的路线只有输出路线亮，输入到主体模块的路线是暗的，不像学习地图显示那么全」，举例 zustand 第 4 步，但明说不代表只有这一步有问题（实测确认是算法缺陷、非仓库差异，见下）。
+- **根因（CN 只读定位，两条都在派生层与 CSS，不在布局与相机）**：
+  1. 节点只有两档且**邻居与无关在 DOM 上不可区分**：`engine.tsx:277` 类名是 `active ? 'is-active' : 'is-neighbor'`，非当前节点**全部**叫 `is-neighbor`；`DemoView.css:175` 单一 `opacity: 0.16`，落在米白卡片上肉眼等于不亮。（用户要的「无关模块不显示」这半条**已成立**：`engine.tsx:274` 单跳模式 `visible = showContext || visibleIds.has(id)`，无关节点 `display:none`——本轮只需加断言钉住，不需实现。）
+  2. 亮边集合只从出边来：`engine.tsx:161` `activeEdgeIds = flows.map(a => a.edgeId)`，而 flow 在 `buildScene.ts:95` 只取 `depEdges.filter(paths.has(edge.from))`、`:101` 再 `edges.find(from === 本模块 && to === 目标)`，两次都只匹配出边 → 入边永远拿不到 `.is-active`（`DemoView.css:158` honey 0.95 + 箭头 + pulse），只剩基础 `.demo-edge` 的 0.26。而 `neighbors`（`buildScene.ts:86-87`）与边可见性（`engine.tsx:255-256`）**本来就是双向的**，几何已在画布上。
+- **实测输入域**（CN 离线探针 `scripts/verify/.shots/edge-direction-probe.mjs` 读 `artifacts/zustand/9fed2eb/pack.json`，零 QCA、零浏览器；`rel` = `relationEdgeIds` 命中的 graph 边）：
+
+  | 步骤 | 模块 | graph 出边 | graph 入边 | 现在亮边 | 应有亮边 | depIn |
+  |---|---|---:|---:|---:|---:|---:|
+  | 1 | 核心 Store（vanilla） | 0 | **9** | **0** | 9 | 12 |
+  | 4 | devtools 时间旅行调试 | 1 | 2 | 1 | 3 | 2 |
+  | 7 | redux 风格 dispatch | 2 | 1 | 2 | 3 | 1 |
+  | 11 | 包入口与导出聚合 | 8 | 0 | 8 | 8 | 0 |
+  | 3 / 5 | 传统 API / Immer 中间件 | 1 / 1 | **0 / 0** | 1 / 1 | 1 / 1 | 0 / **12** |
+
+  第 1 步是极端例（9 条入边全暗、一条亮边都没有）；第 3、5、11 步 graph 入边天然为 0，**不是缺陷**；第 5 步 depIn=12 但 graph 入边=0，说明文件级引用与模块级边**不同源**。
+- **目标 1 · 三档亮度**：节点渲染暴露可判的关系档（建议 `data-relation="focus|neighbor|other"`，命名可调但必须可断言），CSS 分三档 **focus = 1 / neighbor = 0.55（用户 2026-11-25 拍定）/ other = 0.16**。单跳模式无关节点仍 `display:none`；完整上下文模式无关节点保持 0.16、邻居微亮。**亮度只由 `graph.edges` 端点与当前步推导，不许按仓库/层/模块名特判。**
+- **目标 2 · 双向亮边**：静态亮边底集改为 `focus.relationEdgeIds`（= `buildScene.ts:85-86` 现有 `edges` 的 id，白送），不再只从 flow 动作取；箭头方向按 `edge.from/to` 画，不翻转。入边的 pulse 动画**仅当**反向 `depEdges` 取证成功**且 graph 上确有对应模块边**时才生成，文案「被依赖 · 工件结构关系，非调用事实」，chip 指向**引用方**文件的 import 行并过 `checkCitation`。接口按 HANDOFF §4「L2.11 接口增补」两处：`focus.relationEdgeIds: string[]`、`flow.direction: 'in' | 'out'`（必填）。
+- **落点**：`web/src/lib/demo/scene.ts`（**本轮正式授权**，只加 §4 那两个字段）、`web/src/lib/demo/derive/buildScene.ts`（`:85-87` 与 `:95-105`）、`web/src/lib/demo/engine.tsx`（`:159-164`、`:252-268`、`:274-280`）、`web/src/components/DemoView.css`（`:157-158`、`:175`、`:177`）、`scripts/verify/demo-engine-check.mjs`（`:738` 迁移 + 新增分档与双向判据）、`scripts/verify/demo-mechanism-check.mjs`（亮度分档若触到 I5/I7 则同步）。**只动这些**；要动别的先停下报备。
+- **判据（逐条可判对错）**：
+  - **J1 三档**：`data-relation` 三档的 computed opacity 分别 = 1 / 0.55 / 0.16（±0.01）；`other` 档不得高于 0.16（L2.7 上限不回退）。
+  - **J2 单跳隐藏**：`showContext=false` 时非 focus 非 neighbor 节点 `display:none` 且 `data-visible="false"`——钉住现状，不许改成渲染后调 0。
+  - **J3 全图可区分**：`showContext=true` 时 neighbor 与 other 在 DOM 上必须可区分（属性或类名），且 other 仍 0.16。旧判据「所有可见非当前节点 opacity=.16」的语义**迁移**到这里，不许直接删。
+  - **J4 双向亮边全等**：`[data-edge-id][data-active="true"]` 的 id 集合**等于**该步 `relationEdgeIds`，三仓库逐步全等（是子集即红）。夹具计数：zustand 第 1 步 9、第 4 步 3、第 11 步 8、第 3 步 1、第 5 步 1。
+  - **J5 入边证据**：每条 `direction:'in'` 的 flow 必须带 `where` 指向引用方文件行且 `checkCitation` 零错误；面板与画布文案含「被依赖」、**不得**出现「调用」字样。
+  - **J6 机制带不变**：三仓库逐步 `cards.length`（`engine.tsx:163-164`）与 L2.10 基线逐步骤相等——防「无 edgeId 的反向 flow 掉进机制带」这条静默内容变化。
+  - **J7 零特判**：`web/src/lib/demo/` 渲染与派生逻辑 grep 仓库名 0 命中；方向只能来自 graph 端点。
+  - **J8 不许硬判入边存在**：期望值写成「亮边数 = 现场复算的 graph 度数」，第 3/5/11 步期望入边 0。**禁止**写「每步必须 ≥1 条入边」这类会逼伪造的硬指标。
+- **明确不做**：① 不给「graph 上无模块边」的文件级引用新造边或动布局；② 不放开 `zoom > 1`；③ 不复活 `node.scale` / `isoLayout` 归一化 / 名称截断（L2.10 刚回退）；④ 不碰 `MapView.tsx` / `mapLayout.ts` / `store.ts` / `packages/schema` / `SCHEMA_VERSION`；⑤ 不承诺修好矮视口 900 档字高（约 8.47px，是 meet 因子 `k` 的物理限制）与 2560 宽屏留白；⑥ 不把任何边动画说成运行时调用（红线 6）；⑦ L2.10 遗留的「横向铺展消除留白」仍待用户另行裁定，不许顺手做。
+- **验收**：`npm run verify` 求和 **≥ 7672** 并单列本轮新增与逐脚本分解；`demo-engine-check.mjs:738` 旧判据的迁移逐条列去向；两个 workspace `typecheck` + `npm run build --workspace=@repopilot/web` 通过；防线自测 14/14 不减少；截图必含 **zustand 第 1 步（0→9 亮边的极端例）、第 4 步（1→3）、一张 `showContext=true` 证邻居微亮而无关仍暗、2560 宽一档、390×844 移动端一张**；浏览器 console/pageerror 0。
+- **备注**：零 credits、零 schema 改动、零平台操作。**模型：Kimi K3.1 Pro 0.95x + 推理强度「高」**（要迁移 L2.7 单档焦点判据 + 定 DOM 分档形状，属判断型）。
 
 ### L3 · 开放题（`open`）UI 与判分接口
 
