@@ -266,7 +266,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
   **L2.11 接口增补（Qoder 于 2026-11-25 定，仍属"接口在我"，执行方只填实现）**：
   - `focus.relationEdgeIds: string[]` = 该步 `pack.graph.edges` 中**双向**命中本模块且 id 在 `step.relationEdgeIds` 内的边集合，即 `buildScene.ts:85-86` 现有 `edges` 的 id，**白送、不新造数据**。渲染层的"静态亮边"底集必须取它，而不是取 flow 动作——这正是入边永远不亮的根因（`engine.tsx:161` 现在只从 flow 取 `edgeId`）。
-  - `flow.direction: 'in' | 'out'` **必填不可选**，由 `pack.graph.edges` 的端点现场判定（`from === step.moduleId` → `out`，`to === step.moduleId` → `in`），不许按仓库名/层名/模块名特判，也不许从 `payloadLabel` 反解。它只决定文案与箭头语义：`out` = 「依赖 · 非调用事实」，`in` = 「被依赖 · 非调用事实」。
+  - `flow.direction: 'in' | 'out'` **必填不可选**，由 `pack.graph.edges` 的端点现场判定（`from === step.moduleId` → `out`，`to === step.moduleId` → `in`），不许按仓库名/层名/模块名特判，也不许从 `payloadLabel` 反解。它只决定文案与箭头语义：`out` = 「依赖 · 非调用事实」，`in` = 「被依赖 · 非调用事实」。**断言口径（2026-11-25 CN 定）：只判子串、不判整串**——`in` 必须同时含「被依赖」与「非调用事实」，`out` 维持 L2.10 现串（含「非调用事实」）不许为对称而改动；「非调用事实」是指定文案，**不得**被写成断言里的裸子串黑名单（那会自相矛盾），改用肯定式黑名单 `/运行时|实际调用|真实调用|调用链|调用顺序|调用次数|执行过/`。
   - **反向 flow 只在 `graph.edges` 上确有对应模块边时才生成**。文件级 `depEdges` 有反向引用但 graph 上没有对应边时（实测 zustand 第 5 步 depIn=12、graph 入边=0）**不生成任何动作**——因为 `engine.tsx:164` 会把「无 edgeId 的 flow」降级成机制带卡片，生成即悄悄改变机制带内容。判据：本轮前后每步 `cards.length` 不许变。
   - 增补只加字段、不改分支名、不动 `PanelRow`、不动 `DemoStep.camera` 形状、不动 schema 与 `SCHEMA_VERSION`（红线 3）。亮度分档是渲染层的事，走 DOM 属性，**不进 DemoAction**。
 

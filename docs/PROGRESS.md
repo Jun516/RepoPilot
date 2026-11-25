@@ -897,3 +897,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **真实输入域（离线探针 `scripts/verify/.shots/edge-direction-probe.mjs`，零 QCA、零浏览器）**：zustand 第 1 步 graph 出边 0 / 入边 **9** / 现亮边 **0**；第 4 步 1/2/1；第 7 步 2/1/2；第 11 步 8/0/8；第 3、5、11 步入边天然为 0 故**不许硬判**。另测出两套边不同源：第 5 步 `depIn=12` 而 graph 入边 0，第 1 步 `depOut=0` 而 graph 入边 9——因此反向 flow 只在 graph 确有对应边时生成，否则 `engine.tsx:164` 会把无 edgeId 的 flow 降级成机制带卡片、悄悄改面板内容，新增 J6 用 `cards.length` 逐步骤等值钉死。
 
 **裁定与文档动作**：neighbor 亮度用户拍 **0.55**（focus 1 / neighbor 0.55 / other 0.16，other 不得高于 0.16 即 L2.7 上限不回退）。接口增补两处由 CN 定并写进 HANDOFF §4：`focus.relationEdgeIds: string[]`、`flow.direction: 'in' | 'out'`（必填，由 graph 端点现场判定，不许从 payloadLabel 反解或按名特判）；`scene.ts` 本轮正式授权、只加这两字段，不动 schema 与 SCHEMA_VERSION。TASKS.md 的 L2.11 整段重写（旧稿把方向错放在节点亮度分档上，现改为亮度只分邻居/无关、方向体现在边）；HANDOFF 新增 §8.24 用户实测结果、§5 新增平台事项第 6 条（第 4 个随机仓库真实 QCA，未结 5 → **6 条**）、§9 追加四条、§10/§11 改写；PROGRESS 追加本节。零代码、零脚本改动、零 credits、零平台操作。
+
+## 50. V0.2.5 · L2.11 立项词三处裁定（2026-11-25，Qoder CN，纯文档轮）
+
+**背景**：执行方开工后回问三条决策点，全部指向我方判据，不是实现障碍。逐条只读核原文（`TASKS.md:154-166`、`HANDOFF.md:267-271`、`demo-mode-check.mjs:53-79/:96-97/:122-123/:150`、`panel.tsx:19/:57-61/:71-79`）后裁定：
+
+1. **落点漏项（第 7 类缺陷复发）**：J4 落地后首步亮边期望必然 0→9，而 `scripts/verify/demo-mode-check.mjs` 不在授权清单里，其 `:96/:97/:122/:123/:150` 五条 oracle 与 `:67-79` 两个 helper 全是出边语义，全量 verify 必红。裁定**授权纳入**，改动面锁死在「两个 oracle helper 改双向 + 那五条断言的期望值与 label」，其余 31 条零改动；并要求**迁移后的期望值从 `pack.json` 现场复算**（亮边 = `learningPath.steps[i].relationEdgeIds` ∩ graph 相端边；pulse = 出边取证集 ∪ 入边反向取证且 graph 有边集），禁止 import `buildScene` 或从 DOM 反推——同义反复的断言改坏实现也照样绿。落点由 8 文件升为 **9 文件**。
+2. **证据载体（J5 措辞过宽）**：原文「flow 必须带 `where`」与 §4「只加两字段」互斥。核出 `PanelRow` 的 `kind:'structure'` 行本来就带 `evidence: DemoEvidence`，且 `panel.tsx:57-61` 已按 `row.evidence.cite` 渲染 chip——出边 flow 今天就是这么走的（`buildScene.ts:104`）。裁定**复用 PanelRow，不新增第三字段**，`scene.ts` 授权面维持两处；红旗写明「把路径行号塞进 payloadLabel 冒充证据」与「cite.path 填成主体自己的文件」。
+3. **文案字面互斥（第 7 类同型）**：J5 的「不得出现『调用』字样」与我自己指定的「非调用事实」直接冲突。裁定**保留「非调用事实」**，作废裸子串黑名单，改为「必须含子串『被依赖』+『非调用事实』，只判子串不判整串」+ 肯定式正则黑名单 `/运行时|实际调用|真实调用|调用链|调用顺序|调用次数|执行过/`；out 边文案维持 L2.10 现串，不许为对称改动（否则把 `demo-mechanism-check.mjs` 的 out 断言也拖进本轮）。
+
+**顺带补的约束（执行方没问但会踩）**：反向 flow 的生成条件与 `edgeId` 必填一并写进 TASKS 目标 2——无 edgeId 的反向 flow 会经 `engine.tsx:163-164` 掉进机制带、破坏 J6；`fromModuleId`/`toModuleId` 按 graph 真实端点填（引用方 → 主体），`direction` 只作语义标记不翻转端点，因为 `panel.tsx:75-78` 的 `from → to` 读法依赖它，翻转即谎报方向（红线 6）。
+
+**本轮 CN 动作**：`TASKS.md` L2.11 四处改写（目标 2 补生成条件与端点、落点补第 9 个文件与允许改动面、J5 重写为 J5+J5c、验收补 oracle 独立性与五条迁移去向）；`HANDOFF.md` §4 接口增补补文案断言口径一条；PROGRESS 追加本节。零代码、零脚本改动、零 credits、零平台操作；平台未结仍 **6 条**。
