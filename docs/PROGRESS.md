@@ -909,3 +909,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **顺带补的约束（执行方没问但会踩）**：反向 flow 的生成条件与 `edgeId` 必填一并写进 TASKS 目标 2——无 edgeId 的反向 flow 会经 `engine.tsx:163-164` 掉进机制带、破坏 J6；`fromModuleId`/`toModuleId` 按 graph 真实端点填（引用方 → 主体），`direction` 只作语义标记不翻转端点，因为 `panel.tsx:75-78` 的 `from → to` 读法依赖它，翻转即谎报方向（红线 6）。
 
 **本轮 CN 动作**：`TASKS.md` L2.11 四处改写（目标 2 补生成条件与端点、落点补第 9 个文件与允许改动面、J5 重写为 J5+J5c、验收补 oracle 独立性与五条迁移去向）；`HANDOFF.md` §4 接口增补补文案断言口径一条；PROGRESS 追加本节。零代码、零脚本改动、零 credits、零平台操作；平台未结仍 **6 条**。
+
+## 51. V0.2.5 · L2.11 第二条落点补授权 + 入边归属不变量（2026-11-25，Qoder CN，纯文档轮）
+
+**执行方第二条提问**：`demo-mechanism-check.mjs:378` 的 structure 证据路径断言（`evidenceOK && files.has(cite.path)`）会被 J5 的「chip 指向引用方文件」打红，是否授权迁移。**裁定授权**——这是同一处不变量的第三个站点，我上一轮补落点时只补了 `demo-mode-check.mjs`，仍按 L2.10 的教训看漏了兄弟行。核原文确认 `:367`（stateDelta）、`:398`（branch/ops）、`:402`（expand 符号）三处同样用 `files.has`，但入边 flow 不产这三类行，**故零改动**；只有 `:378` 与 `:1137-1138`（合成夹具的「单步只读 entry/keySymbol 文件，未扫描 unrelated」读取集守卫）需要扩。
+
+**离线探针实测（`scripts/verify/.shots/in-edge-owner-probe.mjs`，纯 node 读 pack.json，零 QCA、零浏览器、零 credits）**：zustand 逐步「graphIn / depIn / 引用方文件属于某邻居模块 / 可生成入边 flow」= 第 1 步 9/12/11/11、第 2 步 1/1/0/0、第 3 步 0/0/0/0、第 4 步 2/2/2/2、第 5 步 0/12/10/**0**、第 6 步 1/1/1/1、第 7 步 1/1/1/1、第 8 步 1/2/2/2、第 9 步 1/1/1/1、第 10 步 1/3/0/0、第 11 步 0/0/0/0；合计可生成 18 条。据此定下**归属不变量**：入边 flow 的引用方文件必须 ∈ graph 那条入边邻居模块的 `entry`/`keySymbols`，否则不生成——否则 chip 与 `fromModuleId` 分属两模块即谎报来源（红线 6）。两处守卫因此扩成**闭集**「本模块文件 ∪ 已配对邻居模块文件」，而非「任意 `pack.files`」。
+
+**顺带堵掉的两个空真风险**：① J5 在「一条入边 flow 都没生成」时会真空通过，故新增 J5d 正向覆盖（第 1 步 ≥1、第 5 步必须 0——后者同时钉死「不许为入边造模块边」）；② 入边侧沿用与出边对称的独立 `.slice(0, 4)` 预算，第 1 步 pulse = 4 而亮边 = 9，二者本就不等，新增 J5e 禁止把 `:97` 写成 `pulses === activeEdges` 或放宽成 `<=`。
+
+**本轮 CN 动作**：`TASKS.md` 落点补 `demo-mechanism-check.mjs` 的允许改动面、新增 J5d/J5e；`HANDOFF.md` §4 增补入边归属不变量一条；PROGRESS 追加本节。零代码、零脚本改动（探针在 gitignored `.shots/`，非交付物）、零 credits、零平台操作；平台未结仍 **6 条**。
