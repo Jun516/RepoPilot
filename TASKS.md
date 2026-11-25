@@ -1,12 +1,12 @@
 # TASKS — 可本地完成的任务清单
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（坑与接口）。
-> **本轮派发范围：L1 → L14。** L15 起是储备，未获 Qoder 明确派发前不要做。
+> **本轮派发范围：L1 → L14，外加新立项的 L2.10（待派）与 L2.11（L2.10 签字前不要动）。** L15 起是储备，未获 Qoder 明确派发前不要做。
 > 每条任务的"验收"是完成定义，缺一不算完成。
 
 ## 模型分档（豆包 agent 内选用）
 
-- **Kimi K3.1 Pro（0.95x）+ 推理强度「高」**：L2、L2.5、**L2.7、L2.8**、L5.5、L6、L7、L8、L9、L12 —— 需要架构判断、视觉质量、协议语义，或失败代价高的。
+- **Kimi K3.1 Pro（0.95x）+ 推理强度「高」**：L2、L2.5、**L2.7、L2.8**、**L2.10、L2.11**、L5.5、L6、L7、L8、L9、L12 —— 需要架构判断、视觉质量、协议语义，或失败代价高的。
 - **Qwen 4 Max（0.47x）**：L3、L4、L5、L10、L11、L13、L14 —— 规格清楚、结果可判对错的机械活。
 - 判断依据不是价格而是**失败代价**：改错文案/接口能靠回归发现 → 便宜模型；改错编排、布局、协议 → 强模型。
 
@@ -112,6 +112,34 @@
   - **I6 不回退**：L2.9 的 **5959 条断言一条不减**；zoom 相关旧断言可迁移语义，但必须逐条列出去向；`camera` 仍按 HANDOFF §4 形状（改语义不改形状）。
 - **验收**：`npm run verify` 逐脚本 `PASS n/n` 求和 ≥ 5959 并单列本轮新增条数。截图必须包含 **zustand 步 1（只有 1 张 expand 卡的极端）、zustand 步 7、zustand 步 10（3 机制卡 + 2 结构卡）、httpie 步 10** 四张桌面，**外加 1 张 2560 宽窗口截图**（用户实际宽度——本缺陷在 1440 下只有 2.67×，脚本抓不到，2560 才是判据现场），以及 1 张 390×844 移动端。
 - **备注**：零 credits、零 schema 改动、零平台操作。**本轮不做**：留白的另两种解法（旁白进画布空白区、把已走过节点纳入视野）——后者与 L2.7「非当前步 opacity ≤ 0.2 且只保留 1 跳邻居」的焦点规则冲突，需用户另行裁定，不要自行实现。
+
+### L2.10 · 相机居中回归 + 画布高度不再钳死字高 + 回退布局归一化（L2.9R 打回项；2026-11-25 用户走查报出，含原 L2.9S 范围）
+
+- **判责与背景**：用户走查报「上方演示只占右边一小部分，左边和中间大片空白，有无完整上下文都一样」。CN 只读复核定位两条独立根因，**都不在卡片几何上**（卡宽已修好）：
+  1. **居中回归**：`web/src/lib/demo/camera.ts:49-50` 写 `x: viewportWidth / 2 - (x + width / 2) * zoom`，把可视窗口当成**原点在 (0,0)** 的矩形；而 `web/src/lib/demo/engine.tsx:186` 传进去的是 `{width: viewport.width / viewScale, height: viewport.height / viewScale}` —— viewBox 空间里**以 (600,310) 为中心**的矩形尺寸，原点被丢掉。L2.9 被删掉的那行 `layout.width / 2 - centerX * zoom` 是正确的，L2.9R 抽纯函数时把它改坏了。2560 窗口实测偏移约 +797px，方向正好把内容推向右侧。
+  2. **高度常量钳死 px/unit**：`engine.tsx:27` `CANVAS_MAX_HEIGHT_PX = 280` 使画布元素约 2136×280，SVG `meet` 取 `k = min(2136/1200, 280/620) = 0.4516`（受高钳制），于是 1200 单位的全布局只画 542px = **画布宽的 25%**，节点名 `12.5 × 0.4516 ≈ 5.6px`。留白与字小是同一个常量的两个症状，**不是镜头问题**（`maxZoom=1` 不动）。
+- **目标（三条，必须同时满足"仓库无关"与"窗口宽度无关"）**：
+  1. **修居中，并把视口形状定死成 viewBox 空间矩形**：`camera.ts` 的 `CameraViewport` 改为 `{ x, y, width, height }`（viewBox 单位），`fitViewport` 内部 `const centerX = viewport.x + viewport.width / 2`、返回 `x = centerX - (bounds.x + bounds.width / 2) * zoom`（y 同理）；`engine.tsx` 传 `{ x: (layout.width - w) / 2, y: (layout.height - h) / 2, width: w, height: h }`。**`zoom = min(maxZoom, fitted)`、`maxZoom = 1`、`padding = 16`（viewBox 单位）、`minZoom` 只产出 `belowReadableFloor` 这四条语义不得动**，退化输入（`viewport.height = 0`、`bounds.width = 0`）仍须返回有限值。
+  2. **画布高度从常量上限改为比例上限 + 可读下限**：`fitCanvasHeight` 的 `maxHeight` 参数形状不变（纯函数不读 DOM），由 `engine.tsx` 按 `window.innerHeight` 计算后传入：`CANVAS_MAX_HEIGHT_RATIO = 0.45`、`CANVAS_MIN_READABLE_HEIGHT_PX = 420`、`CANVAS_DESKTOP_HEIGHT_CAP_PX = 660`，取 `clamp(natural, 420, min(660, 0.45 × innerHeight))`。`showContext=true` 与移动端沿用现规则（`flex: 1 0 280px` / 270px），**不收缩**。
+  3. **回退 L2.9R 为满足 I4c 而改生产者的两处**（原 L2.9S，用户已裁定要做）：① `isoLayout.ts:58-78` 的等比归一化删除，`rawLeft/rawRight/offsetX/offsetY` 那套整体回到直接用 `ORIGIN_X/ORIGIN_Y` 布局，`IsoNodeLayout.scale` 字段**连同 `engine.tsx:286-295` 里所有 `* node.scale` 一起删掉**（不留恒 1 的乘数）；② `engine.tsx:8-19` `nameLines` 的 `clip` 11 字省略号截断去掉，恢复完整名称（两行换行规则保留）。宽内容由相机 `fitted < 1` 包含回来，**不靠缩小节点**。
+- **落点（写死，只许改这些）**：`web/src/lib/demo/camera.ts`、`web/src/lib/demo/engine.tsx`、`web/src/lib/isoLayout.ts`、`web/src/components/DemoView.css`、`scripts/verify/demo-engine-check.mjs`、`scripts/verify/demo-mechanism-check.mjs`、`docs/*`。要动别的文件先停下报备。**`packages/schema`、`web/src/lib/demo/scene.ts`、`artifacts/`、`AGENTS.md` 零改动**。
+- **判据（写成不变量，不许写"某步看起来正常"）**：
+  - **I8 居中（本轮核心新增）**：三仓库 × 桌面 1280/1440/1920/2560 四档 × `showContext` 两态，本步渲染内容包围盒的**屏幕中心与画布元素中心的偏差 ≤ 8px**。必须用页面坐标（`getBoundingClientRect`）判，不许用 `camera` 的局部坐标自证。
+  - **I9 可读下限**：桌面四档 × 三仓库逐步，`.demo-node-name` 实测字高 ≥ 9px；`showContext=true` 时全布局渲染宽 ≥ 画布元素宽的 55%。这两条是"只占一小部分"的直接判据，L2.9R 的 6436 条里没有任何一条测过它。
+  - **I7 跨仓库字高相等**（原 L2.9S 判据）：同窗口档下三仓库 `.demo-node-name` 的 computed font-size 相等（回退归一化后应为固定 12.5 viewBox 单位 × k，实测差值 ≤ 0.05px）。
+  - **I4c 改写**：旧断言「真实调用路径上 `bounds.width ≤ layout.width`」**作废并删除**，替为「`bounds` 允许超出 viewBox，须由合成夹具证明相机把它包含回来」——至少 `bounds.width = 1.44 × 1200 = 1728` 与 `bounds.height = 1.4 × 620 = 868` 两组，仍走 I4a 包含无例外、I4b `zoom ≤ 1`；`belowReadableFloor` 只作标记不参与钳制。真实路径改为输出各仓库实测最大 bounds 与是否越界（信息断言，不作红线）。
+  - **I6 不回退**：L2.9R 的 **6436 条断言一条不减**；I1/I2/I3（卡宽）与 I5（DOM scale ≤ 1）原样保留；居中相关的旧断言可迁移语义但必须逐条列出去向；`camera` 仍按 HANDOFF §4 形状（改语义不改形状）。
+- **明确不做**：不放开 `zoom > 1`（用户裁定仍生效）；不做「让 `isoLayout` 列距随画布宽高比横向铺展」——那会把布局变成窗口宽度的函数、破坏可复现性，已记 HANDOFF §9 待用户另行裁定；不做 L2.11 的方向化焦点。
+- **验收**：`npm run verify` 逐脚本 `PASS n/n` 求和 ≥ 6436 并单列本轮新增条数；`npm run typecheck` 两个 workspace + `npm run build` 通过；防线自测 14/14 不减少。截图必含 **zustand 步 7、httpie 步 10、httpie 完整上下文（证越界内容被相机包含而非缩小）、2560 宽窗口一张、390×844 移动端一张**，另附 I8 偏差实测数值表（三仓库 × 四档）。
+- **备注**：零 credits、零 schema 改动、零平台操作。**模型：Kimi K3.1 Pro 0.95x + 推理强度「高」**（判断型：本轮要改判据 I4c 并迁移旧断言，不是机械活）。
+
+### L2.11 · 焦点方向化 + 邻居亮度分层（依赖 L2.10 已交付；**L2.10 用户签字前不要动**）
+
+- **目标**：用户报「有些步骤该模块只是单纯亮起来，没有与其他模块的交互，而学习地图里有明显交互」。要区分两种成因：① 该步 `graph.edges` 里真没有与本模块相连的边（数据事实，只能靠文案说明，不许造边）；② 有边但邻居与 out/in 方向同样暗到 0.16，视觉上等于不存在。本轮修 ②。
+- **落点**：`web/src/lib/demo/derive/buildScene.ts:87`（`neighbors` 现在是 `[...new Set(edges.flatMap(e => [e.from, e.to]))]` 的**无向并集**，要拆成 out/in 两个方向集合）、`engine.tsx` 节点 class、`DemoView.css`（`:175` 现只有 `is-neighbor { opacity: 0.16 }` 与 `:158/:159` 的活动边通道）、`scripts/verify/demo-engine-check.mjs:738`（现硬相等 `opacity === 0.16`，即 L2.7 单档焦点判据，必须**迁移不是删除**）。
+- **判据**：三档亮度 `active = 1` > `out/in 邻居 ≥ 0.45` > `其余 1 跳邻居 ≤ 0.2`（L2.7 上限不回退）；方向必须由 `pack.graph.edges` 现场复算（`from === step.moduleId` → out，`to === step.moduleId` → in），**不许按仓库名/层名/模块名特判**；L2.7「只保留 1 跳邻居」与「显示完整上下文」开关不改；成因 ① 的步骤要在面板明写「本步无结构连接」而不是画假边。
+- **验收**：`npm run verify` 求和不低于 L2.10 交付后的条数并单列新增；`demo-engine-check.mjs:738` 的迁移逐条列去向；三仓库逐步实测截图 + 2560 档 + 移动端各 1 张；0 控制台错误。
+- **备注**：零 credits、零 schema 改动。**模型：Kimi K3.1 Pro 0.95x + 推理强度「高」**（要迁移 L2.7 判据，属判断型）。
 
 ### L3 · 开放题（`open`）UI 与判分接口
 
