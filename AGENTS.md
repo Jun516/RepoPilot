@@ -52,6 +52,7 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 - `npm run typecheck` 两个 workspace 通过；改动 web 时 `npm run build` 通过。
 - 防线自测（`npm run validate`）用例数不减少且全绿。
 - **前端改动**：用 puppeteer + 系统 Edge 实测并给通过条数（配方见 HANDOFF「验证复跑配方」）。没有实测证据不要说"已完成"。
+- **全量 `npm run verify` 不派给执行方，也不写进任务表的验收条目**（用户 2026-11-25 三次裁定，原话「以后真的不要把全量验收之类的加入到优化任务中去了，就算要验收不是放在测试清单那一环就是放在上线部署前」）。执行方定位与自证**只跑受影响的那一个 check 脚本**（如 `node scripts/verify/demo-engine-check.mjs`）；全量由用户在「测试清单」环节或上线前自己跑一次。任务描述里写"≥ 上一轮总数"这类求和条件属历史遗留，后续轮次不再新增。
 - `docs/HANDOFF.md` 已按下面格式更新。
 - `docs/PROGRESS.md` 已**追加**本轮小节（做了什么 + 关键证据，只追加、不重写历史）。HANDOFF 会被下一轮覆盖，PROGRESS 才是版本台账——只改 HANDOFF 等于本轮历史丢失。
 - 已提交 commit（消息格式见下）。
