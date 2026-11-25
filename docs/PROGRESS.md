@@ -875,3 +875,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **最终可数证据**：同一次 `npm run verify` 为 **12/12 scripts、7672/7672、0 FAIL**；分解 `7/7、42/42、15/15、55/55、22/22、28/28、36/36、3230/3230、4181/4181、18/18、11/11、27/27`，相对 6436 新增 1236。两个 workspace typecheck 通过；web build 462 modules，密钥扫描 120 files / 0 hits；zustand 防线 14/14；纯相机 16/16；浏览器 console/pageerror 0。最终完整日志 `scripts/verify/.shots/l2.10-verify-final.log`。
 
 **截图与未结项**：五张 L2.10 截图已生成、核对尺寸并人工查看，文件名与 1440×900 / 2560×900 / 390×844 尺寸写入 HANDOFF §8.21。900 档名义字号约 8.47px 是矮视口物理限制；2560 稀疏步留白受 `maxZoom=1` 约束；390 字小是宽度绑定，均未冒充根治。HANDOFF §8.21 已在原位置整段重写为 L2.10 版 11 条用户清单，旧版未留在该节。等待用户 Windows cmd 复跑、截图走查和第 4 个随机仓库验收；L2.11 未触碰，平台未结仍 5 条。
+
+## 48. V0.2.5 · L2.10 CN 只读复核（2026-11-25，`720fd2d`，纯取证轮）
+
+**性质**：CN 侧只读取证，不是用户验收。手段为 `git show --stat/--name-status` 对 `b7c3cf1`、`camera.ts` 与 `isoLayout.ts` 全文、`engine.tsx` / `DemoView.css` / 两个 verify 脚本定点 diff、共享 helper `cameraFitOK()` 与 `expectedCanvasHeight()` 新旧对照，以及 `r.ok` 标签集合差分探针。**未跑** typecheck / build / verify——§8.21 的 11 条由用户 cmd 亲自执行。
+
+**结论：L2.10 成立，不打回，零追问项。** 范围恰 8 文件、保护路径与 L2.11 三处零命中、工作树干净；居中取带原点中心且 `maxZoom` 在函数入口夹死为 1、全仓无 `Math.max(minZoom` 复活；`node.scale` 与归一化、11 字截断确实回退；I8 用 `getBoundingClientRect()` 页面坐标（所以 0.0000453px 是可信残差）；I9 用实测 `screenHeight` 而非从 `fontSize` 反推，I7 用 nominal 值隔离生产者——两条 oracle 分工正确，CN 上轮担心的假绿没有发生。计数分解 `7+42+15+55+22+28+36+3230+4181+18+11+27=7672` 手算吻合，+1236 全落在 engine/mechanism，10 个旧脚本计数未动。
+
+**断言迁移对账**：mechanism 标签 77→85、旧标签零消失；engine 93→94、5 条 GONE 每条有语义后继，其中两条 `[I4c]`（viewBox 固定、fitted 下界高于可读阈值）是 `b7c3cf1` 明令作废的。CN 唯一追问已自证闭合：GONE 的「viewBox 固定为 1200×620」从 `b7c3cf1:537` 起就并在 `cameraFitOK()` 合取里（现 engine:571 / mechanism:44），删的是重复标签；16px 留白同理落在共享 helper 的 `(viewport − 32)` 项，且改为随视口重算，比旧写死一档更严。
+
+**取证方法学两处新坑**：比较跨版本断言必须看标签集合差分而非条数；`git show HEAD^:file` 在 cmd.exe 里 `^` 被当转义符吃掉、`bash` 双引号内的 `node -e` 会吞 `$`——两次探针因此返回假的「零增删」，改为写 `.mjs` 文件并显式传 sha 后才拿到真数据。
+
+**本轮 CN 动作**：`AGENTS.md` verify 计数 6436 → **7672（L2.10 起）**；HANDOFF 新增 §8.23、§10 改写（含 L2.11 行号需重定位）、§11 追加四条口径并把 AGENTS 同步职责写进边界条；PROGRESS 追加本节。零代码、零脚本改动、零 credits、零平台操作；平台未结仍 **5 条**。

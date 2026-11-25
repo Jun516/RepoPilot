@@ -722,10 +722,11 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **停在用户验收点**：由用户在 Windows cmd 原样执行 §8.21 的 L2.10 版 11 条清单，核对精确 7672 分解、五张截图与第 4 个随机仓库。本地全绿不代替用户签字。
-2. **用户签字后再开 L2.11**：焦点方向化与邻居亮度分层必须迁移旧 opacity 判据，不得删除覆盖；本轮没有提前实现。
+1. **停在用户验收点**：CN 已对 `720fd2d` 做完只读复核（§8.23，结论不打回、零追问项）。由用户在 Windows cmd 原样执行 §8.21 的 L2.10 版 11 条清单，核对精确 7672 分解、五张截图与第 4 个随机仓库。本地全绿不代替用户签字。
+2. **用户签字后再开 L2.11**：焦点方向化与邻居亮度分层必须迁移旧 opacity 判据，不得删除覆盖；本轮没有提前实现。行号需按 L2.10 落地后的文件重新定位（`buildScene.ts:87` 的无向 `neighbors`、`demo-engine-check.mjs:738` 的 `opacity === 0.16` 硬等值）。
 3. **两个观感问题分开裁定**：390 宽度绑定与宽屏留白都不是调高度可通解；若用户要改，应分别讨论移动端布局/横向提示和 `zoom>1` 或可复现布局铺展，不能混入已交付判据。
 4. **平台未结仍 5 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续留给 CN；第 4 个随机仓库 pack 若需真实 QCA，也由平台侧提供。
+5. **台账计数已同步**：AGENTS.md 的 `npm run verify` 注释从 6436 改为 **7672（L2.10 起）**，6436 降级为 L2.9R 历史值。
 
 ## 11. 给 Qoder 的记忆更新
 
@@ -736,8 +737,12 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **真实场景不强制 `z<1`**：越界内容在 `z=1` 时也可能完整包含；`fitted<1` 分支由 1728/868 合成夹具证明。测试要区分真实输入域信息与合成分支覆盖。
 - **L2.10 最终本地证据**：12 脚本 / **7672/7672** / 0 FAIL；分解 `7+42+15+55+22+28+36+3230+4181+18+11+27=7672`，相对 6436 新增 1236。纯相机 16/16、zustand 防线 14/14、两个 workspace typecheck、build 462 modules + 120 files 0 hits，console/pageerror 0。最终日志 `l2.10-verify-final.log`，不是用户验收。
 - **HANDOFF 清单已原位替换**：§8.21 现在是唯一 L2.10 版 11 条用户清单，旧 L2.9R 的 6436、I4c 下界、280px 收缩和六张旧截图不再作为当前预期；§8.22 之后是历史复核，不得误当待跑清单。
-- **边界继续有效**：本轮恰好 6 个源码/测试 + HANDOFF/PROGRESS 共 8 文件；schema/scene/artifacts/TASKS/AGENTS/L2.11 零改动。禁止真实 QCA、SQL、平台操作、读取 `pipeline/.env`；git 只显式 add 本轮文件。
-- **下一步**：等待用户 cmd 复跑、截图走查与第 4 个随机仓库验收；不要自行开始 L2.11。平台未结仍 5 条。
+- **边界继续有效**：本轮恰好 6 个源码/测试 + HANDOFF/PROGRESS 共 8 文件；schema/scene/artifacts/TASKS/L2.11 零改动。禁止真实 QCA、SQL、平台操作、读取 `pipeline/.env`；git 只显式 add 本轮文件。AGENTS.md 由 CN 在复核轮同步（verify 计数 6436 → 7672），执行方不碰。
+- **复核取证用标签差分，不用条数**：判断「旧断言是否被悄悄放宽」要比较两个显式 sha 之间 `r.ok(` 的标签集合（新增/消失各列出），条数只证明增长不证明迁移。本仓库探针 `scripts/verify/.shots/assert-label-diff.mjs`（gitignored）即为此写。
+- **Windows/cmd 取证两个坑**：`git show HEAD^:file` 在 cmd.exe 里 `^` 被当转义符吃掉、静默退化成 `HEAD:file`，会得到假的「零增删」；bash 双引号里的 `node -e` 会吞 `$`，模板串探针根本不再跑。跨版本比较一律传显式 sha、并把脚本写成 `.mjs` 文件而不是内联。
+- **共享 helper 才是硬约束的家**：viewBox 恒 1200×620、16px padding、`z ≤ maxZoom` 都并进了 `cameraFitOK()`（engine:571 / mechanism:44），逐视口独立标签删掉不等于覆盖丢失。删标签前必须先 grep 该条件是否已在共享判定里，否则会误报回归。
+- **两条字号 oracle 分工不许混用**：I9 用 SVG 文本 `getBoundingClientRect().height`（含相机 `zoom` 与 meet 因子 `k`）；I7 用 nominal `fontSize × viewScale` 隔离生产者写的字号。用不含 zoom 的量冒充屏幕实测字高 = 假绿。
+- **下一步**：L2.10 已交付并经 §8.23 只读复核（不打回、零追问项），等待用户 cmd 复跑 §8.21 的 11 条、截图走查与第 4 个随机仓库验收；不要自行开始 L2.11。平台未结仍 5 条。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
@@ -1155,3 +1160,21 @@ npm run dev --workspace=@repopilot/web
    `engine.tsx:286-295` 把 `node.scale` 同时乘到卡片尺寸和 `fontSize`，而 `fitViewport` 的 `maxZoom` 恒 1 无法把它抬回来。后果：**httpie 的节点比另外两个仓库小 7%，包括那些本来不需要缩的稀疏步**（完整上下文视图两者等价，差异只在稀疏步）。grep `scripts/verify/*.mjs` 对 `demo-node-name` / `node.scale` **零命中**——L2.9 被打回的理由是「5959 条里没一条测卡片尺寸」，同一个盲区现在搬到了画布节点上。
 2. **`nameLines` 的 11 code point 截断（加 `…`）对三个仓库全都生效，但两个仓库 `scale=1`。** 他记录的理由是「防止文字 bbox 反超节点卡片」，算术上站不住：`scale=0.9299` 时卡片宽 152.5 局部单位，12 个等宽字符在 11.62px 下约 84 单位，远未溢出。所以这条改动没换来任何东西，代价是长名从「两行 24 字」变成「两个省略号」，且是用户可见的内容变化，不在派发的三条目标里。
 3. **根因在我，不在执行方。** 我把 I4c 写成「断言真实调用路径上 `bounds.width ≤ layout.width`」，而这条前提在旧实现里就是假的（httpie 最右节点 x=1366 > 1200，CN 复算与他实测一致）。**把未证实的前提写成断言，执行方最省事的满足方式是去改生产者，而不是回头质疑判据**——这正是本会话第 5 个判据缺陷，模式与前四个不同：前四次是我看错了现象，这次是我造的断言反向塑造了代码。正确写法应是「`bounds` 允许超出 viewBox，须有合成夹具证明相机会把它包含回来」，相机本来就能处理（`fitted < 1` 即可），归一化从来不是必需的。
+
+### 8.23 CN 只读复核（2026-11-25，L2.10 交付 `720fd2d`，**不是用户验收**）
+
+取证手段（全程只读，零 verify/build/typecheck 执行，零平台操作）：`git show --stat/--name-status` 对父提交 `b7c3cf1`、`camera.ts` 与 `isoLayout.ts` 全文、`engine.tsx` / `DemoView.css` / 两个 verify 脚本定点 diff、共享 helper `cameraFitOK()` 与 `expectedCanvasHeight()` 新旧对照、`r.ok` 标签集合差分探针（`scripts/verify/.shots/assert-label-diff.mjs`，gitignored）。
+
+成立项（逐条对应我的 L2.10 派发）：
+
+- **范围**：恰好 8 文件 = 6 源码/测试 + HANDOFF/PROGRESS；schema、`SCHEMA_VERSION`、`scene.ts`、`buildScene.ts`、`packages/pipeline/functions`、`artifacts/`、`web/public/data`、依赖清单零命中；L2.11 三处未提前动；工作树干净。
+- **居中**：`camera.ts:37-38` 中心取 `viewport.x + width/2`、`viewport.y + height/2`，早退分支与主分支共用同一中心；`zoom = Math.min(maxZoom, fitted)` 且 `maxZoom` 在入口再夹 `Math.min(1, …)`——「永不放大」写进函数而非调用点。全仓无 `Math.max(minZoom` 复活，`minZoom` 只产 `belowReadableFloor`。
+- **两态同一高度函数**：`CANVAS_MAX_HEIGHT_RATIO=0.45`、`CANVAS_MIN_READABLE_HEIGHT_PX=420`、`CANVAS_DESKTOP_HEIGHT_CAP_PX=660` 三常量齐备；`natural → max(420, natural)` 单跳与完整上下文只差 bbox 来源；`data-fit-content` 两段 280 fallback 与移动端 270 未被顺手改。
+- **回退**：`isoLayout.ts` 只剩 `ISO_VIEW_WIDTH/HEIGHT`，全局归一化、`node.scale`、`rawLeft/offsetX` 全部消失；`nameLines` 不再按 11 字符截断加省略号。
+- **I8 是页面坐标**：`getBoundingClientRect()` 内容并集中心 vs 画布中心、欧氏距离，所以 0.0000453px 是可信残差而不是 viewBox 里的假精度。
+- **I9 用实测字高**：取 SVG 文本 `getBoundingClientRect().height`（含相机 `zoom` 与 meet 因子 `k`），不是从 `fontSize` 反推；I7 则用 nominal `fontSize × viewScale` 隔离生产者——两条 oracle 分工正确，我上轮担心的「用不含 zoom 的量冒充实测」没有发生。
+- **计数分解吻合**：`7+42+15+55+22+28+36+3230+4181+18+11+27 = 7672`（手算），相对 6436 的 +1236 全部落在 engine(+64)/mechanism(+1172)，10 个旧脚本计数一字未动，不是合并脚本或放宽判据凑的。
+- **断言迁移可追**：mechanism 标签集 77→85，**旧标签零消失**；engine 93→94，5 条 GONE 每条都有语义后继——`镜头按实测 bbox 拟合且不越过硬上限` → `I4a/I4b 包含实测 bounds 且永不放大（允许局部越界）`；`单跳画布按内容比例收缩且保留 16px 留白` → `I9 单跳矮视口 clamp 生效且画布高度 ≥ 420px`；`完整上下文按实测 bbox 拟合且恢复 flex 1 0 280px` → `完整上下文共用实测 bbox fit 与 I9 矮视口 clamp`；两条 `[I4c]`（viewBox 固定、fitted 下界高于可读阈值）是我在 `b7c3cf1` 明令作废的。
+- **我唯一的追问已自证闭合**：GONE 的「`[I4c] *px viewBox 固定为 1200×620`」并非失去覆盖——该条件从 `b7c3cf1:537` 起就在 `cameraFitOK()` 的合取里（现 `demo-engine-check.mjs:571`、`demo-mechanism-check.mjs:44`），被删的只是逐视口重复标签；16px 留白同理落在共享 helper 的 `(viewport − 32)` 项，且它现在随视口重新计算，比旧标签写死一档更严。
+
+结论：**L2.10 成立，不打回**，无需向执行方追问。停在用户 cmd 亲跑 §8.21 的 L2.10 版 11 条 + 五张截图走查 + 第 4 个随机仓库；本地全绿不代替签字。
