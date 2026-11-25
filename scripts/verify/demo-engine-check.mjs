@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { posix } from 'node:path'
 import { checkCitation } from '../../packages/evidence/src/index.ts'
@@ -95,8 +97,8 @@ function expectedMetrics(pack, index) {
 }
 
 function neighborhood(pack, index) {
-  const id = pack.learningPath.steps[index].moduleId
-  const edges = pack.graph.edges.filter((edge) => edge.from === id || edge.to === id)
+  const step = pack.learningPath.steps[index], id = step.moduleId
+  const edges = pack.graph.edges.filter((edge) => step.relationEdgeIds.includes(edge.id) && (edge.from === id || edge.to === id))
   return { edges, ids: [...new Set([id, ...edges.flatMap((edge) => [edge.from, edge.to])])] }
 }
 
@@ -244,28 +246,44 @@ function sourceOracle(pack) {
 function expectedFlows(pack, step, oracle) {
   if (!pack.symbols.length) return []
   const paths = modulePaths(pack, step.moduleId)
-  return pack.depEdges.filter((edge) => paths.has(edge.from)).slice(0, 4).flatMap((edge) => {
+  const evidenceFor = (edge) => {
     const statement = oracle.read(edge.from).imports.find((item) => item.kind === edge.kind && item.typeOnly === edge.typeOnly
       && oracle.resolve(edge.from, item.specifier) === edge.to)
-    if (!statement) return []
-    const cite = { ...lineCite(pack, edge.from, statement.line), anchor: sourceLine(pack, { path: edge.from, startLine: statement.line })?.trim() }
-    if (!citationValid(pack, cite, 'oracle:dependency')) return []
+    if (!statement) return undefined
+    const cite = { ...lineCite(pack, edge.from, statement.line), anchor: sourceLine(pack, { path: edge.from, startLine: statement.line }) }
+    return citationValid(pack, cite, 'oracle:dependency') ? { cite, where: `dependency:${edge.from}:${edge.to}` } : undefined
+  }
+  const outgoing = pack.depEdges.filter((edge) => paths.has(edge.from)).slice(0, 4).flatMap((edge) => {
+    const evidence = evidenceFor(edge)
+    if (!evidence) return []
     const targets = pack.modules.filter((module) => modulePaths(pack, module.id).has(edge.to))
     const target = targets.find((module) => module.id !== step.moduleId) ?? targets[0]
     if (!target) return []
     const graph = pack.graph.edges.find((item) => item.from === step.moduleId && item.to === target.id && step.relationEdgeIds.includes(item.id))
-    return [{ action: { kind: 'flow', edgeId: graph?.id, fromModuleId: step.moduleId, toModuleId: target.id,
+    return [{ depEdge: edge, action: { kind: 'flow', edgeId: graph?.id, direction: 'out', fromModuleId: step.moduleId, toModuleId: target.id,
       payloadLabel: `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实` },
-      row: { kind: 'structure', text: sourceLine(pack, cite), evidence: { cite, where: `dependency:${edge.from}:${edge.to}` } } }]
+      row: { kind: 'structure', text: sourceLine(pack, evidence.cite), evidence } }]
   })
+  const incoming = pack.depEdges.filter((edge) => paths.has(edge.to)).flatMap((edge) => {
+    const graph = pack.graph.edges.find((item) => step.relationEdgeIds.includes(item.id) && item.to === step.moduleId
+      && modulePaths(pack, item.from).has(edge.from))
+    if (!graph) return []
+    const evidence = evidenceFor(edge)
+    if (!evidence) return []
+    return [{ depEdge: edge, action: { kind: 'flow', edgeId: graph.id, direction: 'in', fromModuleId: graph.from, toModuleId: graph.to,
+      payloadLabel: `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实` },
+      row: { kind: 'structure', text: sourceLine(pack, evidence.cite), evidence } }]
+  }).slice(0, 4)
+  return [...outgoing, ...incoming]
 }
 
 function assertStepEvidence(prefix, pack, step, state, oracle, flowPlan) {
   const paths = modulePaths(pack, step.moduleId)
   const assertCite = (evidence, tag, single = true) => {
     const cite = evidence?.cite
-    r.ok(`${prefix} ${tag} 真实 checkCitation + 本步文件/原文行`, !!evidence?.where
-      && citationValid(pack, cite, evidence.where) && paths.has(cite.path)
+    const pairedIncoming = flowPlan.some((item) => item.action.direction === 'in' && same(item.row.evidence, evidence))
+    r.ok(`${prefix} ${tag} 真实 checkCitation + 本步文件或已配对入边引用方原文行`, !!evidence?.where
+      && citationValid(pack, cite, evidence.where) && (paths.has(cite.path) || pairedIncoming)
       && (!single || (cite.startLine === cite.endLine && !!sourceLine(pack, cite)?.trim())), JSON.stringify(cite))
   }
   const assertSymbol = (ref, tag) => {
@@ -277,7 +295,9 @@ function assertStepEvidence(prefix, pack, step, state, oracle, flowPlan) {
   const states = step.actions.filter((action) => action.kind === 'stateDelta')
   const branches = step.actions.filter((action) => action.kind === 'branch')
   const expands = step.actions.filter((action) => action.kind === 'expand')
-  r.ok(`${prefix} 动作上限 flow4/invoke2/state2/branch1/expand3`, flowPlan.length <= 4
+  r.ok(`${prefix} 动作上限 out-flow4/in-flow4/invoke2/state2/branch1/expand3`,
+    flowPlan.filter((item) => item.action.direction === 'out').length <= 4
+    && flowPlan.filter((item) => item.action.direction === 'in').length <= 4
     && invokes.length <= 2 && states.length <= 2 && branches.length <= 1 && expands.length <= 1
     && expands.every((action) => action.symbols.length > 0 && action.symbols.length <= 3))
   const module = pack.modules.find((item) => item.id === step.moduleId)
@@ -474,11 +494,12 @@ async function snapshot(page, root = APP) {
         kinds: [...group.querySelectorAll('.demo-action-card')].map((card) => card.dataset.actionKind) })),
       nodes: all('.demo-node').map((el) => ({
         id: el.dataset.moduleId, active: el.dataset.active === 'true', index: Number(el.dataset.stepIndex),
+        relation: el.dataset.relation, dataVisible: el.dataset.visible,
         visible: visible(el), display: getComputedStyle(el).display,
         opacity: Number(getComputedStyle(el).opacity), ariaHidden: el.getAttribute('aria-hidden'), tabIndex: el.tabIndex,
       })),
       edges: all('.demo-edges > g').map((el) => ({
-        id: el.dataset.edgeId, active: el.dataset.active === 'true', visible: visible(el),
+        id: el.dataset.edgeId, active: el.dataset.active === 'true', flowing: el.dataset.flowing === 'true', visible: visible(el),
       })),
       flowEdges: all('.demo-edge-pulse animateMotion').map((el) => el.closest('[data-edge-id]')?.dataset.edgeId),
       flowPaths: all('.demo-edge-flow').length,
@@ -741,13 +762,22 @@ async function checkRealRepo(page, meta, pack) {
     const flows = step.actions.filter((action) => action.kind === 'flow')
     // 多条源码依赖可能映射到同一模块边；图中只激活一条，旁白仍保留全部 flow。
     const flowIds = [...new Set(flows.flatMap((flow) => flow.edgeId === undefined ? [] : [flow.edgeId]))]
+    const outFlows = flows.filter((flow) => flow.direction === 'out'), inFlows = flows.filter((flow) => flow.direction === 'in')
+    const incomingPlan = flowPlan.filter((item) => item.action.direction === 'in')
+    const legacyMechanisms = step.actions.filter((action) => ['invoke', 'stateDelta', 'branch'].includes(action.kind))
+    const legacyExpands = step.actions.filter((action) => action.kind === 'expand')
+    const legacyOutFlows = flowPlan.filter((item) => item.action.direction === 'out')
+    const legacyTier = legacyMechanisms.length ? 'mechanism' : legacyOutFlows.length || legacyExpands.length ? 'structural' : 'narration'
+    const legacyCards = legacyTier === 'narration' ? 0 : legacyMechanisms.length + legacyExpands.length
+      + legacyOutFlows.filter((item) => item.action.edgeId === undefined).length
     r.ok(`${p} 原始 relationEdgeIds = 当前模块单跳关系`, sameIds(input.relationEdgeIds, edgeIds))
     r.ok(`${p} DOM step/module/title 与 pack 一致`, state.index === index && state.stepId === input.id
       && state.moduleId === input.moduleId && state.title === input.title)
     r.ok(`${p} scene/DOM/badge tier = mechanism > structural > narration（按证据动作）`, step.tier === tier && state.tier === tier && state.badgeTier === tier
       && state.badgeText.includes({ mechanism: '源码机制', structural: '结构演示', narration: '无行为证据' }[tier]))
-    r.ok(`${p} focus 恰一条且邻居/镜头聚焦集正确`, focus.length === 1 && focus[0].moduleId === input.moduleId
-      && sameIds(focus[0].neighbors, near.ids.filter((id) => id !== input.moduleId)) && sameIds(step.camera.focusModuleIds, near.ids))
+    r.ok(`${p} focus 恰一条且邻居/relationEdgeIds/镜头聚焦集正确`, focus.length === 1 && focus[0].moduleId === input.moduleId
+      && sameIds(focus[0].neighbors, near.ids.filter((id) => id !== input.moduleId))
+      && sameIds(focus[0].relationEdgeIds, edgeIds) && sameIds(step.camera.focusModuleIds, near.ids))
     r.ok(`${p} 动作/面板/DOM 类型与计数精确对应，无运行时量`, step.actions.length > 0
       && step.actions.every((action) => ['focus', 'flow', 'invoke', 'stateDelta', 'branch', 'expand'].includes(action.kind))
       && step.panel.every((row) => ['metrics', 'evidenceOnly', 'stateDelta', 'calls', 'ops', 'structure'].includes(row.kind))
@@ -756,25 +786,66 @@ async function checkRealRepo(page, meta, pack) {
       && state.forbiddenActions === step.actions.filter((action) => ['stateDelta', 'invoke'].includes(action.kind)).length
       && state.runtimeValues === 0 && sameIds(state.rowKinds, step.panel.map((row) => row.kind).filter((kind) => kind !== 'evidenceOnly'))
       && (tier !== 'narration' || (step.actions.length === 1 && state.cards.length === 0)))
-    r.ok(`${p} flow 源自 depEdges 真实 import/reexport/require，方向/payload/可选 graph 映射精确`,
-      same(flows, flowPlan.map((item) => item.action)) && flows.length <= 4)
+    r.ok(`${p} flow 源自 depEdges 双向真实 import/reexport/require，端点/direction/payload/graph 映射精确`,
+      same(flows, flowPlan.map((item) => item.action)) && outFlows.length <= 4 && inFlows.length <= 4)
+    const incomingChecks = incomingPlan.map((item) => {
+      const evidence = item.row.evidence, ownerFiles = modulePaths(pack, item.action.fromModuleId)
+      const checks = {
+        structure: item.row.kind === 'structure',
+        where: evidence.where.startsWith('dependency:'),
+        depFrom: evidence.cite.path === item.depEdge.from,
+        owner: ownerFiles.has(evidence.cite.path),
+        notCurrent: !modulePaths(pack, input.moduleId).has(evidence.cite.path),
+        citation: citationValid(pack, evidence.cite, evidence.where),
+        panel: step.panel.some((row) => same(row, item.row)),
+        chip: state.sourceRows.some((row) => row.kind === 'structure' && row.text.includes(item.row.text)
+          && row.chips.includes(`${evidence.cite.path}:${evidence.cite.startLine}`)),
+      }
+      return { path: evidence.cite.path, line: evidence.cite.startLine, checks,
+        dom: state.sourceRows.filter((row) => row.kind === 'structure' && row.chips.some((chip) => chip?.includes(evidence.cite.path))) }
+    })
+    r.ok(`${p} J5/J5d 每条入边 flow 配引用方 structure 证据，cite 属于 graph.from 邻居模块且验源零错误`,
+      incomingChecks.every((item) => Object.values(item.checks).every(Boolean)),
+      JSON.stringify(incomingChecks.filter((item) => !Object.values(item.checks).every(Boolean)).slice(0, 2)))
+    r.ok(`${p} J5c 入边文案含被依赖/非调用事实且无肯定式运行时语义，out 文案保持原样`,
+      inFlows.every((flow) => flow.payloadLabel.includes('被依赖') && flow.payloadLabel.includes('非调用事实')
+        && !/运行时|实际调用|真实调用|调用链|调用顺序|调用次数|执行过/.test(flow.payloadLabel))
+      && same(outFlows.map((flow) => flow.payloadLabel), flowPlan.filter((item) => item.action.direction === 'out').map((item) => item.action.payloadLabel)))
+    r.ok(`${p} J6 入边 edgeId 必填，机制带 cards.length 与 L2.10 逐步基线一致(${legacyCards})`,
+      inFlows.every((flow) => typeof flow.edgeId === 'string' && flow.edgeId.length > 0) && state.cards.length === legacyCards,
+      JSON.stringify({ actual: state.cards.length, legacyCards }))
+    if (meta.id === 'zustand' && index === 0) {
+      r.ok(`${p} J5d 防空真：首步至少一条真实入边 flow`, inFlows.length >= 1)
+      r.ok(`${p} J5e 首步亮边 9 / pulse 4（入边成功集独立 cap）`, edgeIds.length === 9 && flowIds.length === 4
+        && state.edges.filter((edge) => edge.active).length === 9 && state.flowEdges.length === 4)
+    }
+    if (meta.id === 'zustand' && index === 4) {
+      r.ok(`${p} J5d 第 5 步 depIn≠graphIn，入边 flow 必须 0`, inFlows.length === 0
+        && near.edges.filter((edge) => edge.to === input.moduleId).length === 0)
+    }
     r.ok(`${p} duration 精确为 1600 + actions.length × 420`, step.durationMs === 1600 + step.actions.length * 420)
     const actionCites = assertStepEvidence(p, pack, step, state, oracle, flowPlan)
     r.ok(`${p} 所有 DOM 节点保留且步骤标识正确`, sameIds(state.nodes.map((node) => node.id), pack.modules.map((module) => module.id))
       && state.nodes.every((node) => node.index === pack.learningPath.steps.findIndex((item) => item.moduleId === node.id)))
     r.ok(`${p} 默认可见节点严格等于当前 + 单跳集`, state.context === false && sameIds(state.nodes.filter((node) => node.visible).map((node) => node.id), near.ids))
-    r.ok(`${p} 非单跳节点真正 display:none / aria-hidden / 不可聚焦`,
-      state.nodes.filter((node) => !near.ids.includes(node.id)).every((node) => node.display === 'none' && node.ariaHidden === 'true' && node.tabIndex === -1))
-    r.ok(`${p} 当前唯一高亮，所有可见非当前节点 opacity=.16`,
+    r.ok(`${p} J2 非单跳节点 display:none / data-visible=false / aria-hidden / 不可聚焦`,
+      state.nodes.filter((node) => !near.ids.includes(node.id)).every((node) => node.display === 'none'
+        && node.dataVisible === 'false' && node.relation === 'other' && node.ariaHidden === 'true' && node.tabIndex === -1))
+    r.ok(`${p} J1/J2 单跳三档 computed opacity = focus 1 / neighbor .55 / other .16`,
       sameIds(state.nodes.filter((node) => node.active).map((node) => node.id), [input.moduleId])
-      && state.nodes.filter((node) => node.visible).every((node) => Math.abs(node.opacity - (node.active ? 1 : 0.16)) < 0.005))
+      && state.nodes.every((node) => node.relation === (node.active ? 'focus' : near.ids.includes(node.id) ? 'neighbor' : 'other')
+        && Math.abs(node.opacity - ({ focus: 1, neighbor: 0.55, other: 0.16 }[node.relation])) <= 0.01)
+      && state.nodes.filter((node) => node.relation === 'other').every((node) => !node.visible && node.opacity <= 0.17))
     r.ok(`${p} DOM 全量边保留且单跳可见边精确`, sameIds(state.edges.map((edge) => edge.id), pack.graph.edges.map((edge) => edge.id))
       && sameIds(state.edges.filter((edge) => edge.visible).map((edge) => edge.id), edgeIds))
-    r.ok(`${p} 活动图边/动画仅对应有映射 flow，旁白含全部 flow（含无映射）`,
-      sameIds(state.edges.filter((edge) => edge.active).map((edge) => edge.id), flowIds)
+    r.ok(`${p} J4 静态亮边 = relationEdgeIds；pulse = 双向取证 flow，旁白含全部 flow（含无映射）`,
+      sameIds(state.edges.filter((edge) => edge.active).map((edge) => edge.id), edgeIds)
       && sameIds(state.flowEdges, flowIds) && state.flowPaths === flowIds.length
       && same(state.relationIds, flows.map((flow) => flow.edgeId))
       && same(state.relationText, flows.map((flow) => flow.payloadLabel)))
+    r.ok(`${p} J8 亮边数 = graph 现场出度 + 入度，未硬判每步必须有入边`,
+      state.edges.filter((edge) => edge.active).length === near.edges.filter((edge) => edge.from === input.moduleId).length
+        + near.edges.filter((edge) => edge.to === input.moduleId).length)
     r.ok(`${p} 图明确说明非调用事实`, state.edgeSemantics?.includes('非调用事实')
       && state.relationText.every((text) => text.includes('非调用事实')))
     const expected = expectedMetrics(pack, index)
@@ -810,8 +881,12 @@ async function checkRealRepo(page, meta, pack) {
     r.ok(`${p} 打开完整上下文后可见节点/边严格等于全量`, full.context === true
       && sameIds(full.nodes.filter((node) => node.visible).map((node) => node.id), pack.modules.map((module) => module.id))
       && sameIds(full.edges.filter((edge) => edge.visible).map((edge) => edge.id), pack.graph.edges.map((edge) => edge.id)))
-    r.ok(`${p} 完整上下文不会改变步骤/结构量/活动边`, full.stepId === input.id
-      && same(full.metrics.map((row) => row.value), expected) && sameIds(full.edges.filter((edge) => edge.active).map((edge) => edge.id), flowIds))
+    r.ok(`${p} J3 完整上下文 neighbor/other 属性可区分，三档 opacity 且 other≤.16`, full.context === true
+      && full.nodes.every((node) => node.relation === (node.active ? 'focus' : near.ids.includes(node.id) ? 'neighbor' : 'other')
+        && Math.abs(node.opacity - ({ focus: 1, neighbor: 0.55, other: 0.16 }[node.relation])) <= 0.01)
+      && full.nodes.filter((node) => node.relation === 'other').every((node) => node.opacity <= 0.17))
+    r.ok(`${p} 完整上下文不会改变步骤/结构量/双向亮边`, full.stepId === input.id
+      && same(full.metrics.map((row) => row.value), expected) && sameIds(full.edges.filter((edge) => edge.active).map((edge) => edge.id), edgeIds))
     r.ok(`${p} 完整上下文共用实测 bbox fit 与 I9 矮视口 clamp`, full.moving === 'false'
       && cameraFitOK(full, 1) && canvasClampOK(full),
       JSON.stringify({ camera: parseCamera(full.camera), expected: expectedCanvasHeight(full),
@@ -852,6 +927,22 @@ async function checkRealRepo(page, meta, pack) {
   for (let index = 0; index < chipPlans.length; index++) {
     await jump(page, index)
     await checkEveryChip(page, pack, index, scene.steps[index], chipPlans[index], `${prefix}[${scene.steps[index].id}]`)
+  }
+  if (meta.id === 'zustand') {
+    await jump(page, 0)
+    await shot(page, 'l2.11-zustand-step1.png')
+    await jump(page, 3)
+    await shot(page, 'l2.11-zustand-step4.png')
+    await page.click('#root .demo-context-toggle')
+    await waitStep(page, 3)
+    await shot(page, 'l2.11-context-neighbor.png')
+    await page.click('#root .demo-context-toggle')
+    await waitStep(page, 3)
+    await page.setViewport({ width: 2560, height: 1440 })
+    await jump(page, 0)
+    await shot(page, 'l2.11-wide-2560.png')
+    await page.setViewport({ width: 1440, height: 900 })
+    await jump(page, 0)
   }
 }
 
@@ -905,6 +996,7 @@ async function checkMobile(meta, pack) {
   // 截图回到顶端，另用上面的命中检测证明面板尾部并非被 overflow 截断。
   await page.evaluate(() => { document.querySelector('#root .demo-view').scrollTop = 0 })
   await shot(page, 'demo-engine-mobile.png')
+  await shot(page, 'l2.11-mobile-390x844.png')
 }
 
 async function mountTestHost(page, realPack) {
@@ -998,8 +1090,9 @@ async function checkTestDoubles(meta, realPack) {
     r.ok(`${prefix} 0 stateDelta/invoke/B 类行与运行时量`, state.stateDeltaRows === 0 && state.invokeRows === 0
       && state.forbiddenActions === 0 && state.runtimeValues === 0
       && scene.steps[index].panel.every((row) => ['metrics', 'evidenceOnly'].includes(row.kind)))
-    r.ok(`${prefix} 0 flow 路径/动画/活动关系（非仅暂停）`, state.flowPaths === 0 && state.flowAnimations === 0
-      && state.flowEdges.length === 0 && state.relationIds.length === 0 && state.edges.every((edge) => !edge.active))
+    r.ok(`${prefix} 0 flow 路径/动画；静态亮边仍精确等于 relationEdgeIds（非仅暂停）`, state.flowPaths === 0 && state.flowAnimations === 0
+      && state.flowEdges.length === 0 && state.relationIds.length === 0
+      && sameIds(state.edges.filter((edge) => edge.active).map((edge) => edge.id), testOracle.learningPath.steps[index].relationEdgeIds))
     r.ok(`${prefix} narration 仍正确聚焦当前模块`, state.stepId === scene.steps[index].id
       && sameIds(state.nodes.filter((node) => node.active).map((node) => node.id), [scene.steps[index].moduleId]))
     assertMetrics(prefix, expectedMetrics(testOracle, index), scene.steps[index], state)
@@ -1071,6 +1164,14 @@ async function checkTestDoubles(meta, realPack) {
     && getComputedStyle(document.querySelector('#root')).display !== 'none'))
 }
 
+const demoSourceRoot = fileURLToPath(new URL('../../web/src/lib/demo/', import.meta.url))
+const demoSourceFiles = readdirSync(demoSourceRoot, { recursive: true })
+  .filter((name) => /\.(?:ts|tsx)$/.test(name))
+const repoNameHits = demoSourceFiles.flatMap((name) => {
+  const source = readFileSync(`${demoSourceRoot}${name}`, 'utf8')
+  return /\b(?:zustand|httpie|fastify)\b/i.test(source) ? [name] : []
+})
+r.ok('J7 demo 渲染与派生逻辑仓库名特判 grep = 0', demoSourceFiles.length > 0 && repoNameHits.length === 0, JSON.stringify(repoNameHits))
 checkFitViewport()
 if (PURE_CAMERA_ONLY) {
   r.finish()

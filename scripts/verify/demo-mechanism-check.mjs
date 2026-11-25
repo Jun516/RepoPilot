@@ -346,6 +346,9 @@ function assertStep(pack, step, state, prefix) {
     && cameraFitOK(state), JSON.stringify({ camera: parseCamera(state.camera), fit: state.canvasFit }))
   const files = moduleFiles(pack, step.moduleId)
   const mechanisms = step.actions.filter((action) => KINDS.includes(action.kind))
+  const dependencyRows = step.panel.filter((row) => row.kind === 'structure' && row.evidence.where.startsWith('dependency:'))
+  const flowPairs = step.actions.filter((action) => action.kind === 'flow')
+    .map((action, index) => ({ action, row: dependencyRows[index] }))
   for (const kind of KINDS) {
     const actions = mechanisms.filter((action) => action.kind === kind)
     const rendered = state.actions.filter((action) => action.kind === kind)
@@ -375,7 +378,17 @@ function assertStep(pack, step, state, prefix) {
     r.ok(`${prefix} ${kind} 面板数量精确`, rows.length === domRows.length)
     rows.forEach((row, index) => {
       const cite = row.evidence.cite, dom = domRows[index]
-      r.ok(`${prefix} ${kind} #${index + 1} 真实 checkCitation / 当前模块证据`, evidenceOK(pack, row.evidence) && files.has(cite.path))
+      const flowPair = kind === 'structure' ? flowPairs.find((pair) => pair.row
+        && citeKey(pair.row.evidence.cite) === citeKey(cite) && pair.row.evidence.where === row.evidence.where) : undefined
+      const pairedIncomingOwner = flowPair?.action.direction === 'in' && flowPair.action.toModuleId === step.moduleId
+        && moduleFiles(pack, flowPair.action.fromModuleId).has(cite.path)
+      if (kind === 'structure') {
+        r.ok(`${prefix} ${kind} #${index + 1} 真实 checkCitation 零错误`, evidenceOK(pack, row.evidence))
+        r.ok(`${prefix} ${kind} #${index + 1} 证据路径 ∈ 本模块 ∪ 已配对入边引用方模块（闭集）`,
+          files.has(cite.path) || pairedIncomingOwner)
+      } else {
+        r.ok(`${prefix} ${kind} #${index + 1} 真实 checkCitation / 当前模块证据`, evidenceOK(pack, row.evidence) && files.has(cite.path))
+      }
       r.ok(`${prefix} ${kind} #${index + 1} row.text、pre、chip 与原始行精确一致`, row.text === lineOf(pack, cite)
         && dom?.sources.length === 1 && dom.sources[0].text === row.text && dom.sources[0].path === cite.path
         && dom.sources[0].line === cite.startLine && dom.sources[0].visible
@@ -1131,14 +1144,18 @@ async function runFixture(page, test) {
   }, test.pack, test.id, test.invalidEvidence)
   await waitStep(page, 0, HOST)
   const state = await snapshot(page, HOST), prefix = `[${MARKER}][${test.id}]`
-  const allowed = moduleFiles(test.pack, test.pack.learningPath.steps[0].moduleId)
+  const step = result.scene.steps[0]
+  const allowed = new Set(moduleFiles(test.pack, test.pack.learningPath.steps[0].moduleId))
+  for (const edge of test.pack.graph.edges.filter((edge) => test.pack.learningPath.steps[0].relationEdgeIds.includes(edge.id)
+    && edge.to === test.pack.learningPath.steps[0].moduleId)) {
+    for (const filePath of moduleFiles(test.pack, edge.from)) allowed.add(filePath)
+  }
   r.ok(`${prefix} 显式 mock/fixture 且真实 buildScene 未改 pack/App`, test.pack.generator.semantic === 'mock'
     && test.pack.modules.every((module) => module.fixture) && result.marker.includes(MARKER) && result.unchanged && result.appUnchanged)
-  r.ok(`${prefix} 单步只读 entry/keySymbol 文件，未扫描 unrelated`, (!test.positive || result.reads.length > 0)
+  r.ok(`${prefix} 单步只读本模块 ∪ graph 已配对入边邻居 entry/keySymbol，未扫描 unrelated`, (!test.positive || result.reads.length > 0)
     && result.reads.every((filePath) => allowed.has(filePath)), JSON.stringify({ reads: result.reads, allowed: [...allowed] }))
   r.ok(`${prefix} 真实引擎确实产出并渲染该单步`, result.scene.steps.length === 1 && state.stepId === test.pack.learningPath.steps[0].id)
   if (test.invalidEvidence) r.ok(`${prefix} R3 缺源/越界引用被真实 cite 防线拒绝`, result.invalidRejected)
-  const step = result.scene.steps[0]
   const actions = step.actions.filter((action) => action.kind === test.kind)
   const rows = step.panel.filter((row) => row.kind === (test.kind === 'invoke' ? 'calls' : 'stateDelta'))
   const domRows = state.rows.filter((row) => row.kind === (test.kind === 'invoke' ? 'calls' : 'stateDelta'))

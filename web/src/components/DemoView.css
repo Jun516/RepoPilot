@@ -172,7 +172,8 @@
 .demo-node-name { fill: #2b2118; font-family: var(--font-ui); font-size: 12.5px; font-weight: 750; }
 .demo-node-layer { fill: #8d7d69; font-family: var(--font-ui); font-size: 9.5px; }
 .demo-node-halo { fill: none; stroke: var(--honey); stroke-width: 2; opacity: 0; }
-.demo-node.is-neighbor { opacity: 0.16; }
+.demo-node.is-neighbor { opacity: 0.55; }
+.demo-node.is-other { opacity: 0.16; }
 .demo-node.is-done .demo-node-step { fill: #16894b; }
 .demo-node.is-active { opacity: 1; }
 .demo-node.is-active .demo-node-card { fill: #fff8e9; stroke: var(--honey); stroke-width: 2; }

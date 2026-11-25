@@ -929,3 +929,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **同时澄清的边界**：脚本层与人工层是并集不是二选一——J4「亮边集合逐步全等」、每条证据行过 `checkCitation`、`cards.length` 逐步骤等值这类组合量肉眼覆盖不到；而亮度/方向两个缺陷 7672 条断言一条没抓到、是用户走查发现的，所以人工走查继续保留在测试清单里。
 
 **本轮 CN 动作**：`AGENTS.md` 完成定义加一条硬规则；`TASKS.md` L2.11 验收改写；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
+
+## 53. V0.2 L2.11 邻居三档亮度与双向亮边（2026-11-25，本地实现与验证完成）
+
+**实施范围**：代码基线 `720fd2d`，任务基线 `b745ec4`；只改 `scene.ts`、`buildScene.ts`、`engine.tsx`、`DemoView.css`、三个 demo verify 脚本与 HANDOFF/PROGRESS，共 9 文件。focus 新增 relationEdgeIds、flow 新增 direction，schema 与 PanelRow/camera 形状不变。节点以 data-relation 暴露 focus/neighbor/other，opacity 分别为 1/0.55/0.16；静态亮边取 graph 双向集合，pulse 取真实 flow，布局、相机和 zoom 未动。
+
+**入边证据与 cap**：每条入边 flow 先证明 depEdge.from 属于 graph.from 邻居模块，再定位真实 import/reexport/require 行并配 PanelRow.structure 证据，from/to 按 graph 端点填写。首条 `src/index.ts` 无模块归属，故 cap 作用于归属与取证成功集；达到 4 条后立即停止读取。zustand 首步 9 亮边 / 4 pulse，第 4 步 3 亮边；第 5 步 depIn=12 但 graphIn=0，入边 flow=0，没有造边或改工件。三仓库 cards.length 与 L2.10 独立复算基线逐步一致。
+
+**最终可数证据**：交付前完整 `npm run verify` 为 **12/12 scripts、8528/8528、0 FAIL**；分解 `7+42+15+55+22+28+36+3608+4659+18+11+27`，相对 7672 新增 **856**（engine +378、mechanism +478，mode 36 不变）。改前基线为 7672；最终 engine 单跑 3608/3608。两个 workspace typecheck 通过；web build 462 modules、secret scan 120 files / 0 hits；zustand 防线 14/14；浏览器 console/pageerror 0。完整日志为 `.shots/l211-after-verify.log`。
+
+**截图与迁移**：已人工查看 `l2.11-zustand-step1.png`、`l2.11-zustand-step4.png`、`l2.11-context-neighbor.png`、`l2.11-wide-2560.png`、`l2.11-mobile-390x844.png`，尺寸分别为 1440×900、1440×900、1440×900、2560×1440、390×844。旧单档 opacity、demo-mode 五条、mechanism structure/reads 判据均逐条迁移且总数不减少，去向见 HANDOFF §8.25。
+
+**边界与下一步**：零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`；schema、artifacts、pipeline、functions、依赖、布局与相机零改动。8528 是本地开发证据，不冒充用户验收；等待用户复跑、截图走查与第 4 个随机仓库泛化验证。矮视口字高和宽屏留白未冒充修复，平台未结仍 **6 条**。

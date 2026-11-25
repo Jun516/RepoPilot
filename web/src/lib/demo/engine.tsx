@@ -158,7 +158,8 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
   const focus = step.actions.find((action) => action.kind === 'focus')
   const visibleIds = new Set([step.moduleId, ...(focus?.neighbors ?? [])])
   const flows = step.actions.filter((action) => action.kind === 'flow')
-  const activeEdgeIds = new Set(flows.map((action) => action.edgeId))
+  const activeEdgeIds = new Set(focus?.relationEdgeIds ?? [])
+  const flowEdgeIds = new Set(flows.flatMap((action) => action.edgeId === undefined ? [] : [action.edgeId]))
   const citations = step.panel.filter((row) => row.kind === 'evidenceOnly')
   const cards = step.actions.filter((action): action is BandAction =>
     action.kind !== 'focus' && (action.kind !== 'flow' || action.edgeId === undefined))
@@ -252,12 +253,13 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
               {layout.edges.map((route) => {
                 const edge = pack.graph.edges.find((item) => item.id === route.id)!
                 const active = activeEdgeIds.has(edge.id)
+                const flowing = flowEdgeIds.has(edge.id)
                 const visible = showContext || (visibleIds.has(edge.from) && visibleIds.has(edge.to)
                   && (edge.from === step.moduleId || edge.to === step.moduleId))
                 return (
-                  <g key={edge.id} data-edge-id={edge.id} data-active={active} data-visible={visible} style={{ display: visible ? undefined : 'none' }}>
+                  <g key={edge.id} data-edge-id={edge.id} data-active={active} data-flowing={flowing} data-visible={visible} style={{ display: visible ? undefined : 'none' }}>
                     <path className={`demo-edge${active ? ' is-active' : ''}`} d={route.path} markerEnd={active ? 'url(#demo-arrow)' : undefined} />
-                    {active && <>
+                    {flowing && <>
                       <path className="demo-edge-flow" d={route.path} data-action-kind="flow" />
                       <circle key={`${step.id}-${edge.id}`} className="demo-edge-pulse" r="4.5">
                         <animateMotion dur="1.4s" repeatCount="indefinite" path={route.path} />
@@ -271,11 +273,12 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
               {layout.nodes.map((node) => {
                 const module = moduleById.get(node.id)!
                 const active = node.id === step.moduleId
+                const relation = active ? 'focus' : focus?.neighbors.includes(node.id) ? 'neighbor' : 'other'
                 const visible = showContext || visibleIds.has(node.id)
                 const lines = nameLines(module.name)
                 return (
-                  <g key={node.id} className={`demo-node ${active ? 'is-active' : 'is-neighbor'}${node.stepIndex < stepIndex ? ' is-done' : ''}`}
-                    data-module-id={node.id} data-active={active} data-step-index={node.stepIndex} data-visible={visible}
+                  <g key={node.id} className={`demo-node ${active ? 'is-active' : relation === 'neighbor' ? 'is-neighbor' : 'is-other'}${node.stepIndex < stepIndex ? ' is-done' : ''}`}
+                    data-module-id={node.id} data-active={active} data-relation={relation} data-step-index={node.stepIndex} data-visible={visible}
                     data-action-kind={active ? 'focus' : undefined} role="button" tabIndex={visible ? 0 : -1} aria-hidden={!visible}
                     aria-label={`跳到第 ${node.stepIndex + 1} 步：${module.name}`} style={{ display: visible ? undefined : 'none' }}
                     onClick={() => onStep(node.stepIndex)} onKeyDown={(event) => {

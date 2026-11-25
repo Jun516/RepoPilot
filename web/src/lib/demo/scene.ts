@@ -4,8 +4,8 @@ export type DemoTier = 'mechanism' | 'structural' | 'narration'
 export type DemoEvidence = { cite: Citation; where: string }
 export type SymbolRef = { name: string; path: string; line: number; endLine: number }
 export type DemoAction =
-  | { kind: 'focus'; moduleId: string; neighbors: string[] }
-  | { kind: 'flow'; edgeId?: string; fromModuleId: string; toModuleId: string; payloadLabel?: string }
+  | { kind: 'focus'; moduleId: string; neighbors: string[]; relationEdgeIds: string[] }
+  | { kind: 'flow'; edgeId?: string; direction: 'in' | 'out'; fromModuleId: string; toModuleId: string; payloadLabel?: string }
   | { kind: 'invoke'; caller: SymbolRef; callee: SymbolRef; at: DemoEvidence }
   | { kind: 'stateDelta'; symbol: string; from: string; to: string; init: DemoEvidence; update: DemoEvidence }
   | { kind: 'branch'; at: DemoEvidence; arms: string[] }

@@ -89,7 +89,7 @@ export function buildScene(pack: PublicKnowledgePack): DemoScene {
       const where = `learningPath:${step.id}.evidence[${i}]`
       return paths.has(cite.path) && checkCitation(cite, where, evidencePack).length === 0 ? [{ cite, where }] : []
     })
-    const actions: DemoAction[] = [{ kind: 'focus', moduleId: step.moduleId, neighbors }]
+    const actions: DemoAction[] = [{ kind: 'focus', moduleId: step.moduleId, neighbors, relationEdgeIds: edges.map((edge) => edge.id) }]
     const panel: PanelRow[] = [...deriveMetrics(pack, index)]
     if (pack.symbols.length > 0) {
       for (const edge of pack.depEdges.filter((edge) => paths.has(edge.from)).slice(0, 4)) {
@@ -99,9 +99,26 @@ export function buildScene(pack: PublicKnowledgePack): DemoScene {
           ?? pack.modules.find((module) => filesOf.get(module.id)?.has(edge.to))
         if (!target) continue
         const graphEdge = edges.find((item) => item.from === step.moduleId && item.to === target.id)
-        actions.push({ kind: 'flow', edgeId: graphEdge?.id, fromModuleId: step.moduleId, toModuleId: target.id,
+        actions.push({ kind: 'flow', edgeId: graphEdge?.id, direction: 'out', fromModuleId: step.moduleId, toModuleId: target.id,
           payloadLabel: `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实` })
         panel.push({ kind: 'structure', text: reader.read(evidence.cite.path)!.lines[evidence.cite.startLine - 1]!, evidence })
+      }
+      const incomingFlows: { action: DemoAction; row: PanelRow }[] = []
+      for (const edge of pack.depEdges.filter((edge) => paths.has(edge.to))) {
+        if (incomingFlows.length >= 4) break
+        const graphEdge = edges.find((item) => item.to === step.moduleId && filesOf.get(item.from)?.has(edge.from))
+        if (!graphEdge) continue
+        const evidence = dependencyEvidence(pack, reader, edge)
+        if (!evidence) continue
+        incomingFlows.push({
+          action: { kind: 'flow', edgeId: graphEdge.id, direction: 'in', fromModuleId: graphEdge.from, toModuleId: graphEdge.to,
+            payloadLabel: `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实` },
+          row: { kind: 'structure', text: reader.read(evidence.cite.path)!.lines[evidence.cite.startLine - 1]!, evidence },
+        })
+      }
+      for (const item of incomingFlows) {
+        actions.push(item.action)
+        panel.push(item.row)
       }
       const invokes = deriveCalls(reader, paths).slice(0, 2)
       const states = deriveStateEvents(reader, paths).slice(0, 2)
