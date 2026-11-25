@@ -6,6 +6,8 @@ export interface CameraBounds {
 }
 
 export interface CameraViewport {
+  x: number
+  y: number
   width: number
   height: number
 }
@@ -32,6 +34,8 @@ export function fitViewport(bounds: CameraBounds, viewport: CameraViewport, opti
   const y = finiteOrZero(bounds.y)
   const viewportWidth = finiteOrZero(viewport.width)
   const viewportHeight = finiteOrZero(viewport.height)
+  const centerX = finiteOrZero(viewport.x) + viewportWidth / 2
+  const centerY = finiteOrZero(viewport.y) + viewportHeight / 2
   const padding = Math.max(0, finiteOrZero(options.padding))
   const maxZoom = Math.min(1, Math.max(0, finiteOrZero(options.maxZoom)))
   const minZoom = Math.max(0, finiteOrZero(options.minZoom))
@@ -39,15 +43,15 @@ export function fitViewport(bounds: CameraBounds, viewport: CameraViewport, opti
   const availableHeight = viewportHeight - padding * 2
 
   if (availableWidth <= 0 || availableHeight <= 0) {
-    return { zoom: 1, x: viewportWidth / 2 - x - width / 2, y: viewportHeight / 2 - y - height / 2, belowReadableFloor: false }
+    return { zoom: 1, x: centerX - x - width / 2, y: centerY - y - height / 2, belowReadableFloor: false }
   }
 
   const fitted = Math.min(width > 0 ? availableWidth / width : Infinity, height > 0 ? availableHeight / height : Infinity)
   const zoom = Math.min(maxZoom, fitted)
   return {
     zoom,
-    x: viewportWidth / 2 - (x + width / 2) * zoom,
-    y: viewportHeight / 2 - (y + height / 2) * zoom,
+    x: centerX - (x + width / 2) * zoom,
+    y: centerY - (y + height / 2) * zoom,
     belowReadableFloor: fitted < minZoom,
   }
 }

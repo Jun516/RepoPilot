@@ -25,7 +25,7 @@ const observedPages = []
 function checkFitViewport() {
   const options = { minZoom: 0.4, maxZoom: 1, padding: 16 }
   const cases = [
-    { id: 'fits-no-upscale', bounds: { x: 10, y: 20, width: 100, height: 50 }, viewport: { width: 500, height: 300 }, zoom: 1, below: false },
+    { id: 'fits-no-upscale', bounds: { x: 10, y: 20, width: 100, height: 50 }, viewport: { x: 120, y: 80, width: 500, height: 300 }, zoom: 1, below: false },
     { id: 'ten-times-wide', bounds: { x: 0, y: 0, width: 320000, height: 1000 }, viewport: { width: 32000, height: 20000 }, zoom: 0.0999, below: true },
     { id: 'one-pixel', bounds: { x: 0, y: 0, width: 1, height: 1 }, viewport: { width: 100, height: 100 }, zoom: 1, below: false },
     { id: 'zero-viewport-height', bounds: { x: 0, y: 0, width: 10, height: 10 }, viewport: { width: 100, height: 0 }, zoom: 1, below: false },
@@ -39,16 +39,23 @@ function checkFitViewport() {
     { id: 'zero-viewport-width', bounds: { x: 0, y: 0, width: 10, height: 10 }, viewport: { width: 0, height: 100 }, zoom: 1, below: false },
     { id: 'nonfinite-viewport', bounds: { x: 0, y: 0, width: 10, height: 10 }, viewport: { width: Number.NaN, height: 100 }, zoom: 1, below: false },
     { id: 'wide-short', bounds: { x: -20, y: 5, width: 1000, height: 10 }, viewport: { width: 200, height: 100 }, zoom: 0.168, below: true },
+    { id: 'i4c-wide-1728', bounds: { x: -264, y: 0, width: 1728, height: 620 }, viewport: { width: 1200, height: 620 }, zoom: 1168 / 1728, below: false },
+    { id: 'i4c-tall-868', bounds: { x: 0, y: -124, width: 1200, height: 868 }, viewport: { width: 1200, height: 620 }, zoom: 588 / 868, below: false },
   ]
   for (const test of cases) {
-    const result = fitViewport(test.bounds, test.viewport, { ...options, maxZoom: test.maxZoom ?? options.maxZoom })
+    const viewport = { x: 0, y: 0, ...test.viewport }
+    const result = fitViewport(test.bounds, viewport, { ...options, maxZoom: test.maxZoom ?? options.maxZoom })
     const width = Math.max(0, Number.isFinite(test.bounds.width) ? test.bounds.width : 0)
     const height = Math.max(0, Number.isFinite(test.bounds.height) ? test.bounds.height : 0)
-    const expectedX = (Number.isFinite(test.viewport.width) ? test.viewport.width : 0) / 2 - (test.bounds.x + width / 2) * result.zoom
-    const expectedY = (Number.isFinite(test.viewport.height) ? test.viewport.height : 0) / 2 - (test.bounds.y + height / 2) * result.zoom
-    const usable = test.viewport.width > 32 && test.viewport.height > 32
-    const contained = !usable || (width * result.zoom <= test.viewport.width - 32 + 1e-9
-      && height * result.zoom <= test.viewport.height - 32 + 1e-9)
+    const viewportX = Number.isFinite(viewport.x) ? viewport.x : 0
+    const viewportY = Number.isFinite(viewport.y) ? viewport.y : 0
+    const viewportWidth = Number.isFinite(viewport.width) ? viewport.width : 0
+    const viewportHeight = Number.isFinite(viewport.height) ? viewport.height : 0
+    const expectedX = viewportX + viewportWidth / 2 - (test.bounds.x + width / 2) * result.zoom
+    const expectedY = viewportY + viewportHeight / 2 - (test.bounds.y + height / 2) * result.zoom
+    const usable = viewport.width > 32 && viewport.height > 32
+    const contained = !usable || (width * result.zoom <= viewport.width - 32 + 1e-9
+      && height * result.zoom <= viewport.height - 32 + 1e-9)
     r.ok(`[camera-pure:${test.id}] 包含优先且永不放大`, Number.isFinite(result.zoom)
       && Math.abs(result.zoom - test.zoom) < 1e-9 && result.zoom <= 1
       && result.belowReadableFloor === test.below && contained
@@ -386,6 +393,7 @@ async function waitStep(page, index, root = APP, settle = true) {
       return camera?.dataset.moving === 'false' && camera.hasAttribute('transform')
     }, { timeout: 8000, polling: 'raf' }, root)
   }
+  await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
 }
 
 async function jump(page, index, root = APP, settle = true) {
@@ -436,15 +444,30 @@ async function snapshot(page, root = APP) {
       local: { x: localBounds.x, y: localBounds.y, width: localBounds.width, height: localBounds.height },
       viewBox: { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height },
     }
+    const content = canvasFit.content
+    canvasFit.centerDelta = content ? {
+      x: Math.abs((content.left + content.right) / 2 - (canvasBox.left + canvasBox.right) / 2),
+      y: Math.abs((content.top + content.bottom) / 2 - (canvasBox.top + canvasBox.bottom) / 2),
+      distance: Math.hypot((content.left + content.right) / 2 - (canvasBox.left + canvasBox.right) / 2,
+        (content.top + content.bottom) / 2 - (canvasBox.top + canvasBox.bottom) / 2),
+    } : null
+    const viewScale = Math.min(canvasBox.width / canvasFit.viewBox.width, canvasBox.height / canvasFit.viewBox.height)
+    const nodeText = all('.demo-node[data-visible="true"] .demo-node-name').map((el) => ({
+      text: el.textContent,
+      localFontSize: Number.parseFloat(getComputedStyle(el).fontSize),
+      scaledFontSize: Number.parseFloat(getComputedStyle(el).fontSize) * viewScale,
+      screenHeight: el.getBoundingClientRect().height,
+    }))
     const chips = (selector) => all(selector).filter(visible).map((el) => el.querySelector('.cite-path')?.textContent.trim())
     return {
       index: Number(demo.dataset.stepIndex), stepId: demo.dataset.stepId, moduleId: demo.dataset.moduleId,
+      viewportHeight: innerHeight,
       tier: demo.dataset.tier, badgeTier: badge?.dataset.tier, badgeText: badge?.textContent.trim(),
       title: demo.querySelector('.demo-narration-title')?.textContent.trim(),
       playing: demo.dataset.playing === 'true', paused: svg?.animationsPaused(),
       prevDisabled: demo.querySelector('.demo-prev')?.disabled,
       nextDisabled: demo.querySelector('.demo-next')?.disabled,
-      camera: camera?.getAttribute('transform'), moving: camera?.dataset.moving, canvasFit,
+      camera: camera?.getAttribute('transform'), moving: camera?.dataset.moving, canvasFit, nodeText,
       context: demo.querySelector('.demo-context-toggle')?.checked,
       groups: all('.demo-mechanism-group').map((group) => ({ kind: group.dataset.groupKind,
         label: group.querySelector('.demo-mechanism-head strong')?.textContent.trim(),
@@ -524,6 +547,17 @@ function parseCamera(text) {
   const [x, y, z] = match.slice(1).map(Number)
   return [x, y, z].every(Number.isFinite) && z > 0 ? { x, y, z } : null
 }
+function expectedCanvasHeight(state) {
+  const fit = state.canvasFit
+  return Math.max(420, Math.min(Math.min(660, state.viewportHeight * 0.45),
+    (fit.viewport.width - 32) * fit.local.height / fit.local.width + 32))
+}
+
+function canvasClampOK(state) {
+  return state.canvasFit.wrap.fitContent && state.canvasFit.wrap.height >= 420
+    && Math.abs(state.canvasFit.wrap.height - expectedCanvasHeight(state)) <= 1
+}
+
 const nearCamera = (a, b) => !!a && !!b && ['x', 'y', 'z'].every((key) => Math.abs(a[key] - b[key]) < 0.001)
 
 function cameraFitOK(state, maxZoom) {
@@ -535,8 +569,6 @@ function cameraFitOK(state, maxZoom) {
   const expected = Math.min(maxZoom, fitted)
   return camera.z > 0 && Math.abs(camera.z - expected) < 0.001 && camera.z <= maxZoom + 0.001
     && fit.viewBox.width === 1200 && fit.viewBox.height === 620
-    && fit.local.x >= -1 && fit.local.y >= -1
-    && fit.local.x + fit.local.width <= fit.viewBox.width + 1 && fit.local.y + fit.local.height <= fit.viewBox.height + 1
     && fit.content.left >= fit.viewport.left - 1 && fit.content.top >= fit.viewport.top - 1
     && fit.content.right <= fit.viewport.right + 1 && fit.content.bottom <= fit.viewport.bottom + 1
 }
@@ -696,7 +728,7 @@ async function checkRealRepo(page, meta, pack) {
     && durations.every(([count, duration], index) => Number.isFinite(duration) && duration > 0 && duration < 15000
       && (index === 0 || (count === durations[index - 1][0] ? duration === durations[index - 1][1] : duration > durations[index - 1][1]))))
 
-  const cameras = [], chipPlans = []
+  const cameras = [], chipPlans = [], boundsSamples = []
   let previous
   for (let index = 0; index < scene.steps.length; index++) {
     await jump(page, index)
@@ -760,28 +792,32 @@ async function checkRealRepo(page, meta, pack) {
       && state.totalChips === state.allChips.length)
     chipPlans.push(state.allChips)
     cameras.push(parseCamera(state.camera))
-    r.ok(`${p} 镜头按实测 bbox/视口拟合且不越过硬上限`, state.moving === 'false' && cameras[index] !== null
-      && cameraFitOK(state, 1) && state.canvasFit.local.width <= state.canvasFit.viewBox.width + 1,
+    boundsSamples.push({ stepId: input.id, context: false, ...state.canvasFit.local })
+    r.ok(`${p} I4a/I4b 镜头包含实测 bounds 且永不放大（允许局部越界）`, state.moving === 'false' && cameras[index] !== null
+      && cameraFitOK(state, 1),
       JSON.stringify({ camera: cameras[index], fit: state.canvasFit }))
     r.ok(`${p} I5 单跳 DOM scale 恒 ≤ 1`, cameras[index] !== null && cameras[index].z <= 1,
       JSON.stringify(cameras[index]))
-    const expectedCanvasHeight = Math.min(280, (state.canvasFit.viewport.width - 32) * state.canvasFit.local.height / state.canvasFit.local.width + 32)
-    r.ok(`${p} 单跳画布按内容比例收缩且保留 16px 留白`, state.canvasFit.wrap.fitContent
-      && Math.abs(state.canvasFit.wrap.height - expectedCanvasHeight) <= 1,
-      JSON.stringify({ expected: expectedCanvasHeight, wrap: state.canvasFit.wrap }))
+    r.ok(`${p} I9 单跳矮视口 clamp 生效且画布高度 ≥ 420px`, canvasClampOK(state),
+      JSON.stringify({ expected: expectedCanvasHeight(state), wrap: state.canvasFit.wrap, nodeText: state.nodeText }))
+    r.ok(`${p} I8 单跳页面坐标内容中心偏差 ≤ 8px`, state.canvasFit.centerDelta !== null
+      && state.canvasFit.centerDelta.distance <= 8, JSON.stringify(state.canvasFit.centerDelta))
 
     await page.click('#root .demo-context-toggle')
     await waitStep(page, index)
     const full = await snapshot(page)
+    boundsSamples.push({ stepId: input.id, context: true, ...full.canvasFit.local })
     r.ok(`${p} 打开完整上下文后可见节点/边严格等于全量`, full.context === true
       && sameIds(full.nodes.filter((node) => node.visible).map((node) => node.id), pack.modules.map((module) => module.id))
       && sameIds(full.edges.filter((edge) => edge.visible).map((edge) => edge.id), pack.graph.edges.map((edge) => edge.id)))
     r.ok(`${p} 完整上下文不会改变步骤/结构量/活动边`, full.stepId === input.id
       && same(full.metrics.map((row) => row.value), expected) && sameIds(full.edges.filter((edge) => edge.active).map((edge) => edge.id), flowIds))
-    r.ok(`${p} 完整上下文按实测 bbox 拟合且恢复 flex 1 0 280px`, full.moving === 'false'
-      && cameraFitOK(full, 1) && !full.canvasFit.wrap.fitContent
-      && full.canvasFit.wrap.flexGrow === 1 && full.canvasFit.wrap.flexShrink === 0
-      && full.canvasFit.wrap.flexBasis === '280px', JSON.stringify({ camera: parseCamera(full.camera), fit: full.canvasFit }))
+    r.ok(`${p} 完整上下文共用实测 bbox fit 与 I9 矮视口 clamp`, full.moving === 'false'
+      && cameraFitOK(full, 1) && canvasClampOK(full),
+      JSON.stringify({ camera: parseCamera(full.camera), expected: expectedCanvasHeight(full),
+        fit: full.canvasFit, nodeText: full.nodeText }))
+    r.ok(`${p} I8 完整上下文页面坐标内容中心偏差 ≤ 8px`, full.canvasFit.centerDelta !== null
+      && full.canvasFit.centerDelta.distance <= 8, JSON.stringify(full.canvasFit.centerDelta))
     await page.click('#root .demo-context-toggle')
     await waitStep(page, index)
     const restored = await snapshot(page)
@@ -789,6 +825,22 @@ async function checkRealRepo(page, meta, pack) {
       && sameIds(restored.nodes.filter((node) => node.visible).map((node) => node.id), near.ids)
       && sameIds(restored.edges.filter((edge) => edge.visible).map((edge) => edge.id), edgeIds))
   }
+  const boundsDomain = {
+    repo: meta.id,
+    samples: boundsSamples.length,
+    minX: Math.min(...boundsSamples.map((sample) => sample.x)),
+    maxRight: Math.max(...boundsSamples.map((sample) => sample.x + sample.width)),
+    minY: Math.min(...boundsSamples.map((sample) => sample.y)),
+    maxBottom: Math.max(...boundsSamples.map((sample) => sample.y + sample.height)),
+    maxWidth: Math.max(...boundsSamples.map((sample) => sample.width)),
+    maxHeight: Math.max(...boundsSamples.map((sample) => sample.height)),
+    outOfViewBox: boundsSamples.filter((sample) => sample.x < 0 || sample.y < 0
+      || sample.x + sample.width > 1200 || sample.y + sample.height > 620).length,
+  }
+  console.log(`I4C_REAL_BOUNDS ${JSON.stringify(boundsDomain)}`)
+  r.ok(`${prefix} I4c 真实 bounds 输入域完整记录（允许越界，仅作信息断言）`,
+    boundsSamples.length === scene.steps.length * 2 && Object.values(boundsDomain).every((value) =>
+      typeof value === 'string' || Number.isFinite(value)), JSON.stringify(boundsDomain))
   r.ok(`${prefix} 测试确实覆盖被隐藏的非单跳节点/边`, scene.steps.some((_, index) => {
     const near = neighborhood(pack, index)
     return near.ids.length < pack.modules.length && near.edges.length < pack.graph.edges.length
@@ -801,36 +853,6 @@ async function checkRealRepo(page, meta, pack) {
     await jump(page, index)
     await checkEveryChip(page, pack, index, scene.steps[index], chipPlans[index], `${prefix}[${scene.steps[index].id}]`)
   }
-}
-
-async function checkViewportFloors(page, meta) {
-  await switchRepo(page, meta.id, meta.github)
-  await clickTab(page, '动态演示')
-  await page.waitForSelector('#root .demo-step', { timeout: 10000 })
-  await jump(page, 0)
-  const rows = [], viewBox = { width: 1200, height: 620 }
-  for (const width of [1280, 1440, 1920, 2560, 390]) {
-    await page.setViewport({ width, height: width === 390 ? 844 : 900 })
-    await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
-    const measured = await page.evaluate(() => {
-      const wrap = document.querySelector('#root .demo-canvas-wrap').getBoundingClientRect()
-      const svg = document.querySelector('#root .demo-canvas')
-      return { width: wrap.width, viewBoxWidth: svg.viewBox.baseVal.width, viewBoxHeight: svg.viewBox.baseVal.height }
-    })
-    const height = width === 390 ? 270 : 280
-    const viewScale = Math.min(measured.width / viewBox.width, height / viewBox.height)
-    const result = fitViewport({ x: 0, y: 0, width: viewBox.width, height: viewBox.height },
-      { width: measured.width / viewScale, height: height / viewScale }, { minZoom: 0.4, maxZoom: 1, padding: 16 / viewScale })
-    const widthOnly = Math.min(1, (measured.width - 32) / viewBox.width)
-    rows.push({ width, canvasWidth: measured.width, canvasHeight: height, measuredViewBox: { width: measured.viewBoxWidth, height: measured.viewBoxHeight },
-      widthOnly, fittedFloor: result.zoom, belowReadableFloor: result.belowReadableFloor })
-    r.ok(`[I4c] ${width}px viewBox 固定为 1200×620`, measured.viewBoxWidth === viewBox.width && measured.viewBoxHeight === viewBox.height,
-      JSON.stringify(rows.at(-1)))
-    if (width !== 390) r.ok(`[I4c] ${width}px 桌面最坏布局 fitted 下界高于可读阈值`, result.zoom > 0.4 && !result.belowReadableFloor,
-      JSON.stringify(rows.at(-1)))
-  }
-  console.log(`I4C_VIEWPORT_FLOORS ${JSON.stringify(rows)}`)
-  await page.setViewport({ width: 1440, height: 900 })
 }
 
 async function checkMobile(meta, pack) {
@@ -1069,7 +1091,6 @@ try {
     await checkRealRepo(page, meta, pack)
   }
   const meta = index.repos[0], pack = packs.get(meta.id)
-  await checkViewportFloors(page, meta)
   await checkMobile(meta, pack)
   await checkTestDoubles(meta, pack)
 } catch (error) {

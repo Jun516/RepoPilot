@@ -6,17 +6,13 @@ import { fitCanvasHeight, fitViewport } from './camera'
 import type { DemoAction, DemoStep } from './scene'
 
 function nameLines(name: string): string[] {
-  const clip = (text: string) => {
-    const chars = Array.from(text)
-    return chars.length <= 12 ? text : `${chars.slice(0, 11).join('')}…`
-  }
   const chars = Array.from(name)
   if (chars.length <= 12) return [name]
   const bracket = name.indexOf('（')
-  if (bracket > 0 && Array.from(name.slice(bracket)).length <= 12) return [clip(name.slice(0, bracket).trim()), clip(name.slice(bracket))]
+  if (bracket > 0 && Array.from(name.slice(bracket)).length <= 12) return [name.slice(0, bracket).trim(), name.slice(bracket)]
   const split = [...name.matchAll(/\s/g)].map((match) => match.index ?? -1).filter((index) => index > 0 && index <= 12).at(-1)
-  if (split !== undefined) return [clip(name.slice(0, split).trim()), clip(name.slice(split).trim())]
-  return [clip(chars.slice(0, 12).join('')), clip(chars.slice(12).join(''))]
+  if (split !== undefined) return [name.slice(0, split).trim(), name.slice(split).trim()]
+  return [chars.slice(0, 12).join(''), chars.slice(12).join('')]
 }
 
 type BandAction = Exclude<DemoAction, { kind: 'focus' }>
@@ -24,7 +20,9 @@ type BandAction = Exclude<DemoAction, { kind: 'focus' }>
 const CONTENT_PADDING_PX = 16
 const CAMERA_MIN_ZOOM = 0.4
 const CAMERA_MAX_ZOOM = 1
-const CANVAS_MAX_HEIGHT_PX = 280
+const CANVAS_MAX_HEIGHT_RATIO = 0.45
+const CANVAS_MIN_READABLE_HEIGHT_PX = 420
+const CANVAS_DESKTOP_HEIGHT_CAP_PX = 660
 
 function ActionCard({ action, moduleName }: { action: BandAction; moduleName: string }) {
   if (action.kind === 'flow') {
@@ -183,14 +181,19 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
     if (right <= left || bottom <= top) return
     const bounds = { x: left, y: top, width: right - left, height: bottom - top }
     const viewScale = Math.min(viewport.width / layout.width, viewport.height / layout.height)
-    const target = fitViewport(bounds, { width: viewport.width / viewScale, height: viewport.height / viewScale }, {
+    const w = viewport.width / viewScale, h = viewport.height / viewScale
+    const target = fitViewport(bounds, {
+      x: (layout.width - w) / 2, y: (layout.height - h) / 2, width: w, height: h,
+    }, {
       minZoom: CAMERA_MIN_ZOOM,
       maxZoom: CAMERA_MAX_ZOOM,
       padding: CONTENT_PADDING_PX / viewScale,
     })
     const wrap = wrapRef.current
-    if (wrap && !showContext && !mobile) {
-      const height = fitCanvasHeight(bounds, viewport.width, CONTENT_PADDING_PX, CANVAS_MAX_HEIGHT_PX)
+    if (wrap && !mobile) {
+      const maxHeight = Math.min(CANVAS_DESKTOP_HEIGHT_CAP_PX, CANVAS_MAX_HEIGHT_RATIO * window.innerHeight)
+      const natural = fitCanvasHeight(bounds, viewport.width, CONTENT_PADDING_PX, maxHeight)
+      const height = Math.max(CANVAS_MIN_READABLE_HEIGHT_PX, natural)
       wrap.dataset.fitContent = 'true'
       wrap.style.setProperty('--demo-canvas-fit-height', `${height}px`)
     } else if (wrap) {
@@ -283,16 +286,16 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
                     <polygon className="demo-node-side-left" points={node.left} />
                     <polygon className="demo-node-side-right" points={node.right} />
                     <polygon className="demo-node-platform" points={node.top} />
-                    <rect className="demo-node-card" x={node.x - 82 * node.scale} y={node.y - 112 * node.scale}
-                      width={164 * node.scale} height={80 * node.scale} rx={11 * node.scale} />
-                    <rect className="demo-node-accent" x={node.x - 82 * node.scale} y={node.y - 112 * node.scale}
-                      width={5 * node.scale} height={80 * node.scale} rx={2.5 * node.scale} />
-                    <text className="demo-node-step" x={node.x - 66 * node.scale} y={node.y - 91 * node.scale}
-                      style={{ fontSize: `${9.5 * node.scale}px` }}>STEP {String(node.stepIndex + 1).padStart(2, '0')}</text>
-                    <text className="demo-node-name" x={node.x - 66 * node.scale} y={node.y - 70 * node.scale}
-                      style={{ fontSize: `${12.5 * node.scale}px` }}>{lines[0]}</text>
-                    {lines[1] && <text className="demo-node-name" x={node.x - 66 * node.scale} y={node.y - 53 * node.scale}
-                      style={{ fontSize: `${12.5 * node.scale}px` }}>{lines[1]}</text>}
+                    <rect className="demo-node-card" x={node.x - 82} y={node.y - 112}
+                      width={164} height={80} rx={11} />
+                    <rect className="demo-node-accent" x={node.x - 82} y={node.y - 112}
+                      width={5} height={80} rx={2.5} />
+                    <text className="demo-node-step" x={node.x - 66} y={node.y - 91}
+                      style={{ fontSize: '9.5px' }}>STEP {String(node.stepIndex + 1).padStart(2, '0')}</text>
+                    <text className="demo-node-name" x={node.x - 66} y={node.y - 70}
+                      style={{ fontSize: '12.5px' }}>{lines[0]}</text>
+                    {lines[1] && <text className="demo-node-name" x={node.x - 66} y={node.y - 53}
+                      style={{ fontSize: '12.5px' }}>{lines[1]}</text>}
                   </g>
                 )
               })}

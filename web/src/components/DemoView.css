@@ -92,7 +92,7 @@
 
 .demo-stage:has(.demo-mechanism-band) { overflow-y: auto; }
 .demo-stage:has(.demo-mechanism-band) > * { flex-shrink: 0; }
-.demo-stage:has(.demo-mechanism-band) .demo-canvas-wrap { flex: 1 0 280px; min-height: 280px; }
+.demo-stage:has(.demo-mechanism-band) .demo-canvas-wrap { flex: 1 0 420px; min-height: 420px; }
 .demo-canvas-wrap[data-fit-content='true'] { flex: 0 0 var(--demo-canvas-fit-height, 280px); height: var(--demo-canvas-fit-height, 280px); min-height: 0; }
 .demo-stage:has(.demo-mechanism-band) .demo-canvas-wrap[data-fit-content='true'] { flex: 0 0 var(--demo-canvas-fit-height, 280px); height: var(--demo-canvas-fit-height, 280px); min-height: 0; }
 .demo-mechanism-band { position: relative; min-width: 0; padding: 0 16px 16px; }

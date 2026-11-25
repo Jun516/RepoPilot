@@ -42,11 +42,20 @@ const cameraFitOK = (state, maxZoom = 1) => {
     (fit.viewport.height - 32) / viewScale / fit.local.height)
   return camera.z > 0 && Math.abs(camera.z - Math.min(maxZoom, fitted)) < 0.001 && camera.z <= 1
     && fit.viewBox.width === 1200 && fit.viewBox.height === 620
-    && fit.local.x >= -1 && fit.local.y >= -1
-    && fit.local.x + fit.local.width <= fit.viewBox.width + 1 && fit.local.y + fit.local.height <= fit.viewBox.height + 1
     && fit.content.left >= fit.viewport.left - 1 && fit.content.top >= fit.viewport.top - 1
     && fit.content.right <= fit.viewport.right + 1 && fit.content.bottom <= fit.viewport.bottom + 1
 }
+function expectedCanvasHeight(state) {
+  const fit = state.canvasFit
+  return Math.max(420, Math.min(Math.min(660, state.viewportHeight * 0.45),
+    (fit.viewport.width - 32) * fit.local.height / fit.local.width + 32))
+}
+
+function canvasClampOK(state) {
+  return state.canvasFit.wrap.fitContent && state.canvasFit.wrap.height >= 420
+    && Math.abs(state.canvasFit.wrap.height - expectedCanvasHeight(state)) <= 1
+}
+
 const cardDimensionsOK = (state) => state.cards.length === 0 || state.cards.every((card) =>
   (state.viewportWidth <= 760
     ? Math.abs(card.scale - Math.min(1, card.svgWidth / card.viewBoxWidth)) <= 0.005
@@ -100,6 +109,7 @@ async function waitStep(page, index, scope = APP) {
     return Number(demo?.dataset.stepIndex) === expected && camera?.dataset.moving === 'false'
       && (!wrapper || getComputedStyle(wrapper).opacity === '1')
   }, { timeout: 15000, polling: 'raf' }, scope, index)
+  await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
 }
 
 async function jump(page, index, scope = APP) {
@@ -177,12 +187,27 @@ async function snapshot(page, scope = APP) {
       local: { x: local.x, y: local.y, width: local.width, height: local.height },
       viewBox: { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height },
     }
+    const content = canvasFit.content
+    canvasFit.centerDelta = content ? {
+      x: Math.abs((content.left + content.right) / 2 - (canvasBox.left + canvasBox.right) / 2),
+      y: Math.abs((content.top + content.bottom) / 2 - (canvasBox.top + canvasBox.bottom) / 2),
+      distance: Math.hypot((content.left + content.right) / 2 - (canvasBox.left + canvasBox.right) / 2,
+        (content.top + content.bottom) / 2 - (canvasBox.top + canvasBox.bottom) / 2),
+    } : null
+    const viewScale = Math.min(canvasBox.width / canvasFit.viewBox.width, canvasBox.height / canvasFit.viewBox.height)
+    const nodeText = [...demo.querySelectorAll('.demo-node[data-visible="true"] .demo-node-name')].map((el) => ({
+      text: el.textContent,
+      localFontSize: Number.parseFloat(getComputedStyle(el).fontSize),
+      scaledFontSize: Number.parseFloat(getComputedStyle(el).fontSize) * viewScale,
+      screenHeight: el.getBoundingClientRect().height,
+    }))
     return { index: Number(demo.dataset.stepIndex), stepId: demo.dataset.stepId, viewportWidth: innerWidth,
+      viewportHeight: innerHeight,
       moduleId: demo.dataset.moduleId, tier: demo.dataset.tier, playing: demo.dataset.playing === 'true',
       badgeTier: demo.querySelector('.demo-tier')?.dataset.tier,
       badgeText: demo.querySelector('.demo-tier')?.textContent, rows, actions,
       camera: demo.querySelector('.demo-camera')?.getAttribute('transform'),
-      moving: demo.querySelector('.demo-camera')?.dataset.moving, canvasFit,
+      moving: demo.querySelector('.demo-camera')?.dataset.moving, canvasFit, nodeText,
       groups: [...demo.querySelectorAll('.demo-mechanism-group')].map((group) => ({ kind: group.dataset.groupKind,
         label: group.querySelector('.demo-mechanism-head strong')?.textContent.trim(),
         kinds: [...group.querySelectorAll('.demo-action-card')].map((card) => card.dataset.actionKind) })),
@@ -589,7 +614,23 @@ async function checkReal(meta, pack) {
     await page.evaluate(() => {
       for (const element of document.querySelectorAll('#root .demo-view, #root .demo-stage, #root .demo-narration-body')) element.scrollTop = 0
     })
-    await shot(page, `l2.9r-${meta.id}-step-${String(index + 1).padStart(2, '0')}.png`)
+    await shot(page, `l2.10-${meta.id}-step-${String(index + 1).padStart(2, '0')}.png`)
+    if (meta.id === 'httpie' && index === 9) {
+      await page.click('#root .demo-context-toggle')
+      await waitStep(page, index)
+      const full = await snapshot(page), local = full.canvasFit.local
+      const overflows = local.x < 0 || local.y < 0 || local.x + local.width > 1200 || local.y + local.height > 620
+      r.ok('[I4c][httpie][step 10] 真实越界全图由相机视口包含，节点局部字号不被归一化',
+        overflows && cameraFitOK(full)
+          && full.nodeText.length > 0 && full.nodeText.every((label) => Math.abs(label.localFontSize - 12.5) < 0.001),
+        JSON.stringify({ camera: parseCamera(full.camera), local, nodeText: full.nodeText, fit: full.canvasFit }))
+      await page.evaluate(() => {
+        for (const element of document.querySelectorAll('#root .demo-view, #root .demo-stage, #root .demo-narration-body')) element.scrollTop = 0
+      })
+      await shot(page, 'l2.10-httpie-step-10-full-context.png')
+      await page.click('#root .demo-context-toggle')
+      await waitStep(page, index)
+    }
     if (tallScreenshot) await page.setViewport({ width: 1440, height: 900 })
   }
   await jump(page, screenshotStep)
@@ -603,9 +644,14 @@ async function checkReal(meta, pack) {
 }
 
 async function checkCardWindowMatrix(page, manifest, packs, results) {
-  const rows = []
-  for (const width of [1280, 1440, 1920, 2560]) {
-    await page.setViewport({ width, height: 900 })
+  const rows = [], readability = new Map(), i8Rows = [], i9Rows = []
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+  for (const { width, height } of [
+    { width: 1280, height: 900 }, { width: 1440, height: 900 },
+    { width: 1920, height: 900 }, { width: 2560, height: 900 },
+    { width: 1920, height: 1200 }, { width: 2560, height: 1440 },
+  ]) {
+    await page.setViewport({ width, height })
     for (const id of ['zustand', 'httpie', 'fastify']) {
       const meta = manifest.repos.find((repo) => repo.id === id), scene = results.get(id).scene
       await switchRepo(page, id, meta.github)
@@ -615,10 +661,7 @@ async function checkCardWindowMatrix(page, manifest, packs, results) {
         { timeout: 10000 }, { count: scene.steps.length, first: scene.steps[0].id })
       const cardRows = [], groupRows = []
       for (let index = 0; index < scene.steps.length; index++) {
-        await page.evaluate((target) => document.querySelector(`#root .demo-step[data-step-index="${target}"]`).click(), index)
-        await page.waitForFunction((target) => Number(document.querySelector('#root .demo-view')?.dataset.stepIndex) === target,
-          { timeout: 10000, polling: 'raf' }, index)
-        await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame) })
+        await jump(page, index)
         const state = await snapshot(page)
         r.ok(`[I1/I3][${id}][${width}px][${scene.steps[index].id}] 卡宽/倍率/字高/描边与卡数和分组无关`,
           bandGroupsOK(scene.steps[index], state) && cardDimensionsOK(state), JSON.stringify(state.cards))
@@ -641,6 +684,38 @@ async function checkCardWindowMatrix(page, manifest, packs, results) {
             groupRows.push({ kind, count: cards.length, widths: cards.map((card) => card.width) })
           }
         }
+        const readabilityKey = `${width}x${height}:${id}`
+        readability.set(readabilityKey, [...(readability.get(readabilityKey) ?? []),
+          ...state.nodeText.map((label) => label.scaledFontSize)])
+        const viewScale = Math.min(state.canvasFit.viewport.width / 1200, state.canvasFit.viewport.height / 620)
+        r.ok(`[I7][${id}][${width}x${height}][${scene.steps[index].id}] 节点名保持 12.5 viewBox 单位 × k`,
+          state.nodeText.length > 0 && state.nodeText.every((label) =>
+            Math.abs(label.scaledFontSize - 12.5 * viewScale) <= 0.05), JSON.stringify(state.nodeText))
+        i8Rows.push({ width, height, repo: id, step: index + 1, context: 'single', ...state.canvasFit.centerDelta })
+        r.ok(`[I8][${id}][${width}x${height}][${scene.steps[index].id}] 单跳页面坐标内容中心偏差 ≤ 8px`,
+          state.canvasFit.centerDelta !== null && state.canvasFit.centerDelta.distance <= 8,
+          JSON.stringify(state.canvasFit.centerDelta))
+        r.ok(`[I9][${id}][${width}x${height}][${scene.steps[index].id}] 单跳${height >= 1200 ? '实测字高 ≥ 9px' : 'clamp 生效且高度 ≥ 420px'}`,
+          canvasClampOK(state) && state.nodeText.length > 0
+            && (height < 1200 || state.nodeText.every((label) => label.screenHeight >= 9)),
+          JSON.stringify({ expected: expectedCanvasHeight(state), wrap: state.canvasFit.wrap, nodeText: state.nodeText }))
+        await page.click('#root .demo-context-toggle')
+        await waitStep(page, index)
+        const full = await snapshot(page)
+        i8Rows.push({ width, height, repo: id, step: index + 1, context: 'full', ...full.canvasFit.centerDelta })
+        i9Rows.push({ width, height, repo: id, step: index + 1,
+          singleCanvasHeight: state.canvasFit.wrap.height, fullCanvasHeight: full.canvasFit.wrap.height,
+          singleMinTextHeight: Math.min(...state.nodeText.map((label) => label.screenHeight)),
+          fullMinTextHeight: Math.min(...full.nodeText.map((label) => label.screenHeight)) })
+        r.ok(`[I8][${id}][${width}x${height}][${scene.steps[index].id}] 完整上下文页面坐标内容中心偏差 ≤ 8px`,
+          full.canvasFit.centerDelta !== null && full.canvasFit.centerDelta.distance <= 8,
+          JSON.stringify(full.canvasFit.centerDelta))
+        r.ok(`[I9][${id}][${width}x${height}][${scene.steps[index].id}] 完整上下文${height >= 1200 ? '实测字高 ≥ 9px' : 'clamp 生效且高度 ≥ 420px'}`,
+          canvasClampOK(full) && full.nodeText.length > 0
+            && (height < 1200 || full.nodeText.every((label) => label.screenHeight >= 9)),
+          JSON.stringify({ expected: expectedCanvasHeight(full), wrap: full.canvasFit.wrap, nodeText: full.nodeText }))
+        await page.click('#root .demo-context-toggle')
+        await waitStep(page, index)
       }
       let one = cardRows.find((row) => row.count === 1), syntheticOne = null
       if (!one && cardRows.length > 0) {
@@ -741,9 +816,9 @@ async function checkCardWindowMatrix(page, manifest, packs, results) {
             `#root .demo-mechanism-group[data-group-kind="${groupKind}"] [data-l29r-test-double="true"]`).forEach((node) => node.remove()), kind)
         }
       }
-      rows.push({ width, repo: id, oneCardWidth: one?.widths[0] ?? null, manyCardWidth: many?.widths[0] ?? null,
+      rows.push({ width, height, repo: id, oneCardWidth: one?.widths[0] ?? null, manyCardWidth: many?.widths[0] ?? null,
         syntheticOne: !!syntheticOne, syntheticMany: !!syntheticMany, groupPairs, syntheticGroups })
-      if (width === 2560 && id === 'zustand') {
+      if (width === 2560 && height === 900 && id === 'zustand') {
         await jump(page, 0)
         const first = await snapshot(page)
         r.ok('[I1][zustand][2560px] 步 1 实际为 invoke/branch/expand 三卡且各自不放大',
@@ -759,11 +834,39 @@ async function checkCardWindowMatrix(page, manifest, packs, results) {
         await page.evaluate(() => {
           for (const element of document.querySelectorAll('#root .demo-view, #root .demo-stage, #root .demo-narration-body')) element.scrollTop = 0
         })
-        await shot(page, 'l2.9r-zustand-step-07-2560.png')
+        await shot(page, 'l2.10-zustand-step-07-2560.png')
       }
     }
+    if (height === 900) {
+      const samples = ['zustand', 'httpie', 'fastify'].map((repo) => ({
+        repo, fontSizes: readability.get(`${width}x${height}:${repo}`) ?? [],
+      }))
+      const fontSizes = samples.flatMap((sample) => sample.fontSizes)
+      const min = Math.min(...fontSizes), max = Math.max(...fontSizes)
+      r.ok(`[I7][${width}x${height}] 三仓库全步骤节点名跨仓库字高差 ≤ 0.05px`,
+        samples.every((sample) => sample.fontSizes.length > 0) && fontSizes.length > 0 && max - min <= 0.05,
+        JSON.stringify({ samples: samples.map(({ repo, fontSizes }) => ({ repo, labels: fontSizes.length,
+          min: Math.min(...fontSizes), max: Math.max(...fontSizes) })), min, max, delta: max - min }))
+    }
   }
+  const i8Summary = []
+  for (const { width, height } of [
+    { width: 1280, height: 900 }, { width: 1440, height: 900 },
+    { width: 1920, height: 900 }, { width: 2560, height: 900 },
+    { width: 1920, height: 1200 }, { width: 2560, height: 1440 },
+  ]) for (const repo of ['zustand', 'httpie', 'fastify']) {
+    for (const context of ['single', 'full']) {
+      const matches = i8Rows.filter((row) => row.width === width && row.height === height
+        && row.repo === repo && row.context === context)
+      const worst = matches.reduce((current, row) => row.distance > current.distance ? row : current, matches[0])
+      i8Summary.push({ width, height, repo, context, samples: matches.length, maxDistance: worst?.distance,
+        worstStep: worst?.step, dx: worst?.x, dy: worst?.y })
+    }
+  }
+  console.log(`I8_CENTER_MATRIX ${JSON.stringify(i8Summary)}`)
+  console.log(`I9_READABILITY_MATRIX ${JSON.stringify(i9Rows)}`)
   console.log(`I1_I2_I3_WINDOW_MATRIX ${JSON.stringify(rows)}`)
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
   await page.setViewport({ width: 1440, height: 900 })
 }
 
@@ -1091,8 +1194,10 @@ function checkCameraSource() {
   const enginePath = path.join(ROOT, 'web/src/lib/demo/engine.tsx')
   const cameraPath = path.join(ROOT, 'web/src/lib/demo/camera.ts')
   const cssPath = path.join(ROOT, 'web/src/components/DemoView.css')
+  const isoPath = path.join(ROOT, 'web/src/lib/isoLayout.ts')
   const build = readFileSync(buildPath, 'utf8'), engine = readFileSync(enginePath, 'utf8')
-  const camera = readFileSync(cameraPath, 'utf8'), css = readFileSync(cssPath, 'utf8')
+  const camera = readFileSync(cameraPath, 'utf8'), css = readFileSync(cssPath, 'utf8'), iso = readFileSync(isoPath, 'utf8')
+  const nameLines = engine.match(/function nameLines[\s\S]*?\n}/)?.[0] ?? ''
   r.ok('L2.9R grep：buildScene/engine 无 600 魔数与 neighbors.length 缩放系数',
     !/\b600\b|neighbors\.length/.test(build) && !/\b600\b|neighbors\.length/.test(engine))
   const cameraData = build.match(/camera:\s*\{[^}]+\}/)?.[0] ?? ''
@@ -1109,6 +1214,21 @@ function checkCameraSource() {
     && engine.includes('.demo-node[data-visible="true"], .demo-edges > g[data-visible="true"] .demo-edge')
     && engine.includes('element.getBBox()')
     && engine.includes('viewport.width / layout.width') && engine.includes('viewport.height / layout.height'))
+  r.ok('L2.10 静态：viewBox 原点矩形、可读高度、布局与完整名称回退',
+    /export interface CameraViewport\s*\{\s*x: number\s*y: number\s*width: number\s*height: number\s*\}/.test(camera)
+    && camera.includes('finiteOrZero(viewport.x) + viewportWidth / 2')
+    && camera.includes('finiteOrZero(viewport.y) + viewportHeight / 2')
+    && engine.includes('x: (layout.width - w) / 2') && engine.includes('y: (layout.height - h) / 2')
+    && engine.includes('CANVAS_MAX_HEIGHT_RATIO = 0.45')
+    && engine.includes('CANVAS_MIN_READABLE_HEIGHT_PX = 420')
+    && engine.includes('CANVAS_DESKTOP_HEIGHT_CAP_PX = 660')
+    && engine.includes('CANVAS_MAX_HEIGHT_RATIO * window.innerHeight')
+    && !engine.includes('node.scale') && !iso.includes('scale')
+    && nameLines.length > 0 && !nameLines.includes('…') && !nameLines.includes('clip')
+    && /var\(--demo-canvas-fit-height,\s*280px\)/.test(css)
+    && engine.includes('if (wrap && !mobile)') && !engine.includes('if (wrap && !showContext && !mobile)')
+    && !css.includes('flex: 1 0 280px')
+    && css.includes('flex: 1 0 420px; min-height: 420px') && css.includes('height: 270px'))
   r.ok('L2.9R 静态：固定卡轨道与 SVG 宽度上限切断卡片数量倍率',
     /grid-template-columns:\s*repeat\(auto-fill,\s*384px\)/.test(css)
     && /justify-content:\s*start/.test(css)
@@ -1227,7 +1347,7 @@ async function checkMobile(meta, pack, result) {
   await page.evaluate(() => {
     for (const element of document.querySelectorAll('#root .demo-view, #root .demo-narration-body')) element.scrollTop = 0
   })
-  await shot(page, 'l2.9r-mobile-390x844.png')
+  await shot(page, 'l2.10-mobile-390x844.png')
 }
 
 try {
