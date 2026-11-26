@@ -1026,7 +1026,7 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 
 **边界与下一步**：零 QCA、零 SQL、零平台调用、零 credits、零新依赖；schema/artifacts/pipeline/functions/演示层零改动。**8571 是本地开发证据，用户测试清单复跑尚未发生**；两处观感走查（≤640 顶栏压缩跨视图影响、repo-switch 96→72 可能截断长仓库名）记 HANDOFF §9 归用户人工看，不自行改。全量 `npm run verify` 归用户测试清单环节，本轮未派跑。通过后下一站 **L11**（回答内引用→源码联动）；平台未结仍 **6 条**。
 
-## 59. V0.3 · L10 交付（2026-11-26，执行方 = 豆包）
+## 60. V0.3 · L10 交付台账补记（2026-11-26，Qoder CN；执行方自记见 §59）
 
 **交付**：commit `0052557`，11 文件（9 授权 + HANDOFF + PROGRESS）。问答面板 + mock SSE 落地：`AskView.tsx`（会话列表内存态、`live` Map 按 requestId 归属流、`opened` 门控 close）、`scripts/mock-sse.mjs`（12 帧 / 120ms / `id:` + `event: token` + `event: done`，重连按 `Last-Event-ID` 续传且不计新 prompt，`/stats` 含 `promptsReceived/connections/reconnects` 与两个观测字段）、`scripts/verify/ask-check.mjs`（J1–J6 + 390，43 条）。
 
@@ -1036,10 +1036,10 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 
 **过程记录（三轮停报均为我方规格问题）**：① tab 计数写错（4→5）；② console 0 与「mock 未启动」互斥；③ 指定的断流手段（offline、`Fetch.failRequest`、`Page.stopLoading`）物理上不产生重连，最终由 CN 本地探针 `scripts/verify/.shots/sse-cut-probe.mjs` 实测出「服务端中途断连才触发原生重连，且 `Last-Event-ID` 对齐页面派发数而非服务端写入数」。
 
-## 60. V0.3 · L10 CN 只读复核（2026-11-26，纯文档轮）
+## 61. V0.3 · L10 CN 只读复核（2026-11-26，纯文档轮）
 
 **结论：不打回，交用户测试清单。** 七项核对见 HANDOFF §8.30，要点：11 文件恰好、冻结面零命中；`AskView.tsx:88-97` 的 close 门控与裁定逐字对应；J2 的 K 来自 DOM、对照值来自 mock 请求头，两个独立来源非同义反复；console 豁免是 `origin + phase` 双条件的闭集且无 location 不豁免；`scanUrls()` 真遍历目录、URL 解析失败按违规记；CSS 压缩确在 `@media` 内（桌面顶栏未动）；43 条分解与 8571 算术自洽。
 
-**两条 nit 记 §9 不改**：`ask-check.mjs:279` 陈旧注释仍写 Fetch 手段；豆包消息里把 HANDOFF 小节号念错（文件结构完好，实际仍是 §5 等平台侧 / §10 下一步 / §11 记忆更新）。
+**三条 nit 记 §9 不改**：① `ask-check.mjs:279` 陈旧注释仍写 Fetch 手段，与实现（杀进程）矛盾；② 豆包交付消息里把 HANDOFF 小节号念成「§10 等平台侧 / §11 下一步 / §12 记忆更新」，实际文件仍是 §5 等平台侧 / §10 下一步 / §11 记忆更新，**文件结构未被破坏**，只是消息描述错；③ **CN 自己也撞过一次号**——补记交付台账时没先查尾部，写出第二个 §59，本节与上一节已重编为 §60/§61。口径：PROGRESS 追加前必须先 `grep -n "^## "` 取尾部号，不能按自己记忆里的数字写。
 
-**本轮 CN 动作**：`HANDOFF.md` §8.30 + §9 两条 nit；`PROGRESS.md` 追加 §59（交付台账，补记他人交付）与 §60（本节）。零生产代码改动、零 QCA、零 credits、零平台操作；平台未结仍 **6 条**。
+**本轮 CN 动作**：`HANDOFF.md` §8.30 复核记录 + §9 追加两条 nit；`PROGRESS.md` 追加 §60（交付台账补记）与 §61（本节），并把撞号的旧 §59/§60 重编。零生产代码改动、零 QCA、零 credits、零平台操作；平台未结仍 **6 条**。

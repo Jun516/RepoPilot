@@ -732,6 +732,8 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **repo-switch 96→72 可能截断长仓库名**（保留，待用户人工走查，不自行改）：≤640 切换器 max-width 96→72，较长仓库名（如 pmndrs/zustand）可能被截断。repo-switch.mjs 只判 display!==none 不判宽度，脚本不覆盖此观感。
 - **mock 写入数 ≠ 页面派发数**：J2 旧实例 `firstConnLastSentId` 快照可能小于页面实收 K（内核缓冲 + 读取时机），等式必须用页面派发数反推，不能用服务端写入数。已按裁定改基准。
 - **ask-check 自管 build/preview/mock，端口占用即报错退出**：4173/8787 若被外部进程占用直接 throw，避免测到陈旧 dist 或污染 /stats；用户复跑前需确保无外部 preview/mock 在跑。
+- **`ask-check.mjs:279` 陈旧注释**（CN 复核发现，本轮不改）：小节标题仍写「CDP Fetch 掐断在途 /ask」，而实现已按裁定①第三版改为杀 mock 进程 → 重启。下轮若动该文件顺手改注释即可，别按注释理解手段。
+- **HANDOFF 小节号在口头交付消息里会念错**（2026-11-26）：豆包消息写「§10 等平台侧 / §11 下一步 / §12 记忆更新」，实际文件是 §5 等平台侧 / §10 下一步 / §11 记忆更新，**文件结构完好**。口径：核对文档要看文件本身，别按消息里的编号推断他改没改结构；同理 CN 自己补 PROGRESS 前也要先 `grep -n "^## "` 取尾部号（本轮撞过一次 §59，已重编为 §60/§61）。
 - **本轮未新增平台事项**：未结仍 **6 条**，零平台操作、零 credits；schema/artifacts/pipeline/functions/演示层均无顺手改动。
 
 ## 10. 下一步
