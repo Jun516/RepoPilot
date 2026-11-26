@@ -1025,3 +1025,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **六张截图**（`.shots/`，gitignored）：`ask-streaming-mid.png`、`ask-streaming-done.png`、`ask-reconnect-done.png`（J2 杀进程后重连完成终态）、`ask-session-switch.png`、`ask-error-state.png`、`ask-mobile-390.png`。
 
 **边界与下一步**：零 QCA、零 SQL、零平台调用、零 credits、零新依赖；schema/artifacts/pipeline/functions/演示层零改动。**8571 是本地开发证据，用户测试清单复跑尚未发生**；两处观感走查（≤640 顶栏压缩跨视图影响、repo-switch 96→72 可能截断长仓库名）记 HANDOFF §9 归用户人工看，不自行改。全量 `npm run verify` 归用户测试清单环节，本轮未派跑。通过后下一站 **L11**（回答内引用→源码联动）；平台未结仍 **6 条**。
+
+## 59. V0.3 · L10 交付（2026-11-26，执行方 = 豆包）
+
+**交付**：commit `0052557`，11 文件（9 授权 + HANDOFF + PROGRESS）。问答面板 + mock SSE 落地：`AskView.tsx`（会话列表内存态、`live` Map 按 requestId 归属流、`opened` 门控 close）、`scripts/mock-sse.mjs`（12 帧 / 120ms / `id:` + `event: token` + `event: done`，重连按 `Last-Event-ID` 续传且不计新 prompt，`/stats` 含 `promptsReceived/connections/reconnects` 与两个观测字段）、`scripts/verify/ask-check.mjs`（J1–J6 + 390，43 条）。
+
+**收尾一次跑**：ask-check **43/43**（J4 5 / J1 5 / J2 8 / J3 8 / J5 4 / J6 8 / 390 5）、mobile-overflow 11/11、layout-overlap 18/18、双 workspace typecheck、build 463 modules（+1 = AskView）、防线 14/14。全局基线 **8528 → 8571（+43，全为 L10 新判据，零旧断言迁移）**。
+
+**J2 最终手段**：流中途 `stopMock()` 杀进程 → `startMock()`，浏览器原生重连；等式基准 = DOM 文本长度反推的页面已派发帧数 K（实测 3），与 mock 记录的 `last-event-id` 请求头互证；新实例 `promptsReceived===0 && reconnects>=1`。前端补「已派发 ≥1 帧后遇错不得 close」不变量。
+
+**过程记录（三轮停报均为我方规格问题）**：① tab 计数写错（4→5）；② console 0 与「mock 未启动」互斥；③ 指定的断流手段（offline、`Fetch.failRequest`、`Page.stopLoading`）物理上不产生重连，最终由 CN 本地探针 `scripts/verify/.shots/sse-cut-probe.mjs` 实测出「服务端中途断连才触发原生重连，且 `Last-Event-ID` 对齐页面派发数而非服务端写入数」。
+
+## 60. V0.3 · L10 CN 只读复核（2026-11-26，纯文档轮）
+
+**结论：不打回，交用户测试清单。** 七项核对见 HANDOFF §8.30，要点：11 文件恰好、冻结面零命中；`AskView.tsx:88-97` 的 close 门控与裁定逐字对应；J2 的 K 来自 DOM、对照值来自 mock 请求头，两个独立来源非同义反复；console 豁免是 `origin + phase` 双条件的闭集且无 location 不豁免；`scanUrls()` 真遍历目录、URL 解析失败按违规记；CSS 压缩确在 `@media` 内（桌面顶栏未动）；43 条分解与 8571 算术自洽。
+
+**两条 nit 记 §9 不改**：`ask-check.mjs:279` 陈旧注释仍写 Fetch 手段；豆包消息里把 HANDOFF 小节号念错（文件结构完好，实际仍是 §5 等平台侧 / §10 下一步 / §11 记忆更新）。
+
+**本轮 CN 动作**：`HANDOFF.md` §8.30 + §9 两条 nit；`PROGRESS.md` 追加 §59（交付台账，补记他人交付）与 §60（本节）。零生产代码改动、零 QCA、零 credits、零平台操作；平台未结仍 **6 条**。

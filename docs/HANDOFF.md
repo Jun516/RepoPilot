@@ -1351,3 +1351,19 @@ J2 console/pageerror 闭集豁免后 = 0          → pageerror=0 违规console=
 **六张截图**（`.shots/`，gitignored）：`ask-streaming-mid.png`（流式中途）、`ask-streaming-done.png`（流式完成）、`ask-reconnect-done.png`（J2 杀进程后重连完成终态）、`ask-session-switch.png`（A/B 切会话）、`ask-error-state.png`（mock 未启动错误态）、`ask-mobile-390.png`（390×844）。
 
 **范围**：`git status` 恰好 9 源码/测试文件（6 改 3 新）+ HANDOFF/PROGRESS。schema/artifacts/pipeline/functions/演示层零改动，未读 pipeline/.env，零 QCA/SQL/平台操作、零 credits、零新依赖。**8571 是本地证据，用户测试清单复跑与两处观感走查尚未发生。**
+
+### 8.30 V0.3 L10 CN 只读复核（2026-11-26，`0052557`，**不是用户验收**）
+
+**结论：不打回，可进用户测试清单。** 七项只读核对全过：
+
+- **范围**：`git diff-tree --name-only 0052557` 恰好 11 文件 = 9 授权 + HANDOFF + PROGRESS；`packages/`、`artifacts/`、`pipeline/`、`functions/`、lockfile **零命中**。
+- **close() 门控**（`AskView.tsx:88-97`）：`entry.opened` 只在首个 `token` 事件置真（`:71`），`onerror` 仅在 `!opened` 时 `close()` 并置错误态；已派发过帧的分支注释明确写「绝不 close，交给原生重连，不加自定义重试上限」。`done` 分支的 `close()`（`:84`）是正常收尾，不冲突。
+- **J2 等式基准正确**：K 由 `cumLen.indexOf(cutLen)` 从 **DOM 文本长度**反推，落在非帧边界即得 -1 判红；J2-2 拿它比 **mock 侧记录的请求头原值** `firstReconnectLastEventId`（`mock-sse.mjs:83` 记 `req.headers['last-event-id']`）——两个独立来源，非同义反复。`reconnects < 1` 时脚本 `throw` 并停下，不降级。`navCount` 由 `framenavigated` 监听器统计，实测 0。
+- **console 豁免是闭集**（`ask-check.mjs:125`）：`!(origin === MOCK_ORIGIN && (phase === 'J4' || phase === 'J2'))`，无 location 的日志按不可豁免处理（`:119`）；`pageerror` 全程单独判 0。
+- **J5 闭集扫描到位**：`scanUrls()` 遍历 `web/src` 全部文件 + `scripts/mock-sse.mjs`，抽每个 http(s) URL 用 `new URL().hostname` 比对 `{127.0.0.1, localhost}`，**解析失败按违规记**；黑名单只作第二道。符合裁定④。
+- **CSS 压缩确在媒体查询内**：`git diff` 显示 `.topbar`/`.brand-name`/`.tab` 的改动行带两级缩进，处于 `@media` 块内 → 桌面端顶栏不受影响，此前那条观感风险范围缩小到 ≤640。
+- **算术自洽**：ask-check 43 = J4 5 + J1 5 + J2 8 + J3 8 + J5 4 + J6 8 + 390 5；8528 + 43 = **8571**，与他报的新基线一致；他声明「零旧断言迁移」与我此前独立 grep（既有脚本无 tab/topbar/brand 断言）互证。
+
+**两条 nit（记入 §9，本轮不改）**：① `ask-check.mjs:279` 的小节注释仍写「CDP Fetch 掐断在途 /ask」，与实现（杀 mock 进程）矛盾，属手段三轮改判留下的陈旧注释；② 豆包交付消息里把 HANDOFF 小节号念成「§10 等平台侧 / §11 下一步 / §12 记忆更新」，实际文件仍是 §5 等平台侧 / §10 下一步 / §11 记忆更新，**文件结构未被破坏**，只是消息描述错。
+
+**仍归用户**：全量 `npm run verify`（新基线 8571）与 390 窄屏 5 tab 顶栏、`repo-switch` 72px 是否截断长仓库名的人工目视。
