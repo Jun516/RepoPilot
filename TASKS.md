@@ -256,7 +256,7 @@
 - **验收（收尾统一跑一次；实现中途不跑任何验证脚本，无改前预跑、无中途回归）**：代码全部写完后一次性跑 `node scripts/verify/ask-check.mjs` 与两个受影响导航脚本（`mobile-overflow-check`、`layout-overlap-check`），各自全绿并报条数；两个 workspace `typecheck`、`npm run build --workspace=@repopilot/web`、防线 14/14、迁移清单逐条列；**全量 `npm run verify` 归用户的测试清单环节，不派给执行方**。
 - **备注**：零 credits、零 schema 改动、零平台操作、零新依赖。**模型：Qwen 4 Max 0.47x**（规格清楚、结果可判对错；时序判据已给死）。
 
-### L11 · 回答内引用 → 源码联动（V0.3 本地地基第二项；2026-11-26 立项扩写）
+### L11 · 回答内引用 → 源码联动（V0.3 本地地基第二项；2026-11-26 立项扩写）　✅ 已完成（2026-11-26 用户签字，基线 8588；见 PROGRESS §68）
 
 - **背景**：L10 的 mock 回答只声明「不检索源码」。L11 补上「可验证引用 → 源码联动」闭环：回答完成事件携带固定引用表，点 chip 复用既有 `openSource` 联动跳到 SourceView 精确行区间高亮；引用失效时有就地降级提示、不白屏。判据重心 = 引用零伪造（用服务端真实 pack 校验）+ 点击联动全等 + 降级不跳转。
 - **执行方（2026-11-26 变更）**：豆包额度不足退出，**本轮起执行方 = Qoder CN 本仓库**（用户千问 token plan 接回 Qoder）。AGENTS.md 红线不变。**测试纪律（用户 2026-11-26 当日裁定）**：执行方不跑任何测试——不跑 ask-check / mobile-overflow / layout-overlap / 防线 / 全量 verify，实现中途也不起 dev/preview/mock 手测；测试全部归用户。执行方只负责写代码与文档，收尾跑一次 typecheck×2 + web build 作编译门槛。

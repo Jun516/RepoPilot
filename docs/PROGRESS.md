@@ -1103,3 +1103,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **只读探针（非测试）**：① mock `CITATIONS` 六条与 TASKS 表逐字一致，对照 artifacts 与 `web/public/data` 两套 pack，路径/行界/锚点 6/6 通过，commit 三仓库一致 → ALL_CITATIONS_OK；J7 用 public pack（无 answer）校，非同义反复。② FRAMES 仍 12 帧，帧 12 追加句使 FULL_TEXT 尾部恰为规格句一次；**裁定接受**该拆分解读（整句替换会重复帧 11 前缀）。③ ask-check diff 仅注释/import + J7–J10 追加块，既有 J1–J6 零改动；11 处 `r.ok` 源码展开运行时 17 条，43+17=60、8571+17=8588 算术自洽。④ J10 时序稳定：`switchRepo` 等 `.repo-badge a`，该节点只在 pack 加载成功后渲染，点击时必为 httpie pack。⑤ ask-check 直接 import `packages/evidence/src/index.ts`，本机 `node v22.18.0` 探针 IMPORT_OK；**脚本要求 Node ≥22.18**。
 
 **未修顺手项**：`ask-check.mjs:281` 旧「CDP Fetch」注释仍在（§9 既有条目，不阻塞）。**下一步**：用户按 HANDOFF §8.32 复跑并走查，签字后 L11 关闭、V0.3 本地地基完成。
+
+## 68. V0.3 · L11 用户签字（2026-11-26，Qoder CN，纯文档轮）
+
+**结论：L11 关闭，8588 = 签字基线；V0.3 本地地基 L7–L14 全部完成。** 用户原话「人工检查均通过」「三态通过」，Node v22.18.0。脚本条数未逐字回传，基线按代码算术 8571 + 17 = 8588 记账（ask-check 43→60：J7 6 / J8 4 / J9 4 / J10 3）。
+
+**三态截图核对**：① zustand 回答气泡下恰 2 chip（persist.ts:31–34 / immer.ts:73），chip 在 `.ask-msg-text` 之外；② 切 httpie 后旧会话保留、点旧 chip 不跳转、原位红框「引用路径不存在: src/middleware/persist.ts / immer.ts」；③ 407×737 窄屏 chip 换行无横向溢出（390 档由 ask-check 断言覆盖）。
+
+**下一站**：平台侧四步（Sites 后端 + 平台 PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调），归 CN 与用户逐项确认；第 4 个随机仓库真实 QCA 仍需用户点头；平台未结 **6 条**。

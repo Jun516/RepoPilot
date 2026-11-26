@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-26（**V0.3 L10 已签字（8571 = 签字基线，§8.31）；L11 已立项扩写（TASKS.md），执行方改为 Qoder CN 本仓库**——豆包额度不足退出，用户千问 token plan 接回 Qoder。L11 = 回答内引用 → 源码联动：mock `done` 事件携带 3 仓库固定引用表（逐条对照 artifacts 核实）、前端盖章 repoVersion 过 `checkCitation`、chip 复用既有 `openSource` 联动、切仓库后点旧 chip 走降级；新增 J7–J10 判据，既有 43 条零改动。**待开工**；未结平台事项仍 **6 条**。）
+> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**——执行方 = Qoder CN 本仓库（豆包额度不足退出，千问 token plan 接回）。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**下一站 = 平台侧四步（归 CN）**；未结平台事项仍 **6 条**。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
@@ -11,7 +11,7 @@
 
 **V0.3 L10（2026-11-26，已签字关闭）**：问答面板 + mock SSE 落地，恰好 9 文件（新建 `web/src/components/AskView.tsx`、`scripts/mock-sse.mjs`、`scripts/verify/ask-check.mjs`；改 `store.ts` 的 View union、`TopBar.tsx` TABS、`App.tsx` 分支、`styles.css`、根 `package.json`、`run-all.mjs`）。会话/消息状态局部于 AskView 模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属写入；常驻「mock · 非真实模型」badge。mock 只回 12 帧固定脚本、零联网零 credits。J2 断流定稿为「流中途杀 mock 进程→重启」，浏览器原生重连，等式基准 = 页面已派发帧数 K（DOM 反推），新实例 `promptsReceived===0 && reconnects>=1`、首个 `Last-Event-ID===K`。J4 console 闭集豁免（pageerror 全程 0；仅 J4/J2 阶段豁免 mock-origin 网络日志）。收尾一次跑 **ask-check 43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules；全局基线 8528 → **8571**（+43）。**零旧断言迁移**。证据见 §8.29；**用户已于 2026-11-26 cmd 亲跑签字（§8.31），8571 = 签字基线**。
 
-**当前 V0.3 L11（2026-11-26，本地实现完成，待用户测试清单复跑）**：回答内引用 → 源码联动。mock `/ask` 加 `repo` 参数（缺省/未知 → 空引用表）、`done` payload 携带 3 仓库固定引用表（`CITATIONS` 导出，写死、不读 artifacts）；AskView 在 done 时用当前 pack `repo.commit` 盖章并过 `@repopilot/evidence` 的 `checkCitation`，有效出 chip（复用 `.cite-chip` 类与 `citationLabel`，渲染在 `.ask-msg-text` 之外）、失效就地降级；点击 chip 用当前 pack 复核，通过才走既有 `openSource`，失败就地提示不跳转。新增 J7–J10 共 **17 条**（J7 6 / J8 4 / J9 4 / J10 3），既有 43 条零改动、零旧断言迁移；预期基线 **8571 + 17 = 8588（算术预期，待用户实测确认）**。第 12 帧文案追加「以下引用为固定示例，点击可跳转对应源码。」（帧 11 保留，12 帧契约不变）。**执行方 = Qoder CN 本仓库，按 2026-11-26 裁定未跑任何测试**，仅 typecheck×2 + build 编译门槛通过；证据与用户必跑清单见 §8.32。
+**V0.3 L11（2026-11-26，已签字关闭）**：回答内引用 → 源码联动。mock `/ask` 加 `repo` 参数（缺省/未知 → 空引用表）、`done` payload 携带 3 仓库固定引用表（`CITATIONS` 导出，写死、不读 artifacts）；AskView 在 done 时用当前 pack `repo.commit` 盖章并过 `@repopilot/evidence` 的 `checkCitation`，有效出 chip（复用 `.cite-chip` 类与 `citationLabel`，渲染在 `.ask-msg-text` 之外）、失效就地降级；点击 chip 用当前 pack 复核，通过才走既有 `openSource`，失败就地提示不跳转。新增 J7–J10 共 **17 条**（J7 6 / J8 4 / J9 4 / J10 3），既有 43 条零改动、零旧断言迁移；基线 **8571 + 17 = 8588（签字基线）**。第 12 帧文案追加「以下引用为固定示例，点击可跳转对应源码。」（帧 11 保留，12 帧契约不变）。**执行方 = Qoder CN 本仓库，按 2026-11-26 裁定未跑测试**，仅 typecheck×2 + build 编译门槛通过；用户已跑两项脚本并走查三态通过（§8.34），8588 = 签字基线。
 
 **上一站 V0.2 L2.11（2026-11-25，已签字，回接基线 `72b0651` / 8528）**：`scene.ts` 只新增 `focus.relationEdgeIds` 与 `flow.direction` 两个授权字段；节点以 `data-relation=focus|neighbor|other` 暴露三档，computed opacity 逐步硬判 1 / 0.55 / 0.16。静态亮边集合与 pulse 分离：前者恒等于该步 graph 双向 `relationEdgeIds`，后者来自真实出边 flow 与有归属、有证据的入边 flow（独立 cap 4）。zustand 首步 0→9 亮边 / 4 pulse，第 4 步 1→3 亮边；第 5 步 depIn=12 但 graphIn=0，入边 flow 仍严格为 0。最终全量 **12 脚本 / 8528 断言 / 0 FAIL**，相对 L2.10 **+856**；typecheck、build、zustand 防线 14/14 均通过。用户已于 2026-11-26 cmd 亲跑签字（§8.26）。
 
@@ -735,7 +735,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **当前 = L11 本地实现完成，待用户测试清单复跑（§8.32）**：ask-check 预期 60/60、全量预期 8588（8571+17）；用户实测通过后签字关闭 L11，V0.3 本地地基（L10+L11）即完成。
+1. **L11 已签字关闭（2026-11-26，§8.34）**：用户确认两项脚本均通过 + 人工走查三态通过（Node v22.18.0）；8588（8571+17）= 签字基线。V0.3 本地地基 L7–L14 全部完成。
 2. **L11 之后 = 平台侧联调（归 CN）**：真实问答 transport 装配、Sites Function 部署形态（zod 依赖）等 §5 事项；本地执行方不碰平台。
 3. **观感走查归用户**（§9）：≤640 顶栏压缩跨视图影响、repo-switch 截断风险（L10 遗留）+ L11 chip 无图标 / 降级替换 chip 两条新 nit。
 4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5）：需用户点头并消耗 credits；生成后 mock 引用表与 J7 需同步复核（TASKS L11 备注）。
@@ -766,7 +766,8 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **ask-check 43 → 60（+17：J7 6 / J8 4 / J9 4 / J10 3）**；预期全量基线 8571 + 17 = **8588**，待用户实测确认。J9 `.source-path` 用 trim 全等（FileIcon JSX 前导空格，先例一致）；J10 复用 lib.mjs `switchRepo`。
 - **public pack → checkCitation 适配先例**：`{ ...pack, challenges: [] }`（source.ts:57 / demo-engine-check:114），不用 cast、不改 evidence 导出面。
 - **零测试纪律首轮执行**：L11 执行方只跑 npm install + typecheck×2 + build，未跑任何 verify/check/防线，未起 dev/preview/mock；交付不报测试条数，8588 是算术预期非实测。
-- **下一步**：用户复跑 §8.32 必跑清单并签字 L11；之后 V0.3 本地地基完成，转平台侧联调（归 CN）；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进，平台未结 **6 条**。
+- **L11 用户签字（2026-11-26，§8.34）**：用户原话「人工检查均通过」「三态通过」，Node v22.18.0；三态截图核对：zustand 2 chip 在气泡外、切 httpie 后红字降级且未跳转、407 宽窄屏换行无横向溢出（390 由 ask-check 自带断言覆盖）。脚本条数未逐字回传，基线按 8571+17=**8588** 记账。
+- **下一步**：V0.3 本地地基完成（L7–L14 全部签字），转平台侧四步（Sites 后端 + PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调，归 CN 与用户逐项确认）；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进；平台未结 **6 条**。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
@@ -1426,3 +1427,15 @@ J2 console/pageerror 闭集豁免后 = 0          → pageerror=0 违规console=
 - **运行时探针**：ask-check 直接 `import '../../packages/evidence/src/index.ts'`（Node 原生 type stripping）；本机 `node v22.18.0` 只读探针 `IMPORT_OK function`。**该脚本要求 Node ≥22.18**（v24 亦可）；低于此的 Node 22 会在 import 处失败，与产品代码无关。
 - **其他**：全仓 grep 旧第 12 帧文案仅 mock 一处（已改）；lockfile 仅一行；`packages/evidence` 的 schema 引用是 type-only，被擦除，运行时不解析 zod。
 - **顺手发现（未修，不阻塞）**：`ask-check.mjs:281` 小节标题仍写「CDP Fetch 掐断在途 /ask」（§9 既有条目；本轮授权文件已动却未顺手改注释）。
+
+### 8.34 V0.3 L11 用户签字（2026-11-26）
+
+**结论：L11 关闭，8588 = 签字基线；V0.3 本地地基（L7–L14）全部完成。**
+
+- **脚本**：用户原话「人工检查均通过」，Node v22.18.0（满足 ask-check 直接 import `.ts` 的 ≥22.18 前提）。条数未逐字回传，基线按代码算术 **8571 + 17 = 8588** 记账（ask-check 43→60）。
+- **人工走查三态（用户原话「三态通过」，三张截图已在会话内核对）**：
+  1. zustand：回答气泡下方恰 2 个 chip（`src/middleware/persist.ts:31–34`、`src/middleware/immer.ts:73`），文本以规格句结尾，chip 位于 `.ask-msg-text` 之外；
+  2. 切 httpie 后旧会话保留，点旧 chip **不跳转**，原位红框降级文案「引用路径不存在: src/middleware/persist.ts / immer.ts」；
+  3. 窄屏（407×737）chip 换行、红字块不溢出、无横向滚动条；390 档另有 ask-check 自带断言覆盖。
+- **验收边界**：测试全部由用户执行（2026-11-26 裁定）；本轮 CN 仅做只读复核（§8.33）与签字台账，未跑任何测试。
+- **下一站**：平台侧四步（Sites 后端 + 平台 PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调），归 CN 与用户逐项确认；平台未结仍 **6 条**。
