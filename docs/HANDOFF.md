@@ -1,13 +1,15 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**。**分工变更（2026-11-26 用户裁定，AGENTS.md 已同步）：实现类工作归用户订阅的模型，Qoder CN 只做文档审查/计划/派发词/验收清单**；此前的 L11 与第 4 仓库 preact 轮由 CN 执行。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**第 4 仓库 preact 11.2.0 真实 QCA 泛化验证完成（§8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）；首轮 verify 12/13 暴露的 scan-secrets 哨兵误报已修复（§8.36，自测 17→18）；用户 2026-11-26 二次全量 verify 13/13 脚本全 PASS、ask-check 60/60，第 4 仓库轮关闭**；**平台第一步已完成（2026-11-26：建站草稿 + 后端 `ready` + `QODER_PAT` 平台托管，站点未发布，§8.40）**；**DB 六表契约已写（`docs/DB-CONTRACT-V0.3.md`，待用户审阅，§8.41）**；平台未结 **5 条**；下一站 = DB 迁移（执行方只生成 DDL + plan）与 Function 完整草稿（逐项点头）。）
+> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**。**分工变更（2026-11-26 用户裁定，AGENTS.md 已同步）：实现类工作归用户订阅的模型，Qoder CN 只做文档审查/计划/派发词/验收清单**；此前的 L11 与第 4 仓库 preact 轮由 CN 执行。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**第 4 仓库 preact 11.2.0 真实 QCA 泛化验证完成（§8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）；首轮 verify 12/13 暴露的 scan-secrets 哨兵误报已修复（§8.36，自测 17→18）；用户 2026-11-26 二次全量 verify 13/13 脚本全 PASS、ask-check 60/60，第 4 仓库轮关闭**；**平台第一步已完成（2026-11-26：建站草稿 + 后端 `ready` + `QODER_PAT` 平台托管，站点未发布，§8.40）**；**DB 六表已 apply 并经 CN 只读复核（migrationId `01a217ed…`，§8.42；`stale=true` 差异记入 §9）**；平台未结 **5 条**；下一站 = Function 完整草稿（先定 zod 携带 + 新 `schemaRef`）→ 公开发布 → 真实 QCA 联调（逐项点头）。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
 ---
 
 ## 1. 此刻状态
+
+**V0.3 平台第二步完成（2026-11-26，DB 迁移）**：用户审阅通过 `docs/DB-CONTRACT-V0.3.md`；执行方按契约生成 9 条 DDL，plan `01a217ed-4da9-7913-af36-45590a138e52` validated，用户口令后 apply `01a217f0-9c9c-7a94-b1d2-1d7bd7f1135d` succeeded，apply 后 refresh `01a217f0-c0c3-7525-a727-1dbefe509f19` succeeded；CN 只读复核六表三索引、列/类型/默认值/PK/UNIQUE/FK 全部一致。`access_policies` = function_backend 固定私有模板（非公开授权）。CN 读到 `stale=true`（执行方报 false），六表已在；Function 打包前必须再次 refresh 取新 `schemaRef`。零 DML/种子/Function/发布/QCA，零 credits。下一步 = Function 完整草稿（zod 携带先定型）。详见 §8.42。
 
 **V0.3 第 4 仓库泛化验证（2026-11-26，preact 11.2.0，本地实现完成，待用户回归）**：新增 `RepoSpec` + 四个源码根（`src` / `hooks/src` / `compat/src` / `debug/src`），真实 QCA 生成成功，产出 12 模块 / 12 图节点 / 19 图边 / 12 挑战 / 12 步学习路径；`semantic=qca`、`fixture=false`、答案未进 public pack、自测 14/14。结构层面与前三仓库同构（层齐全、学习路径全覆盖、无孤立节点）；差异是出现 1 个纯 `.d.ts` 模块（类型声明与 JSX 命名空间）且答案仍偏 B（10/11，与 fastify 9/11 同类）。首跑因模型把 `keySymbols` 输出成字符串数组触发 `schema_mismatch`（4.82 credits），已修模块提示词（明确对象形状并禁止纯字符串）后重跑成功（18.39 credits）；preact 累计 23.21 credits。**执行方零测试，只 typecheck×2 + build；用户需复跑 `npm run verify` 并走查 preact。**
 
@@ -287,7 +289,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
 - [x] ~~V0.3 平台四步 — 第一步：建站草稿 + 开 Sites 后端 + 平台 PAT~~ — **2026-11-26 完成（§8.40）**：站点 `repopilot`（host `repopilot-z5tgpx7srge.qoder.zone`，private，未发布）、backend `ready`（database/functions/qoder/storage）、`function_backend`、DB 0 表、`QODER_PAT` 平台托管、credits 0。首跑失败与重试见 §8.39/§8.40。
-- [ ] V0.3 平台四步 — 剩余：DB 迁移、公开发布、真实 QCA 问答联调 — Qoder + 用户 — 阻塞 V0.3 后半。DB 表结构由 CN 设计，迁移与发布逐项点头。
+- [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
+- [ ] V0.3 平台四步 — 剩余：Function 完整草稿/部署、公开发布、真实 QCA 问答联调 — Qoder + 用户 — 阻塞 V0.3 后半。DB 已完成（§8.42）；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`，发布与真实联调逐项点头。
 - [ ] **Sites Function 里 zod 这一个 npm 依赖怎么带**（问题已由 Qoder 收窄，见 §1 裁定）：workspace 链接与 TS 源入口本地已实测可用，`@repopilot/evidence` 运行时零依赖，唯一未定项是 `packages/tools/src/contracts.ts:1` 的 `import { z } from 'zod'` 在部署形态下能否解析。若不能，按 §7 在「构建产物 / JSR / 自动生成复制」中定型 — Qoder — 阻塞 L9 真实 Function 部署，**不阻塞本地离线 L9**
 - [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」），V0.2 验收口径据此判定通过。理由：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排；V0.4 判分服务化时本来就要重做该段。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
@@ -297,7 +300,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**第 4 仓库事项已关闭，平台未结 **5 条**（原 6 条 − 1；L11 轮台账里的「6 条」是关闭前口径）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。第 4 仓库生成消耗 **23.21 credits**（已授权真实 QCA），零 SQL、零平台工具调用，未读 `pipeline/.env`。mock 引用表与 J7 仍只覆盖 zustand / httpie / fastify；preact 在问答面板会回空引用表（无 chip），未扩展 mock（见 §9）。
+**第 4 仓库事项已关闭，平台未结 5 条**（按未关闭的阻塞项计：四步剩余 = Function 草稿/部署 + 发布 + 真实联调；zod 携带；open 题契约；两账号隔离；C 层插桩。httpie/fastify 补题已裁定推迟 V0.4，不计；DB 迁移已关闭，见 §8.42）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。第 4 仓库生成消耗 **23.21 credits**（已授权真实 QCA），零 SQL、零平台工具调用，未读 `pipeline/.env`。mock 引用表与 J7 仍只覆盖 zustand / httpie / fastify；preact 在问答面板会回空引用表（无 chip），未扩展 mock（见 §9）。
 
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
@@ -822,7 +825,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 **状态**：站点未发布、私有、无 Function；`QODER_PAT` 已由平台托管（只在 Function 内读取，不进 Secret 名/前端/聊天）。**credits 0，本轮零 SQL、零公开访问。**
 
-### 8.41 V0.3 DB 表结构契约（2026-11-26，纯设计，待用户审阅）
+### 8.41 V0.3 DB 表结构契约（2026-11-26，设计；用户已审阅，已 apply，见 §8.42）
 
 **产出**：`docs/DB-CONTRACT-V0.3.md`。V0.3 六表 = `app.conversation` / `app.message` / `app.resource_binding` / `app.session_intent` / `app.message_intent` / `app.lock_lease`；本批 **9 条语句**（6 表 + 3 索引），`accessPolicies: []`；V0.4 学习者三表、搜索缓存、Storage 均不在本批。
 
@@ -834,6 +837,20 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - 消息只存 user/assistant 终稿与已校验 `citations`；不存 SSE token 帧；一轮请求最多一条 user + 一条 assistant（`UNIQUE (conversation_id, request_id, role)`）。
 
 **范围**：零 SQL、零平台调用、零 credits、零代码；未派发执行方。**风险待平台验证**：复合主键/复合唯一约束、`app.message` 表名、Supabase 条件更新的受影响行数；任一被拒必须停下报 exact `validation_reason`，不得静默改结构。**下一步**：用户审阅契约 → 执行方生成 DDL + `create_database_migration` plan（停在 apply 前）→ 用户点头 → apply → CN 复核 refresh 后的六表/三索引。
+
+**状态更新（2026-11-26）**：用户已审阅通过并按本契约 apply 成功；复合 PK/UNIQUE、单列 FK、`app.message` 均被平台接受；执行证据、CN 只读复核与 `stale` 差异见 §8.42。本文保留为设计契约，表结构不改。
+
+### 8.42 V0.3 DB 迁移 apply 完成 + CN 只读复核（2026-11-26，执行方 apply，CN 复核）
+
+**执行链**：用户批准契约与派发词 → 执行方只读核对（HEAD `5e584cb`、同一 CN 账户、site/project、0 表、`stale=true`）→ 停点 A 展示 9 条 DDL → 用户 `可以建 plan` → refresh `01a217ec-e25b-7104-94ba-f5d4fa653b7c` succeeded（0 表 / `stale=false` / observed_at 12:55:34Z）→ plan `01a217ed-4da9-7913-af36-45590a138e52` validated → 用户 `可以 apply` → apply `01a217f0-9c9c-7a94-b1d2-1d7bd7f1135d` succeeded（`database_migration_applied`）→ apply 后 refresh `01a217f0-c0c3-7525-a727-1dbefe509f19` succeeded（observed_at 12:59:44Z）。零 DML、零种子数据、零 Function prepare、零发布、零 QCA、零 credits。
+
+**Plan 与策略**：`migration.sql` 9 条（6 表 + 3 索引），与契约 §5 语义一致；平台规范化 = PK 列补 `NOT NULL`、`DEFAULT`/`NOT NULL` 换序、索引补 `USING btree`、列内 `REFERENCES` 改表级 `FOREIGN KEY`、约束顺序调整，均无结构变化。输入 `accessPolicies: []`；平台返回六表各一条 `principal=authenticated` / `template=function_backend` / CRUD / `owner_column=""` 的固定私有模板，无 anonymous/public、无 legacy owner；用户隔离仍由 Function `requireUser` 谓词承担。
+
+**CN 只读复核（本会话，plain read，未 refresh）**：六张业务表齐全；列数 7/8/9/9/8/5；三自建索引 `conversation_owner_updated_idx` / `message_conversation_created_idx` / `message_intent_conversation_idx` 名称/表/列顺序全对；其余索引均为 PK/UNIQUE 支撑索引（各表 index_count = 2/3/1/2/2/1）。逐表核对：`conversation` 7 列、PK `id`、默认 `gen_random_uuid()`，时间列 `now()`；`message` 8 列、无 `updated_at`、FK `conversation_id` → `conversation(id)`、UNIQUE `(conversation_id, request_id, role)`；`resource_binding` 9 列、无 `owner_id`、PK `(scope, kind)`、`resource_id`/`pinned_version` 可空、`lease_token` 无默认；`session_intent` 9 列、PK `(owner_id, app_conversation_id)`、UNIQUE `(owner_id, cloud_session_id)`、`cloud_session_id`/`last_event_id` 可空、FK `app_conversation_id`、`lease_token` 无默认；`message_intent` 8 列、PK `(owner_id, app_request_id)`、FK `conversation_id`、`accepted_event_ids` 无默认；`lock_lease` 5 列、无 `created_at`、PK `lock_key`、`expires_at`/`fencing_token` 无默认。
+
+**观察差异**：apply 后 refresh op succeeded、observed_at 12:59:44；执行方报 `stale=false`，CN 同时刻 plain read 仍读 `stale=true`，但六表/列/索引全部在。结论：`stale` 是目录新鲜度信号，不证明 schema 缺失；Function 打包/下一次迁移前必须再次 `refresh:true` + 新 requestId 取新 `schemaRef`，不复用本次或上次的 ref，也不因 `stale=true` 重放 apply。**此差异已记入 §9/§11。**
+
+**范围**：执行方未改代码/文档、未提交；CN 本轮只改 docs 三文件并提交台账。下一步 = Function 完整草稿（先定 zod 携带方式与新 `schemaRef`）→ 公开发布 → 真实 QCA 联调，每步用户点头。
 
 ## 9. 顺手发现
 
@@ -859,14 +876,17 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 - **`.RepoPilot.qoder.site` 未跟踪**（工具生成，`.gitignore` 无规则）：不得手改/手写；下一实现轮把 `*.qoder.site` 加进 `.gitignore`（或用户裁定提交），本轮只提交 docs 两文件，descriptor 留在工作树。
 - **backend capabilities 附带 `storage`**：`ensure_backend` 只请求 database/functions/qoder，平台返回含 storage；当前不用，不申请 Storage 资源、不扩范围。
-- **DB 目录 `stale=true`**：backend 初始化后 CN 读到 `stale=true`（执行方报 false），0 表事实不变；迁移或完整草稿前必须 `refresh:true` + 新 requestId 重建目录，旧 `schemaRef` 不当作新鲜凭证。
+- **DB 目录 `stale=true` 在迁移后仍复现**：apply 后 refresh op `01a217f0…` succeeded、observed_at 12:59:44；执行方报 `stale=false`，CN 同时刻 plain read 仍读 `stale=true`，但六表/列/索引全部在。口径：`stale` 是目录新鲜度信号，不证明 schema 缺失；**Function 打包/下一次迁移前必须再次 `refresh:true` + 新 requestId 取新 `schemaRef`**，不复用本次或上次的 ref，也不因 `stale=true` 重放 apply。
+- **平台会把迁移 DDL 规范化**：PK 列补 `NOT NULL`、`DEFAULT`/`NOT NULL` 换序、索引补 `USING btree`、列内 `REFERENCES` 改表级 `FOREIGN KEY`、约束顺序调整。核对 plan 时按语义，不做文本全等。
+- **`index_count` 含 PK/UNIQUE 支撑索引**：六表读数为 2/3/1/2/2/1，不等于只有三个自建索引；三个契约索引名称/列顺序单独核对。
 
 ## 10. 下一步
 
-1. **平台侧（进行中，归项目 CN 账户）**：~~身份探针~~ **已通过（§8.37）** → ~~红线 1 修订~~ **已获批（§8.38）** → ~~第一步：建站草稿 + 后端 + `QODER_PAT`~~ **已完成（§8.40：站点 private/未发布、backend ready、DB 0 表、credits 0）** → 下一步二选一（CN 首选 A）：
-   - **A. DB 迁移（推荐先做）**：CN 已出契约 `docs/DB-CONTRACT-V0.3.md`（V0.3 六表 + 9 条语句；`conversation` / `message` / `resource_binding` / `session_intent` / `message_intent` / `lock_lease`；V0.4 三表暂不建）→ 用户审阅 → 执行方只按契约生成 DDL 与 `create_database_migration` plan，**停在 apply 前** → 用户点头 → `apply_database_migration` → CN 只读复核 `get_database_schema(refresh:true)`。理由：完整 Function 草稿的依赖校验必须有新鲜 `schemaRef`，表先落地可少一轮返工。
-   - **B. Sites Function 完整草稿**：先定型 zod 携带方式（构建期 bundle / JSR / 自动生成复制，见 §5）与 `functions/` 入口，再 `prepare_site` 带 `functionDirectory` + `databaseAccess` + `schemaRef`。可在 A 之后做，也可并行设计但草稿必须等 A 的 `schemaRef`。
-   每步用户点头；平台未结 **5 条**（四步剩 DB / 发布 / 真实联调）。
+1. **平台侧（进行中，归项目 CN 账户）**：~~身份探针~~ **已通过（§8.37）** → ~~红线 1 修订~~ **已获批（§8.38）** → ~~第一步：建站草稿 + 后端 + `QODER_PAT`~~ **已完成（§8.40：站点 private/未发布、backend ready、DB 0 表、credits 0）** → ~~第二步：DB 迁移~~ **已完成（§8.42：六表三索引、apply `01a217f0…`、CN 只读复核；`stale=true` 差异见 §9）** → 下一步：
+   - **A. Function 完整草稿（推荐先做）**：先定型 zod 携带方式（构建期 bundle / JSR / 自动生成复制，见 §5）与 `functions/` 入口；打包前重新 `get_database_schema(refresh:true)` 取新 `schemaRef`；`prepare_site` 带 `functionDirectory` + `databaseAccess` + 新 `schemaRef`。仍停在草稿/准备，不发布。
+   - **B. 公开发布**：Function 草稿验证后，`publish_site` 逐项点头。
+   - **C. 真实 QCA 问答联调**：发布后接真实 QCA，涉及 credits，单独授权。
+   每步用户点头；平台未结 **5 条** = ①四步剩余（Function 草稿/部署、发布、真实联调）②zod 携带 ③open 题契约 ④两账号隔离 ⑤C 层插桩。
 2. **产品裁定（2026-11-26 已定）**：A **保留** preact 纯 `.d.ts` 模块（1/12，类型声明属公共 API 面；去改要重生成约 18 credits 且无用户可见收益）；B **全部暂缓**——mock 引用表/J7、open fixture、布局重叠与机制专项维持三仓库，等平台真实问答接入后再评估。
 3. **观感走查（可选、非阻塞）**：preact 四视图肉眼确认，红旗见 §8.35；脚本 13/13 不覆盖观感。
 4. **基线登记**：用户已回传 `npm run verify` 13/13 脚本全 PASS、ask-check 60/60；总断言数未逐项回传，后续以实测输出为准，不猜数、不与 8588 直接相加。
@@ -912,7 +932,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **分工已落盘（2026-11-26 用户裁定）**：实现类工作（新仓库接入、QCA 真实生成、bug 修复、代码改动与提交）归用户订阅的模型；**Qoder CN 只做文档审查、计划与任务拆解、派发提示词、给用户的验收清单、交付只读复核与台账同步**。AGENTS.md 新增「分工」节并更新 verify 计数口径（12 脚本/8528 → 13 脚本 + 用户实测 13/13，断言数标"以实测为准"）；红线 1 对执行方继续有效，平台四步前先做身份探针。
 - **部署后仍可迭代的边界**：平台发布不冻结本地仓库；演示结构/前端样式改动 = 本地改 → typecheck/build → 用户 verify → 重新发布；工件内容改动必须重跑 QCA（花 credits）或走 fixture 标注，不许手改冒充；schema 契约冻结；平台资源（DB/后端/PAT）改动仍归平台侧。
 - **产品裁定落盘（2026-11-26）**：preact 纯 `.d.ts` 模块**保留**（1/12；若未来 TS 仓库出现多个纯类型模块再立项过滤）；mock 引用表/J7、open fixture、布局重叠与机制专项**全部维持三仓库**——mock 引用会被平台真实 citations 替代，现在扩是白做。两项均不阻塞上线。
-- **下一步（2026-11-26 更新）**：平台第一步（建站 + 后端 + PAT）已完成（§8.40）；DB 六表契约已写（`docs/DB-CONTRACT-V0.3.md`，§8.41），待用户审阅后派执行方生成 DDL + plan；剩余 = DB 迁移 → Function 完整草稿（zod 携带先定型）→ 公开发布 → 真实 QCA 联调，每步用户点头；产品裁定已定（A 保留、B 暂缓）。平台未结 **5 条**。
+- **下一步（2026-11-26 更新）**：平台第一步（建站 + 后端 + PAT）与第二步（DB 迁移）已完成（§8.40/§8.42）；下一站 = Function 完整草稿（先定 zod 携带 + 新 `schemaRef`）→ 公开发布 → 真实 QCA 联调；每步用户点头；产品裁定已定（A 保留、B 暂缓）。平台未结 **5 条**（四步剩余 + zod + open 契约 + 两账号隔离 + C 层插桩）。
 - **身份探针通过 = 同一 CN 账户（2026-11-26，§8.37）**：订阅会话 `list_workspaces` 返回 workspaceId `b9861859-5f6d-4f44-bc2a-7a91fc250784`，与 CN 本会话逐字一致；`get_context` 三字段 `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` 全命中，国际版反例（`qoder`/`global`/`openapi.qoder.sh`）全不命中。平台不暴露 account/tenant 字段，不影响判定。`list_sites=0` / `developmentSites=[]` 属预期（尚未建站），**不能**当成换了账户。
 - **平台 PAT 不是手工创建项**：`ensure_backend` 开通后平台自动为站点所有者创建 PAT 并托管为服务端 `QODER_PAT`；只在 Function 内读取，不进 Secret 名、不进前端/提示词/聊天。个人 PAT 仍只用于离线管线（`pipeline/.env`，红线 5）。
 - **红线 1 已修订（2026-11-26 用户批准，§8.38）**：平台操作仅限通过身份探针的 CN 账户会话（productId=qoder-cn / region=cn / 工作区命中），每步先获用户明确同意；只走 Sites MCP 工具，禁止 curl 绕过；Secret/PAT 值只在 Site Settings 输入框录入，不进聊天/日志/命令参数/文件；公开发布、删站点、释放后端、消耗 credits 逐项单独确认；SQL 迁移设计仍归 Qoder CN（红线 2 不变）。
@@ -921,7 +941,15 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **平台第一步已完成（2026-11-26，§8.40）**：`prepare_site` 用 `slug:"repopilot"` + 省略 `createNewSite` 成功（action `0255eb7f…`，pending → 同 action 重试 written）；`ensure_backend` operation `01a217d8-796d-7397-8fa5-ee517c749588` succeeded（database/functions/qoder + 附带 storage，function_backend），`QODER_PAT` 由平台托管。站点 host `repopilot-z5tgpx7srge.qoder.zone`，**private、未发布**，DB 0 表，credits 0。
 - **平台第一步成功后的台账 ID**：projectId `01a217d8-1984-7c25-b026-bdc0f88d71c9`、siteId `01a217d8-1988-73e2-adf7-321e4f19ca62`、deploymentId `01a217d8-1a27-7496-a917-e7af4e2eddc1`；descriptor `.RepoPilot.qoder.site` 未跟踪，不得手改。
 - **DB `stale=true` 坑**：backend 初始化后 `get_database_schema` 返回 `stale=true`（与执行方报告相反）；迁移/完整草稿前用 `refresh:true` + 新 requestId，重读后的 `schemaRef` 才是新凭证。0 表不代表目录新鲜。
-- **V0.3 DB 契约已定（2026-11-26，`docs/DB-CONTRACT-V0.3.md`）**：六表 = conversation / message / resource_binding / session_intent / message_intent / lock_lease；本批 9 条语句（6 表 + 3 索引）；`accessPolicies: []`。平台 DDL 子集不支持 CHECK / 触发器 / RPC / 数组 / 部分索引 → 枚举存 text 由冻结 zod 校验，数组存 jsonb。无事务 → `resource_binding` / `session_intent` 加内部 `lease_token bigint`，状态迁移用单行条件更新同时校验 token；`lock_lease` fencing_token 单调、释放只置过期不删行。owner 只来自 `requireUser`，用户隔离靠 Function 谓词，平台 RLS 只管 Tenant。单列外键 + 应用层 owner 一致性；消息只存终稿与已校验 citations，一轮最多一条 user + 一条 assistant。**风险待平台验证**：复合主键/唯一约束、`app.message` 表名、SDK 受影响行数；被拒必须停下报 exact reason。
+- **平台第二步已完成（2026-11-26，§8.42）**：DB 契约经用户审阅；执行方 9 条 DDL → plan `01a217ed-4da9-7913-af36-45590a138e52` validated → apply `01a217f0-9c9c-7a94-b1d2-1d7bd7f1135d` succeeded → refresh `01a217f0-c0c3-7525-a727-1dbefe509f19`；六表三索引经 CN 只读复核（列数 7/8/9/9/8/5；三自建索引名称/列顺序全对）。零 DML/种子、零 Function/发布/QCA、零 credits。
+- **function_backend 的 `access_policies` 不是 `[]`**：平台会把输入 `accessPolicies: []` 补成六表各一条 `principal=authenticated` / `template=function_backend` / CRUD / `owner_column=""` 的固定私有模板；无 anonymous/public、无 legacy owner。不要误判为公开授权；用户隔离仍由 Function 的 `requireUser` 谓词承担。
+- **平台会规范化 DDL**：PK 补 `NOT NULL`、`DEFAULT` 顺序、`USING btree`、表级 FK、约束顺序；plan 与手写 DDL 比较按语义，不按文本全等。
+- **`index_count` 含 PK/UNIQUE 支撑索引**：conversation 2 / message 3 / resource_binding 1 / session_intent 2 / message_intent 2 / lock_lease 1；契约自建索引只有三个，别按 `index_count=3` 判失败。
+- **`stale=true` 在迁移后仍可能复现**：执行方报 false、CN 同时刻读 true；六表已在；Function prepare/下一次迁移前必须 `refresh:true` + 新 requestId + 新 `schemaRef`，不复用旧 ref，也不重放 apply。
+- **列类型读法**：`get_database_schema` 返回 `timestamp with time zone`（不是字面 `timestamptz`）、`nullable` boolean、`default_expression`；核对按语义。
+- **DB 迁移风险已消解**：复合 PK/UNIQUE、单列 FK、`app.message` 表名均被平台接受；`accessPolicies: []` 输入可用；`planRef` 不落库、不贴聊天。
+- **红线 2 的现行执行口径（2026-11-26 用户批准契约与派发词）**：表结构/不变量由 CN 在 `docs/DB-CONTRACT-V0.3.md` 定稿；执行方只做契约到平台 DDL 的语法转写与提交，不得自行设计/增删表/列/约束/索引；平台拒绝时停下回 CN。不要把这条口径扩展成执行方可以自行改结构。
+- **V0.3 DB 契约已定（2026-11-26，`docs/DB-CONTRACT-V0.3.md`）**：六表 = conversation / message / resource_binding / session_intent / message_intent / lock_lease；本批 9 条语句（6 表 + 3 索引）；`accessPolicies: []`。平台 DDL 子集不支持 CHECK / 触发器 / RPC / 数组 / 部分索引 → 枚举存 text 由冻结 zod 校验，数组存 jsonb。无事务 → `resource_binding` / `session_intent` 加内部 `lease_token bigint`，状态迁移用单行条件更新同时校验 token；`lock_lease` fencing_token 单调、释放只置过期不删行。owner 只来自 `requireUser`，用户隔离靠 Function 谓词，平台 RLS 只管 Tenant。单列外键 + 应用层 owner 一致性；消息只存终稿与已校验 citations，一轮最多一条 user + 一条 assistant。**状态更新（2026-11-26）**：契约已 apply（§8.42）；复合 PK/UNIQUE、单列 FK、`app.message` 均被平台接受；剩余未验证 = SDK 条件更新返回受影响行数（Function 实现时实测）。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。

@@ -1,6 +1,6 @@
 # RepoPilot V0.3 数据库表结构契约（function_backend）
 
-> 状态：设计契约，2026-11-26，**待用户审阅**。本文不含可执行 SQL、不授权迁移、不改 `packages/schema`。
+> 状态：设计契约，2026-11-26；**用户已审阅通过，六表已 apply（migrationId `01a217ed-4da9-7913-af36-45590a138e52`，见 HANDOFF §8.42）**。本文不含可执行 SQL、不授权迁移、不改 `packages/schema`。
 > 依据：`docs/ARCHITECTURE.md` §5、`packages/schema/src/index.ts:238-278`（冻结）、Sites 技能 0.5.20 的 `function-backend.md` / `database-migration.md` / `database.md`。
 > 分工：CN 定结构与不变量 → 执行方按契约生成 DDL、经 Sites MCP 提交 plan → 用户逐项点头 → 执行方 apply → CN 只读复核。
 
@@ -216,7 +216,9 @@ V0.3 只建六张表：`conversation` / `message` / `resource_binding` / `sessio
 
 `Conversation`/`Message` 在冻结包里没有 zod 定义，是本契约新增的 Function 内部记录；前端只经 API 形状消费，不直接依赖表名。
 
-## 9. 执行方交付口径（下一步，尚未授权）
+## 9. 执行方交付口径（2026-11-26 已执行，apply 完成）
+
+> 执行结果与平台复核见 HANDOFF §8.42；以下保留当时的交付口径。红线 2 的现行解释：表结构由 CN 在本契约定稿，执行方只做契约到平台 DDL 的语法转写与提交，不得自行设计或增删结构。
 
 1. 先生成 DDL（只按本契约，不增删表/列/约束），提交 `create_database_migration` plan：预期 9 条语句、`accessPolicies: []`、无 DML。
 2. **停在 plan，给用户看 SQL、changes、policies**；用户点头后才 `apply_database_migration`（原 planRef），轮询 Operation，再 `get_database_schema(refresh:true)` 并核对六表/三索引/列类型。
@@ -224,6 +226,8 @@ V0.3 只建六张表：`conversation` / `message` / `resource_binding` / `sessio
 4. 平台若拒绝任一构造（如复合主键/唯一约束/引用/表名），**停下报告 exact validation_reason**，不得静默改写结构；由 CN 复核后换新 plan。
 
 ## 10. 待平台验证的风险点
+
+> 2026-11-26 更新：复合主键/复合唯一约束、`app.message` 表名、单列 `REFERENCES` 均已被平台接受（见 HANDOFF §8.42）；余下仅 Supabase SDK 条件更新返回受影响行数需在 Function 运行时确认。
 
 - Supabase SDK 条件更新返回受影响行数（平台文档说可做 compare-and-set，但需在真实运行时确认）。
 - 复合主键 / 复合唯一约束是否在受限 DDL 子集内；若拒绝，回到 CN 改契约。

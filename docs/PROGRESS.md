@@ -1198,3 +1198,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **关键决策**：平台 DDL 子集不支持 CHECK / 触发器 / RPC / 数组 / 部分索引 → 枚举存 text 由冻结 zod 校验、数组存 jsonb。平台无跨调用事务 → `resource_binding` / `session_intent` 增加内部 `lease_token bigint`，状态迁移用单行条件更新同时校验 token；`lock_lease.fencing_token` 单调递增、释放只置过期不删行；unknown 不删除。`owner_id` 只来自 `requireUser`，用户隔离靠 Function 谓词（平台 RLS 只管 Tenant），`accessPolicies` 固定 `[]`。外键只用单列 `conversation_id`，owner 一致性由 Function 写入前查 conversation 保证。消息只存终稿与已校验 `citations`，一轮最多一条 user + 一条 assistant。
 
 **范围**：零 SQL、零平台调用、零 credits、零代码；未派发执行方。**风险待平台验证**：复合主键/唯一约束、`app.message` 表名、Supabase 条件更新的受影响行数；任一被拒必须停下报 exact `validation_reason`，不得静默改结构。**下一步**：用户审阅契约 → 执行方按契约生成 DDL + `create_database_migration` plan（停在 apply 前）→ 用户点头 → apply → CN 只读复核 refresh 后的六表/三索引。
+
+## 78. V0.3 · DB 迁移 apply + CN 只读复核（2026-11-26，Qoder CN，纯文档轮）
+
+**结论**：V0.3 六表三索引已由执行方按已审契约 apply 成功；CN 只读复核六表结构、三自建索引、PK/UNIQUE/FK/默认值全部一致，零 DML、零种子、零 Function/发布/QCA、零 credits。
+
+**执行链**：用户审阅通过 `docs/DB-CONTRACT-V0.3.md` 并批准派发词 → 执行方只读核对（HEAD `5e584cb`、同一 CN 账户、site/project、0 表、`stale=true`）→ 停点 A 展示 9 条 DDL → 用户 `可以建 plan` → refresh `01a217ec-e25b-7104-94ba-f5d4fa653b7c` succeeded（0 表 / `stale=false` / observed_at 12:55:34Z）→ plan `01a217ed-4da9-7913-af36-45590a138e52` validated → 用户 `可以 apply` → apply `01a217f0-9c9c-7a94-b1d2-1d7bd7f1135d` succeeded（`database_migration_applied`）→ apply 后 refresh `01a217f0-c0c3-7525-a727-1dbefe509f19` succeeded（observed_at 12:59:44Z）。
+
+**Plan**：9 条 SQL（6 表 + 3 索引），与契约 §5 语义一致；平台规范化 = PK 列补 `NOT NULL`、`DEFAULT`/`NOT NULL` 换序、索引补 `USING btree`、列内 `REFERENCES` 改表级 `FOREIGN KEY`、约束顺序调整，均无结构变化。输入 `accessPolicies: []`；平台返回六表各一条 `principal=authenticated` / `template=function_backend` / CRUD / `owner_column=""` 固定私有模板，无 anonymous/public、无 legacy owner。
+
+**CN 只读复核**：六张业务表齐全（列数 7/8/9/9/8/5）；三自建索引 `conversation_owner_updated_idx` / `message_conversation_created_idx` / `message_intent_conversation_idx` 名称/表/列顺序全对；其余索引均为 PK/UNIQUE 支撑索引（index_count 2/3/1/2/2/1）。逐表核对含 `message` 无 `updated_at`、`lock_lease` 无 `created_at`、`resource_binding`/`session_intent` 的 `lease_token` 无默认、`message_intent.accepted_event_ids` 无默认、三处单列 FK、`session_intent` 的复合 PK + UNIQUE 均在。**`stale` 差异**：apply 后 refresh op succeeded、observed_at 12:59:44；执行方报 `stale=false`，CN 同时刻 plain read 仍读 `stale=true`，六表不受影响；Function 打包前必须再次 refresh 取新 `schemaRef`，不复用旧 ref、不重放 apply。
+
+**文档变更**：`docs/DB-CONTRACT-V0.3.md` 状态改为「用户已审阅，六表已 apply」并注明执行结果见 HANDOFF §8.42；`docs/HANDOFF.md` 更新 §1/§5/§8.41/§8.42/§9/§10/§11；本节为 PROGRESS 追加。执行方未改代码/文档、未提交；CN 仅 docs 三文件。
+
+**下一步**：Function 完整草稿（先定 zod 携带方式与新 `schemaRef`）→ 公开发布 → 真实 QCA 联调；每步用户点头。平台未结 **5 条**。
