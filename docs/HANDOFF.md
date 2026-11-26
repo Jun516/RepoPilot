@@ -1279,3 +1279,15 @@ npm run dev --workspace=@repopilot/web
 - 非同义反复：J6 的 `legacyCards` 由 `demo-engine-check.mjs:768-772` 按 L2.10 规则独立复算；mechanism 例外为闭集 `files.has(path) || pairedIncomingOwner`（`:387-388`），非 `pack.files`；非 structure 类仍走原约束（`:390`）。
 
 **流程事实（给下一轮）**：本轮改前仍有一次全量（`l211-before-verify.log`），原因是派发词早于 2026-11-25 裁定；该裁定已写进 AGENTS.md 完成定义——**全量只在用户的测试清单环节或上线前跑**。
+
+### 8.27 V0.3 L10 首轮交付：两条判据裁定（2026-11-26，豆包未 commit，待复绿）
+
+**交付状态**：9 文件清单不多不少（新建 AskView/mock-sse/ask-check，改 store 的 View union、TopBar TABS、App 分支、styles.css、根 package.json、run-all）。收尾一次跑：typecheck×2 通过、build 463 modules（+1=AskView）、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、**ask-check 35/41（6 FAIL）**。他按裁定压住 HANDOFF/PROGRESS/commit 未动——处置正确。
+
+**CN 只读核验（针对性 grep，非全文通读）**：`web/src` 全目录 `new EventSource` **只有 `AskView.tsx:66` 一处**，故 J2 的重连不可能由应用代码发起；`scripts/verify` 里 tab 相关只有 `lib.mjs:94`（按文案点击的导航 helper）与新增的 `ask-check.mjs:328`，**既有脚本无一条断言 tab 数量/topbar 字号/brand 尺寸**——他「旧断言零迁移」的说法成立；`repo-switch.mjs:50` 只判 `display !== 'none'`，不判宽度，故 96→72 不触碰该断言。
+
+**裁定 ①（我方规格错，手段不存在）**：`setOfflineMode` / `emulateNetworkConditions` 的 offline 只拦**新发起**的请求，掐不断已建立的 streaming 响应（他的证据自洽：12 帧在 1.2s 离线窗口内流完、`reconnects=0`）。授权改用 **CDP `Fetch.failRequest`** 掐在途 `/ask`——仍属纯测试侧、浏览器原生重连带 `Last-Event-ID`，不算「换旁路」（旁路指手动建第二个 EventSource 或给 mock 加钩子）。补三条防空真写进 TASKS：requestPattern 限定 mock 源；掐断落在流中间（首连实发最后帧 id ∈ `[1,11]` 且重连 `Last-Event-ID` 等于该 id）；该阶段不 reload 不二次导航。
+
+**裁定 ②（判据自相矛盾，非实现缺陷）**：J4 要求「mock 未启动」又要求「console 0」——连接被拒必然产生浏览器网络错误日志，且 `errors` 数组跨阶段累积，连带 J2/J3/J6 一起红。采纳他的方向但收紧成闭集：`pageerror` 全程 0 不豁免；console error **只**豁免 `location().url` 的 origin 精确等于 mock（`http://127.0.0.1:8787`），**只**在 J4 与 J2 这两个故意制造失败的阶段生效；应用自身 `console.error` 的 location 是页面 origin，仍在判红范围。
+
+**待人工走查（不派回、不改）**：① ≤640 顶栏压缩（padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5）是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看；② `repo-switch` 96→72 可能截断较长仓库名。两项属预授权的 CSS 侧修法，但观感不在脚本覆盖内。

@@ -983,3 +983,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **裁定**：TASKS.md L10 验收改为显式「**收尾统一跑一次；实现中途不跑任何验证脚本，无改前预跑、无中途回归**」，只保留 ask-check + 两个受影响导航脚本 + 两个 workspace typecheck + web build + 防线 14/14（作为既有门槛，收尾一并跑）+ 迁移清单；全量 `npm run verify` 仍归用户。派发词按同一口径重写。
 
 **本轮 CN 动作**：`TASKS.md` L10 验收一行；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
+
+## 57. V0.3 · L10 首轮交付两条判据裁定（2026-11-26，Qoder CN，纯文档轮）
+
+**触发**：豆包收尾统一跑一次后 ask-check 35/41，按红线停在下两个待裁定点（未自行改契约、未 commit）。两条都是 CN 规格问题，不是实现缺陷。
+
+**① J2 断流手段不存在**：我指定的 CDP offline 只拦新发起请求、掐不断在途 SSE（实测 `reconnects=0`、12 帧照常流完）。裁定改用 `Fetch.failRequest` 掐在途 `/ask`，并补三条防空真（限定 mock 源 pattern、掐断落在流中间且重连 `Last-Event-ID` 必须等于首连实发最后帧、该阶段不 reload 不二次导航）；仍禁止 mock 钩子与手动第二个 EventSource。
+
+**② J4 与 console 0 互斥**：要求连接被拒又要求被拒日志为零，且 `errors` 跨阶段累积把 J2/J3/J6 一起拖红。裁定为闭集豁免——origin 精确等于 mock 的浏览器网络日志只在 J4/J2 两个故意失败阶段豁免，`pageerror` 全程 0 不豁免，应用自身 `console.error`（location 为页面 origin）仍判红。
+
+**CN 只读核验**：`new EventSource` 全仓库仅 `AskView.tsx:66`；既有 verify 脚本零 tab/topbar/brand 断言（「旧断言零迁移」成立）；`repo-switch.mjs:50` 只判 display 不判宽度。
+
+**本轮 CN 动作**：`TASKS.md` L10 的 J2、J4 两条重写；`HANDOFF.md` §8.27（含两处待人工走查）；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
