@@ -951,3 +951,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **一处流程事实**：本轮改前仍跑了一次全量（`l211-before-verify.log`），因派发词早于用户 2026-11-25 的裁定；该裁定已写进 AGENTS.md 完成定义，后续轮次不再出现。
 
 **本轮 CN 动作**：`AGENTS.md` verify 计数 → 8528（L2.11 起）；`TASKS.md` 头部待派改为 L10；`HANDOFF.md` §10 下一步改写为「待派 L10 + 基线 72b0651/8528」；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
+
+## 54. V0.3 · L10 立项扩写（2026-11-26，Qoder CN，纯文档轮）
+
+**触发**：L2.11 签字后按 §10 顺序开 L10。原 TASKS 里 L10 只有「落点 + 验收」两行，直接派下去会重演 L2.11 那三轮判据来回（`demo-mode-check` 期望值必变、证据载体、文案字面互斥），故先扩成可判对错的条目，用户过目后「同意」才写盘。
+
+**扩写要点**：① 落点写死 **9 文件**（新建 AskView / mock-sse / ask-check + store 的 View union 只加 `'ask'` + TopBar 第 4 项 + App 渲染分支 + styles + 根 package.json 的 `mock:sse` 脚本 + run-all 挂载），并预判两处复发风险——第 4 个 tab 可能把 390px tab 条撑溢出（**预授权在 CSS 侧修，不许改 `mobile-overflow-check` 阈值**）、新增脚本抬高全局计数（8528 → 8528+本轮新增，交付记新基线）。② `mock-sse.mjs` 的 SSE 契约由 CN 定死：`GET /ask` 12 帧 / 120ms / `id: N` + `event: token` + `data:{"text"}` / `event: done`；重连带 `Last-Event-ID` **不递增 prompt 计数**、从 N+1 回放；`GET /stats` 暴露 `promptsReceived/connections/reconnects`；CORS 白名单只含 5173/4173，监听 `127.0.0.1`。③ 传输选 **EventSource + Last-Event-ID** 而非 fetch 流：只有原生重连能干净验证「重连不重发」。④ 会话状态局部于 AskView，不进全局 store（`store.ts:116` 的 reset 对象会被污染）。⑤ 迟到帧按 sessionId 归属写入、只是不渲染——不丢数据也不串台。⑥ 判据 J1–J6 全部给死数值（3 个递增快照、12 帧拼接全等、`promptsReceived===1`、DOM 恰 1+1 条），并明写「不把源码内容发给 mock 服务」防伪造检索（红线 6）。
+
+**档位**：L10 按分档表 = **Qwen 4 Max 0.47x**（规格清楚、结果可判对错），不是 Kimi。
+
+**本轮 CN 动作**：`TASKS.md` L10 整节替换；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
