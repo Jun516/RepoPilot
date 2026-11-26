@@ -1180,3 +1180,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **CN 只读定位**：本机 `~/.qoder-cn/sites/state/publishing/93da40d5….zip`（893,888 B）证明打包成功；`web/dist` 27 文件、含 `index.html`、无 symlink，远低于限制。Sites 技能文档（0.5.20）：新站身份 = `displayName` + `slug`；未绑定目录的标准新站示例带 `slug` 且**不带** `createNewSite`。首跑缺 `slug` 且带 `createNewSite` 是首要嫌疑（文档判据，非平台实测）。
 
 **决定**：换新 `actionId` 重试（changed inputs require a new action）；顺序 ① `slug="repopilot"` + 省略 `createNewSite` → ② 若仍拒再带 `createNewSite=true`。失败不留资源，成功后继续 `ensure_backend`。**范围**：纯文档，CN 本轮零 Sites 调用、零平台写操作、零 credits、零 SQL。平台未结仍 **5 条**。
+
+## 76. V0.3 · 平台第一步完成：建站草稿 + 后端 + QODER_PAT 托管（2026-11-26，Qoder CN，纯文档轮）
+
+**做了什么**：订阅会话（Qwen-4.0-Max）按 §75 的修正顺序重试 `prepare_site` 并成功，随后 `ensure_backend` 开通后端；CN 本会话用只读工具复核交付，把证据落进 HANDOFF §5 / §8.40 / §9 / §10 / §11，并追加本节。
+
+**执行结果**：`prepare_site` 新 action `0255eb7f…`，入参 `projectRoot`=仓库根、`webDirectory="web/dist"`、`displayName="RepoPilot"`、`slug="repopilot"`、省略 `createNewSite`；descriptor 先 pending，同 action 重试后 written。`ensure_backend`（database+functions+qoder，function_backend）operation `01a217d8-796d-7397-8fa5-ee517c749588` succeeded（provision_backend / initialize_database / issue_qoder_pat / sync_secret）。零发布、零迁移、零 Function prepare、零 credits。
+
+**CN 只读复核**：`get_context` runtime 仍 CN 三字段；`local.sites` 出现 descriptor（projectId `01a217d8-1984-7c25-b026-bdc0f88d71c9`、siteId `01a217d8-1988-73e2-adf7-321e4f19ca62`）；`list_sites` = RepoPilot（slug `repopilot`、private、active、`hasPublishedContent=false`、host `repopilot-z5tgpx7srge.qoder.zone`、auth ready）；`get_site` backend ready、capabilities `database/functions/qoder/storage`、function_backend、functions `[]`、unpublished、secrets `[]`；`get_database_schema` ready、0 表、`stale=true`、observed_at `2026-11-26T12:33:18Z`。descriptor 无秘密。**差异**：执行方报 `stale=false`，CN 读 true → 记为坑：迁移/完整草稿前必须 `refresh:true` + 新 requestId。
+
+**范围**：CN 本轮零平台写操作、零 credits、零 SQL、未读 `pipeline/.env`；仅 docs 两文件改动；工作树留未跟踪 `.RepoPilot.qoder.site`（不手改、不提交，下一实现轮加 `.gitignore` 规则）。**下一步**：CN 出 V0.3 六张表（`conversation` / `message` / `resource_binding` / `session_intent` / `message_intent` / `lock_lease`）的结构与 reviewed SQL，等用户点头后由执行方经 Sites MCP 迁移；随后 Function 完整草稿（zod 携带先定型）。平台未结仍 **5 条**。
