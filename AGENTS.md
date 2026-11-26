@@ -27,7 +27,7 @@ RepoPilot：开源项目**学习教练**（2026 Qoder StudyHack 参赛 PoC）。
 ## 硬边界（红线，违反即返工）
 
 1. **平台操作仅限通过身份探针的 CN 账户会话，且每步须用户明确同意**：允许范围 = `productId=qoder-cn` / `region=cn` / 工作区命中（workspaceId 与本项目一致）的会话；操作只走 Sites MCP 工具，禁止用 curl 绕过。开通 Sites 后端、创建/使用平台托管 PAT（`QODER_PAT`）、数据库迁移、公开发布、删除站点、Sites 日志诊断，均为逐项单独确认的写操作：用户点头前一律不做。Secret/PAT 值只在 Site Settings 输入框录入，不得出现在聊天、日志、命令参数或文件中。数据库表结构仍由 Qoder CN 设计（红线 2 不变）。未通过探针的会话（如国际版）继续全面禁止；需要平台配合但没有授权时：写进 `docs/HANDOFF.md` 的「等平台侧」小节，然后**停下**，在回复里明确告知用户。
-2. **禁止编写或执行 SQL 迁移**。表结构由 Qoder 侧设计。
+2. **禁止自行设计或未经批准编写/执行 SQL 迁移**。表结构由 Qoder CN 设计；执行方只能在用户逐项批准后，逐字转写 `docs/DB-CONTRACT-*.md` 中已审阅的 DDL，不得新增/删改表、列、索引或策略。
 3. **`packages/schema/src/index.ts` 契约冻结**（291 行，web + pipeline + 未来 functions 三方共用）。确实需要新增字段：先停下报备，说明加什么、为何向后兼容，等用户确认。SCHEMA_VERSION 不许动。
 4. **禁止触发 QCA 真实生成**（`npm run index --workspace=@repopilot/pipeline` 不带 `--dry-run` 的任何形式）。它花用户账户 credits。`--dry-run` 与 `--augment` 安全，可自由跑。
 5. **禁止读取、打印、提交 `pipeline/.env`**（含个人 PAT）。日志、报错、提示词、聊天里都不许出现其内容。
@@ -55,7 +55,7 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 
 一个任务算完成，必须同时满足：
 
-- `npm run typecheck` 两个 workspace 通过；改动 web 时 `npm run build` 通过（仅此两项为编译门槛）。
+- `npm run typecheck` 两个 workspace 通过；改动 web 时 `npm run build` 通过。Function（`functions/`）不在 npm workspace 内：若本机 `deno` 可用，允许并仅允许对可移植 handler 跑 `deno check` 作编译检查；不跑 `deno test`、不启动服务、不跑浏览器。不可用则在交付说明标注“未做 Deno 编译检查”。这不改变“测试全部归用户”。
 - **测试全部由用户执行（用户 2026-11-26 裁定，原话「不要再让他在实现的过程中进行测试了（很浪费时间和额度的），测试的事交给我去做就行」）**。执行方**不跑任何验证/回归脚本**：`npm run verify`、单个 check 脚本（ask-check / demo-engine-check …）、防线自测（`npm run validate`）、puppeteer 浏览器实测一律不跑，实现中途也不起 dev/preview/mock 手测。任务表的验收条目只写代码与文档产出，不写"跑某脚本通过"；交付说明里也不许出现测试通过条数。此条取代此前"执行方自证只跑受影响的那一个 check 脚本"的口径（2026-11-25 裁定）；全量不派给执行方的旧裁定继续有效。任务描述里写"≥ 上一轮总数"这类求和条件属历史遗留，后续轮次不再新增。
 - `docs/HANDOFF.md` 已按下面格式更新。
 - `docs/PROGRESS.md` 已**追加**本轮小节（做了什么 + 关键证据，只追加、不重写历史）。HANDOFF 会被下一轮覆盖，PROGRESS 才是版本台账——只改 HANDOFF 等于本轮历史丢失。
@@ -67,7 +67,7 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 
 - `## 变更` — 做了什么，文件路径
 - `## 决策` — 你自行拍板的技术选择（尤其接口、命名、依赖），一条一行
-- `## 验证证据` — typecheck / build / 防线用例 / 浏览器实测条数、控制台错误数
+- `## 验证证据` — 只写本轮实际跑的编译门槛（typecheck / build / 可选 deno check）；测试一律写“待用户”，不写通过条数/控制台 0
 - `## 等平台侧` — 需要 Qoder 或用户才能推进的事
 - `## 顺手发现` — 看到但没改的问题
 - `## 下一步` — 你认为接下来该做什么
@@ -76,13 +76,19 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 **2. commit**，消息格式：
 
 ```
-V0.2 L<编号> <一句话做了什么>
+V<版本> <任务ID> <一句话做了什么>
 
 - 关键改动 1
-- 验证：<证据>
+- 验证：<编译门槛>；测试待用户
 ```
 
 **3. 回复用户**时最后附一句：`HANDOFF 已更新，commit <hash>。等平台侧事项 N 条。`
+
+## 账户与额度口径（2026-11-26）
+
+- 订阅模型（Token Plan Lite）只覆盖该模型对话的模型 token；不等于 Qoder 平台账户、站点资源或 QCA credits。
+- 平台写操作只走通过身份探针的 CN 账户会话；线上 QCA 走站点所有者 Qoder 账户与平台托管 `QODER_PAT`，Token Plan Lite 不能直接支付 QCA credits。
+- 把模型调用改成百炼直连属于架构/定位变更，必须先经用户批准并重写验收口径；执行方不得自行切换。
 
 ## 环境差异须知
 

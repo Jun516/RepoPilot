@@ -1,14 +1,74 @@
 # TASKS — 可本地完成的任务清单
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（坑与接口）。
-> **本轮派发范围：L1 → L14，外加新立项的 L2.11。** L2.11 已交付 `72b0651` 并经用户 cmd 亲跑 ①–⑥ 全绿签字（verify **8528/8528**，取代 L2.10 的 7672 成为新回接基线）；**当前待派 = L10**。**L15 起是储备，未获 Qoder 明确派发前不要做。**
+> **当前状态（2026-11-26）**：L1–L14 已全部完成；L10 已签字（8571，PROGRESS §62），L11 已签字（8588，PROGRESS §68），L12–L14 已完成。**当前轮 = V0.3 平台第三步：Function 完整草稿（F1–F4）→ 发布（P1–P2）→ 真实 QCA（P3）→ 验收（A1）**。L15 起是储备，未获 Qoder 明确派发前不要做。
+> **平台边界（2026-11-26 用户批准）**：仅限通过身份探针的 CN 账户会话、每步用户点头；执行方只按派发词逐字转写已审契约 DDL，不得自行设计/增删表结构；数据库结构由 Qoder CN 设计。
 > 每条任务的"验收"是完成定义，缺一不算完成。
 
-## 模型分档（豆包 agent 内选用）
+## 模型分档（订阅模型内选用；2026-11-26 起）
 
 - **Kimi K3.1 Pro（0.95x）+ 推理强度「高」**：L2、L2.5、**L2.7、L2.8**、**L2.10、L2.11**、L5.5、L6、L7、L8、L9、L12 —— 需要架构判断、视觉质量、协议语义，或失败代价高的。
 - **Qwen 4 Max（0.47x）**：L3、L4、L5、L10、L11、L13、L14 —— 规格清楚、结果可判对错的机械活。
 - 判断依据不是价格而是**失败代价**：改错文案/接口能靠回归发现 → 便宜模型；改错编排、布局、协议 → 强模型。
+
+---
+
+## 当前派发 — V0.3 Function + 平台三步（2026-11-26，Qoder CN 定）
+
+> 执行方先读 `AGENTS.md` / `docs/HANDOFF.md` / 本节；只做被点名的一条，做完停住。测试全部归用户；执行方只跑编译门槛（见每条），不跑 verify/check/防线/puppeteer/dev/preview/mock。
+
+### F1 · Function 可部署骨架 + 依赖打包
+
+- **目标**：把 `functions/` 从“库 + fixture”变成可交给 `prepare_site` 的自包含目录；不接 DB/QCA。
+- **落点**：`functions/index.ts`（平台入口，`Deno.serve`，只 import `./_qoder/backend.mjs` 与 `./app.mjs`）、`functions/app.ts`（可本地检查的纯 handler）、`scripts/build-functions.mjs`（esbuild 打包）、根 `package.json` 加 `build:functions` 脚本；不改 `packages/schema`。**部署目录 = `functions/dist/`（P1 的 `functionDirectory`）**：构建后根上必须有 `index.ts`（可由 `functions/index.ts` 原样拷入，写法保持类型擦除后仍是合法 JS/TS）、`app.mjs` bundle；`_qoder/` 只存在于平台注入侧，不落盘。
+- **打包决策（默认 A，不得自行换）**：A 构建期 esbuild bundle（推荐；zod + `@repopilot/schema` + `@repopilot/tools` + `@repopilot/evidence` 进一个 `functions/dist/app.mjs`；部署目录无裸 `@repopilot/*`/`zod`/`node:` import；`_qoder/*` 保持 external）；B `npm:zod`（依赖 Deno npm 解析）；C 复制 zod 源（重复/漂移）。选 A；遇到 Deno 兼容问题停下报备，不静默切换。
+- **验收**：`functions/index.ts` 存在且 `Deno.serve`；`npm run build:functions` 产出 bundle；部署目录 grep 无裸 workspace/zod 导入、无 `_qoder` 实体目录；`app.ts` 至少真实使用一次 `@repopilot/tools` 的 zod schema（不能全被 tree-shake）；本机有 Deno 则 `deno check functions/app.ts`，没有则在交付说明标注“未做 Deno 编译检查”；typecheck×2 + web build；不跑任何测试；HANDOFF/PROGRESS/commit。
+- **明确不做**：不接 DB、不接 QCA、不改 web、不改 schema、不 prepare/publish、不读 `.env`。
+
+### F2 · Function 业务骨架：auth + DB + coordinator + 静态 pack
+
+- **目标**：`/api/health`、`/api/pack`、`/api/conversation` 等基础路由；`createSiteContext`/`requireUser`；六表读写 + coordinator 持久化；pack 从打包数据读。
+- **落点**：`functions/app.ts`、`functions/lib/*`（适配层）；可复用 `functions/lib/coordinator/`；不改 `packages/schema`；不写 SQL。
+- **验收**：路由同时支持 `/functions/v1/app/...` 与 `/app-d{32hex}/...`；chat 路由 `requireUser`，owner 只来自 SDK；六表只按 `docs/DB-CONTRACT-V0.3.md` 读写；无 DDL；coordinator 的锁/意图落库，unknown 不删除；稳定错误码；无 secret；typecheck×2 + web build；不跑测试。
+- **明确不做**：不接 QCA、不改前端、不 prepare/publish、不改表结构。
+
+### F3 · QCA transport + SSE + dispatch + evidence
+
+- **目标**：真实 Managed chat 链路；官方资产优先；工具 dispatch/证据校验/重连/预算；不真实调用 QCA。
+- **落点**：`functions/lib/qca-session.ts` 适配 + 官方 `cloud-agents.mjs`/`sse.mjs`/`sse-chat` 复制到 `functions/`；`QODER_PAT` 只在 Function 内 `Deno.env.get`；origin 从 `get_context.runtime.cloudAgents.apiOrigin` 的服务端配置取；模型服务端固定。
+- **验收**：复用官方 SSE handler/transport；custom tool 事件 → 工具 → 证据校验 → `user.custom_tool_result`；重连/历史去重不重发；预算/配额；错误码稳定；mock 不进生产；`QODER_PAT` 不进 `secretNames`/前端/日志；不真实调用 QCA；typecheck×2 + build；不跑测试。
+- **明确不做**：不在本地起真实 QCA、不 publish、不改 schema、不读 `.env`。
+
+### F4 · 前端真实模式
+
+- **目标**：AskView 从 mock 切到真实 `/functions/v1/app/api/...`；保留 dev mock 开关。
+- **验收**：真实端点、SSE、引用 chip、加载/空/错误/重连；mock 只在 dev flag；无 secret；typecheck×2 + web build；不跑测试；HANDOFF/PROGRESS/commit。
+- **明确不做**：不改 mock 契约、不改 schema、不 publish。
+
+### P1 · 平台 Function 草稿（需用户逐项点头）
+
+- **前置**：F1–F4 完成；CN 侧或同 CN 账户订阅会话；身份探针。
+- **步骤**：`get_database_schema(refresh:true)` + 新 `requestId` → 新 `schemaRef`；`prepare_site` 带 `functionDirectory`、`databaseAccess: read_write`、同一 projectId；记录 actionId；不 publish。
+- **验收**：探针通过；schemaRef 新鲜；draft ready；站点仍 private/未发布；actionId 落 HANDOFF；零 QCA/零 DML。
+- **明确不做**：不发布、不改 DB、不真实 QCA。
+
+### P2 · 公开发布（需用户逐项点头）
+
+- **前置**：P1 draft ready；用户明确同意公开发布/公开访问。
+- **步骤**：`publish_site` 用 P1 actionId；`get_publish_status`；`show_publish_confirmation`。
+- **验收**：发布成功；站点可达；公开访问已确认；actionId/状态落 HANDOFF；零 QCA/零 DML。
+- **明确不做**：不删除站点、不改 DB、不真实 QCA。
+
+### P3 · 真实 QCA 联调 + 用户验收（需 credits 授权）
+
+- **前置**：P2 发布；用户授权真实 QCA/credits；用户执行测试。
+- **验收**：按 `docs/ROADMAP.md` V0.3 清单：10 问 ≥9/10 有效引用；仓库外拒答；无 key；缺 PAT 稳定错误；刷新/重连不重发；会话隔离；并发首用一套 Agent/Environment/Session；credits/延迟记录。
+- **明确不做**：执行方不跑验收、不代报通过条数；失败另开修复轮。
+
+### A1 · V0.3 验收台账
+
+- **执行者**：CN + 用户。
+- **验收**：用户实测结果回传后，更新 TASKS 状态、PROGRESS 验收记录、HANDOFF 下一步；不代跑测试、不猜断言总数。
 
 ---
 
@@ -233,7 +293,7 @@
 - **验收**：用**录制的 SSE 事件流 fixture** 单测覆盖：正常一轮、工具多轮、超时重连不重发、迟到帧丢弃、预算耗尽中止。**不发起任何真实网络调用。**
 - **备注**：真实链路联调归 Qoder。fixture 自己造，形状按 `docs/ARCHITECTURE.md` 的 QCA 契约。
 
-### L10 · 问答面板 + mock SSE（V0.3 本地地基第一项；2026-11-26 立项扩写）
+### L10 · 问答面板 + mock SSE（V0.3 本地地基第一项；2026-11-26 立项扩写）　✅ 已完成（2026-11-26 用户签字，基线 8571；见 PROGRESS §62）
 
 - **背景**：问答面板是 V0.3「本地地基」的第一块。本轮**只做 UI 与流式骨架、对 mock 服务**，不接任何真实模型/QCA（零 credits）。判据重心不是"回答得像不像"，而是**流式/重连/切会话三种时序下不丢帧、不重发、不串台**——这三类只有执行类证据能验，静态读代码抓不到。
 - **落点（写死 9 文件，只动这些）**：① 新建 `web/src/components/AskView.tsx`；② 新建 `scripts/mock-sse.mjs`；③ 新建 `scripts/verify/ask-check.mjs`；④ `web/src/store.ts` —— **只**在 `View` union（`:11`）加 `'ask'`，消息/会话状态不进全局 store；⑤ `web/src/components/TopBar.tsx` —— TABS（`:5-10`，现有 4 项 map/demo/source/challenges **顺序不动**）**末尾追加第 5 项**「问答」；⑥ `web/src/App.tsx` —— 渲染分支（`:68-71`）加 `view === 'ask'`；⑦ `web/src/styles.css` —— AskView 样式；⑧ 根 `package.json` —— 加 `"mock:sse": "node scripts/mock-sse.mjs"`，**零新依赖**；⑨ `scripts/verify/run-all.mjs` —— 挂进总入口。**只动这些**；要动别的先停下报备。
@@ -324,6 +384,10 @@
 | L22–L27 | GitHub 搜索客户端 / 比较卡 / 影响可达集 / 影响高亮视图 / 运行指导提取器与页 | V0.5 本身在 ROADMAP 可裁剪，提前铺地基风险最大 |
 | L28–L32 | 错误态空态 / 首屏引导 / 性能视觉 / 演示兜底 / 参赛材料一致性 | V1.0，最后整块交 |
 
-## 明确不要做
+## 明确不要做（2026-11-26 修订）
 
-QCA 真实生成 · Sites 后端与 PAT · 数据库迁移（写与执行） · 公开发布 · 改 `packages/schema` · 读 `.env` · 手写语义层冒充 QCA 产物 · 扩大任务范围。
+- 执行方不得自行发起平台写操作；平台四步（prepare/publish/真实 QCA）必须由通过身份探针的 CN 账户会话、按派发词、每步用户点头后执行。
+- 不得自行设计/新增/删改数据库表结构；只能逐字转写 `docs/DB-CONTRACT-*.md` 已审阅的 DDL，且 apply 前用户点头。
+- 不得自行公开发布、删除站点、做 Sites 日志诊断（均需单独确认）。
+- 不得改 `packages/schema` / `SCHEMA_VERSION`；不得读 `.env`；不得手写语义层冒充 QCA 产物；不得扩大任务范围。
+- QCA 真实生成仍需用户单独授权；`--dry-run` / `--augment` 除外。

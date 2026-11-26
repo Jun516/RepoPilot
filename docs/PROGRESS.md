@@ -1212,3 +1212,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **文档变更**：`docs/DB-CONTRACT-V0.3.md` 状态改为「用户已审阅，六表已 apply」并注明执行结果见 HANDOFF §8.42；`docs/HANDOFF.md` 更新 §1/§5/§8.41/§8.42/§9/§10/§11；本节为 PROGRESS 追加。执行方未改代码/文档、未提交；CN 仅 docs 三文件。
 
 **下一步**：Function 完整草稿（先定 zod 携带方式与新 `schemaRef`）→ 公开发布 → 真实 QCA 联调；每步用户点头。平台未结 **5 条**。
+
+## 79. V0.3 · D0 文档对齐：Function/平台派发重排（2026-11-26，Qoder CN，纯文档轮）
+
+**结论**：把仓库文档从「当前待派 = L10」的陈旧状态对齐到「V0.3 Function 完整草稿 + 平台三步」的当前状态。起因：DB 迁移已关闭（§78）、本地地基 L1–L14 全部完成、L10/L11 已签字，而 TASKS 头部仍写 L10、AGENTS 红线 2 与 TASKS 底部禁止项仍按「执行方碰不了 DB/平台」的旧口径写，会把已批准的执行路径判成违规。用户指示「先把文档对齐，再给任务单」。本轮零代码、零平台写、零 QCA、零 credits。
+
+**文档变更（4 个文件）**：
+- `TASKS.md`：头部「当前待派」改为现状（L1–L14 完成；L10 签字基线 8571 见 §62、L11 签字基线 8588 见 §68；L12–L14 已完成）；模型行改为「订阅模型内选用；2026-11-26 起」；新增「## 当前派发 — V0.3 Function + 平台三步（2026-11-26，Qoder CN 定）」：F1 Function 可部署骨架 + esbuild 依赖打包、F2 认证/DB/coordinator/静态 pack、F3 QCA transport/SSE/dispatch/evidence、F4 前端真实模式；P1 平台 Function 草稿（refresh 取新 `schemaRef` + `prepare_site` 带 databaseAccess）、P2 公开发布（同 actionId + `show_publish_confirmation`）、P3 真实 QCA 联调 + 用户验收（10 题 ≥9/10 等九项）、A1 验收台账；每项写落点文件、编译门槛（typecheck×2 + build，可选 `deno check`）、停点、不跑测试。底部「明确不要做」重写：执行方不得自行发起平台写；SQL 只逐字转写已审契约；真实 QCA/公开发布/删站/日志诊断逐项授权；其余旧红线保留。
+- `AGENTS.md`：红线 2 改为「禁止自行设计或未经批准编写/执行 SQL 迁移；已批准契约的 DDL 只能逐字转写」；完成定义允许对可移植 handler 跑 `deno check`（不跑 deno test/服务/浏览器）；验证证据只写编译门槛、测试一律「待用户」；commit 格式加任务 ID 与「验证：<编译门槛>；测试待用户」；新增「账户与额度口径（2026-11-26）」：Token Plan Lite 只覆盖订阅模型 model token，≠ Qoder 平台账户/站点资源/QCA credits；线上 QCA 走站点所有者账户 + `QODER_PAT`；百炼直连属架构变更须批准。
+- `docs/HANDOFF.md`：头部与 §1 加 D0 记录；§4 补「Sites Function 部署形态」硬约束（入口 `index.ts`、平台注入 `_qoder/backend.mjs`、不提交 `_qoder/`、打包器限制、官方 QCA 资产本机路径、`prepare_site` 入参、Token Plan 边界）；§5 zod 未结项关闭为「esbuild 单文件打包」默认方案（其余两案作废，失败即停）；§10 下一步重排为 F1–F4 → P1–P2 → P3 → A1；§11 追加 D0 六条记忆（D0 内容、zod 定案、Function 官方形态、QCA 官方资产、Token Plan 边界、平台写派发形状）。
+- 本节追加。
+
+**关键决策**：① zod 携带 = F1 用 esbuild 打单文件，部署目录无裸 workspace 导入；打不出来停住报错，不许临时换方案。② DB 走平台注入 `createDatabaseClient`，不打包 Supabase SDK。③ Function 目录不得创建/提交 `_qoder/`。④ L10/L11 引用既有签字基线，不重算、不加总断言数。
+
+**验证证据**：`npm run typecheck --workspace=@repopilot/pipeline` 与 `npm run typecheck --workspace=@repopilot/web` 均通过（docs-only 轮仍跑编译门槛）；web build 未跑（无前端代码改动，且按零测试纪律不全量构建）；测试待用户。
+
+**范围**：零代码、零 SQL、零平台工具调用、零 credits；未读 `pipeline/.env`；未派发执行方。
+
+**下一步**：用户把 TASKS「当前派发」F1 连同派发词交给订阅模型 → F1 交付后 CN 只读复核 → F2 → F3 → F4 → P1 起回 CN 会话逐项点头（Function 草稿/发布/真实 QCA 各自单独授权）。平台未结 **4 条**（Function 草稿/部署 + 发布 + 真实联调、open 题契约、两账号隔离、C 层插桩；zod 已由 D0 关闭）。
