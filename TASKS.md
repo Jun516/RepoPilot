@@ -236,23 +236,23 @@
 ### L10 · 问答面板 + mock SSE（V0.3 本地地基第一项；2026-11-26 立项扩写）
 
 - **背景**：问答面板是 V0.3「本地地基」的第一块。本轮**只做 UI 与流式骨架、对 mock 服务**，不接任何真实模型/QCA（零 credits）。判据重心不是"回答得像不像"，而是**流式/重连/切会话三种时序下不丢帧、不重发、不串台**——这三类只有执行类证据能验，静态读代码抓不到。
-- **落点（写死 9 文件，只动这些）**：① 新建 `web/src/components/AskView.tsx`；② 新建 `scripts/mock-sse.mjs`；③ 新建 `scripts/verify/ask-check.mjs`；④ `web/src/store.ts` —— **只**在 `View` union（`:11`）加 `'ask'`，消息/会话状态不进全局 store；⑤ `web/src/components/TopBar.tsx` —— TABS（`:6-9`）加第 4 项「问答」；⑥ `web/src/App.tsx` —— 渲染分支（`:68-71`）加 `view === 'ask'`；⑦ `web/src/styles.css` —— AskView 样式；⑧ 根 `package.json` —— 加 `"mock:sse": "node scripts/mock-sse.mjs"`，**零新依赖**；⑨ `scripts/verify/run-all.mjs` —— 挂进总入口。**只动这些**；要动别的先停下报备。
+- **落点（写死 9 文件，只动这些）**：① 新建 `web/src/components/AskView.tsx`；② 新建 `scripts/mock-sse.mjs`；③ 新建 `scripts/verify/ask-check.mjs`；④ `web/src/store.ts` —— **只**在 `View` union（`:11`）加 `'ask'`，消息/会话状态不进全局 store；⑤ `web/src/components/TopBar.tsx` —— TABS（`:5-10`，现有 4 项 map/demo/source/challenges **顺序不动**）**末尾追加第 5 项**「问答」；⑥ `web/src/App.tsx` —— 渲染分支（`:68-71`）加 `view === 'ask'`；⑦ `web/src/styles.css` —— AskView 样式；⑧ 根 `package.json` —— 加 `"mock:sse": "node scripts/mock-sse.mjs"`，**零新依赖**；⑨ `scripts/verify/run-all.mjs` —— 挂进总入口。**只动这些**；要动别的先停下报备。
 - **mock SSE 契约（接口在我，照填实现）**：
   - `GET http://127.0.0.1:8787/ask?requestId=<id>&prompt=<text>` → `text/event-stream`；帧 `id: N`（从 1 递增）+ `event: token` + `data: {"text":"..."}`，共 **12 帧**、间隔 120ms，最后 `event: done` 后关闭。
   - 重连带 `Last-Event-ID: N` → **不递增 prompt 计数**，从 N+1 回放剩余帧，不重新生成。
   - `GET /stats` → `{ "promptsReceived": 0, "connections": 0, "reconnects": 0 }`；`reconnects` 只统计带 `Last-Event-ID` 的连接。
   - CORS 白名单：`http://127.0.0.1:5173`、`http://localhost:5173`、`http://127.0.0.1:4173`；监听固定 `127.0.0.1`，不监听 `0.0.0.0`。
   - 服务只回**固定脚本**（12 帧为固定文本切片），不解析 prompt 内容、不连任何模型。
-- **前端语义**：会话列表在内存（刷新即失）；消息 `status ∈ streaming|done|interrupted|error`；流式帧按 **sessionId 归属**写入对应会话、只是不在当前视图渲染（切到 B 时不丢 A 的数据、也不污染 B）；面板常驻「mock · 非真实模型」标识。
+- **前端语义**：会话列表在内存（刷新即失）；消息 `status ∈ streaming|done|interrupted|error`；流式帧按 **sessionId 归属**写入对应会话、只是不在当前视图渲染（切到 B 时不丢 A 的数据、也不污染 B）；面板常驻「mock · 非真实模型」标识。**「重连不重发」的口径**：原生 EventSource 重连必然复用同一 URL，prompt 留在 query 里是正常行为；判据是「服务端只对**不带 `Last-Event-ID`** 的连接计 prompt 并生成帧」+「前端不主动二次发起带 prompt 的新请求」，不是把 prompt 从 URL 里抹掉（EventSource 做不到，也不该做）。`interrupted` 可留在类型里，但本轮 J1–J6 不依赖它，**不要为实现它加自定义重试上限**。
 - **判据（J1–J6）**：
   - **J1 流式**：至少 3 个中途快照字符数严格递增；终态 assistant 文本 === 12 帧 `text` 拼接全等。
-  - **J2 重连不重发**：断开后重连，`/stats` 断言 `promptsReceived === 1` 且 `reconnects ≥ 1`；DOM 恰 1 条 user + 1 条 assistant，终态长度 === 12 帧拼接长度（无重复拼接）。
+  - **J2 重连不重发**：断开后重连，`/stats` 断言 `promptsReceived === 1` 且 `reconnects ≥ 1`；DOM 恰 1 条 user + 1 条 assistant，终态长度 === 12 帧拼接长度（无重复拼接）。**断流手段**：用 CDP 离线模拟（`Network.emulateNetworkConditions` / `page.setOfflineMode(true)` → 恢复）触发浏览器原生重连；**不许给 mock 加测试专用断流钩子、不许把 EventSource 挂到 window**（均属自创接口）。若 15s 内观察不到 `reconnects ≥ 1`，**停下报备**，不得自行改契约或换旁路。
   - **J3 迟到帧隔离**：A 流式中切 B 并发问；A 期间 B 的文本长度只随 B 的帧单调变化；回 A 后 A 的 12 帧完整。
   - **J4 错误态**：mock 未启动时显示错误文案 + 重试按钮，不白屏，console/pageerror 0。
-  - **J5 mock 标识与零伪造**：badge 可见且文案含「mock」与「非真实模型」；`web/src` 与 `scripts/mock-sse.mjs` 中真实模型 endpoint/域名 grep 0 命中。
-  - **J6 非回退**：三个既有 tab 仍可切换、演示模式仍能进入；既有断言零消失（受影响脚本自证，全量归用户）。
+  - **J5 mock 标识与零伪造**：badge 可见且文案含「mock」与「非真实模型」；**闭集判据**——抽出 `web/src` 与 `scripts/mock-sse.mjs` 中所有 http(s) URL 的主机名，必须 ⊆ `{127.0.0.1, localhost}`；已知真实模型域名黑名单（openai / anthropic / dashscope / ark.cn-beijing.volces.com / api.deepseek 等）只作第二道，不许只做枚举。
+  - **J6 非回退**：**全部 4 个既有 tab**（map/demo/source/challenges）仍可切换、演示模式仍能进入；既有断言零消失（受影响脚本自证，全量归用户）。390px 下的 5 tab 溢出由 `mobile-overflow-check.mjs` 守。
 - **明确不做**：① 不接真实模型/QCA/credits；② 不做持久化；③ 不做 markdown 富文本（citation chip 留 L11）；④ **不把源码内容发给 mock 服务**（避免伪造检索）；⑤ 不改 schema/`SCHEMA_VERSION`/pipeline/functions/artifacts；⑥ 不做多轮上下文压缩；⑦ 不动演示层（L2.11 刚签字）。
-- **已知风险预授权**：第 4 个 tab 可能让 390px tab 条横向溢出 → **在 CSS 侧修**（gap/字号），不许改 `mobile-overflow-check` 的阈值；新增 `ask-check.mjs` 会抬高全局计数，交付时记新基线（8528 → 8528+本轮新增）。
+- **已知风险预授权**：第 5 个 tab 可能让 390px tab 条横向溢出 → **在 CSS 侧修**（gap/字号），不许改 `mobile-overflow-check` 的阈值；新增 `ask-check.mjs` 会抬高全局计数，交付时记新基线（8528 → 8528+本轮新增）。
 - **验收**：执行方**只跑** `node scripts/verify/ask-check.mjs` 与受影响的导航类脚本（`mobile-overflow-check`、`layout-overlap-check`），各自全绿并报条数；两个 workspace `typecheck`、`npm run build --workspace=@repopilot/web`、防线 14/14 不减少、迁移清单逐条列；**全量 `npm run verify` 归用户的测试清单环节，不派给执行方**。
 - **备注**：零 credits、零 schema 改动、零平台操作、零新依赖。**模型：Qwen 4 Max 0.47x**（规格清楚、结果可判对错；时序判据已给死）。
 

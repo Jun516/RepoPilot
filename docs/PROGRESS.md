@@ -961,3 +961,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **档位**：L10 按分档表 = **Qwen 4 Max 0.47x**（规格清楚、结果可判对错），不是 Kimi。
 
 **本轮 CN 动作**：`TASKS.md` L10 整节替换；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
+
+## 55. V0.3 · L10 开工自检四条裁定（2026-11-26，Qoder CN，纯文档轮）
+
+**触发**：豆包开工自检复述 9 文件落点后提出四条歧义。逐条裁定，其中第 1 条是 CN 规格写错、不是豆包理解错。
+
+**① tab 计数（CN 错、豆包对）**：`TopBar.tsx:5-10` 现有 TABS 是 **4 项**（map/demo/source/challenges），加「问答」是**第 5 个**；CN 原稿写「第 4 项」「三个既有 tab」均错。裁定：TABS 末尾追加第 5 项、现有 4 项顺序不动；J6 改为「全部 4 个既有 tab 可切换 + 演示可进入」，390px 溢出交给 `mobile-overflow-check` 守。
+
+**② prompt 留在 query 属正常**：原生 EventSource 重连复用同一 URL，prompt 无法也不该从 query 抹掉。裁定：把判据从「prompt 只出现一次」改写成可执行的**服务端口径**——「只对不带 `Last-Event-ID` 的连接计 prompt 并生成帧」+「前端不主动二次发起带 prompt 的新请求」。另补一句 `interrupted` 可留在类型里但不要为实现它加自定义重试上限（J1–J6 不依赖）。
+
+**③ J2 断流手段 = CDP 离线模拟**：`page.setOfflineMode(true)` → 恢复，触发浏览器原生重连。**不许**给 mock 加测试钩子、**不许**把 EventSource 挂 window（自创接口）。15s 内观察不到 `reconnects ≥ 1` 就停下报备，不许换旁路。
+
+**④ J5 黑名单太弱 → 闭集判据**：豆包拟的域名枚举（openai/anthropic/dashscope/volces/deepseek）照例是「枚举已知域」缺陷。改为闭集：`web/src` 与 `scripts/mock-sse.mjs` 中抽出的所有 http(s) URL 主机名必须 ⊆ `{127.0.0.1, localhost}`；域名黑名单降为第二道。
+
+**本轮 CN 动作**：`TASKS.md` L10 六处修正（落点⑤、前端语义、J2、J5、J6、风险预授权 tab 数）；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
