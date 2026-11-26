@@ -1291,3 +1291,18 @@ npm run dev --workspace=@repopilot/web
 **裁定 ②（判据自相矛盾，非实现缺陷）**：J4 要求「mock 未启动」又要求「console 0」——连接被拒必然产生浏览器网络错误日志，且 `errors` 数组跨阶段累积，连带 J2/J3/J6 一起红。采纳他的方向但收紧成闭集：`pageerror` 全程 0 不豁免；console error **只**豁免 `location().url` 的 origin 精确等于 mock（`http://127.0.0.1:8787`），**只**在 J4 与 J2 这两个故意制造失败的阶段生效；应用自身 `console.error` 的 location 是页面 origin，仍在判红范围。
 
 **待人工走查（不派回、不改）**：① ≤640 顶栏压缩（padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5）是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看；② `repo-switch` 96→72 可能截断较长仓库名。两项属预授权的 CSS 侧修法，但观感不在脚本覆盖内。
+
+### 8.28 V0.3 L10 第二轮：J2 断流手段由 CN 探针实测定稿（2026-11-26，豆包仍未 commit）
+
+**交付状态**：裁定②（console 闭集豁免）已落地并自证成立（J4/J1/J2 各阶段 pageerror=0、违规 console=0、豁免=1 且 origin 命中 8787 且落在 J4/J2）。裁定①的 Fetch 手段撞上物理墙，他按条款再次停报、不提交、不换方案——处置正确。ask-check 15/20（J4/J1 全绿，J2 红，J3/J5/J6/390 因中止未跑）；typecheck×2、build 463 modules、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14 全绿。
+
+**CN 本地探针（`scripts/verify/.shots/sse-cut-probe.mjs`，gitignored，自建 HTML+SSE 服务，puppeteer-core + 系统 Edge，零仓库代码改动）**：
+- `window.stop()` 与 CDP `Page.stopLoading` 两种写法结果一致：掐断前页面已收 4 帧，掐断后 `readyState=2 CLOSED`、`errors=1`、**连接数仍为 1**——**不触发原生重连**。他推荐的这条路径作废，不是我猜的，是跑出来的。
+- `Fetch` 域截断在我的探针里也没做成：`fulfillRequest` 分支最终交付了 12 帧（`[B] 截断交付 0 帧` 与浏览器实收 12 帧自相矛盾），不可靠；他那边 pause 的表现是页面 0 帧。两种表现都说明该域不适合掐在途流。
+- **服务端中途断连（RST `socket.destroy()` 与 FIN `res.end()` 两种）都成立**：连接数 1→2，第二连 `last-event-id: 4` **精确等于页面已派发帧数**，续传后 `tokens=12`、`chars=120/120`、无重复拼接。RST 与 FIN 行为相同，故杀进程等价可行。
+
+**定稿口径（写进 TASKS L10 J2）**：断流 = 流中途 `stopMock()` 杀进程 → `startMock()`；`Last-Event-ID` 对齐的是**页面已派发帧数**而非服务端已写入帧数（内核缓冲会让后者偏大，原判据 ② 的等式因此不成立，已改）；因进程重启会清零 `/stats`，判据改为**新实例** `promptsReceived === 0 && reconnects ≥ 1`——续传不被计成新 prompt，比原写法更强。
+
+**补一条规格缺口（本轮第三次）**：前端在**已交付至少一帧后**遇错不得 `es.close()`，否则浏览器原生重连被应用自己掐死——他上一轮观察到的「`opened=false` 走错误态并 close」正是这条没写清导致的。J4 的防无限重试与 J2 的原生重连靠「是否已派发过帧」这一个条件区分，二者不再互斥。
+
+**仍未结**：J3/J5/J6/390 四组因 J2 中止未跑，需复跑到全绿后一次性报数。两处观感走查项（≤640 顶栏压缩跨视图影响、`repo-switch` 96→72 可能截断长仓库名）仍归用户人工看。

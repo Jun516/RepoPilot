@@ -995,3 +995,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **CN 只读核验**：`new EventSource` 全仓库仅 `AskView.tsx:66`；既有 verify 脚本零 tab/topbar/brand 断言（「旧断言零迁移」成立）；`repo-switch.mjs:50` 只判 display 不判宽度。
 
 **本轮 CN 动作**：`TASKS.md` L10 的 J2、J4 两条重写；`HANDOFF.md` §8.27（含两处待人工走查）；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。
+
+## 58. V0.3 · L10 第二轮：J2 断流手段改为探针实测定稿（2026-11-26，Qoder CN）
+
+**触发**：豆包按裁定①试 CDP `Fetch`，撞上「pause 扣住响应体 → 页面 0 帧 → `Last-Event-ID` 为空 → 前端 close → 零重连」，再次停报并给出两条候选路径（`Page.stopLoading` / `Fetch.fulfillRequest`）。这次我不推理选型，直接本地实测。
+
+**探针证据**（`scripts/verify/.shots/sse-cut-probe.mjs`，自建 HTML+SSE + 系统 Edge，零仓库代码改动）：`window.stop()` 与 `Page.stopLoading` 都把 EventSource 打成 `readyState=2 CLOSED`、连接数仍 1、**零重连**——他推荐的第 1 条作废；`Fetch.fulfillRequest` 截断不可靠（探针里最终仍交付 12 帧）；**服务端中途断连（RST `socket.destroy()` / FIN `res.end()`）两种都触发原生重连，`Last-Event-ID` 精确等于页面已派发帧数（实测 4），续传后 12 帧完整、无重复**。
+
+**定稿**：断流 = 流中途杀 mock 进程再重启（真实故障、纯测试侧、零钩子）。两条连带修正：① 等式基准从「服务端已写入末帧」改成「页面已派发帧数」——内核缓冲会让写入数偏大，原判据物理上凑不出等式；② 进程重启清零 `/stats`，故判据改为**新实例** `promptsReceived === 0 && reconnects ≥ 1`，语义比原判据更强。另补一条规格缺口：前端**已交付过至少一帧后遇错不得 `es.close()`**，否则原生重连被应用自己掐死——这正是他两轮卡住的隐藏原因，J4 防无限重试与 J2 原生重连靠「是否已派发过帧」区分后不再互斥。
+
+**永久口径（本轮教训）**：**派发词里凡指定"用某个 API/手段达成某效果"，CN 必须先在本地把该手段跑出该效果再写进判据**——60 秒的探针换掉两轮停报，比事后裁定便宜得多。
+
+**本轮 CN 动作**：`TASKS.md` L10 J2 整条重写；`HANDOFF.md` §8.28；PROGRESS 追加本节；新增只读探针（gitignored）。零生产代码改动、零 QCA、零 credits、零平台操作；平台未结仍 **6 条**。
