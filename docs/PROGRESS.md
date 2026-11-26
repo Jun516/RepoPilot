@@ -941,3 +941,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **截图与迁移**：已人工查看 `l2.11-zustand-step1.png`、`l2.11-zustand-step4.png`、`l2.11-context-neighbor.png`、`l2.11-wide-2560.png`、`l2.11-mobile-390x844.png`，尺寸分别为 1440×900、1440×900、1440×900、2560×1440、390×844。旧单档 opacity、demo-mode 五条、mechanism structure/reads 判据均逐条迁移且总数不减少，去向见 HANDOFF §8.25。
 
 **边界与下一步**：零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`；schema、artifacts、pipeline、functions、依赖、布局与相机零改动。8528 是本地开发证据，不冒充用户验收；等待用户复跑、截图走查与第 4 个随机仓库泛化验证。矮视口字高和宽屏留白未冒充修复，平台未结仍 **6 条**。
+
+## 53. V0.2.5 · L2.11 用户签字（2026-11-26，Qoder CN，纯文档轮）
+
+**签字**：用户在 Windows cmd 亲跑 ①–⑥ 全绿并口头确认「一到六都通过」——verify **8528/8528**（逐脚本 7+42+15+55+22+28+36+3608+4659+18+11+27）、两个 workspace typecheck、build 462 modules、防线 14/14、人工走查（zustand 第 1 步 9 亮边 / 第 4 步 3 条 / 第 5 步无 pulse、完整上下文邻居 0.55 而无关仍 0.16）。**L2.11 判定通过，回接基线 `72b0651` / 8528，L2.10 的 7672 降级为历史值**（AGENTS.md 已同步）。
+
+**CN 只读复核（签字前，全部通过、零追问项）**：9 文件范围与授权清单逐一对上；`scene.ts:7-8` 只有授权的两个字段、无 `flow.where`；`web/src/lib/demo/` 仓库名 grep 0 命中；用 `.mjs` 探针比 `l211-before/after` 两份日志的 **PASS 标签集合**（不是条数）——GONE 164 条经模糊匹配 155 条有后继，余 9 条逐条对上 §8.25 迁移表（含 demo-mode 五条、旧单档 opacity 条、两条汇总行），无覆盖凭空消失；J6 的 `legacyCards` 由 `demo-engine-check.mjs:768-772` 独立复算而非读现实现，mechanism 的例外是「本模块 ∪ 已配对入边邻居」闭集（`:387-388`）而非任意 `pack.files`——两处都不是同义反复。
+
+**一处流程事实**：本轮改前仍跑了一次全量（`l211-before-verify.log`），因派发词早于用户 2026-11-25 的裁定；该裁定已写进 AGENTS.md 完成定义，后续轮次不再出现。
+
+**本轮 CN 动作**：`AGENTS.md` verify 计数 → 8528（L2.11 起）；`TASKS.md` 头部待派改为 L10；`HANDOFF.md` §10 下一步改写为「待派 L10 + 基线 72b0651/8528」；PROGRESS 追加本节。零代码、零脚本、零 credits、零平台操作；平台未结仍 **6 条**。

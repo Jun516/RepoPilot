@@ -729,11 +729,11 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **当前交付 = L2.11，停在本地验收点**：用户按 §8.25 复跑完整 verify、核对 8528 分解与 9 文件范围，并人工走查五张截图；本地自测不代替用户签字。
-2. **签字前不扩新需求**：邻居三档与双向亮边已实现；矮视口字高、390 宽度绑定和 2560 留白继续分开裁定，不顺手改布局或相机。
-3. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5 第 6 条）：需用户点头并消耗 credits，用于验证本轮 graph 驱动逻辑在结构差异更大的仓库上不特判。
-4. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续归 CN；本轮没有调用平台工具，也没有用 curl 绕过。
-5. **用户签字后再回接基线**：L2.10 的 7672 已被本轮 8528 覆盖；后续任务以新 commit 与完整日志为准，历史计数留在 PROGRESS。
+1. **L2.11 已签字，停在 L10 派发前**：用户 2026-11-26 亲跑 ①–⑥（verify 8528/8528、两个 typecheck、build 462 modules、防线 14/14、人工走查第 1/4/5 步与完整上下文分档）全绿。**回接基线 = `72b0651` / 8528**，L2.10 的 7672 降级为历史值。
+2. **当前待派 = L10（问答面板 + mock SSE）**，模型按分档表 = **Qwen 4 Max 0.47x**（规格清楚、可判对错），不是 Kimi。L10 原两行规格需先扩成可判对错的派发条目（落点、判据、明确不做）再转交。
+3. **签字后不扩新需求**：矮视口字高、390 宽度绑定和 2560 留白继续分开裁定，不顺手改布局或相机。
+4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5 第 6 条）：需用户点头并消耗 credits，用于验证 graph 驱动逻辑在结构差异更大的仓库上不特判。
+5. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续归 CN；本轮没有调用平台工具，也没有用 curl 绕过。
 
 ## 11. 给 Qoder 的记忆更新
 
@@ -1266,3 +1266,16 @@ npm run dev --workspace=@repopilot/web
 | 单步只读 entry/keySymbol 文件，未扫描 unrelated | **单步只读本模块 ∪ graph 已配对入边邻居 entry/keySymbol，未扫描 unrelated**；仍拒绝任意 pack.files |
 
 以上迁移均未减少脚本总数或断言总数；8528 为本地开发证据，等待用户复跑与截图签字。
+
+### 8.26 V0.2 L2.11 CN 只读复核 + 用户签字（2026-11-26）
+
+**结论：不打回、零追问项、已签字。** 用户 cmd 亲跑 ①–⑥ 全绿（verify 8528/8528、两个 workspace typecheck、build 462 modules、防线 14/14、人工走查 zustand 第 1/4/5 步与完整上下文三档）。**回接基线 = `72b0651` / 8528**；L2.10 的 7672 与更早计数降级为历史值（AGENTS.md 已同步）。
+
+**CN 只读复核证据（可复跑）**：
+- 范围：`git show --stat 72b0651` 恰好 9 文件（生产 4 / 验证 3 / 文档 2），冻结契约、`artifacts/`、`packages/`、`functions/`、依赖清单零命中。
+- 接口：`web/src/lib/demo/scene.ts:7-8` 只有授权的 `focus.relationEdgeIds` 与 `flow.direction`，**无** `flow.where`。
+- 零特判：`web/src/lib/demo/` 全目录 grep `zustand|httpie|fastify|pmndrs` = 0。
+- **标签集合差分**（`scripts/verify/.shots/l211-successor-diff.mjs`，gitignored，比 `l211-before-verify.log` 与 `l211-after-verify.log` 的 PASS 标签集合而非条数）：GONE **164** 条，模糊相似度 ≥0.45 匹配到后继 **155** 条，余 **9** 条逐条人工核对全部对应 §8.25 表：demo-mode 五条、旧「当前唯一高亮/所有可见非当前节点 opacity=.16」（唯一高亮语义现由 `demo-engine-check.mjs:835` 的 `sameIds(active, [moduleId])` 承担）、旧「活动图边/动画仅对应有映射 flow」、以及 `3230/3230`、`4181/4181` 两条汇总行（已被 3608/4659 取代）。**无覆盖凭空消失。**
+- 非同义反复：J6 的 `legacyCards` 由 `demo-engine-check.mjs:768-772` 按 L2.10 规则独立复算；mechanism 例外为闭集 `files.has(path) || pairedIncomingOwner`（`:387-388`），非 `pack.files`；非 structure 类仍走原约束（`:390`）。
+
+**流程事实（给下一轮）**：本轮改前仍有一次全量（`l211-before-verify.log`），原因是派发词早于 2026-11-25 裁定；该裁定已写进 AGENTS.md 完成定义——**全量只在用户的测试清单环节或上线前跑**。
