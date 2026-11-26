@@ -742,7 +742,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 ## 10. 下一步
 
 1. **L10 已签字关闭（2026-11-26）**：用户 cmd 亲跑必跑清单全绿 + 人工走查三态通过（§8.31），**8571 = 签字基线**。
-2. **当前 = L11（回答内引用 → 源码联动，已扩写进 TASKS.md，待开工）**：mock `done` 事件携带固定引用表、前端盖章过 `checkCitation`、chip 走既有 `openSource`、切仓库后点旧 chip 走降级；J7–J10 新增，既有 43 条零改动。**执行方 = Qoder CN 本仓库**（豆包退出，千问 token plan 接回）。
+2. **当前 = L11（回答内引用 → 源码联动，已扩写进 TASKS.md，待开工）**：mock `done` 事件携带固定引用表、前端盖章过 `checkCitation`、chip 走既有 `openSource`、切仓库后点旧 chip 走降级；J7–J10 新增，既有 43 条零改动。**执行方 = Qoder CN 本仓库**（豆包退出，千问 token plan 接回）。**测试全部归用户（2026-11-26 裁定）：执行方写码 + typecheck×2 + build，不跑任何 verify/check/防线脚本。**
 3. **两处观感走查归用户**（§9）：≤640 顶栏压缩跨视图影响、repo-switch 96→72 截断风险，不自行改。
 4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5）：需用户点头并消耗 credits。
 5. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续归 CN；本轮零平台操作、零 curl 绕过。
@@ -760,7 +760,9 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **L10 最终本地证据**：ask-check **43/43**（J4 5 + J1 5 + J2 8 + J3 8 + J5 4 + J6 8 + 390 5 = 43），mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules。全局基线 8528 → **8571**（+43）。**零旧断言迁移**。
 - **六张当前截图**：`.shots/ask-streaming-mid.png`、`ask-streaming-done.png`、`ask-reconnect-done.png`、`ask-session-switch.png`、`ask-error-state.png`、`ask-mobile-390.png`，均已生成，不提交。
 - **范围与验收状态**：恰好 9 源码/测试 + HANDOFF/PROGRESS；零 QCA/SQL/平台操作。**用户已亲跑签字（2026-11-26）：8571 = 签字基线；人工走查三态（J4 错误态 / settled / 断流→重连补齐）通过。**
-- **执行方切换（2026-11-26）**：豆包额度不足退出；用户购买千问 token plan，**L11 起本地实现回到 Qoder CN 本仓库执行**。对外部 agent 的派发协议（8 题测验 / 红线随发 / 停点确认）不再适用；AGENTS.md 红线与完成定义照旧（自测照跑、全量 `npm run verify` 仍归用户测试清单环节）。
+- **执行方切换（2026-11-26）**：豆包额度不足退出；用户购买千问 token plan，**L11 起本地实现回到 Qoder CN 本仓库执行**。对外部 agent 的派发协议（8 题测验 / 红线随发 / 停点确认）不再适用。
+- **测试纪律（用户 2026-11-26 当日新裁定，已写入 AGENTS.md 完成的定义）**：执行方**不跑任何测试**——ask-check / mobile-overflow / layout-overlap / 防线自测 / 全量 verify 一律不跑，实现中途也不起 dev/preview/mock 手测；**测试全部由用户执行**（原话「不要再让他在实现的过程中进行测试了（很浪费时间和额度的），测试的事交给我去做就行」）。执行方只收尾跑一次 typecheck×2 + web build 作编译门槛；交付说明不报测试条数。此条取代 2026-11-25「执行方自证只跑受影响的那一个 check 脚本」的口径。
+- **L11 派发提示词定稿要点**：新开 Qoder 对话 + Qwen-4.0-Max；冷启动读 AGENTS.md → HANDOFF → TASKS L11 → `git log --oneline -3 && git status --porcelain`；先只读自检并停住，用户回「通过，开工」才动代码；只动 TASKS 里授权的 6 个文件；写到收尾只跑 typecheck×2 + build，不跑任何测试脚本。
 - **Qoder 可选模型（用户截图 2026-11-26，自定义列表）**：Qwen-4.0-Max（思考·高）/ Qwen-4.0-Preview-Max（高）/ Qwen-3.8-Flash（中）/ Qwen-3.8-Max（中）/ Qwen-3.7-Max / Qwen-3.7-Plus / Qwen-3.6-Flash（无可调思考）/ DeepSeek-v4-Pro（高）/ DeepSeek-V4-Pro-0813（高）/ DeepSeek-V4.1-Flash-1017（高）/ DeepSeek-V4.1-Flash（高）/ DeepSeek-V4-Flash-0731（高）/ GLM-5.3 / GLM-5.2（无可调思考）。机械型任务（规格清楚、可判对错）建议 Qwen-4.0-Max；判断型无实测数据，不荐。
 - **L11 方案要点**：引用随 `done` 事件走（不动 12 帧流式契约）；`repoVersion` 由前端盖章、版本项同义反复不作证据；J7 用服务端 `/data/<repo>/pack.json` 校 mock 引用表；切仓库后点旧 chip = 降级路径；chip 必须渲染在 `.ask-msg-text` 之外，防破坏既有 J1 文本全等断言。
 - **下一步**：L11 开工（TASKS.md 已扩写）；两处 ≤640 观感项用户未提异议、视为接受；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进，平台未结 **6 条**。

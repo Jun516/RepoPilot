@@ -1067,3 +1067,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **判据 J7–J10**：J7 引用零伪造（对三仓库 fetch `/data/<repo>/pack.json`，6 条逐条过 `checkCitation` 零 issue，用服务端真实工件校 mock 表）；J8 渲染（chip 恰 2、文本含 `path:startLine`、回答含「固定示例」）；J9 联动（`.source-path` 全等 + `.code-line.hl` 的 `data-line` 集合逐行全等 + navCount 不变）；J10 降级（切 httpie 后点旧 chip：`.ask-view` 仍在、`.source-view` 未出现、提示含 `引用路径不存在:` 原文）。防空真三条写进判据。既有 43 条零改动；基线 = 8571 + 新增。
 
 **落点 6 文件**：`scripts/mock-sse.mjs` / `web/src/components/AskView.tsx` / `web/package.json`（加 workspace 内 `@repopilot/evidence`，lockfile 增链接条目，已预授权）/ `web/src/styles.css` / `scripts/verify/ask-check.mjs` / 两份文档。`CitationChip.tsx` / `SourceView.tsx` / `CodePane.tsx` / `store.ts` 不动；chip 渲染在 `.ask-msg-text` 之外，防破坏 J1 文本全等。
+
+## 64. V0.3 · 测试纪律变更：执行方不再跑任何测试（2026-11-26，Qoder CN，纯文档轮）
+
+**用户当日裁定（原话）**：「不要再让他在实现的过程中进行测试了（很浪费时间和额度的），测试的事交给我去做就行」。即日起执行方**完全不跑测试**：ask-check / mobile-overflow / layout-overlap / 防线自测 / 全量 `npm run verify` 一律不跑，实现中途也不起 dev/preview/mock 手测；测试全部由用户执行。执行方只收尾跑一次 typecheck×2 + web build 作编译门槛，交付说明不报测试条数。此条取代 2026-11-25「执行方自证只跑受影响的那一个 check 脚本」的口径。
+
+**落盘位置**：AGENTS.md「完成的定义」改写第 2–4 条；TASKS.md L11「执行方」与「验收」两处同步改写；HANDOFF §10/§11 记录。**L11 规格本身零改动**（6 文件、J7–J10、引用表均不变），只是执行与验收路径改变。
+
+**L11 派发**：新开 Qoder 对话 + Qwen-4.0-Max，冷启动只读自检后停住，用户回「通过，开工」再动代码；收尾仅 typecheck×2 + build，交付后由用户跑测试清单复核。

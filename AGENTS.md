@@ -49,10 +49,8 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 
 一个任务算完成，必须同时满足：
 
-- `npm run typecheck` 两个 workspace 通过；改动 web 时 `npm run build` 通过。
-- 防线自测（`npm run validate`）用例数不减少且全绿。
-- **前端改动**：用 puppeteer + 系统 Edge 实测并给通过条数（配方见 HANDOFF「验证复跑配方」）。没有实测证据不要说"已完成"。
-- **全量 `npm run verify` 不派给执行方，也不写进任务表的验收条目**（用户 2026-11-25 三次裁定，原话「以后真的不要把全量验收之类的加入到优化任务中去了，就算要验收不是放在测试清单那一环就是放在上线部署前」）。执行方定位与自证**只跑受影响的那一个 check 脚本**（如 `node scripts/verify/demo-engine-check.mjs`）；全量由用户在「测试清单」环节或上线前自己跑一次。任务描述里写"≥ 上一轮总数"这类求和条件属历史遗留，后续轮次不再新增。
+- `npm run typecheck` 两个 workspace 通过；改动 web 时 `npm run build` 通过（仅此两项为编译门槛）。
+- **测试全部由用户执行（用户 2026-11-26 裁定，原话「不要再让他在实现的过程中进行测试了（很浪费时间和额度的），测试的事交给我去做就行」）**。执行方**不跑任何验证/回归脚本**：`npm run verify`、单个 check 脚本（ask-check / demo-engine-check …）、防线自测（`npm run validate`）、puppeteer 浏览器实测一律不跑，实现中途也不起 dev/preview/mock 手测。任务表的验收条目只写代码与文档产出，不写"跑某脚本通过"；交付说明里也不许出现测试通过条数。此条取代此前"执行方自证只跑受影响的那一个 check 脚本"的口径（2026-11-25 裁定）；全量不派给执行方的旧裁定继续有效。任务描述里写"≥ 上一轮总数"这类求和条件属历史遗留，后续轮次不再新增。
 - `docs/HANDOFF.md` 已按下面格式更新。
 - `docs/PROGRESS.md` 已**追加**本轮小节（做了什么 + 关键证据，只追加、不重写历史）。HANDOFF 会被下一轮覆盖，PROGRESS 才是版本台账——只改 HANDOFF 等于本轮历史丢失。
 - 已提交 commit（消息格式见下）。

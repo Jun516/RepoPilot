@@ -259,7 +259,7 @@
 ### L11 · 回答内引用 → 源码联动（V0.3 本地地基第二项；2026-11-26 立项扩写）
 
 - **背景**：L10 的 mock 回答只声明「不检索源码」。L11 补上「可验证引用 → 源码联动」闭环：回答完成事件携带固定引用表，点 chip 复用既有 `openSource` 联动跳到 SourceView 精确行区间高亮；引用失效时有就地降级提示、不白屏。判据重心 = 引用零伪造（用服务端真实 pack 校验）+ 点击联动全等 + 降级不跳转。
-- **执行方（2026-11-26 变更）**：豆包额度不足退出，**本轮起执行方 = Qoder CN 本仓库**（用户千问 token plan 接回 Qoder）。AGENTS.md 红线与完成定义不变：前端改动要给 puppeteer + 系统 Edge 实测条数；**全量 `npm run verify` 仍归用户测试清单环节，不派跑**。
+- **执行方（2026-11-26 变更）**：豆包额度不足退出，**本轮起执行方 = Qoder CN 本仓库**（用户千问 token plan 接回 Qoder）。AGENTS.md 红线不变。**测试纪律（用户 2026-11-26 当日裁定）**：执行方不跑任何测试——不跑 ask-check / mobile-overflow / layout-overlap / 防线 / 全量 verify，实现中途也不起 dev/preview/mock 手测；测试全部归用户。执行方只负责写代码与文档，收尾跑一次 typecheck×2 + web build 作编译门槛。
 - **接口变更（三处，接口在我，照填不发挥）**：
   1. `GET /ask` 增加 `repo=<repoId>` query 参数（前端在发送消息时取 store 当前 `repoId`）；缺省或未知 repoId → 空引用表，不报错。其余契约（12 帧 / 120ms / id 递增 / `event: token` / `event: done` / CORS 三白名单 / 监听地址 / `/stats` 计数口径）**全部不动**。
   2. `done` 事件 payload 从 `{}` 扩为 `{"citations":[{"path","startLine","endLine","anchor"?}]}`（不带 repoVersion）。前端解析后用**当前 pack 的 `repo.commit`** 盖章成完整 `Citation` 再送 `@repopilot/evidence` 的 `checkCitation`；盖章后路径/行界/锚点三项仍是实质校验，版本项在本场景是同义反复，**不当作证据**。
@@ -292,7 +292,7 @@
   - **防空真**：J8 必须从 DOM 数 chip；J9 必须同时断言路径与行区间（只判视图切换不算过）；J10 必须断言「未跳转」这一效果（视图未变），不能只断言提示文案存在。
 - **明确不做**：① 不做 markdown 富文本；② 不改 CitationChip / SourceView / CodePane / store；③ 不给 mock 加断流 / 坏引用 / 查询钩子；④ mock 不读 artifacts、不解析 prompt；⑤ 不接真实检索 / QCA / credits；⑥ 不改 schema / `SCHEMA_VERSION` / pipeline / functions / artifacts。
 - **已知风险预授权**：① 新增 `@repopilot/evidence` 为 web 依赖会改 `package-lock.json`（仅 workspace 链接条目）；② 帧 12 文案变化会改变 `FULL_TEXT`，既有断言一律以 `FRAMES` 为源——若发现按旧文案写死的断言属实现错误（改为引用 `FRAMES`，不许把文案改回去）；③ 换仓库后旧回答的 chip 属预期降级路径，不是 bug。
-- **验收（收尾统一跑一次；实现中途不跑任何验证脚本，无改前预跑、无中途回归）**：全部写完后一次性跑 `node scripts/verify/ask-check.mjs`、`node scripts/verify/mobile-overflow-check.mjs`、`node scripts/verify/layout-overlap-check.mjs`，各自全绿并报条数；双 workspace typecheck、`npm run build --workspace=@repopilot/web`、防线 14/14；全量 `npm run verify` 归用户测试清单环节。**基线 = 8571 + 本轮新增**，交付时记新基线。
+- **验收（用户 2026-11-26 裁定：测试全部由用户执行）**：执行方**不跑任何验证/回归脚本**——ask-check、mobile-overflow-check、layout-overlap-check、防线自测、全量 verify 一律不跑，实现中途也不起 dev/preview/mock 手测。只允许收尾跑一次 `typecheck`（双 workspace）与 `npm run build --workspace=@repopilot/web` 作编译门槛。J7–J10 判据写进脚本供用户实测；交付说明里不报测试条数，只交代码、文档与改动清单。基线（8571 + 本轮新增）由用户实测后确认。
 - **备注**：零 credits、零平台操作、零 schema 改动。若 artifacts 重新生成（如第 4 个随机仓库），引用表与 J7 需同步复核。
 
 ### L12 · 协调器状态机（不含 SQL）
