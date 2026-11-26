@@ -1152,3 +1152,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 - **B（preact 覆盖项）= 全部暂缓**：mock 引用表/J7、open fixture、布局重叠与机制专项维持三仓库。理由：mock 引用会被平台真实 citations 替代（现在扩是白做）；open fixture 与专项演示可用前三仓库覆盖；`three-repo-check` / `demo-engine-check` 已自动覆盖 preact。两项均不阻塞平台上线。
 
 **下一步**：订阅会话（Qoder Token Plan Lite）执行只读身份探针，确认与本项目 CN 账户一致后，按平台四步推进（开后端+PAT → DB 迁移 → 发布 → 真实 QCA 联调）。**平台未结仍 5 条。**
+
+## 73. V0.3 · 平台身份探针通过：判定同一 CN 账户（2026-11-26，Qoder CN，纯文档轮）
+
+**做了什么**：用户把「平台四步前置：只读身份探针」派发词交给订阅会话执行；CN 复核日志并做交叉验证，结论落进 HANDOFF §5 / §8.37 / §10 / §11。
+
+**关键证据**：订阅会话 `list_workspaces` 返回唯一工作区 `C:\Users\28894\Desktop\qoder`，workspaceId `b9861859-5f6d-4f44-bc2a-7a91fc250784`，与 CN 本会话 `mcp__builtin__list_workspaces` 读数**逐字一致**；`get_context` = `productId=qoder-cn` / `region=cn` / `environment=prod` / `sitesOpenApiOrigin=https://openapi.qoder.com.cn`；`host.secretValueInput=true`、`cloudAgents.configured=true`；`list_sites` 0 条、`local.sites`/`developmentSites` 空（尚未建站，属预期）。国际版反例 `qoder`/`global`/`openapi.qoder.sh` 全不命中 → **同一 CN 账户**。
+
+**判定说明**：探针会话自判「不确定」是因为要求 account/tenant 字段而平台未暴露；工作区 ID 与运行时上下文已足以判定。`sites=[]` 不能反推换账户（工具描述：空列表不意味着目录未绑定）。
+
+**范围**：纯文档，零代码改动；探针会话本身只调三个只读工具，零平台写操作、零 credits、零 SQL、未读 `pipeline/.env`。
+
+**下一步**：红线 1 措辞修订待用户点头 → `ensure_backend`（qoder + database + functions，平台自动托管 `QODER_PAT`）→ DB 迁移（SQL 由 Qoder 侧设计）→ 发布 → 真实 QCA 联调。**平台未结仍 5 条。**

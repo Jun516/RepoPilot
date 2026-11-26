@@ -285,6 +285,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
+- [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**下一步：红线 1 措辞修订（待用户点头）→ 开 Sites 后端**（`ensure_backend`：qoder + database + functions，平台自动创建并托管 `QODER_PAT`，无需手工 PAT）。
 - [ ] V0.3 平台四步：开 Sites 后端 + 平台 PAT、DB 迁移、公开发布、真实 QCA 问答联调 — Qoder — 阻塞 V0.3 后半
 - [ ] **Sites Function 里 zod 这一个 npm 依赖怎么带**（问题已由 Qoder 收窄，见 §1 裁定）：workspace 链接与 TS 源入口本地已实测可用，`@repopilot/evidence` 运行时零依赖，唯一未定项是 `packages/tools/src/contracts.ts:1` 的 `import { z } from 'zod'` 在部署形态下能否解析。若不能，按 §7 在「构建产物 / JSR / 自动生成复制」中定型 — Qoder — 阻塞 L9 真实 Function 部署，**不阻塞本地离线 L9**
 - [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」），V0.2 验收口径据此判定通过。理由：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排；V0.4 判分服务化时本来就要重做该段。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
@@ -773,6 +774,21 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 **用户复跑**：`npm run verify` 应恢复 13/13；总断言数仍以实测输出为准（preact 使 three-repo-check / demo-engine-check 项数上浮，不猜数）。
 
+### 8.37 平台身份探针（只读）通过：判定同一 CN 账户（2026-11-26，订阅会话执行，零写操作）
+
+**执行方式**：用户把「平台四步前置：只读身份探针」派发词交给订阅会话（Qoder Desktop 内，模型自报 Qoder CN）。只调 `list_workspaces` / `get_context` / `list_sites` 三个只读工具；零写操作、零 credits、零 SQL、未读 `pipeline/.env`，输出无疑似密钥。
+
+**证据链**：
+- `list_workspaces` 返回唯一工作区 `C:\Users\28894\Desktop\qoder`，`workspaceId b9861859-5f6d-4f44-bc2a-7a91fc250784`，与 CN 本会话 `mcp__builtin__list_workspaces` 读数**逐字一致**。
+- `get_context` 返回 `productId=qoder-cn` / `region=cn` / `environment=prod` / `sitesOpenApiOrigin=https://openapi.qoder.com.cn`；`host.secretValueInput=true`；`cloudAgents.configured=true`。
+- `list_sites` 0 条；`local.sites=[]`、`developmentSites=[]`。
+
+**判定：同一 CN 账户（强证据链）**。国际版反例三项（`productId=qoder` / `region=global` / `openapi.qoder.sh`）全不命中。探针会话自判「不确定」的原因是要求 account/tenant 字段，而平台未暴露；工作区 ID + 运行时上下文已足以判定，不作为阻塞项。
+
+**0 站点属预期**：项目尚未创建站点；工具描述明说「空列表不意味着目录未绑定」，故 `sites=[]` 不能反推换账户。
+
+**缺口**：订阅计划 / credits 余额 / backend 配额仍不可读（§4.2）；首次真实开通后以 `get_site` / `get_database_schema` 的独立就绪态为准。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -797,7 +813,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **平台侧四步（下一站，归项目 CN 账户）**：身份探针确认执行会话登录的是 CN 账户 → 按探针结果修订红线 1 措辞（是否允许同账户订阅会话执行平台操作）→ 开 Sites 后端 + 平台 PAT → DB 迁移（SQL 仍由 Qoder 侧设计）→ 公开发布 → 真实 QCA 问答联调。每步用户点头；平台未结 **5 条**。
+1. **平台侧四步（下一站，归项目 CN 账户）**：~~身份探针~~ **已通过（§8.37，同账户判定）** → **红线 1 措辞修订（待用户点头）** → 开 Sites 后端 + 平台 PAT（`ensure_backend`：qoder + database + functions；PAT 由平台自动创建并托管为 `QODER_PAT`，不手工粘贴）→ DB 迁移（SQL 仍由 Qoder 侧设计）→ 公开发布 → 真实 QCA 问答联调。每步用户点头；平台未结 **5 条**。
 2. **产品裁定（2026-11-26 已定）**：A **保留** preact 纯 `.d.ts` 模块（1/12，类型声明属公共 API 面；去改要重生成约 18 credits 且无用户可见收益）；B **全部暂缓**——mock 引用表/J7、open fixture、布局重叠与机制专项维持三仓库，等平台真实问答接入后再评估。
 3. **观感走查（可选、非阻塞）**：preact 四视图肉眼确认，红旗见 §8.35；脚本 13/13 不覆盖观感。
 4. **基线登记**：用户已回传 `npm run verify` 13/13 脚本全 PASS、ask-check 60/60；总断言数未逐项回传，后续以实测输出为准，不猜数、不与 8588 直接相加。
@@ -843,7 +859,10 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **分工已落盘（2026-11-26 用户裁定）**：实现类工作（新仓库接入、QCA 真实生成、bug 修复、代码改动与提交）归用户订阅的模型；**Qoder CN 只做文档审查、计划与任务拆解、派发提示词、给用户的验收清单、交付只读复核与台账同步**。AGENTS.md 新增「分工」节并更新 verify 计数口径（12 脚本/8528 → 13 脚本 + 用户实测 13/13，断言数标"以实测为准"）；红线 1 对执行方继续有效，平台四步前先做身份探针。
 - **部署后仍可迭代的边界**：平台发布不冻结本地仓库；演示结构/前端样式改动 = 本地改 → typecheck/build → 用户 verify → 重新发布；工件内容改动必须重跑 QCA（花 credits）或走 fixture 标注，不许手改冒充；schema 契约冻结；平台资源（DB/后端/PAT）改动仍归平台侧。
 - **产品裁定落盘（2026-11-26）**：preact 纯 `.d.ts` 模块**保留**（1/12；若未来 TS 仓库出现多个纯类型模块再立项过滤）；mock 引用表/J7、open fixture、布局重叠与机制专项**全部维持三仓库**——mock 引用会被平台真实 citations 替代，现在扩是白做。两项均不阻塞上线。
-- **下一步**：平台侧四步（先身份探针 → 红线 1 措辞修订 → Sites 后端 + 平台 PAT → DB 迁移 → 发布 → 真实 QCA 联调），每步用户点头；另有两个产品裁定待用户拍板（preact `.d.ts` 模块去留、preact 专项覆盖是否扩）。平台未结 **5 条**（第 4 仓库事项已关闭）。
+- **下一步**：平台侧四步（~~身份探针~~ 已通过 → 红线 1 措辞修订待用户点头 → Sites 后端 + 平台 PAT → DB 迁移 → 发布 → 真实 QCA 联调），每步用户点头；产品裁定已定（A 保留、B 暂缓）。平台未结 **5 条**（第 4 仓库事项已关闭）。
+- **身份探针通过 = 同一 CN 账户（2026-11-26，§8.37）**：订阅会话 `list_workspaces` 返回 workspaceId `b9861859-5f6d-4f44-bc2a-7a91fc250784`，与 CN 本会话逐字一致；`get_context` 三字段 `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` 全命中，国际版反例（`qoder`/`global`/`openapi.qoder.sh`）全不命中。平台不暴露 account/tenant 字段，不影响判定。`list_sites=0` / `developmentSites=[]` 属预期（尚未建站），**不能**当成换了账户。
+- **平台 PAT 不是手工创建项**：`ensure_backend` 开通后平台自动为站点所有者创建 PAT 并托管为服务端 `QODER_PAT`；只在 Function 内读取，不进 Secret 名、不进前端/提示词/聊天。个人 PAT 仍只用于离线管线（`pipeline/.env`，红线 5）。
+- **红线 1 修订草案（待用户拍板后才改 AGENTS.md）**：平台操作仅限「通过身份探针的 CN 账户会话」（productId=qoder-cn / region=cn / 工作区命中），且每步先获用户明确同意；只走 Sites MCP 工具，禁止 curl 绕过；Secret/PAT 值只在 Site Settings 输入框录入，不得出现在聊天、日志、命令参数或文件中；公开发布、删站点、释放后端、消耗 credits 仍逐项单独确认；SQL 迁移设计仍归 Qoder 侧（红线 2 不变）。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
