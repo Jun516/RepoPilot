@@ -253,7 +253,7 @@
   - **J6 非回退**：**全部 4 个既有 tab**（map/demo/source/challenges）仍可切换、演示模式仍能进入；既有断言零消失（受影响脚本自证，全量归用户）。390px 下的 5 tab 溢出由 `mobile-overflow-check.mjs` 守。
 - **明确不做**：① 不接真实模型/QCA/credits；② 不做持久化；③ 不做 markdown 富文本（citation chip 留 L11）；④ **不把源码内容发给 mock 服务**（避免伪造检索）；⑤ 不改 schema/`SCHEMA_VERSION`/pipeline/functions/artifacts；⑥ 不做多轮上下文压缩；⑦ 不动演示层（L2.11 刚签字）。
 - **已知风险预授权**：第 5 个 tab 可能让 390px tab 条横向溢出 → **在 CSS 侧修**（gap/字号），不许改 `mobile-overflow-check` 的阈值；新增 `ask-check.mjs` 会抬高全局计数，交付时记新基线（8528 → 8528+本轮新增）。
-- **验收**：执行方**只跑** `node scripts/verify/ask-check.mjs` 与受影响的导航类脚本（`mobile-overflow-check`、`layout-overlap-check`），各自全绿并报条数；两个 workspace `typecheck`、`npm run build --workspace=@repopilot/web`、防线 14/14 不减少、迁移清单逐条列；**全量 `npm run verify` 归用户的测试清单环节，不派给执行方**。
+- **验收（收尾统一跑一次；实现中途不跑任何验证脚本，无改前预跑、无中途回归）**：代码全部写完后一次性跑 `node scripts/verify/ask-check.mjs` 与两个受影响导航脚本（`mobile-overflow-check`、`layout-overlap-check`），各自全绿并报条数；两个 workspace `typecheck`、`npm run build --workspace=@repopilot/web`、防线 14/14、迁移清单逐条列；**全量 `npm run verify` 归用户的测试清单环节，不派给执行方**。
 - **备注**：零 credits、零 schema 改动、零平台操作、零新依赖。**模型：Qwen 4 Max 0.47x**（规格清楚、结果可判对错；时序判据已给死）。
 
 ### L11 · 回答内引用 → 源码联动
