@@ -16,6 +16,7 @@ export const REPOS: RepoSpec[] = [
   { id: 'zustand', github: 'pmndrs/zustand', tag: 'v5.1.0', lang: 'ts', srcDirs: ['src'], license: 'MIT' },
   { id: 'httpie', github: 'httpie/cli', tag: '3.2.4', lang: 'py', srcDirs: ['httpie'], license: 'BSD-3-Clause' },
   { id: 'fastify', github: 'fastify/fastify', tag: 'v5.12.8', lang: 'js', srcDirs: ['lib'], license: 'MIT' },
+  { id: 'preact', github: 'preactjs/preact', tag: '11.2.0', lang: 'js', srcDirs: ['src', 'hooks/src', 'compat/src', 'debug/src'], license: 'MIT' },
 ]
 
 export const MAX_SOURCE_LINES = 50_000

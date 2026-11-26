@@ -1,0 +1,50 @@
+{
+  "c01": {
+    "answer": "B",
+    "explanation": "createVNode 创建每个 vnode 时都写入 constructor: VNODE_MARKER，因此核心判定只比较 vnode.constructor === VNODE_MARKER；$$typeof 是 compat 层的标记，并非核心依据。"
+  },
+  "c02": {
+    "answer": "false",
+    "explanation": "源码在 newChildrenLength > oldChildrenLength 分支执行 skew--，因为新增元素会把后续节点向右挤，需要减小偏移来对齐旧索引；陈述的 skew++ 与源码相反。"
+  },
+  "c03": {
+    "answer": "B",
+    "explanation": "事件冒泡会产生微任务间隙，可能命中刚挂载、新绑定 handler 的节点；用递增的逻辑时钟记录 dispatch 与 attach 时刻，当 dispatch 早于 attach 时直接 return，避免误触发。"
+  },
+  "c04": {
+    "answer": "B",
+    "explanation": "forceUpdate 设置 COMPONENT_FORCE 位，注释明确 forceUpdate should never call shouldComponentUpdate；diff 中检查 !c._bits & COMPONENT_FORCE 才执行 sCU，渲染后再清除该位。"
+  },
+  "c05": {
+    "answer": "A",
+    "explanation": "useLayoutEffect 推入 _renderCallbacks，由 options._commit 在 DOM 提交阶段同步执行；useEffect 推入 __hooks._pendingEffects，并在 options.diffed 里经 afterPaint 延到 paint 后执行。"
+  },
+  "c06": {
+    "answer": "B",
+    "explanation": "create-context 的 sub 会保存并包装组件的 componentWillUnmount，在其卸载时先 subs.delete(c) 再调用原方法，从而保证订阅清理，不依赖 GC 或 Provider 重建。"
+  },
+  "c07": {
+    "answer": "B",
+    "explanation": "源码中 handled = ctor && ctor.getDerivedStateFromError 为真后调用 setState 置 DIRTY，再判断 handled && COMPONENT_DIRTY 即设 PENDING_ERROR 并 return；故仅 gDSFE 也能成为边界，并非必须 cDC。"
+  },
+  "c08": {
+    "answer": "B",
+    "explanation": "flushSync 临时替换 options.debounceRendering 为捕获回调，让 callback 内的 setState 只被收集而不自动渲染，执行完再手动调用 flush 做一次同步 commit，最后还原 prevDebounce。"
+  },
+  "c09": {
+    "answer": "B",
+    "explanation": "Forwarded 用 assign 克隆 props 并 delete clone.ref，再把 props.ref 作为第二个参数传给 fn；同时给 Forwarded.prototype 设 isReactComponent=true，使函数组件被当作类组件以承载 ref 语义。"
+  },
+  "c10": {
+    "answer": "B",
+    "explanation": "initSuspenseHooks 包装 options._catchError，先判断 error && error.then（thenable），再沿 vnode._parent 向上找带 _childDidSuspend 的组件，找到就交给它处理；否则交给原 catchError，并非用 instanceof Promise。"
+  },
+  "c11": {
+    "answer": "B",
+    "explanation": "它比较 vnode._component 与 currentComponent：同一组件连续渲染则 renderCount++，否则重置为 1；当 renderCount >= 25 抛错，用以阻止渲染中 setState 造成的无限循环锁定浏览器。"
+  },
+  "c12": {
+    "answer": "B",
+    "explanation": "该签名参数类型为 Promise 与 Context 的联合，对应 compat/render.js 实现的 use：既能在挂起时解 Promise，也能读取最近 Provider 的 Context 值，并非 useContext 的别名。"
+  }
+}

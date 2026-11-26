@@ -1379,8 +1379,8 @@ try {
   server = await ensureServer()
   browser = await launch()
   const manifest = await fetchIndex()
-  r.ok('manifest 恰含 zustand/httpie/fastify 三个真实 QCA 仓库',
-    same(manifest.repos.map((repo) => repo.id).sort(), ['fastify', 'httpie', 'zustand'])
+  r.ok('manifest 恰含 zustand/httpie/fastify/preact 四个真实 QCA 仓库',
+    same(manifest.repos.map((repo) => repo.id).sort(), ['fastify', 'httpie', 'preact', 'zustand'])
     && manifest.repos.every((repo) => repo.semantic === 'qca'))
   const packs = new Map(), results = new Map()
   for (const id of ['zustand', 'httpie', 'fastify']) await guarded(`[${id}] real repository`, async () => {

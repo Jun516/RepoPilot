@@ -1111,3 +1111,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **三态截图核对**：① zustand 回答气泡下恰 2 chip（persist.ts:31–34 / immer.ts:73），chip 在 `.ask-msg-text` 之外；② 切 httpie 后旧会话保留、点旧 chip 不跳转、原位红框「引用路径不存在: src/middleware/persist.ts / immer.ts」；③ 407×737 窄屏 chip 换行无横向溢出（390 档由 ask-check 断言覆盖）。
 
 **下一站**：平台侧四步（Sites 后端 + 平台 PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调），归 CN 与用户逐项确认；第 4 个随机仓库真实 QCA 仍需用户点头；平台未结 **6 条**。
+
+## 69. V0.3 · 第 4 仓库 preact 真实 QCA 泛化验证（2026-11-26，Qoder CN，本地生成完成，**不是用户验收**）
+
+**结论：结构级泛化成立。** 第 4 仓库选定 `preactjs/preact` 11.2.0（commit `c95929d`，MIT，41 文件 / 822 符号 / 79 依赖边 / 9,657 行，四根 `src`/`hooks/src`/`compat/src`/`debug/src`），真实 QCA 生成产出与前三仓库同构：12 模块（core 7 / binding 3 / middleware 1 / utility 1）、图 12 节点 19 边、12 挑战（choice 11 / judge 1，难度 4/7/1，覆盖 12/12）、12 步学习路径；`finalIssues=[]`、`attempts=2`、`semantic=qca`、`fixture=false`。新差异：出现一个纯 `.d.ts` 类型模块（type-definitions）。
+
+**首跑失败与修复（关键坑）**：首跑 `schema_mismatch`（`modules.0.keySymbols.0: Expected object, received string`，5 issues），烧 4.82 credits，且 **QcaError 不写 generation-report**。根因 = modules 提示词 `keySymbols` 行含糊，模型回字符串数组。修复 = `generate.ts` 两个提示词里改为显式对象形状 `{name,path,line}` + 禁止字符串 + 给示例；typecheck×2 + build 后重跑成功（18.39 credits）。**本次真实生成合计 23.21 credits**，由用户「先定第 4 个仓库…」指令授权触发（对应平台未结第 6 条的关闭）。
+
+**上下文预算观察**：两根（`src`+`hooks/src`）dry-run 达 59,559 tokens 且纳入 3,209 行 `src/dom.d.ts`；四根反而 52,706 tokens 并跳过该文件——`buildContext` 按排序装填、装不下即跳过，属顺序效应。
+
+**落库与连带改动**：`artifacts/preact/c95929d/` 四件套 + `web/public/data/preact/{pack,answer-key}.json` + manifest 四仓库全 `semantic:qca`；仅两处「恰含三仓库」清单断言改四（`demo-engine-check`、`demo-mechanism-check`），`three-repo-check` 按 manifest 自动 +14，`demo-engine-check` 对 preact 全量跑。mock `CITATIONS` / `OPEN_FIXTURES` / J7 / 布局重叠与机制专项仍固定三仓库（已知故意不扩，见 HANDOFF §9）。
+
+**证据边界**：以上均为生成报告与只读工具结果，执行方按测试纪律零测试（只 typecheck×2 + build）；防线 14/14 为生成侧报告值；全量基线以用户 `npm run verify` 实测为准，执行方不猜数。**平台未结 6 → 5 条。**

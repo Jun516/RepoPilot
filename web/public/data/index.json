@@ -17,6 +17,12 @@
       "github": "fastify/fastify",
       "tag": "v5.12.8",
       "semantic": "qca"
+    },
+    {
+      "id": "preact",
+      "github": "preactjs/preact",
+      "tag": "11.2.0",
+      "semantic": "qca"
     }
   ]
 }

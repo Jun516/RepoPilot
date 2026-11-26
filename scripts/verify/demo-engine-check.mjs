@@ -1181,7 +1181,7 @@ try {
   server = await ensureServer()
   browser = await launch()
   const index = await fetchIndex()
-  r.ok('manifest 恰为三个真实 QCA 仓库', sameIds(index.repos.map((repo) => repo.id), ['zustand', 'httpie', 'fastify'])
+  r.ok('manifest 恰含四个真实 QCA 仓库', sameIds(index.repos.map((repo) => repo.id), ['zustand', 'httpie', 'fastify', 'preact'])
     && index.repos.every((repo) => repo.semantic === 'qca'))
   const packs = new Map()
   const page = await testPage()

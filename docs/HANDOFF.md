@@ -1,13 +1,15 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**——执行方 = Qoder CN 本仓库（豆包额度不足退出，千问 token plan 接回）。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**下一站 = 平台侧四步（归 CN）**；未结平台事项仍 **6 条**。）
+> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**——执行方 = Qoder CN 本仓库（豆包额度不足退出，千问 token plan 接回）。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**同日完成第 4 仓库 preact 11.2.0 真实 QCA 泛化验证（见 §8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）**；第 4 仓库事项关闭，平台未结 **5 条**；下一站 = 平台侧四步（归 CN）。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
 ---
 
 ## 1. 此刻状态
+
+**V0.3 第 4 仓库泛化验证（2026-11-26，preact 11.2.0，本地实现完成，待用户回归）**：新增 `RepoSpec` + 四个源码根（`src` / `hooks/src` / `compat/src` / `debug/src`），真实 QCA 生成成功，产出 12 模块 / 12 图节点 / 19 图边 / 12 挑战 / 12 步学习路径；`semantic=qca`、`fixture=false`、答案未进 public pack、自测 14/14。结构层面与前三仓库同构（层齐全、学习路径全覆盖、无孤立节点）；差异是出现 1 个纯 `.d.ts` 模块（类型声明与 JSX 命名空间）且答案仍偏 B（10/11，与 fastify 9/11 同类）。首跑因模型把 `keySymbols` 输出成字符串数组触发 `schema_mismatch`（4.82 credits），已修模块提示词（明确对象形状并禁止纯字符串）后重跑成功（18.39 credits）；preact 累计 23.21 credits。**执行方零测试，只 typecheck×2 + build；用户需复跑 `npm run verify` 并走查 preact。**
 
 **V0.3 L10（2026-11-26，已签字关闭）**：问答面板 + mock SSE 落地，恰好 9 文件（新建 `web/src/components/AskView.tsx`、`scripts/mock-sse.mjs`、`scripts/verify/ask-check.mjs`；改 `store.ts` 的 View union、`TopBar.tsx` TABS、`App.tsx` 分支、`styles.css`、根 `package.json`、`run-all.mjs`）。会话/消息状态局部于 AskView 模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属写入；常驻「mock · 非真实模型」badge。mock 只回 12 帧固定脚本、零联网零 credits。J2 断流定稿为「流中途杀 mock 进程→重启」，浏览器原生重连，等式基准 = 页面已派发帧数 K（DOM 反推），新实例 `promptsReceived===0 && reconnects>=1`、首个 `Last-Event-ID===K`。J4 console 闭集豁免（pageerror 全程 0；仅 J4/J2 阶段豁免 mock-origin 网络日志）。收尾一次跑 **ask-check 43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules；全局基线 8528 → **8571**（+43）。**零旧断言迁移**。证据见 §8.29；**用户已于 2026-11-26 cmd 亲跑签字（§8.31），8571 = 签字基线**。
 
@@ -289,37 +291,38 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
 - [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
 - [ ] **真实运行追踪（C 类面板数据）需要平台侧插桩**：要像参考站那样显示调用次数、耗时、命中率、队列深度，必须在 Sites Function 沙箱里 clone 仓库后真的跑一遍测试/入口并采集遥测——涉及网络、执行他人代码、credits，属红线 1/4/6 的交叉区。离线包内**没有任何运行时事实来源**，所以 L2.7 只做 A（结构计数）+ B（源码可读的状态迁移），C 层先留桩不渲染。要推进需 Qoder 决定：是否在 V0.3+ 用 Function 跑受限采样，或干脆以「本产品只呈现可溯源的静态事实」作为定位 — Qoder — 阻塞 C 层，**不阻塞 L2.7/L2.8**
-- [ ] **第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**：L2.7 起演示引擎与三档亮度/双向亮边判据只在 zustand / httpie / fastify 上跑过，而这三张卡同源（同为 pmndrs 系小型 TS 库、模块数 11–12、学习路径 11–12 步）。要证明「不是仓库特判」需再生成一个结构差异大的仓库（建议文件数与模块数明显更多、或有循环依赖的），命令是 `npm run index --workspace=@repopilot/pipeline -- --repo <名字>` **不带 `--dry-run`**，属红线 4 的真实 QCA 生成、花用户账户 credits（历史单价 5.7–9.1 credits/仓库）— **Qoder** — 阻塞 V0.2.5 的泛化签字与 L2.11 的「第 4 仓库」走查项
+- [x] ~~**第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**~~ — **2026-11-26 CN 已执行关闭**：选定 `preactjs/preact @ 11.2.0`（commit `c95929d`，MIT，四个源码根），生成成功；结构同构性与差异见 §8.35。花费：首跑 schema 失败 4.82 + 重跑 18.39 = **23.21 credits**（高于历史 5.7–9.1 估算，原因是 52.7k 上下文 + challenges 一次返修）。**副作用**：manifest 从 3 仓库变 4，mock `CITATIONS` 仍只覆盖前三仓库（preact 问答应为空引用），J7 不变；新增 preact 的引用表与专项覆盖留待后续/平台真实问答轮。
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**L11 交付轮未新增平台事项，未结仍为 6 条**。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。若 artifacts 重新生成（如第 4 个随机仓库），mock 引用表与 J7 需同步复核（TASKS L11 备注）。
+**第 4 仓库事项已关闭，平台未结 **5 条**（原 6 条 − 1；L11 轮台账里的「6 条」是关闭前口径）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。第 4 仓库生成消耗 **23.21 credits**（已授权真实 QCA），零 SQL、零平台工具调用，未读 `pipeline/.env`。mock 引用表与 J7 仍只覆盖 zustand / httpie / fastify；preact 在问答面板会回空引用表（无 chip），未扩展 mock（见 §9）。
 
 ## 6. 变更
 
-本轮实施 **V0.3 L11**，恰好 TASKS 授权的 6 个落点（5 源码/测试 + 2 文档）+ `package-lock.json`（预授权链接条目）：
+本轮实施 **V0.3 第 4 仓库泛化验证（preact 11.2.0）**：
 
-- `scripts/mock-sse.mjs`：`GET /ask` 加 `repo=<repoId>` query（缺省/未知 repoId → 空引用表，不报错）；新增 `CITATIONS` 导出 = 六条固定引用表（zustand/httpie/fastify 各 2 条，写死，不读 artifacts、不解析 prompt、无查询/断流钩子）；`done` payload `{}` → `{"citations":[...]}`（不带 repoVersion）；第 12 帧文案追加「以下引用为固定示例，点击可跳转对应源码。」（帧 11「真实问答由平台侧」保留）。12 帧 / 120ms / id 递增 / 事件名 / CORS 三白名单 / 监听地址 / `/stats` 口径全部不动。
-- `web/src/components/AskView.tsx`：`AskMessage` 加 `citations?: AskCitation[]`（`{cite, issues}`）；`startStream` URL 加 `repo=` 当前 store `repoId`（retry 同取当前值）；done 时解析 payload → 当前 pack `repo.commit` 盖章 → `checkCitation`（public pack 以空 challenges 适配，`source.ts:57` 先例）；有效 → `button.cite-chip`（复用既有类与 `citationLabel`，**不改 CitationChip 组件**），无效 → `p.ask-cite-degraded`（issue 原文）；**chip 与降级提示渲染在 `.ask-msg-text` 之外（兄弟节点）**；点击 chip 用当前 pack 再校验，通过才 `openSource`（label「引用定位」），失败更新该条 issues 就地降级、不跳转；retry 重置 citations。
-- `web/package.json`：dependencies 加 `"@repopilot/evidence": "*"`（workspace 内包，零外部新依赖）；`package-lock.json` 仅增一行依赖声明（链接条目原已存在）。
-- `web/src/styles.css`：`.ask-citations`（flex wrap 行）、`.ask-citations .cite-chip`（min-width:0 + cursor）、`.ask-cite-degraded`（红色降级块，word-break）。
-- `scripts/verify/ask-check.mjs`：新增 J7–J10 共 **17 条**断言（J7 6 / J8 4 / J9 4 / J10 3），既有 43 条零改动；import `CITATIONS`（与 FRAMES 同源）与 `checkCitation`（相对路径 TS 入口，`demo-engine-check.mjs:5` 先例）；J10 复用 `lib.mjs` 既有 `switchRepo` helper。
-- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§66）。
+- `pipeline/src/repos.ts`：`REPOS` 追加 `{ id:'preact', github:'preactjs/preact', tag:'11.2.0', lang:'js', srcDirs:['src','hooks/src','compat/src','debug/src'], license:'MIT' }`；未改 `MAX_SOURCE_LINES`、许可证规则或解析器。
+- `pipeline/src/generate.ts`：`modulesPrompt` 与 `partialModulesPrompt` 的 `keySymbols` 一行改为「必须是 1–5 个对象的数组，元素形状固定 {name,path,line}，禁止只写名称字符串；三个字段必须与下方符号索引完全一致，例如 [{"name":"符号名","path":"文件路径","line":行号}]」。这是首跑 `schema_mismatch` 的直接修复。
+- 新工件：`artifacts/preact/c95929d/{pack,public-pack,answer-key,generation-report}.json`；同步 `web/public/data/preact/{pack,answer-key}.json`；`web/public/data/index.json` manifest 增第 4 项（四仓库均 `semantic=qca`）。
+- `scripts/verify/demo-engine-check.mjs`、`scripts/verify/demo-mechanism-check.mjs`：两处「manifest 恰为三个仓库」断言更新为四仓库（加入 preact；语义仍是全等 + 全 qca）。
+- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§69）。
 
-`CitationChip.tsx` / `SourceView.tsx` / `CodePane.tsx` / `store.ts` 未动；schema / SCHEMA_VERSION / artifacts / pipeline / functions / 演示层零改动。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`。
+schema / SCHEMA_VERSION / `packages/schema` / functions / web 业务源码零改动；未扩展 mock `CITATIONS`，未给 preact 加 open fixture。真实 QCA 由用户指令触发；执行方未跑任何测试脚本、未起 dev/preview，仅 typecheck×2 + web build。
 
 ## 7. 决策
 
-- **第 12 帧文案解读**：规格引句「真实问答由平台侧在后续版本接入。以下引用为固定示例，点击可跳转对应源码。」是新的收尾语（跨帧 11–12 拼接）。实现保留帧 11、把新句追加进帧 12，`FULL_TEXT` 尾部与规格句逐字一致且不重复前缀；若按字面把整句塞进帧 12 会重复「真实问答由平台侧」。已列「待用户实测判定」。
-- **`CITATIONS` 导出沿用 `FRAMES` 先例**：ask-check J7 import 的是 mock 实际回放的同一常量，保证「校的就是发的」，全仓库无第二份引用表副本；导出仅供测试，不构成 HTTP 接口。
-- **public pack → `checkCitation` 适配沿用 `source.ts:57` 先例**：`{ ...pack, challenges: [] }`，不用类型断言、不改 evidence 导出面（checkCitation 只读 files/repo/source）。
-- **降级提示 = issue 原文以「；」连接**，无自造前缀；点击失败后该 chip 位置被降级提示替换（规格未规定保留 chip，J10 只要求提示存在 + 未跳转）。
-- **J9 `.source-path` 用 `.trim()` 全等**：FileIcon 与路径间有 JSX 前导空格，`demo-engine-check.mjs:708` 等先例均 trim；行区间按 `data-line` 排序后集合比对。
-- **J8 在规格三条外加一条强化断言**「chip 渲染在 `.ask-msg-text` 之外」（chipsInText===0），直接守护 J1 文本全等不变量；故 J8 为 4 条、本轮新增共 17 条。
-- **repo 参数在 `startStream` 内取当前值**：retry 也是新首连，与「发送消息时取 store 当前 repoId」口径一致。
-- **pack 为 null 的边界**（AskView 仅在 ready 渲染，理论不可达）：盖章空串并给自造 issue 文案「当前仓库工件未加载，无法校验引用」，不静默丢弃；已列「待用户实测判定」。
+- **选 preact 而不是 click/jinja**：MIT + 多源码根 + 前端渲染域，能同时检验多目录解析、上下文预算与依赖图；click/jinja 仍是 Python 单根，泛化信息量更低。
+- **srcDirs 保留四个包**：`src`（core）、`hooks`、`compat`、`debug` 都属于该仓库对外发布的能力面；dry-run 实测 52,706 tokens，预算内且自动跳过大体积 `src/dom.d.ts`（3,209 行），因此不缩到两个根。
+- **不排除 `.d.ts`**：现有解析器把 zustand 的 `src/types.d.ts` 也当源码；给 preact 单开过滤会破坏跨仓库一致性。结果出现 1 个纯声明模块「类型声明与 JSX 命名空间」，内容经校验、可接受；是否长期保留类型模块留给后续产品裁定（§9）。
+- **提示词修而不改 schema**：`keySymbols` 字符串数组是模型未遵守隐含对象形状；schema 保持严格，不做静默纠正/字符串回填，避免把错误数据洗白。新提示词对两个模块入口同时生效。
+- **真实生成按用户「看下第四个仓库直接跑出来的效果」指令执行**：这是红线 4 的 QCA 真实调用；首跑失败后重跑仍属同一任务授权，累计 23.21 credits 已在 §8.35 明细披露。
+- **mock 引用表不扩**：L11 的 `CITATIONS` 是写死表 + J7 全等断言，扩 preact 需要新表与新断言；本轮只做生成泛化，不混入问答覆盖。preact 问答应为空引用是已知边界。
+- **验证断言只改 manifest 全等两处**：`three-repo-check` 按 manifest 自动纳入 preact（+14 项），`demo-engine-check` 也按 manifest 遍历；`layout-overlap` / `demo-mechanism` / `ask-check` 的固定三仓库专项保持不动，preact 不进入这些专项。
+- **clone 网络绕过不改 git config**：用一次性 `git -c "http.https://github.com/.proxy=" clone ...` 预填入 `pipeline/.cache/preact`（gitignored），pipeline 的 `ensureRepo` 见 `.git` 即跳过联网；未修改 `.gitconfig`。
 
 ## 8. 验证证据
+
+**V0.3 第 4 仓库 preact（2026-11-26）**：真实 QCA 生成证据见 **§8.35**；执行方零测试，用户需自行复跑。
 
 **V0.3 L11（2026-11-26，本地实现完成）**：按用户 2026-11-26 裁定，执行方**未跑任何测试**（ask-check / mobile-overflow / layout-overlap / 防线 / 全量 verify 一律未跑，实现中途未起 dev/preview/mock）。仅收尾编译门槛：`npm install`（lockfile 链接条目）+ typecheck×2 + web build 通过。J7–J10 共 17 条新断言已写进 ask-check 供用户实测；预期基线 8571 + 17 = **8588（算术预期，非实测）**。交付证据与用户必跑清单见 **§8.32**。下列 §8.1–§8.31 保留历史（L10 签字基线 8571 见 §8.31）。
 
@@ -720,6 +723,40 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 **归档项，不要求用户重复跑**：四包 typecheck、tools 33/33、三仓库防线各 14/14、扫描自测 17/17 已在本轮开发自测通过；需要复现时使用 §8.8 的完整命令。专项已包含在 #2/#4/#5，不重复计数。清单不触发真实 QCA、SQL、平台工具、发布或账号探针，也不读取 `pipeline/.env`。
 
+### 8.35 V0.3 第 4 仓库 preact 真实 QCA 泛化验证（2026-11-26，本地生成完成，**不是用户验收**）
+
+**授权与花费**：用户指令「先定第 4 个仓库，看下第四个仓库直接跑出来的效果…」。首跑 `npm run index --workspace=@repopilot/pipeline -- --repo preact`（无 `--dry-run`）在 modules 段失败：`QcaError: modules 输出不符合 schema: modules.0.keySymbols.0: Expected object, received string`（连续 5 条同因），消耗 **4.82 credits**（session `sess_00wnklg9o5n28ju1uqv4`）。修提示词后重跑成功：**2 次尝试 / 4 次调用**（modules 5.86 / graph 0.55 / challenges 4.82 / challenges 7.16），本轮 **18.39**；**preact 累计 23.21 credits**。历史对照：zustand 6.37 / httpie 12.55 / fastify 11.75。
+
+**dry-run（安全，零 credits）**：41 文件 / 822 符号 / 79 依赖边 / 9,657 行；上下文 **52,706 tokens**；`src/dom.d.ts`（3,209 行）因预算被跳过；suspicious 0。
+
+**生成结果**：12 模块（core 7 / binding 3 / middleware 1 / utility 1）、12 图节点 / **19 边**（无孤立节点）、12 挑战（choice 11 / judge 1；难度 1/2/3 = 4/7/1；覆盖 12/12 模块）、12 步学习路径；`finalIssues=[]`、`attempts=2`、`generator.semantic=qca`、所有 `fixture=false`。入口分布：`src` 7（含 1 个 `.d.ts`）、`hooks/src` 1、`compat/src` 3、`debug/src` 1；除 `type-definitions` 外 11 个模块的 entry/keySymbols **零 `.d.ts` 引用**。挑战证据覆盖 12 个文件、9 题 2 条证据；答案分布 **B 10 / A 1 / false 1**（fastify 为 B 9 / C 1 / false 1，同类偏置）。模块清单：vdom-creation / diff-engine / dom-props-events / component-scheduling / hooks-runtime / context-subscription / error-handling / compat-react-layer / compat-component-shims / compat-suspense-lazy / debug-instrumentation / type-definitions；学习路径末步为 `type-definitions`。
+
+**硬门禁**：生成器内置 `validatePack` + `validateMermaidSyntax` + 注入自测 **14 例全部 PASS**（越界行号 / 不存在路径 / 错误锚点 / 非法选项 / Mermaid 幽灵节点 / 学习路径漏覆盖 / 幽灵关系边 / 幽灵证据等），`原始工件 → 通过`。
+
+**前端数据完整性**：`web/public/data/preact/pack.json` 12 模块 / 12 挑战 / 41 文件 / 9,657 行，public pack 不含 `answer`；`answer-key.json` 12 项；所有挑战 evidence `repoVersion` 均为 `c95929dd5bac761906626d27b484d9e82e2ba273`；manifest 四仓库顺序 zustand → httpie → fastify → preact 且均 qca。
+
+**与前三个仓库对比（结构同构性）**：
+
+| 指标 | zustand | httpie | fastify | preact |
+|---|---:|---:|---:|---:|
+| 模块 / 挑战 / 学习步 | 11/12/11 | 12/12/12 | 11/11/11 | 12/12/12 |
+| 图边 | 17 | 39 | 36 | 19 |
+| 文件 / 源码行 | 16/1,755 | 78/9,825 | 32/8,563 | 41/9,657 |
+| contextTokens | 15,679 | 101,396* | 100,219* | 52,706 |
+| attempts / calls | 2/4 | 2/4 | 2/4 | 2/4 |
+| credits | 6.37 | 12.55 | 11.75 | 18.39 |
+| `.d.ts` 模块 | 0 | 0 | 0 | 1 |
+
+\* 旧报告的 `contextTokens` 是各提示词累计口径，与 dry-run 单次值不可直接比较。
+
+**结论（静态工件与只读检查，非浏览器实测）**：基础泛化成立——同一管线无需仓库特判即可产出结构完整的 QCA 工件；多源码根路径、依赖图、学习路径、挑战覆盖均正常。差异集中在 ① 1 个类型声明模块、② 图边较少（19）、③ challenges 一次返修导致成本最高。未发现路径或引用越界。
+
+**执行方未跑（归用户）**：`npm run verify`、三仓库专项、防线自测、浏览器实测、dev/preview/mock 一律未跑；仅 typecheck×2 + web build。用户复跑时注意：
+
+1. `demo-engine-check` / `demo-mechanism-check` 的 manifest 全等断言已改为四仓库；`three-repo-check` 会自动多跑 preact 14 项，`demo-engine-check` 也按 manifest 为 preact 跑完整引擎检查——总断言数会大于 8588，以实际输出为准。
+2. 红旗：preact 选不中/切换后空白；模块节点 ≠ 12；挑战 ≠ 12；源码树缺 `hooks/src`、`compat/src`、`debug/src` 前缀；`type-definitions` 卡片点击报错；任何 console error；manifest 不是四仓库。
+3. 已知边界：preact 问答无引用 chip（mock 表未扩）；开放题 fixture 开关在 preact 下隐藏（L3 fixture 仅三仓库）。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -731,15 +768,24 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **J4 错误态留空白色气泡**（CN 走查用户截图发现，本轮不改）：mock 未启动时，助手消息的文本气泡渲染为一个空白色小胶囊，紧贴红色错误框上方；建议后续把错误块并入同一气泡或错误态不渲染空气泡。纯观感，J4 断言不受影响。
 - **L11 chip 无图标**（本轮决策，待用户观感判定）：问答 chip 只复用 `.cite-chip` 类与 `citationLabel` 文本，未带 CitationChip 组件的 LocateIcon/ShieldIcon（规格只要求复用类与 label，不改组件）；与模块卡 chip 并排时视觉略简。
 - **L11 降级提示替换 chip**：点击校验失败后该条 chip 位置变为红字提示，切回原仓库后不会自动恢复成 chip（需重新问答）；规格未要求恢复路径，J10 只判提示 + 未跳转。
-- **本轮未新增平台事项**：未结仍 **6 条**，零平台操作、零 credits；schema/artifacts/pipeline/functions/演示层均无顺手改动。
+- **本轮未新增平台事项（L11 轮历史口径）**：当时未结 6 条；本轮第 4 仓库关闭后为 **5 条**。
+- **preact 出现纯 `.d.ts` 模块**：`type-definitions`（entry `src/jsx.d.ts:13–20`，5 个 keySymbols 全在 `.d.ts`）合法且经校验，但与前三个仓库“所有模块都落在运行时源码”不同；是否长期保留声明类模块、是否在上下文/符号索引层过滤 `.d.ts`，留给产品裁定。注意 `src/dom.d.ts` 被跳过是**文件排序 + 预算**的结果，不是显式声明文件规则，预算变化可能改变被跳过的文件。
+- **mock 引用表未覆盖 preact**：`/ask?repo=preact` 回空引用表，问答面板无 chip；J7 仍只校三仓库。扩 preact 需新增固定引用表并逐条对 artifacts 核实，建议与平台真实问答轮一起做。
+- **`schema_mismatch` 无自动返修**：首跑 modules 输出 `keySymbols` 字符串数组，`generateStructured` 直接抛错且**不写 `generation-report.json`**（QcaError 无 report 字段），只剩 `qca-usage.json` 的 4.82 credits 记录；本轮靠人工读 session 事件定位。后续可考虑给 schema 失败加一次反馈重问或落盘原始输出，避免“花了钱却没有可诊断工件”。
+- **挑战答案仍偏 B**：preact 11 道选择题 10 道正确答案为 B（fastify 9 道 B），与旧仓库同类偏置；不是 preact 特有问题，但会降低刷题体验，后续可做答案分布约束/洗牌（改提示词或后处理，属产品决策）。
+- **专项覆盖不均**：`three-repo-check` 与 `demo-engine-check` 按 manifest 自动纳入 preact；`layout-overlap-check`、`demo-mechanism-check`、`ask-check` 仍是固定三仓库（后两者含 zustand/httpie 专属预期），preact 暂无布局重叠基线与机制专项。
+- **open fixture 在 preact 下隐藏**：`OPEN_FIXTURES` 只有三仓库，preact 挑战视图不显示「展开开放题示例」开关；属 L3 fixture 的已知范围，不是渲染 bug。
+- **`three-repo-check` 名称/注释已过时**：脚本现在按 manifest 跑四仓库，文件名与头注释仍写“三仓库”；改名会牵动 run-all 与文档，暂不动，待下轮统一。
+- **AGENTS.md 的 verify 计数再次过时**：仍写 8528（L2.11），实际 L11 签字 8588；本轮 manifest 加 preact 后 `three-repo-check`/`demo-engine-check` 断言数还会变化，需用户实测后按真实总数更新，不能猜。
+- **HANDOFF 历史段落位置异常（本轮发现，未改）**：`### 8.16`–`### 8.34` 实际位于 §11 之后，而本轮新增 §8.35 在 §9 之前；按标题跳转阅读不受影响，但线性阅读会错序。整理需单独文档轮，避免本轮混入大面积搬移。
 
 ## 10. 下一步
 
-1. **L11 已签字关闭（2026-11-26，§8.34）**：用户确认两项脚本均通过 + 人工走查三态通过（Node v22.18.0）；8588（8571+17）= 签字基线。V0.3 本地地基 L7–L14 全部完成。
-2. **L11 之后 = 平台侧联调（归 CN）**：真实问答 transport 装配、Sites Function 部署形态（zod 依赖）等 §5 事项；本地执行方不碰平台。
-3. **观感走查归用户**（§9）：≤640 顶栏压缩跨视图影响、repo-switch 截断风险（L10 遗留）+ L11 chip 无图标 / 降级替换 chip 两条新 nit。
-4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5）：需用户点头并消耗 credits；生成后 mock 引用表与 J7 需同步复核（TASKS L11 备注）。
-5. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续归 CN；本轮零平台操作、零 curl 绕过。
+1. **用户先跑回归**：`npm run verify` + 人工走查 preact（红旗清单见 §8.35）。重点看 manifest 四仓库断言、`three-repo-check` 自动多跑 preact、`demo-engine-check` 对 preact 的完整引擎检查；测试全部归用户，执行方不代跑。
+2. **泛化结论收口**：用户实测通过后，把 preact 纳入 V0.3 演示范围，并按真实断言总数更新 AGENTS/HANDOFF 基线（不猜数）。
+3. **产品裁定**：是否保留 `.d.ts` 类型模块；是否把 mock 引用表/J7、open fixture、布局重叠与机制专项扩展到 preact（§9）。
+4. **平台侧四步**（归 CN）：Sites 后端 + 平台 PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调；平台未结 **5 条**。
+5. **风险**：preact 11.2.0 为当前大版本，若升级 tag 需重新生成并复核引用；真实问答接入后，preact 的空引用表将被真实 citations 替换。
 
 ## 11. 给 Qoder 的记忆更新
 
@@ -767,7 +813,15 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **public pack → checkCitation 适配先例**：`{ ...pack, challenges: [] }`（source.ts:57 / demo-engine-check:114），不用 cast、不改 evidence 导出面。
 - **零测试纪律首轮执行**：L11 执行方只跑 npm install + typecheck×2 + build，未跑任何 verify/check/防线，未起 dev/preview/mock；交付不报测试条数，8588 是算术预期非实测。
 - **L11 用户签字（2026-11-26，§8.34）**：用户原话「人工检查均通过」「三态通过」，Node v22.18.0；三态截图核对：zustand 2 chip 在气泡外、切 httpie 后红字降级且未跳转、407 宽窄屏换行无横向溢出（390 由 ask-check 自带断言覆盖）。脚本条数未逐字回传，基线按 8571+17=**8588** 记账。
-- **下一步**：V0.3 本地地基完成（L7–L14 全部签字），转平台侧四步（Sites 后端 + PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调，归 CN 与用户逐项确认）；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进；平台未结 **6 条**。
+- **第 4 仓库定稿 = preactjs/preact 11.2.0（2026-11-26）**：`repos.ts` 加 RepoSpec `{ id:'preact', tag:'11.2.0', lang:'js', srcDirs:['src','hooks/src','compat/src','debug/src'], license:'MIT' }`；commit `c95929d`；41 文件 / 822 符号 / 79 依赖边 / 9,657 行。选它是 MIT、多根、前端域（与既有三仓库不同技术栈），且体量适中。
+- **QCA 提示词缺陷与修复（关键坑）**：`modulesPrompt`/`partialModulesPrompt` 原 `keySymbols` 行含糊，模型返回 `["name", ...]` 字符串数组 → `schema_mismatch`（5 issues）首跑失败，烧 4.82 credits 且**不写 generation-report**（QcaError 无 report 路径）。修复 = 两个提示词里把 keySymbols 写成显式对象形状 `{name,path,line}` + 禁止字符串 + 给示例。修复后重跑成功（18.39 credits；本次合计 23.21）。以后改这段提示词必须保留对象形状与示例。
+- **schema_mismatch 无自动重试、也无报告落盘**：repair 循环只针对 validation 阶段问题；schema 校验失败直接抛。排查靠 `pipeline/.cache/inspect-session.ts` 读会话事件（临时文件，已删）。
+- **60k 预算下 srcDirs 不是越多越好**：两根（`src`+`hooks/src`）时 59,559 tokens 且把 3,209 行的 `src/dom.d.ts` 挤进上下文；四根反而 52,706 tokens 并跳过该文件——`buildContext` 按排序装填、装不下的文件被跳过，是顺序效应不是显式 .d.ts 规则。preact 生效配置 = 四根。
+- **preact 泛化结果（结构对齐成立）**：12 模块（core 7 / binding 3 / middleware 1 / utility 1）、图 12 节点 19 边、12 挑战（choice 11 / judge 1；难度 4/7/1；覆盖 12/12）、12 步学习路径；finalIssues=[]、attempts=2、semantic=qca、fixture=false；防线 14/14（执行方未跑，此数为生成侧报告值）。与前三仓库同构；新差异 = 出现一个纯 `.d.ts` 类型模块（type-definitions）。
+- **产物落库路径**：`artifacts/preact/c95929d/{pack,public-pack,answer-key,generation-report}.json` → 复制 `pack.json`/`answer-key.json` 到 `web/public/data/preact/`；`web/public/data/index.json` 四仓库全 `semantic:qca`。public pack 已剥答案、answer-key 12 条对齐。
+- **verify 脚本连带变化（执行方未跑，用户实测为准）**：只有两处「恰含三仓库」清单断言改成四仓库（`demo-engine-check.mjs`、`demo-mechanism-check.mjs`）；`three-repo-check` 按 manifest 动态遍历会自动 +14 断言；`demo-engine-check` 的 `checkRealRepo` 也对 preact 全量跑。`layout-overlap`/`demo-mechanism` 真实仓库循环、`ask-check` J7、mock `CITATIONS`、`OPEN_FIXTURES` 仍是固定三仓库——这是已知故意不扩的面，别误判为回归。
+- **证据边界（重复强调）**：以上所有数字来自生成报告与执行方只读工具，**不是用户验收**；全量断言总数以用户 `npm run verify` 实测为准，执行方不猜、不更新基线。
+- **下一步**：用户跑 `npm run verify` + preact 人工走查（红旗清单 §8.35）；通过后把 preact 纳入 V0.3 演示范围并按实测总数更新基线。平台侧四步（Sites 后端 + PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调）归 CN；平台未结 **5 条**（第 4 仓库事项已关闭）。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。

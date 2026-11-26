@@ -120,7 +120,7 @@ export function modulesPrompt(spec: RepoSpec, commit: string, parsed: ParsedRepo
 - summary：80–150 字中文摘要，面向初学者讲清「它做什么、为什么存在」
 - details：2–4 条要点，每条 ≤60 字
 - entry：{path,startLine,endLine,anchor} 入口引用。anchor 必须逐字摘自该文件该行区间的源码（≤80 字符）
-- keySymbols：1–5 个，必须与下方符号索引中的 name/path/line 完全一致
+- keySymbols：必须是 1–5 个对象的数组，元素形状固定 {name,path,line}，禁止只写名称字符串；三个字段必须与下方符号索引完全一致，例如 [{"name":"符号名","path":"文件路径","line":行号}]
 
 要求：模块覆盖仓库主要子系统；引用只能来自下方源码上下文中出现的文件；行号不得越界。
 
@@ -301,7 +301,7 @@ function partialModulesPrompt(
 - summary：80–150 字中文摘要，面向初学者讲清「它做什么、为什么存在」
 - details：2–4 条要点，每条 ≤60 字
 - entry：{path,startLine,endLine,anchor} 入口引用。anchor 必须逐字摘自该文件该行区间的源码（≤80 字符）
-- keySymbols：1–5 个，必须与下方符号索引中的 name/path/line 完全一致
+- keySymbols：必须是 1–5 个对象的数组，元素形状固定 {name,path,line}，禁止只写名称字符串；三个字段必须与下方符号索引完全一致，例如 [{"name":"符号名","path":"文件路径","line":行号}]
 
 目标模块（本次只允许返回这些 id，各一次）：
 ${list}

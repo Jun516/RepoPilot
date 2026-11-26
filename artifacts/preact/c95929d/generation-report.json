@@ -1,0 +1,38 @@
+{
+  "repo": "preact",
+  "commit": "c95929dd5bac761906626d27b484d9e82e2ba273",
+  "model": "qfmodel",
+  "attempts": 2,
+  "contextTokens": 52706,
+  "contextSkipped": [
+    "src/dom.d.ts"
+  ],
+  "suspiciousFiles": [],
+  "calls": [
+    {
+      "purpose": "modules",
+      "sessionId": "sess_00wnkx98n8h6oktvfzv3",
+      "totalCredits": 5.86,
+      "at": "2026-11-26T11:02:41.023Z"
+    },
+    {
+      "purpose": "graph",
+      "sessionId": "sess_00wnl2htx7668fomjwic",
+      "totalCredits": 0.55,
+      "at": "2026-11-26T11:03:02.427Z"
+    },
+    {
+      "purpose": "challenges",
+      "sessionId": "sess_00wnl3n2ud81sudjx8c0",
+      "totalCredits": 4.82,
+      "at": "2026-11-26T11:04:10.703Z"
+    },
+    {
+      "purpose": "challenges",
+      "sessionId": "sess_00wnl7docd6v42yoa1ws",
+      "totalCredits": 7.16,
+      "at": "2026-11-26T11:09:11.887Z"
+    }
+  ],
+  "finalIssues": []
+}
