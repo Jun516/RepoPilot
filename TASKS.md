@@ -15,7 +15,7 @@
 
 ## 当前派发 — V0.3 Function + 平台三步（2026-11-26，Qoder CN 定）
 
-> 执行方先读 `AGENTS.md` / `docs/HANDOFF.md` / 本节；只做被点名的一条，做完停住。测试全部归用户；执行方只跑编译门槛（见每条），不跑 verify/check/防线/puppeteer/dev/preview/mock。
+> 执行方先读 `AGENTS.md` / `docs/HANDOFF.md` / 本节。**执行模式（2026-11-26 用户裁定，取代逐条派发）**：F1–F4 允许在同一对话框内连续执行，做完一条直接做下一条，不需要等新派发词；每条仍独立完成「实现 → 编译门槛 → 更新 HANDOFF/PROGRESS → 单独 commit」，commit 后不停。**必须停下报备的例外**：要改冻结契约（`packages/schema`）、要新增依赖（F1 的 esbuild 除外）、需要平台写或真实 QCA、触碰本条的「明确不做」、同一错误两次修不好。P1–P3 不在连续执行范围，必须 CN 账户会话 + 用户逐项点头。测试全部归用户；执行方只跑编译门槛（见每条），不跑 verify/check/防线/puppeteer/dev/preview/mock。
 
 ### F1 · Function 可部署骨架 + 依赖打包
 
