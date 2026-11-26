@@ -11,6 +11,8 @@
 
 ## 1. 此刻状态
 
+**V0.3 F2 完成（2026-11-26，Function 业务骨架，连续执行第 2/4 条）**：`functions/app.ts` 依赖注入化（db/requireUser/BackendError/dispatch?），双前缀路由下落地 `GET /api/health`、`GET /api/repos`、`GET /api/pack?repo=`（toPublicPack 投影，答案不出服务端）、`GET/POST /api/conversations`、`GET /api/conversations/:id`（含 messages+citations）、`POST /api/conversations/:id/messages`（chat：requireUser + Idempotency-Key 幂等 + message_intent/user message 落库；dispatch 未注入时稳定 503 `chat_not_configured`，先于任何写）。新增 lib：`errors.ts`（AppError 稳定码）、`db.ts`（SDK 最小结构面 + rows/类型守卫 + sha256）、`packs.ts`（四仓库完整 artifacts pack 经 zod parse 进 bundle）、`coordinator/db.ts`（lock_lease 单行 CAS 锁 + resource_binding 意图库，lease_token fencing，unknown 不删）、`chat-service.ts`（六表读写 + session_intent CAS + 游标只前进）。bundle 1927.9 KiB；六表名全部在 bundle；零 DDL、零 secret、零裸导入。编译门槛全过（§8.44）。下一条 = F3。
+
 **V0.3 F1 完成（2026-11-26，Function 可部署骨架 + esbuild 打包，连续执行模式第 1/4 条）**：`functions/index.ts`（平台入口，只 import `./_qoder/backend.mjs` 与 `./app.mjs`，`Deno.serve`）+ `functions/app.ts`（纯 handler，双前缀路由 `/functions/v1/app/...` 与 `/app-d{32hex}/...`，`/api/health` 真实返回 `ToolNameSchema.options`）+ `scripts/build-functions.mjs`（esbuild 方案 A：zod + schema/tools/evidence 内联进 `functions/dist/app.mjs`，`index.ts` 原样拷入，`_qoder/*` external）+ root `build:functions` + `.gitignore` 显式 `functions/dist/`。bundle 130.5 KiB（health-only，F2/F3 会增大）；dist grep 零裸 workspace/zod/node: 导入、零 `_qoder` 实体目录。编译门槛：typecheck×2 + web build（scan-secrets PASS 134 文件）+ build:functions + `deno check functions/app.ts`（全路径 `%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH）全过。零测试、零平台写、零 QCA。证据 §8.43。下一条 = F2。
 
 **D0 文档对齐（2026-11-26，CN 纯文档轮）**：TASKS 当前轮从“待派 L10”改为“V0.3 Function 完整草稿（F1–F4）→ 发布（P1–P2）→ 真实 QCA（P3）→ 验收（A1）”；L10/L11 标记为已签字，L12–L14 已完成；AGENTS 红线 2 改为“禁止自行设计或未经批准执行；已批准契约的 DDL 只能逐字转写”；TASKS 底部“明确不要做”与已批准的平台四步对齐；AGENTS 新增账户/额度口径（Token Plan Lite ≠ 平台账户 ≠ QCA credits）。本轮零代码、零平台写、零 QCA、零 credits；下一步 = F1。
@@ -313,24 +315,29 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮实施 **V0.3 F1 · Function 可部署骨架 + 依赖打包**（连续执行 F1–F4 第 1 条）：
+本轮实施 **V0.3 F2 · Function 业务骨架：auth + DB + coordinator + 静态 pack**（连续执行第 2/4 条）：
 
-- 新建 `functions/index.ts`：平台入口，只 import `./_qoder/backend.mjs`（`createSiteContext`/`errorResponse`）与 `./app.mjs`；`Deno.serve` + try/catch → `errorResponse(error, requestId)`。
-- 新建 `functions/app.ts`：可本地 `deno check` 的纯 handler；`stripFunctionPrefix` 同时接受 `/functions/v1/app/...`、`/app/...`、`/app-d{32hex}/...`；`GET /api/health` 返回 `{ ok, tools: ToolNameSchema.options }`（`@repopilot/tools` zod schema 的真实运行时使用，非 tree-shake 占位）。
-- 新建 `scripts/build-functions.mjs`：esbuild bundle `functions/app.ts` → `functions/dist/app.mjs`（format esm / platform neutral / target es2022，`_qoder/*` external），`functions/index.ts` 原样拷为 `dist/index.ts`；打印 bundle 体积。
-- 根 `package.json`：`build:functions` 脚本 + devDependency `esbuild ^0.25.0`（本轮唯一新增依赖，派发词授权）；`package-lock.json` 同步。
-- `.gitignore`：显式追加 `functions/dist/`（既有 `dist/` 已覆盖，按 TASKS 落点明写）。
-- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§81）。
+- `functions/app.ts`：`application(deps: AppDeps)` 依赖注入（db / requireUser / BackendError / dispatch? / resourceFingerprints?）；匿名路由 health/repos/pack；其余路由先 `requireUser(ctx)`，owner 只来自 SDK；chat POST 在 dispatch 未注入时**先于任何持久化写**稳定 503；AppError 在边界映射为 BackendError。
+- `functions/index.ts`：装配 `createDatabaseClient()` / `requireUser` / `BackendError`（仍只 import `_qoder/backend.mjs` 与 `app.mjs`）。
+- 新建 `functions/lib/errors.ts`：`AppError(code, status)` + `fail`；lib 层零平台 SDK import。
+- 新建 `functions/lib/db.ts`：平台注入 Supabase SDK 的最小结构面（select/insert/insertIfAbsent/update + eq/order/limit/select 链）；`rows()` 把 provider 错误一律映射 `service_unavailable` 503；UUID/字符串/数组守卫；`sha256Hex`（crypto.subtle）。
+- 新建 `functions/lib/packs.ts`：四仓库**完整 artifacts pack**（`artifacts/{zustand/9fed2eb,httpie/2105caa,fastify/0c7413a,preact/c95929d}/pack.json`）经 `with { type:'json' }` 静态导入 + `RepoKnowledgePackSchema.parse` 启动校验；`getPublicPack` = `toPublicPack` 投影。
+- 新建 `functions/lib/coordinator/db.ts`：`createDbLock`（lock_lease：insertIfAbsent token=1 → 过期则按 (lock_key, fencing_token, expires_at) 精确 CAS +1，0 行重读有界重试；释放只置 expires_at 不删行；进程内 token 注册表供被保护写）+ `createDbResourceIntents`（resource_binding：key=`<scope>:<kind>`，五态映射 ready→created / 其余→pending 先 probe；写前 claim lease_token CAS；fingerprint 不符 → `resource_config_changed` 409；attempts 进程内单调）。L12 `coordinator.ts`/`memory.ts` 零改动。
+- 新建 `functions/lib/chat-service.ts`：conversation/message/message_intent/session_intent 读写；beginRequest 幂等（intent 冲突比 fingerprint，异则 409；user message insertIfAbsent 唯一键）；completeRequest（assistant 终稿 + 已校验 citations + outcome accepted）；ensureSession（锁内 pending→创建→CAS ready）；advanceCursor 只前进。
+- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§82）。
 
-`packages/schema` / SCHEMA_VERSION / web / pipeline / mock 零改动；未接 DB/QCA；未 prepare/publish；未读 `.env`；`functions/dist/` 与 `_qoder/` 不入库（后者从未创建）。
+`packages/schema` / web / pipeline / mock / L12 coordinator 形状零改动；无 DDL、无 SQL 字符串；未接 QCA（dispatch 注入点留空）；未 prepare/publish；未读 `.env`。
 
 ## 7. 决策
 
-- **打包方案 A 逐字执行**：esbuild 构建期内联 zod 与三个 workspace 包的运行时部分；部署目录 `functions/dist/` 只有 `index.ts` + `app.mjs`，无裸 `@repopilot/*`/`zod`/`node:` 导入（grep 证实）。未遇 Deno 兼容问题，未切换备选。
-- **`app.ts` 不 import `_qoder`**：平台 SDK 只在 `index.ts` 消费；`app.ts` 以依赖注入形态接收 db/requireUser 等（F2 起），保证本地 `deno check` 可跑、平台注入面最小。
-- **esbuild `platform: 'neutral'` + `mainFields: ['module','main']`**：workspace 包 `main: ./src/index.ts` 无构建产物，neutral 平台直接解析 TS 源入口并内联；zod v3 纯 JS 无 node 内置依赖，Deno 可消费。
-- **F1 的 `application()` 无参**：health-only 骨架；F2 扩为依赖注入签名时同步更新 `index.ts` 装配（仍只 import 两个模块）。
-- **deno check 用全路径**：deno 不在 PATH（HANDOFF §3 既有事实），按 AGENTS「本机 deno 可用则允许 deno check」以 `%USERPROFILE%\.deno\bin\deno.exe` 执行，不写「未做 Deno 编译检查」。
+- **pack 携带 = 完整 artifacts pack 进 bundle**：`createTools` 内 `RepoKnowledgePackSchema.parse` 硬校验 `challenges.min(1)`，public pack + `challenges:[]` 适配喂不了它；完整 pack 的 answers 只留服务端，`/api/pack` 回 `toPublicPack` 投影（与 web 静态数据同形）。bundle 1927.9 KiB，四仓库一次冷启动 parse。
+- **六表读写全走契约列名**，无 DDL、无 SQL 字符串、无 supabase SDK 打包（db 客户端由平台注入，lib 只声明最小结构面）。
+- **fencing 落地形状**：lock_lease 的 fencing_token 是锁代次；resource_binding/session_intent 的 lease_token 是行内 CAS 条件。取得锁后第一次写前先把行 lease_token CAS 到当前 token（claim），之后所有写 `.eq('lease_token', T)`；0 行一律 `write_conflict` 409，不当成功。**claim 放在 markCreated/bumpAttempts 内部**（probe 采纳路径不经过 ensurePending，必须在写前补 claim）。
+- **attempts 不持久**：契约 resource_binding 无 attempts 列（红线 2 不许加列），attempts 进程内单调、跨重启以 DB intent_state 对账为准；L12「ensurePending 建新记录置 1」语义在进程内保持。
+- **五态→L12 二态映射**：ready→created；pending/creating/unknown/failed→pending（先 probe 再决定 adopt/重建）。unknown 永不删行；failed 允许 probe 后重建（与官方 rejected 拒绝语义不同，属本应用修复路径，记入记忆供 CN 复核）。
+- **chat 路由 fail-fast 顺序**：dispatch 未注入 → 503 先于 beginRequest，避免 F2 阶段留下无终态的 unknown intent 垃圾。
+- **conversation 创建不做 DB 级幂等**：契约 conversation 表无 idempotency 列；重试创建产生空对话属可接受 PoC 行为（message 级幂等由 message_intent 唯一键保证）。删除对话路由本轮不做（契约只描述删除语义，V0.3 无批量删除需求；SDK delete 面未验证，不猜）。
+- **错误码闭集**：invalid_input 400 / login_required 401（SDK）/ not_found 404 / payload_too_large 413 / request_conflict 409 / write_conflict 409 / lock_busy 409 / resource_config_changed 409 / chat_not_configured 503 / ai_not_configured 503 / service_unavailable 503。provider 原文、SQL、凭证不出边界。
 
 ## 8. 验证证据
 
@@ -865,6 +872,15 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - zod 真实进 bundle：`grep -c "get_module_card" functions/dist/app.mjs` = 1（`ToolNameSchema.options` 随 health 响应序列化，未被 tree-shake）。
 - **测试全部待用户**；未跑 verify/check/防线/puppeteer，未起 dev/preview/mock。零平台写、零 QCA、零 credits。
 
+### 8.44 V0.3 F2 交付证据（2026-11-26，执行方本地编译门槛，**不是用户验收**）
+
+- `npm run build:functions`：`functions/dist/app.mjs 1927.9 KiB`（四仓库完整 pack + zod + tools/evidence/schema）+ index.ts copied。
+- typecheck×2 通过；`npm run build --workspace=@repopilot/web` ✓ built in 1.83s，`scan-secrets: PASS (139 text files scanned, 0 hits)`。
+- `deno check functions/app.ts`（全路径 deno 2.9.8）通过——覆盖 app.ts + 全部新 lib（errors/db/packs/coordinator/db/chat-service）与既有 coordinator/qca-session 类型面。
+- dist 自检：裸 `@repopilot/*`/`zod`/`node:` import grep 零命中；`_qoder` 在 app.mjs 0 命中；`CREATE TABLE|ALTER TABLE|CREATE INDEX` 0 命中（无 DDL）；六表名命中 conversation 5 / message 11 / resource_binding 5 / session_intent 5 / message_intent 5 / lock_lease 4。
+- 源码 secret 自检：`QODER_PAT|QODER_DATABASE|secret` 在 functions/lib/* 与 app.ts 零命中。
+- **测试全部待用户**；零平台写、零 QCA、零 credits。DB 路由的真实行为只能部署后验（本地无平台 SDK）。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -897,8 +913,8 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 1. **V0.3 剩余（2026-11-26 D0 重排，任务编号见 TASKS「当前派发」）**：~~身份探针~~ 已过（§8.37）→ ~~红线 1 修订~~ 已获批（§8.38）→ ~~建站+后端+PAT~~ 已完成（§8.40）→ ~~DB 迁移~~ 已完成（§8.42）→ 剩余：
    - ~~**F1** Function 可部署骨架 + 依赖打包~~ **已完成（2026-11-26，§8.43）**。
-   - **F2** 认证 + DB + coordinator 持久化 + 静态 pack 只读（`requireUser`、六表、无 DDL、稳定错误码）← 当前。
-   - **F3** QCA transport + SSE + dispatch + evidence（官方 `cloud-agents.mjs`/`sse.mjs` 复制进部署目录；`QODER_PAT` 只在 Function 读；执行方不发起真实 QCA）。
+   - ~~**F2** 认证 + DB + coordinator 持久化 + 静态 pack 只读~~ **已完成（2026-11-26，§8.44）**。
+   - **F3** QCA transport + SSE + dispatch + evidence（官方 `cloud-agents.mjs`/`sse.mjs` 复制进部署目录；`QODER_PAT` 只在 Function 读；执行方不发起真实 QCA）← 当前。
    - **F4** 前端真实模式接入（AskView 走真实 Function 端点，mock 仅 dev 开关保留）。
    - **P1** 平台 Function 草稿：CN 会话 + 用户每步点头；先 `get_database_schema(refresh:true)` 拿新 `schemaRef`，再 `prepare_site`（Function 目录 + `databaseAccess: read_write` + 新 schemaRef），记录 actionId，不发布。
    - **P2** 公开发布：同一 actionId `publish_site` → `get_publish_status` → `show_publish_confirmation`；公开发布单独获用户点头。
@@ -978,6 +994,9 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **F1 已落地（2026-11-26，连续执行第 1/4 条）**：部署目录 = `functions/dist/`（`index.ts` 原样拷 + `app.mjs` bundle）；`app.ts` 零 `_qoder` import、依赖注入形态，本地 `deno check` 可跑；esbuild neutral 平台直接内联 workspace TS 源入口（`main: ./src/index.ts`），zod v3 无 node 内置依赖，方案 A 一次成功无兼容问题。health 真实序列化 `ToolNameSchema.options` 防 tree-shake。
 - **F2–F4 设计定稿（F1 轮确立，CN 复核点）**：① pack 携带 = bundle **artifacts 完整 pack**（`createTools` 内 `RepoKnowledgePackSchema.parse` 硬校验 `challenges.min(1)`，public pack + `challenges:[]` 适配只适用于 `checkCitation`，喂不了 `createTools`）；`/api/pack` 回 `toPublicPack` 投影，答案只留服务端。② F3 官方资产**零修改**复用：`cloud-agents.mjs`/`sse.mjs`/`sse-chat/{handler,managed-transport}.mjs` 复制进 `functions/`；repoId 经 create URL query 由 `service.authorize` 解析（官方 handler create 命令只带 requestId，不改 handler 本体）；citations 不走 snapshot（官方 snapshot 形状冻结），终态后前端经自有 `GET /api/conversations/:id` 取已校验引用。③ L9 `createQcaSessionRunner` 作 dispatch 引擎，接口不动；真实 transport 适配器把官方 delta 帧 tee 给浏览器投影、只向环重编码带 id+type 的 buffered 事件。④ F4 mock 开关 = 构建期 `VITE_ASK_MOCK=1`（ask-check buildWeb 注入该 env，60 断言与 mock 契约零改动）；默认构建 = 真实模式，mock URL 被死代码消除不进生产 bundle。
 - **functions/ 不在任何 npm workspace tsconfig 内**：pipeline include = src + schema + evidence；web include = src + schema。functions 的 TS 编译检查 = `deno check`（全路径），typecheck×2 不覆盖 functions 源码——交付证据别把 typecheck×2 说成 functions 已过 tsc。
+- **F2 已落地（2026-11-26，连续执行第 2/4 条）**：六表读写层 = `functions/lib/chat-service.ts` + `coordinator/db.ts`；锁 = lock_lease 单行 CAS（insert token=1 / 过期精确匹配旧值 +1 / 释放置过期不删行），行内 fencing = lease_token claim 后所有写 `.eq`；**claim 必须在 markCreated/bumpAttempts 内部做**（probe 采纳路径绕过 ensurePending）。attempts 无契约列 → 进程内单调。五态→L12 二态：ready→created，其余→pending 先 probe；failed 允许 probe 后重建（与官方 rejected 拒绝语义不同，CN 复核点）。chat fail-fast：dispatch 未注入先 503 再无任何写。conversation 创建无 DB 级幂等（契约无列）；删除路由未做（SDK delete 面未验证）。
+- **pack 携带定稿**：bundle 完整 artifacts pack（createTools 硬校验 challenges.min(1)），`/api/pack` 回 toPublicPack；答案只留服务端。bundle ≈1.93 MiB，P1 prepare 时若平台有 Function 体积上限需复核（未验证项）。
+- **F2 错误码闭集**：invalid_input/login_required/not_found/payload_too_large/request_conflict/write_conflict/lock_busy/resource_config_changed/chat_not_configured/ai_not_configured/service_unavailable；DB provider 错误一律 service_unavailable 503，原文不出边界。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。

@@ -1,7 +1,7 @@
-import { createSiteContext, errorResponse } from './_qoder/backend.mjs'
+import { createSiteContext, createDatabaseClient, requireUser, errorResponse, BackendError } from './_qoder/backend.mjs'
 import { application } from './app.mjs'
 
-const handle = application()
+const handle = application({ db: createDatabaseClient(), requireUser, BackendError })
 
 Deno.serve(async (request: Request) => {
   let context: { requestId?: string } | undefined

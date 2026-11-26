@@ -1250,3 +1250,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **边界**：未接 DB/QCA，未改 web/schema/mock，未 prepare/publish，未读 `.env`，零测试（全部待用户）、零平台写、零 credits。`functions/dist/` 不入库。
 
 **下一步**：F2 业务骨架（auth + 六表 + coordinator 落库 + 静态 pack）。
+
+## 82. V0.3 · F2 Function 业务骨架：auth + DB + coordinator + 静态 pack（2026-11-26，订阅模型执行，连续执行第 2/4 条）
+
+**做了什么**：`functions/app.ts` 依赖注入化（db/requireUser/BackendError/dispatch?），双前缀路由（`/functions/v1/app/...` 与 `/app-d{32hex}/...`）下落地 health/repos/pack（匿名）+ conversations 列表/创建/详情（含 messages+citations）+ chat POST（requireUser、Idempotency-Key 幂等、message_intent fingerprint 冲突 409、user message 唯一键 insertIfAbsent；dispatch 未注入先于任何写稳定 503）。新增 `lib/errors.ts`（AppError 稳定码闭集）、`lib/db.ts`（注入 SDK 最小结构面 + provider 错误一律 service_unavailable）、`lib/packs.ts`（四仓库完整 artifacts pack zod parse 进 bundle，/api/pack 回 toPublicPack 投影）、`lib/coordinator/db.ts`（lock_lease CAS 锁 + resource_binding 意图库 + lease_token fencing + unknown 不删）、`lib/chat-service.ts`（六表读写、session_intent 锁内 pending→CAS ready、游标只前进）。L12 coordinator 形状零改动。
+
+**关键证据**：bundle 1927.9 KiB；六表名全在 bundle；零 DDL 字符串、零 secret、零裸 workspace/zod 导入、无 `_qoder` 实体目录。编译门槛：typecheck×2 + web build（scan-secrets PASS 139 文件）+ build:functions + deno check app.ts（全路径）全过。HANDOFF §8.44。
+
+**边界**：未接 QCA（dispatch 注入点留空）、未改前端/schema/mock、无 SQL、未 prepare/publish、零测试（待用户）、零 credits。
+
+**下一步**：F3 QCA transport + SSE + dispatch + evidence（官方资产复制，不真实调用 QCA）。
