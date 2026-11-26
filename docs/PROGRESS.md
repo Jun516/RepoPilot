@@ -1164,3 +1164,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **范围**：纯文档，零代码改动；探针会话本身只调三个只读工具，零平台写操作、零 credits、零 SQL、未读 `pipeline/.env`。
 
 **下一步**：红线 1 措辞修订待用户点头 → `ensure_backend`（qoder + database + functions，平台自动托管 `QODER_PAT`）→ DB 迁移（SQL 由 Qoder 侧设计）→ 发布 → 真实 QCA 联调。**平台未结仍 5 条。**
+
+## 74. V0.3 · 红线 1 修订获批 + 平台第一步顺序修正（2026-11-26，Qoder CN，纯文档轮）
+
+**做了什么**：用户批准红线 1 修订草案；AGENTS.md 红线 1 / 分工节 / 环境差异须知同步。核对 `ensure_backend` 工具 schema 发现**必填 `siteId`**，修正平台第一步顺序为「建站草稿（`prepare_site` createNewSite，不发布）→ `ensure_backend`」。
+
+**变更文件**：`AGENTS.md`、`docs/HANDOFF.md`（§5 / §8.38 / §10 / §11）、`docs/PROGRESS.md`（本节）。
+
+**范围**：纯文档，零代码、零平台操作、零 credits、零 SQL。**下一步**：派发平台第一步（建站草稿 + 开后端），执行方完成后 CN 只读复核并同步台账。平台未结仍 **5 条**。
