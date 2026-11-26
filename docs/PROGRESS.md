@@ -1270,3 +1270,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **边界与待平台**：CLOUD_AGENTS_ORIGIN 空占位（本轮禁 Sites MCP）→ chat 未配置稳定 503；P1 填 get_context.runtime.cloudAgents.apiOrigin + 确认 qfmodel 启用。零真实 QCA、零平台写、零测试（待用户）、零 credits。
 
 **下一步**：F4 前端真实模式（AskView 切真实端点，mock 仅构建期开关）。
+
+## 84. V0.3 · F4 前端真实模式（2026-11-26，订阅模型执行，连续执行第 4/4 条，F1–F4 完毕）
+
+**做了什么**：AskView 双模重构。构建期 `VITE_ASK_MOCK=1` → mock 路径（L10/L11 契约逐字保留）；默认 → 真实模式：会话列表/创建/详情走自有 `/functions/v1/app/api/conversations*`（列表按 repo 过滤、详情含已校验 citations），发送/SSE/中断走官方 `/api/chat/*`；EventSource 消费 ready/snapshot 快照整体替换（按 id 保留 citations），重连不重复文本；终态关流后取回 citations 出 chip（当前 pack 复核、切仓库降级）；错误态按稳定码文案 + 显式重试（新 requestId，服务端幂等不重发）；repo 切换重载列表。ask-check 唯一改动 = buildWeb 注入 `VITE_ASK_MOCK:'1'`，60 断言与 mock 契约零改动。
+
+**关键证据**：typecheck×2 + web build（scan-secrets 147 文件 PASS）；双向隔离 node 判定——默认 bundle 零 mock URL/badge、含真实端点；flag bundle 含 mock URL、零真实端点。web/src 主机名闭集无新增。HANDOFF §8.46。
+
+**边界**：mock-sse/schema/pipeline/functions 零改动；无新依赖；真实模式 UI 未浏览器实测（本地无部署 Function，走查归 P3）；零测试（待用户）、零平台写、零 credits。
+
+**下一步**：CN 整体只读复核 F1–F4 → P1（refresh schemaRef + 填 CLOUD_AGENTS_ORIGIN + prepare_site functionDirectory=functions/dist）→ P2 发布 → P3 真实 QCA + 用户验收，逐项点头。

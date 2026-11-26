@@ -11,6 +11,8 @@
 
 ## 1. 此刻状态
 
+**V0.3 F4 完成（2026-11-26，前端真实模式，连续执行第 4/4 条，F1–F4 全部交付）**：AskView 双模——构建期 `VITE_ASK_MOCK=1` → mock 路径（L10/L11 契约逐字保留）；默认构建 → 真实模式：同源 `/functions/v1/app/api`，会话列表/创建/详情走自有 conversations 路由，发送/SSE/中断走官方 `/api/chat/*`；快照替换语义重连不重复文本；终态后经详情路由取回已校验 citations 出 chip（复用 `.cite-chip`/`citationLabel`/点击复核降级）；错误态按稳定码给文案 + 重试（新 requestId，服务端幂等不重发）；repo 切换重载会话列表。**默认 bundle 零 mock URL/零 mock badge（死代码消除），mock bundle 零真实端点**——双向 node 判定通过。ask-check 唯一改动 = buildWeb 注入 `VITE_ASK_MOCK:'1'`（60 断言与 mock 契约零改动）。typecheck×2 + web build（scan-secrets 147 文件 PASS）通过。**F1–F4 连续执行完毕，停住等 CN 整体复核；P1 起回 CN 账户会话逐项点头。**
+
 **V0.3 F3 完成（2026-11-26，QCA transport + SSE + dispatch + evidence，连续执行第 3/4 条）**：官方资产**零修改**复制进 `functions/official/`（cloud-agents.mjs / sse.mjs / sse-chat/{handler,managed-transport}.mjs，diff 证实逐字节一致）；官方 `createChatHandler` 挂载 `/api/chat/*`（config/conversations/messages/events/interrupt），service 适配面在 `lib/ask-dispatch.ts`；repoId 经 create URL query 由 authorize 解析（不改 handler 本体）。L9 环作 dispatch 引擎（接口零改动），`lib/qca-transport.ts` 把官方 delta 帧 tee 给快照投影、只向环重编码 buffered 事件；工具 dispatch → L7 注册表 → checkCitation 证据校验 → `user.custom_tool_result` 同轮回填；重连走历史对账不重发 prompt；预算 8 轮 / 120s / 15s 流超时 / 2 次重连。`lib/ask-config.ts` 六 custom tools（名来自 ToolNameSchema，input_schema 与冻结 zod 同形）+ Agent/Environment 定义 + qsites_* fingerprint；系统提示词由构建脚本从 `docs/prompts/ask.md` define 注入（唯一权威源，无第二份副本）。**`CLOUD_AGENTS_ORIGIN` 留空占位**（本轮禁平台读）→ 未配置时 chat 稳定 503 `chat_not_configured`，P1 必须由 CN 会话 `get_context.runtime.cloudAgents.apiOrigin` 逐字填入。bundle 2004.8 KiB；提示词/六工具/PAT 边界/fixtures 不进生产全部 node 判定通过（§8.45）。下一条 = F4。
 
 **V0.3 F2 完成（2026-11-26，Function 业务骨架，连续执行第 2/4 条）**：`functions/app.ts` 依赖注入化（db/requireUser/BackendError/dispatch?），双前缀路由下落地 `GET /api/health`、`GET /api/repos`、`GET /api/pack?repo=`（toPublicPack 投影，答案不出服务端）、`GET/POST /api/conversations`、`GET /api/conversations/:id`（含 messages+citations）、`POST /api/conversations/:id/messages`（chat：requireUser + Idempotency-Key 幂等 + message_intent/user message 落库；dispatch 未注入时稳定 503 `chat_not_configured`，先于任何写）。新增 lib：`errors.ts`（AppError 稳定码）、`db.ts`（SDK 最小结构面 + rows/类型守卫 + sha256）、`packs.ts`（四仓库完整 artifacts pack 经 zod parse 进 bundle）、`coordinator/db.ts`（lock_lease 单行 CAS 锁 + resource_binding 意图库，lease_token fencing，unknown 不删）、`chat-service.ts`（六表读写 + session_intent CAS + 游标只前进）。bundle 1927.9 KiB；六表名全部在 bundle；零 DDL、零 secret、零裸导入。编译门槛全过（§8.44）。下一条 = F3。
@@ -317,30 +319,22 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮实施 **V0.3 F3 · QCA transport + SSE + dispatch + evidence**（连续执行第 3/4 条）：
+本轮实施 **V0.3 F4 · 前端真实模式**（连续执行第 4/4 条）：
 
-- 新建 `functions/official/`：`cloud-agents.mjs`、`sse.mjs`、`sse-chat/handler.mjs`、`sse-chat/managed-transport.mjs` —— 从本机 Qoder 扩展 assets **逐字节复制**（diff 零差异），相对导入原样可用；零修改。
-- 新建 `functions/lib/server-config.ts`：`CLOUD_AGENTS_ORIGIN`（**空占位，P1 填**）、稳定 `APPLICATION_SCOPE='repopilot-v03'`、服务端固定 `MODEL_ID='qfmodel'`、预算常量（8 轮 / 120s / 15s / 2 重连）。
-- 新建 `functions/lib/ask-config.ts`：`SYSTEM_PROMPT = __ASK_PROMPT__ + 输出格式硬约束`（`__ASK_PROMPT__` 由构建脚本从 ask.md 注入）；六 custom tools（`type:'custom'` + name/description/input_schema，名遍历 `ToolNameSchema.options`）；Agent/Environment 定义 + canonical sha-256 fingerprint + `qsites_*` 匹配 metadata（与官方 ensureCloudResources 方案一致）。
-- 新建 `functions/lib/qca-transport.ts`：`QcaTransport` 适配官方 client——sendEvents POST events；getHistory 有界分页（20 页）；streamEvents = openStream + readSSE，delta/event_start tee 给 `onDelta`，buffered 事件重编码为 L9 可消费 block 并旁路 `onBuffered`（游标/acceptedEventIds）；认证/配置类错误不可恢复，网络类包成 `QcaTransportTimeoutError` 交环对账恢复；合并环 signal 与 interrupt signal。
-- 新建 `functions/lib/ask-dispatch.ts`：L12 `coordinator.ensure` 确保 Agent/Environment（createResource 单次 POST + agent Idempotency-Key；probeExisting = findResources 唯一匹配，多匹配 409）；`service.ensureSession` 锁内建云会话（omit agent.version）；L9 环后台执行；终稿解析 `{answer,citations}` + CitationSchema + checkCitation 只存有效引用；timeout/budget → outcome unknown 不自动重发；interrupt 经 AbortSignal 停上游；LiveRun 快照投影 + watch 生成器（终态补帧保证官方 handler 关流）；官方 handler service 适配面（authorize/info/list/create/get/send/interrupt/watch）。
-- `functions/app.ts`：挂载 `createChatHandler` 于 `/api/chat/*`（先 requireUser）；F2 自有 POST messages 路由由官方 handler 取代；内部构建 dispatch 与共享 fingerprints 活对象。
-- `scripts/build-functions.mjs`：读 `docs/prompts/ask.md`（起点「你是 RepoPilot」）→ esbuild `define: { __ASK_PROMPT__ }`。
-- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§83）。
+- `web/src/components/AskView.tsx`：构建期开关 `ASK_MOCK = import.meta.env.VITE_ASK_MOCK === '1'`。mock 分支（startMockStream/send/retry/badge/空态/错误文案/会话提示）与 L10/L11 逐字一致；真实分支新增：`realLoadSessions`（按当前 repo 过滤列表，空则创建）、`realCreateSession`（POST 官方 create + `?repo=` + Idempotency-Key）、`realFetchDetail`（自有详情路由，citations 经 toRealCitations 形状校验 + checkCitation 当前 pack 复核）、`realStartRequest`（POST messages + 乐观 user 消息 + 错误码文案）、`realWatch`（EventSource 官方 ready/snapshot/stream-error；快照整体替换 + 按 id 保留 citations；终态关流并取回引用；onerror 门控与 mock 同：未派发帧才进错误态）、`retry` 真实路径以新 requestId 重 POST。repoId 经 `useApp` selector 订阅，切换即重载列表。
+- `scripts/verify/ask-check.mjs`：buildWeb spawn 注入 `env: { ...process.env, VITE_ASK_MOCK: '1' }`（**唯一改动**；FRAMES/CITATIONS/12 帧契约/60 断言零改动）。
+- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§84）。
 
-L9 `qca-session.ts` 接口与实现零改动；`packages/schema` / web / pipeline / mock 零改动；未发起任何真实 QCA 调用（origin 空 + 无平台 PAT 本地不可达）；未 prepare/publish；未读 `.env`。
+mock-sse.mjs / packages/schema / pipeline / functions 零改动；无新依赖；未 publish；未跑任何测试。
 
 ## 7. 决策
 
-- **官方资产零修改**：handler 的 create 命令只带 requestId → repoId 走 create URL `?repo=`，由 `service.authorize` 解析进 principal（handler 只校验 principal.id，额外字段透传）；citations 不进官方 snapshot 形状，前端终态后经自有 `GET /api/conversations/:id` 取已校验引用。四个文件 diff 逐字节一致，CN 复核可直接比对扩展 assets。
-- **L9 环 = dispatch 引擎，适配器 tee delta**：环只消费带 id+type 的 buffered 事件（重编码 SSE block）；delta/event_start 经 hooks 进 LiveRun 草稿（按 event_id 累积，event_start 重置），浏览器快照 = DB 终稿 + 草稿 overlay，重连替换语义不重复文本。环的 transport/tools/checkCitation 注入形状不动。
-- **资源确保走 L12 ensure 而非官方 ensureCloudResources**：两者语义等价（单飞/probe 采纳/creating 先落库/unknown 不删），但 L12 形状是 HANDOFF §4 冻结接口；probe 用与官方一致的 `qsites_scope/qsites_kind/qsites_config` metadata，跨实现可互认。agent create 带稳定 Idempotency-Key `repopilot-agent-<fingerprint>`。
-- **提示词单源**：ask.md 正文经构建期 define 注入，仓库内无第二份副本；追加的输出格式硬约束（JSON {answer,citations}、拒答标记 + 空引用）写在 ask-config.ts，属服务端投影契约，不改 ask.md 本体。
-- **终稿投影**：模型终稿按 JSON 解析 → CitationSchema 形状校验 → checkCitation 逐条校验，只存有效引用；解析失败 = 原文投影 + 零引用（不臆造）。拒答标记由提示词约束，服务端不强改文案。
-- **origin 空占位是停点的合规替代**：派发词禁 Sites MCP，`get_context` 不可调；配置留空 + 未配置稳定 503，P1 由 CN 会话读 `runtime.cloudAgents.apiOrigin` 逐字填入（§5 已登记）。不用管理 origin/文档示例顶替。
-- **模型固定 `qfmodel`**：台账既有启用模型；不随请求选模型，保证 fingerprint 稳定。P3 联调若该模型不可用，属配置修复（改 server-config 一处 + fingerprint 变化 → 新绑定），不在本轮猜。
-- **interrupt 语义**：abort 合并 signal 停上游；run 置 interrupted 后环的恢复/终态不再覆盖（state guard）；outcome 置 unknown 留对账。快照 state failed/interrupted 时补一条 assistant 终态消息供前端渲染错误态。
-- **watch 跨实例降级**：LiveRun 是进程内投影；无 live run 时 watch 轮询 DB（1s），pending（unknown intent）保持可恢复态，前端以新 requestId 显式重试。单实例 PoC 假设记入记忆。
+- **mock 开关 = 构建期 env 而非运行时 query/dev-only**：ask-check 用 preview（production build）跑 mock 回归，`import.meta.env.DEV` 或运行时参数都会破坏 60 断言前提或让 mock 进生产。构建期 flag 使默认 bundle 死代码消除 mock URL/badge（node 判定 false），flag bundle 消除真实端点——双向隔离。ask-check 注入 env 是保住回归前提的最小改动，记入记忆供 CN 复核。
+- **真实模式 = 快照替换语义**：官方 handler 的 ready/snapshot 帧携带完整消息列表，前端整体替换（按 id 保留已取回 citations），重连/刷新不重复文本；与 mock 的 token 追加语义并存但互不干扰。
+- **citations 终态后取回**：官方 snapshot 形状冻结不含 citations，终态关流后 GET 自有详情路由拿服务端已校验引用，前端再用当前 pack 复核（切仓库后旧 chip 就地降级，与 L11 口径一致）。
+- **真实会话 = 服务端 conversation**：id 为 uuid，列表按 repo 过滤；创建走官方 create（repoId 经 query）；会话持久在 DB，刷新可恢复（区别于 mock 内存态）。
+- **错误文案按稳定码映射**：login_required/chat_not_configured/conversation_busy/request_conflict/connection + 兜底；不显示 provider 原文。重试 = 用户显式新 requestId，服务端 message_intent 幂等保证不重发 prompt。
+- **dev 本地跑 mock 的方式**：`set VITE_ASK_MOCK=1&& npm run dev --workspace=@repopilot/web`（cmd）；默认 dev = 真实模式（本地无 Function 时进错误态，属预期）。
 
 ## 8. 验证证据
 
@@ -894,6 +888,15 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - 边界自检：裸 workspace/zod/node: import 0；`_qoder` 在 app.mjs 0；DDL 字符串 0；`qca-session.fixtures` 0（mock 不进生产）；`QODER_PAT` 在 bundle 仅 1 处 = 官方 client 的 `Deno?.env.get`，本仓库 TS 源码零读取（仅注释提及）。
 - **零真实 QCA**：origin 空占位 + 本地无平台 PAT，未发起任何网络调用；未跑测试；零平台写、零 credits。
 
+### 8.46 V0.3 F4 交付证据（2026-11-26，执行方本地编译门槛，**不是用户验收**）
+
+- typecheck×2 通过；`npm run build --workspace=@repopilot/web` ✓ built in 1.72s，`scan-secrets: PASS (147 text files scanned, 0 hits)`。
+- **双向隔离 node 判定**：默认构建 bundle `127.0.0.1:8787` = false、`mock · 非真实模型` = false、`/functions/v1/app/api` = true；`VITE_ASK_MOCK=1` 构建 bundle mock-url = true、real-base = false。收尾恢复默认构建。
+- J5 主机名闭集：web/src 全部 http(s) 主机 = {127.0.0.1, www.w3.org（SVG 命名空间，既有）}，无新增主机。
+- ask-check 改动仅 buildWeb env 一行（`VITE_ASK_MOCK:'1'`）；FRAMES/CITATIONS/断言零改动。
+- **测试全部待用户**：ask-check 60 断言、mobile-overflow、layout-overlap、全量 verify 一律未跑；未起 dev/preview/mock。零平台写、零 QCA、零 credits。
+- **真实模式 UI 未浏览器实测**（本地无部署 Function）：加载/空/错误/重连/chip 路径只经代码与编译验证，部署后由用户走查（P3）。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -928,8 +931,8 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
    - ~~**F1** Function 可部署骨架 + 依赖打包~~ **已完成（2026-11-26，§8.43）**。
    - ~~**F2** 认证 + DB + coordinator 持久化 + 静态 pack 只读~~ **已完成（2026-11-26，§8.44）**。
    - ~~**F3** QCA transport + SSE + dispatch + evidence~~ **已完成（2026-11-26，§8.45；origin 空占位待 P1 填）**。
-   - **F4** 前端真实模式接入（AskView 走真实 Function 端点，mock 仅 dev 开关保留）← 当前。
-   - **P1** 平台 Function 草稿：CN 会话 + 用户每步点头；先 `get_database_schema(refresh:true)` 拿新 `schemaRef`，再 `prepare_site`（Function 目录 + `databaseAccess: read_write` + 新 schemaRef），记录 actionId，不发布。
+   - ~~**F4** 前端真实模式接入~~ **已完成（2026-11-26，§8.46）**。**F1–F4 全部交付，等 CN 整体只读复核。**
+   - **P1** 平台 Function 草稿：CN 会话 + 用户每步点头；先 `get_database_schema(refresh:true)` 拿新 `schemaRef`，**填 `CLOUD_AGENTS_ORIGIN`（get_context.runtime.cloudAgents.apiOrigin）**，再 `prepare_site`（Function 目录 = `functions/dist/` + `databaseAccess: read_write` + 新 schemaRef），记录 actionId，不发布。← 下一站
    - **P2** 公开发布：同一 actionId `publish_site` → `get_publish_status` → `show_publish_confirmation`；公开发布单独获用户点头。
    - **P3** 真实 QCA 联调 + 用户验收：10 题 ≥9/10 有效引用、域外拒答、无密钥、缺 PAT 稳定错误、刷新/重连不重发、会话隔离、并发首用一套资源、credits/延迟记账。
    - **A1** V0.3 验收台账（CN + 用户；不代跑测试）。
@@ -1014,6 +1017,10 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **F3 关键坑**：① esbuild 非 ASCII 输出转义为 `\uXXXX`（大写 hex），**grep 中文判 bundle 内容必假阴性**，用 node includes + 按字符转义比对；② `declare const __X__` + esbuild define 可从 ask.md 单源注入提示词，deno check 认 ambient 声明；③ never 返回的箭头函数要 `const f: (x)=>never = ...` 显式标注才触发 TS 控制流收窄；④ 官方 sse.mjs readSSE 的 JSDoc 没标 signal 参数（实现支持），TS 侧补结构面 cast；⑤ qca-session.ts 在 functions/lib/ 下，lib 内导入用 './' 不是 '../'。
 - **F3 待平台项**：`CLOUD_AGENTS_ORIGIN` 空占位（P1 填 get_context.runtime.cloudAgents.apiOrigin，禁管理 origin 顶替）；`MODEL_ID='qfmodel'` 待 P3 确认启用；LiveRun 进程内投影 = 单实例假设，多实例时 watch 降级 DB 轮询（pending 可恢复，不重发）。
 - **F3 预算/配额**：maxToolRounds 8、maxDurationMs 120s、streamTimeout 15s、maxReconnects 2；每对话单活 run（conversation_busy 409）；prompt ≤4000（官方 handler）；acceptedEventIds 上限 500；终稿/草稿 ≤32000 字符。
+- **F4 已落地（2026-11-26，连续执行第 4/4 条，F1–F4 完毕）**：AskView 双模，构建期 `VITE_ASK_MOCK=1` 开关；默认 bundle 死代码消除 mock（URL/badge 零残留），flag bundle 消除真实端点（双向 node 判定）。真实面 = 自有 `/api/conversations`（列表按 repo 过滤/详情含 citations）+ 官方 `/api/chat/*`（create?repo= / messages / events / interrupt）；快照替换语义重连不重复；citations 终态后详情路由取回 + 当前 pack 复核（切仓库降级同 L11）；错误按稳定码文案 + 显式重试新 requestId。
+- **ask-check 唯一改动 = buildWeb env 注入 VITE_ASK_MOCK:'1'**：mock 契约/FRAMES/CITATIONS/60 断言零改动；这是「mock 仅 dev flag」与「preview 跑 mock 回归」并存的唯一解（DEV-only 或运行时 query 都会破坏其一）。CN 复核点。
+- **F4 未浏览器实测**：真实模式 UI 只经编译与代码验证（本地无部署 Function）；加载/空/错误/重连/chip 走查归 P3 用户验收。dev 跑 mock：cmd `set VITE_ASK_MOCK=1&& npm run dev --workspace=@repopilot/web`。
+- **F1–F4 交付链**：F1 `dde3549` → F2 `c6473d1` → F3 `1be4c83` → F4（本 commit）；bundle 130.5 KiB → 1927.9 → 2004.8 KiB；平台未结仍 4 条（Function 部署/发布/联调含 origin 填入 + qfmodel 确认、open 契约、两账号隔离、C 层插桩）。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。

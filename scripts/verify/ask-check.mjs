@@ -90,6 +90,8 @@ async function buildWeb() {
   const code = await new Promise((resolve, reject) => {
     const child = spawn(npm, ['run', 'build', '--workspace=@repopilot/web'], {
       cwd: ROOT, stdio: 'ignore', windowsHide: true, shell: process.platform === 'win32',
+      // F4：mock 改为构建期开关；本回归仍以 mock 契约跑，注入开关保持 60 断言前提不变。
+      env: { ...process.env, VITE_ASK_MOCK: '1' },
     })
     const timer = setTimeout(() => { killTree(child); reject(new Error('web build 超过 180s')) }, 180000)
     child.on('exit', (c) => { clearTimeout(timer); resolve(c) })
