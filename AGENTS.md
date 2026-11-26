@@ -7,6 +7,12 @@
 
 RepoPilot：开源项目**学习教练**（2026 Qoder StudyHack 参赛 PoC）。核心差异化是「理解 → 验证 → 动手」闭环 + 代码证据可溯源，不是搜索引擎也不是文档生成器。
 
+## 分工（2026-11-26 用户裁定）
+
+- **实现类工作**（新仓库接入、QCA 真实生成、bug 修复、代码改动与提交）由用户订阅的模型（执行方）完成，按下面「完成的定义」交付。
+- **Qoder CN 会话只负责**：文档审查、计划与任务拆解、派发提示词、给用户的验收清单、交付只读复核与台账同步；不再亲自实现。
+- 红线 1（禁止平台操作）对执行方继续有效，直到用户另行裁定；平台四步前先做身份探针。
+
 ## 事实来源优先级
 
 1. `AGENTS.md`（仓库根，本文件）— 规则与边界
@@ -38,7 +44,7 @@ npm run typecheck --workspace=@repopilot/web
 npm run build --workspace=@repopilot/web      # vite build
 npm run dev --workspace=@repopilot/web        # 预览
 npm run validate --workspace=@repopilot/pipeline -- ../artifacts/zustand/9fed2eb/pack.json --self-test   # 防线自测 14/14（L4 起；注意路径相对 pipeline/，不是仓库根）
-npm run verify                                              # 浏览器回归总入口（12 脚本 / 8528 断言，L2.11 起；L2.10 是 7672，L2.9R 是 6436，L2.9 是 5959，L2.8 是 5709，L2.7 前是 11/1551）
+npm run verify                                              # 浏览器回归总入口（13 脚本；2026-11-26 preact 轮用户实测 13/13 全 PASS。总断言数以实测输出为准，历史口径：L11 8588、L2.11 8528、L2.10 7672）
 npm run index --workspace=@repopilot/pipeline -- --repo zustand --dry-run   # 安全：只算上下文
 npm run index --workspace=@repopilot/pipeline -- --repo httpie --augment     # 安全：补 learningPath，不碰 QCA
 ```

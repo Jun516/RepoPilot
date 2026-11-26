@@ -1133,3 +1133,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **修复**：`scripts/scan-secrets.mjs` 占位豁免加 `do[-_]?not[-_]?pass`；补真阴性用例「prop-types 哨兵常量」；`EXPECTED_MIN_CASES` 17→18。未排除 artifacts/public data、未改工件、未改正则阈值。
 
 **复跑证据（编译门槛）**：`npm run build --workspace=@repopilot/web` → scan-secrets PASS（129 文件 0 命中）、exit 0。**用户复跑 `npm run verify` 应恢复 13/13；总断言数以实测为准，不猜数。** 平台未结仍 5 条。
+
+## 71. V0.3 · 第 4 仓库轮用户验收 + 分工落盘（2026-11-26，Qoder CN，纯文档轮）
+
+**结论：用户二次全量 verify 13/13 脚本全 PASS（ask-check 60/60），preact 第 4 仓库轮与 scan-secrets 误报修复按用户实测关闭；本地开发任务清零，下一站 = 平台侧四步。**
+
+**证据**：用户 cmd 截图（2026-11-26）——`== verify 汇总 ==` 13 个脚本全 PASS，`PASS 13/13 scripts`；ask-check 末行 `PASS 60/60`（J1–J10 与 390 档）。**总断言数未逐项回传，本轮不更新断言基线（不猜数）**，台账记「13 脚本全 PASS」；历史 8588 仍是 L11 签字口径，两者不直接相加。
+
+**文档变更**：`AGENTS.md` 更新 verify 计数口径（12 脚本/8528 → 13 脚本 + 用户实测 13/13，断言数标「以实测为准」）并新增「分工」节（实现归用户订阅模型，CN 只做文档审查/计划/派发词/验收清单；红线 1 对执行方继续有效）。`docs/HANDOFF.md` 头部/§5/§10/§11 同步：第 4 仓库轮关闭、下一站平台四步（先身份探针）、部署后迭代边界。**零代码改动、零测试运行**（执行方仅 typecheck×2 作编译门槛）。
+
+**待用户拍板**：preact 的纯 `.d.ts` 模块去留；preact 的 mock 引用表 / open fixture / 专项覆盖是否扩展。**平台未结仍 5 条。**

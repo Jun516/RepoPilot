@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**——执行方 = Qoder CN 本仓库（豆包额度不足退出，千问 token plan 接回）。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**同日完成第 4 仓库 preact 11.2.0 真实 QCA 泛化验证（见 §8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）**；用户首轮全量回归 12/13，唯一失败为 scan-secrets 误报 preact 源码里的 React prop-types 哨兵常量，已按占位豁免修复并复跑 build 干净（自测 17→18 例，见 §8.36）；第 4 仓库事项关闭，平台未结 **5 条**；下一站 = 平台侧四步（归 CN）。）
+> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**。**分工变更（2026-11-26 用户裁定，AGENTS.md 已同步）：实现类工作归用户订阅的模型，Qoder CN 只做文档审查/计划/派发词/验收清单**；此前的 L11 与第 4 仓库 preact 轮由 CN 执行。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**第 4 仓库 preact 11.2.0 真实 QCA 泛化验证完成（§8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）；首轮 verify 12/13 暴露的 scan-secrets 哨兵误报已修复（§8.36，自测 17→18）；用户 2026-11-26 二次全量 verify 13/13 脚本全 PASS、ask-check 60/60，第 4 仓库轮关闭**；平台未结 **5 条**；下一站 = 平台侧四步（先身份探针，再逐项点头）。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
@@ -296,6 +296,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
 **第 4 仓库事项已关闭，平台未结 **5 条**（原 6 条 − 1；L11 轮台账里的「6 条」是关闭前口径）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。第 4 仓库生成消耗 **23.21 credits**（已授权真实 QCA），零 SQL、零平台工具调用，未读 `pipeline/.env`。mock 引用表与 J7 仍只覆盖 zustand / httpie / fastify；preact 在问答面板会回空引用表（无 chip），未扩展 mock（见 §9）。
+
+**用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
 
@@ -795,11 +797,11 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **用户重跑回归**：首轮 12/13 的唯一失败（scan-secrets 误报）已修复（§8.36），重跑 `npm run verify` 应 13/13；再人工走查 preact（红旗清单见 §8.35）。重点看 manifest 四仓库断言、`three-repo-check` 自动多跑 preact、`demo-engine-check` 对 preact 的完整引擎检查；测试全部归用户，执行方不代跑、不报实测条数。
-2. **泛化结论收口**：用户实测通过后，把 preact 纳入 V0.3 演示范围，并按真实断言总数更新 AGENTS/HANDOFF 基线（不猜数）。
-3. **产品裁定**：是否保留 `.d.ts` 类型模块；是否把 mock 引用表/J7、open fixture、布局重叠与机制专项扩展到 preact（§9）。
-4. **平台侧四步**（归 CN）：Sites 后端 + 平台 PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调；平台未结 **5 条**。
-5. **风险**：preact 11.2.0 为当前大版本，若升级 tag 需重新生成并复核引用；真实问答接入后，preact 的空引用表将被真实 citations 替换。
+1. **平台侧四步（下一站，归项目 CN 账户）**：身份探针确认执行会话登录的是 CN 账户 → 按探针结果修订红线 1 措辞（是否允许同账户订阅会话执行平台操作）→ 开 Sites 后端 + 平台 PAT → DB 迁移（SQL 仍由 Qoder 侧设计）→ 公开发布 → 真实 QCA 问答联调。每步用户点头；平台未结 **5 条**。
+2. **产品裁定（用户拍板）**：是否保留 preact 的纯 `.d.ts` 类型模块；是否把 mock 引用表/J7、open fixture、布局重叠与机制专项扩展到 preact（当前故意只覆盖三仓库）。
+3. **观感走查（可选、非阻塞）**：preact 四视图肉眼确认，红旗见 §8.35；脚本 13/13 不覆盖观感。
+4. **基线登记**：用户已回传 `npm run verify` 13/13 脚本全 PASS、ask-check 60/60；总断言数未逐项回传，后续以实测输出为准，不猜数、不与 8588 直接相加。
+5. **风险**：preact 11.2.0 为当前大版本，若升级 tag 需重新生成并复核引用；真实问答接入后 preact 的空引用表将被真实 citations 替换。
 
 ## 11. 给 Qoder 的记忆更新
 
@@ -837,7 +839,10 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **证据边界（重复强调）**：以上所有数字来自生成报告与执行方只读工具，**不是用户验收**；全量断言总数以用户 `npm run verify` 实测为准，执行方不猜、不更新基线。
 - **scan-secrets 会扫生成产物里的上游源码（首轮 verify 实证）**：pack 内嵌 sources，第三方仓库可能自带已知假值——preact `debug/src/check-props.js` 的 React prop-types 哨兵 `SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED` 撞 generic-secret-assignment，导致 web build 门禁失败、ask-check 报「web build 失败（exit 1）」。正确修法 = 加进 `PLACEHOLDER_RE`（`do-not-pass` 家族）+ 补自测用例 + 同步 `EXPECTED_MIN_CASES`（现 18），**不要**排除 artifacts/public data 整目录，也不要改工件内容。
 - **ask-check 的 buildWeb 用 `stdio:'ignore'`**：build 失败只回 exit 码，看不到 stderr。诊断时手动跑 `npm run build --workspace=@repopilot/web` 看尾部（vite 成功后失败基本都在 scan-secrets）。
-- **下一步**：用户跑 `npm run verify` + preact 人工走查（红旗清单 §8.35）；通过后把 preact 纳入 V0.3 演示范围并按实测总数更新基线。平台侧四步（Sites 后端 + PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调）归 CN；平台未结 **5 条**（第 4 仓库事项已关闭）。
+- **用户二次全量通过（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（J1–J10 + 390 档，截图回传）；第 4 仓库 preact 轮与 scan-secrets 误报修复按用户实测关闭。**总断言数未逐项回传**，基线按「13 脚本全 PASS」记，不与 8588 直接相加。
+- **分工已落盘（2026-11-26 用户裁定）**：实现类工作（新仓库接入、QCA 真实生成、bug 修复、代码改动与提交）归用户订阅的模型；**Qoder CN 只做文档审查、计划与任务拆解、派发提示词、给用户的验收清单、交付只读复核与台账同步**。AGENTS.md 新增「分工」节并更新 verify 计数口径（12 脚本/8528 → 13 脚本 + 用户实测 13/13，断言数标"以实测为准"）；红线 1 对执行方继续有效，平台四步前先做身份探针。
+- **部署后仍可迭代的边界**：平台发布不冻结本地仓库；演示结构/前端样式改动 = 本地改 → typecheck/build → 用户 verify → 重新发布；工件内容改动必须重跑 QCA（花 credits）或走 fixture 标注，不许手改冒充；schema 契约冻结；平台资源（DB/后端/PAT）改动仍归平台侧。
+- **下一步**：平台侧四步（先身份探针 → 红线 1 措辞修订 → Sites 后端 + 平台 PAT → DB 迁移 → 发布 → 真实 QCA 联调），每步用户点头；另有两个产品裁定待用户拍板（preact `.d.ts` 模块去留、preact 专项覆盖是否扩）。平台未结 **5 条**（第 4 仓库事项已关闭）。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
