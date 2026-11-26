@@ -295,17 +295,17 @@
 - **验收（用户 2026-11-26 裁定：测试全部由用户执行）**：执行方**不跑任何验证/回归脚本**——ask-check、mobile-overflow-check、layout-overlap-check、防线自测、全量 verify 一律不跑，实现中途也不起 dev/preview/mock 手测。只允许收尾跑一次 `typecheck`（双 workspace）与 `npm run build --workspace=@repopilot/web` 作编译门槛。J7–J10 判据写进脚本供用户实测；交付说明里不报测试条数，只交代码、文档与改动清单。基线（8571 + 本轮新增）由用户实测后确认。
 - **备注**：零 credits、零平台操作、零 schema 改动。若 artifacts 重新生成（如第 4 个随机仓库），引用表与 J7 需同步复核。
 
-### L12 · 协调器状态机（不含 SQL）
+### L12 · 协调器状态机（不含 SQL）　✅ 已完成（2026-11-23，用户验收见 PROGRESS §30–31）
 
 - **落点**：新建 `functions/lib/coordinator/`。
 - **验收**：`withLock(key, fn)` + 意图记录 + 丢失响应对账的**纯逻辑**单测通过（内存实现，锁后端注入）；并发首用只产生一套 Agent/Environment/Session；**接口形状遵循 HANDOFF §4，不要自创**。
 
-### L13 · 密钥泄漏静态扫描
+### L13 · 密钥泄漏静态扫描　✅ 已完成（2026-11-22，见 PROGRESS §19–20）
 
 - **落点**：新建 `scripts/scan-secrets.mjs`，挂进 web `build` 后。
 - **验收**：能扫出 `pt-` 形态 PAT、通用 key 模式；故意注入一个假 key 时构建失败；`pipeline/.env` 不在扫描范围也不被读取内容（只按路径规则排除）。
 
-### L14 · 拒答边界 + 标准问题测试集
+### L14 · 拒答边界 + 标准问题测试集　✅ 已完成（2026-11-22，用户裁定归档见 PROGRESS §27–29）
 
 - **落点**：提示词文件 + `scripts/ask-eval/`。
 - **验收**：10 个覆盖三仓库的标准问题（"X 在哪实现"/"Y 为什么这样设计"）+ 3 个仓库外问题；判分脚本能自动核对"回答携带有效引用"（复用 L8 的 `checkCitation`）；在离线工件 + mock 回答上跑通；仓库外问题期望拒答且不编造引用。

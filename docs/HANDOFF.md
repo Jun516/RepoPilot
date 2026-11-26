@@ -765,6 +765,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **L11 派发提示词定稿要点**：新开 Qoder 对话 + Qwen-4.0-Max；冷启动读 AGENTS.md → HANDOFF → TASKS L11 → `git log --oneline -3 && git status --porcelain`；先只读自检并停住，用户回「通过，开工」才动代码；只动 TASKS 里授权的 6 个文件；写到收尾只跑 typecheck×2 + build，不跑任何测试脚本。
 - **Qoder 可选模型（用户截图 2026-11-26，自定义列表）**：Qwen-4.0-Max（思考·高）/ Qwen-4.0-Preview-Max（高）/ Qwen-3.8-Flash（中）/ Qwen-3.8-Max（中）/ Qwen-3.7-Max / Qwen-3.7-Plus / Qwen-3.6-Flash（无可调思考）/ DeepSeek-v4-Pro（高）/ DeepSeek-V4-Pro-0813（高）/ DeepSeek-V4.1-Flash-1017（高）/ DeepSeek-V4.1-Flash（高）/ DeepSeek-V4-Flash-0731（高）/ GLM-5.3 / GLM-5.2（无可调思考）。机械型任务（规格清楚、可判对错）建议 Qwen-4.0-Max；判断型无实测数据，不荐。
 - **L11 方案要点**：引用随 `done` 事件走（不动 12 帧流式契约）；`repoVersion` 由前端盖章、版本项同义反复不作证据；J7 用服务端 `/data/<repo>/pack.json` 校 mock 引用表；切仓库后点旧 chip = 降级路径；chip 必须渲染在 `.ask-msg-text` 之外，防破坏既有 J1 文本全等断言。
+- **TASKS.md 状态标注（2026-11-26）**：L12 / L13 / L14 标题已补 ✅ 与台账位置（PROGRESS §30–31 / §19–20 / §27–29）。V0.3 本地地基只剩 L11 未签字；L11 通过后本地无开发任务，进入平台侧门控。
 - **下一步**：L11 开工（TASKS.md 已扩写）；两处 ≤640 观感项用户未提异议、视为接受；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进，平台未结 **6 条**。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
