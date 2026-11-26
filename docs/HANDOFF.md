@@ -287,6 +287,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）→ 下一步：建站草稿（`prepare_site` createNewSite，不发布）→ 开后端**（`ensure_backend` 必填 `siteId`；qoder + database + functions，平台自动创建并托管 `QODER_PAT`，无需手工 PAT）。
 - [ ] V0.3 平台四步：开 Sites 后端 + 平台 PAT、DB 迁移、公开发布、真实 QCA 问答联调 — Qoder — 阻塞 V0.3 后半
+  - **2026-11-26 首跑失败**：`prepare_site` 三次 `sites_invalid_request`，平台侧零资源残留、零 credits；已定位两个嫌疑（新站缺 `slug`；未绑定目录不该带 `createNewSite`），重试顺序见 §8.39。
 - [ ] **Sites Function 里 zod 这一个 npm 依赖怎么带**（问题已由 Qoder 收窄，见 §1 裁定）：workspace 链接与 TS 源入口本地已实测可用，`@repopilot/evidence` 运行时零依赖，唯一未定项是 `packages/tools/src/contracts.ts:1` 的 `import { z } from 'zod'` 在部署形态下能否解析。若不能，按 §7 在「构建产物 / JSR / 自动生成复制」中定型 — Qoder — 阻塞 L9 真实 Function 部署，**不阻塞本地离线 L9**
 - [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」），V0.2 验收口径据此判定通过。理由：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排；V0.4 判分服务化时本来就要重做该段。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
@@ -795,6 +796,17 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 **顺序修正（工具 schema 实测）**：`ensure_backend` 必填 `siteId`，当前 0 站点 → 平台第一步实际是「建站草稿（`prepare_site`，`createNewSite=true`，不发布）→ `ensure_backend`（capabilities: `qoder` + `database` + `functions`，`databaseAccessModel: function_backend`）」。此前 §5/§10 只写「开后端」，缺前置建站，已同步。建站草稿是未发布动作、不对外开放；公开发布仍在后续步骤单独确认。
 
+### 8.39 平台第一步首跑被拒：prepare_site `sites_invalid_request`（2026-11-26，零资源残留）
+
+**执行**：订阅会话（Qwen-4.0-Max，session `75b11339…`）完成预检（CN 账户字段全命中、0 站点、HEAD `c13a70a`）与构建（vite 1.81s，scan-secrets PASS 129/0）。`prepare_site` 三次同一 `actionId 93da40d5…`、同一入参均返回 `sites_invalid_request`，无 detail 字段。本地留下 frozen ZIP（893,888 B）与请求记录，但 `list_sites` 始终 0、无 descriptor → **平台侧未建站、零 credits**。执行方按规则停下，未换 UUID、未绕过。
+
+**CN 只读定位**（读本机 `~/.qoder-cn/sites/state` 与 Sites 技能文档 0.5.20）：
+- 打包与产物无问题：`web/dist` 27 文件、含 `index.html`、无 symlink；ZIP 893 KB 远低于 50 MiB 上限；`webDirectory=web/dist` 在会话目录内且 ≠ 项目根，符合 `static-site.md`。
+- `deployment.md` §Prepare inputs：新站身份是 `displayName` + `slug`；`workflow-examples.md` 的「未绑定目录新站」标准示例带 `slug` 且**不带** `createNewSite`。首跑恰好缺 `slug` 且带了 `createNewSite` → 这两个是最可能来源（文档判据，非平台实测）。
+- 其余入参合法：`projectRoot` = get_context 根、`spa=true`、未带 `projectId`/`functionDirectory`/`databaseAccess`。
+
+**决定**：改入参必须以新 `actionId` 重开（deployment.md：changed inputs require a new action）。重试顺序：① `slug: "repopilot"` + **省略** `createNewSite`（未绑定目录标准路径）；② 若仍拒，再带 `createNewSite: true`（用户已明确授权新站）。两次都只在请求校验层，失败不留资源；成功后继续 `ensure_backend`。原 `93da40d5…` 作废，但冻结 ZIP 保留在 `~/.qoder-cn/sites/state/publishing/`，不删、不手改。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -819,7 +831,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **平台侧四步（下一站，归项目 CN 账户）**：~~身份探针~~ **已通过（§8.37）** → ~~红线 1 修订~~ **已获批（§8.38）** → **建站草稿（`prepare_site` createNewSite，不发布）→ 开后端 + 平台 PAT**（先建站才有 `siteId`；`ensure_backend`：qoder + database + functions；PAT 由平台自动创建并托管为 `QODER_PAT`，不手工粘贴）→ DB 迁移（SQL 仍由 Qoder 侧设计）→ 公开发布 → 真实 QCA 问答联调。每步用户点头；平台未结 **5 条**。
+1. **平台侧四步（下一站，归项目 CN 账户）**：~~身份探针~~ **已通过（§8.37）** → ~~红线 1 修订~~ **已获批（§8.38）** → **建站草稿（`prepare_site`，不发布）→ 开后端 + 平台 PAT**（先建站才有 `siteId`；`ensure_backend`：qoder + database + functions；PAT 由平台自动创建并托管为 `QODER_PAT`，不手工粘贴）→ DB 迁移（SQL 仍由 Qoder 侧设计）→ 公开发布 → 真实 QCA 问答联调。首跑被拒（§8.39），按标准新站路径重试（`slug` + 省略 `createNewSite`）。每步用户点头；平台未结 **5 条**。
 2. **产品裁定（2026-11-26 已定）**：A **保留** preact 纯 `.d.ts` 模块（1/12，类型声明属公共 API 面；去改要重生成约 18 credits 且无用户可见收益）；B **全部暂缓**——mock 引用表/J7、open fixture、布局重叠与机制专项维持三仓库，等平台真实问答接入后再评估。
 3. **观感走查（可选、非阻塞）**：preact 四视图肉眼确认，红旗见 §8.35；脚本 13/13 不覆盖观感。
 4. **基线登记**：用户已回传 `npm run verify` 13/13 脚本全 PASS、ask-check 60/60；总断言数未逐项回传，后续以实测输出为准，不猜数、不与 8588 直接相加。
@@ -870,6 +882,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **平台 PAT 不是手工创建项**：`ensure_backend` 开通后平台自动为站点所有者创建 PAT 并托管为服务端 `QODER_PAT`；只在 Function 内读取，不进 Secret 名、不进前端/提示词/聊天。个人 PAT 仍只用于离线管线（`pipeline/.env`，红线 5）。
 - **红线 1 已修订（2026-11-26 用户批准，§8.38）**：平台操作仅限通过身份探针的 CN 账户会话（productId=qoder-cn / region=cn / 工作区命中），每步先获用户明确同意；只走 Sites MCP 工具，禁止 curl 绕过；Secret/PAT 值只在 Site Settings 输入框录入，不进聊天/日志/命令参数/文件；公开发布、删站点、释放后端、消耗 credits 逐项单独确认；SQL 迁移设计仍归 Qoder CN（红线 2 不变）。
 - **平台第一步顺序（schema 实测）**：`ensure_backend` 必填 `siteId` → 必须先 `prepare_site`（createNewSite=true，静态草稿，不发布）拿到 siteId，再 `ensure_backend`（qoder+database+functions，function_backend）；建站草稿≠发布，不对外开放。
+- **prepare_site 新站入参（文档实证，2026-11-26）**：新站身份必须带 `slug`（3–51 字符、小写、首尾字母数字、避开 `preview-`/`qoder-`/`qsites-` 前缀）；**未绑定目录的标准新站示例不带 `createNewSite`**，该 flag 用于同目录换账户/显式新站切换。首跑缺 `slug` + 带 `createNewSite` → `sites_invalid_request`（平台零资源、本地留 frozen ZIP）。改入参必须换新 `actionId`；旧 action 只用于回收同入参的中断。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。

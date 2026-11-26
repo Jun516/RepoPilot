@@ -1172,3 +1172,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`AGENTS.md`、`docs/HANDOFF.md`（§5 / §8.38 / §10 / §11）、`docs/PROGRESS.md`（本节）。
 
 **范围**：纯文档，零代码、零平台操作、零 credits、零 SQL。**下一步**：派发平台第一步（建站草稿 + 开后端），执行方完成后 CN 只读复核并同步台账。平台未结仍 **5 条**。
+
+## 75. V0.3 · 平台第一步首跑被拒：prepare_site `sites_invalid_request`（2026-11-26，Qoder CN，纯文档轮）
+
+**现象**：订阅会话（Qwen-4.0-Max）完成预检（CN 字段全命中、0 站点、HEAD `c13a70a`）与构建（vite 1.81s，scan-secrets PASS 129/0）；`prepare_site` 三次同 `actionId 93da40d5…`、同入参均回 `sites_invalid_request`，无 detail。平台 0 站点、无 descriptor、零 credits；执行方按规则停下，未换 UUID、未绕过。
+
+**CN 只读定位**：本机 `~/.qoder-cn/sites/state/publishing/93da40d5….zip`（893,888 B）证明打包成功；`web/dist` 27 文件、含 `index.html`、无 symlink，远低于限制。Sites 技能文档（0.5.20）：新站身份 = `displayName` + `slug`；未绑定目录的标准新站示例带 `slug` 且**不带** `createNewSite`。首跑缺 `slug` 且带 `createNewSite` 是首要嫌疑（文档判据，非平台实测）。
+
+**决定**：换新 `actionId` 重试（changed inputs require a new action）；顺序 ① `slug="repopilot"` + 省略 `createNewSite` → ② 若仍拒再带 `createNewSite=true`。失败不留资源，成功后继续 `ensure_backend`。**范围**：纯文档，CN 本轮零 Sites 调用、零平台写操作、零 credits、零 SQL。平台未结仍 **5 条**。
