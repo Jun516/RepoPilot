@@ -1260,3 +1260,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **边界**：未接 QCA（dispatch 注入点留空）、未改前端/schema/mock、无 SQL、未 prepare/publish、零测试（待用户）、零 credits。
 
 **下一步**：F3 QCA transport + SSE + dispatch + evidence（官方资产复制，不真实调用 QCA）。
+
+## 83. V0.3 · F3 QCA transport + SSE + dispatch + evidence（2026-11-26，订阅模型执行，连续执行第 3/4 条）
+
+**做了什么**：官方 `cloud-agents.mjs`/`sse.mjs`/`sse-chat/{handler,managed-transport}.mjs` 从本机扩展 assets 逐字节复制进 `functions/official/`（diff 零差异、零修改）；官方 `createChatHandler` 挂载 `/api/chat/*`，service 适配面 = `lib/ask-dispatch.ts`（authorize 从 create URL query 解析 repoId，不改 handler 本体）。`lib/qca-transport.ts` 适配 L9 环：delta/event_start tee 给快照投影、buffered 事件重编码进环、历史分页对账、网络错误包成 QcaTransportTimeoutError 触发恢复（不重发 prompt）。`lib/ask-config.ts` 六 custom tools（ToolNameSchema 权威名 + 冻结 zod 同形 input_schema）+ Agent/Environment 定义 + qsites_* fingerprint；提示词经构建脚本从 docs/prompts/ask.md define 注入（单源）。L12 coordinator.ensure 确保资源（probe 采纳/单飞/unknown 不删），session_intent 锁内建云会话，终稿 {answer,citations} 解析 + checkCitation 只存有效引用。预算 8 轮/120s/15s/2 重连；interrupt 经合并 AbortSignal。
+
+**关键证据**：bundle 2004.8 KiB；node 判定提示词/拒答标记/输出契约/六工具/custom 类型全在 bundle；QODER_PAT 仅官方 client 一处 Deno.env 读取；fixtures 不进 bundle；零裸导入/零 DDL/零 _qoder 实体。编译门槛 typecheck×2 + web build（scan-secrets 147 文件 PASS）+ build:functions + deno check 全过。HANDOFF §8.45。
+
+**边界与待平台**：CLOUD_AGENTS_ORIGIN 空占位（本轮禁 Sites MCP）→ chat 未配置稳定 503；P1 填 get_context.runtime.cloudAgents.apiOrigin + 确认 qfmodel 启用。零真实 QCA、零平台写、零测试（待用户）、零 credits。
+
+**下一步**：F4 前端真实模式（AskView 切真实端点，mock 仅构建期开关）。

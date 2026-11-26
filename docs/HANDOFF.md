@@ -11,6 +11,8 @@
 
 ## 1. 此刻状态
 
+**V0.3 F3 完成（2026-11-26，QCA transport + SSE + dispatch + evidence，连续执行第 3/4 条）**：官方资产**零修改**复制进 `functions/official/`（cloud-agents.mjs / sse.mjs / sse-chat/{handler,managed-transport}.mjs，diff 证实逐字节一致）；官方 `createChatHandler` 挂载 `/api/chat/*`（config/conversations/messages/events/interrupt），service 适配面在 `lib/ask-dispatch.ts`；repoId 经 create URL query 由 authorize 解析（不改 handler 本体）。L9 环作 dispatch 引擎（接口零改动），`lib/qca-transport.ts` 把官方 delta 帧 tee 给快照投影、只向环重编码 buffered 事件；工具 dispatch → L7 注册表 → checkCitation 证据校验 → `user.custom_tool_result` 同轮回填；重连走历史对账不重发 prompt；预算 8 轮 / 120s / 15s 流超时 / 2 次重连。`lib/ask-config.ts` 六 custom tools（名来自 ToolNameSchema，input_schema 与冻结 zod 同形）+ Agent/Environment 定义 + qsites_* fingerprint；系统提示词由构建脚本从 `docs/prompts/ask.md` define 注入（唯一权威源，无第二份副本）。**`CLOUD_AGENTS_ORIGIN` 留空占位**（本轮禁平台读）→ 未配置时 chat 稳定 503 `chat_not_configured`，P1 必须由 CN 会话 `get_context.runtime.cloudAgents.apiOrigin` 逐字填入。bundle 2004.8 KiB；提示词/六工具/PAT 边界/fixtures 不进生产全部 node 判定通过（§8.45）。下一条 = F4。
+
 **V0.3 F2 完成（2026-11-26，Function 业务骨架，连续执行第 2/4 条）**：`functions/app.ts` 依赖注入化（db/requireUser/BackendError/dispatch?），双前缀路由下落地 `GET /api/health`、`GET /api/repos`、`GET /api/pack?repo=`（toPublicPack 投影，答案不出服务端）、`GET/POST /api/conversations`、`GET /api/conversations/:id`（含 messages+citations）、`POST /api/conversations/:id/messages`（chat：requireUser + Idempotency-Key 幂等 + message_intent/user message 落库；dispatch 未注入时稳定 503 `chat_not_configured`，先于任何写）。新增 lib：`errors.ts`（AppError 稳定码）、`db.ts`（SDK 最小结构面 + rows/类型守卫 + sha256）、`packs.ts`（四仓库完整 artifacts pack 经 zod parse 进 bundle）、`coordinator/db.ts`（lock_lease 单行 CAS 锁 + resource_binding 意图库，lease_token fencing，unknown 不删）、`chat-service.ts`（六表读写 + session_intent CAS + 游标只前进）。bundle 1927.9 KiB；六表名全部在 bundle；零 DDL、零 secret、零裸导入。编译门槛全过（§8.44）。下一条 = F3。
 
 **V0.3 F1 完成（2026-11-26，Function 可部署骨架 + esbuild 打包，连续执行模式第 1/4 条）**：`functions/index.ts`（平台入口，只 import `./_qoder/backend.mjs` 与 `./app.mjs`，`Deno.serve`）+ `functions/app.ts`（纯 handler，双前缀路由 `/functions/v1/app/...` 与 `/app-d{32hex}/...`，`/api/health` 真实返回 `ToolNameSchema.options`）+ `scripts/build-functions.mjs`（esbuild 方案 A：zod + schema/tools/evidence 内联进 `functions/dist/app.mjs`，`index.ts` 原样拷入，`_qoder/*` external）+ root `build:functions` + `.gitignore` 显式 `functions/dist/`。bundle 130.5 KiB（health-only，F2/F3 会增大）；dist grep 零裸 workspace/zod/node: 导入、零 `_qoder` 实体目录。编译门槛：typecheck×2 + web build（scan-secrets PASS 134 文件）+ build:functions + `deno check functions/app.ts`（全路径 `%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH）全过。零测试、零平台写、零 QCA。证据 §8.43。下一条 = F2。
@@ -299,7 +301,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
 - [x] ~~V0.3 平台四步 — 第一步：建站草稿 + 开 Sites 后端 + 平台 PAT~~ — **2026-11-26 完成（§8.40）**：站点 `repopilot`（host `repopilot-z5tgpx7srge.qoder.zone`，private，未发布）、backend `ready`（database/functions/qoder/storage）、`function_backend`、DB 0 表、`QODER_PAT` 平台托管、credits 0。首跑失败与重试见 §8.39/§8.40。
 - [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
-- [ ] V0.3 平台四步 — 剩余：Function 完整草稿/部署、公开发布、真实 QCA 问答联调 — Qoder + 用户 — 阻塞 V0.3 后半。DB 已完成（§8.42）；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`，发布与真实联调逐项点头。
+- [ ] V0.3 平台四步 — 剩余：Function 完整草稿/部署、公开发布、真实 QCA 问答联调 — Qoder + 用户 — 阻塞 V0.3 后半。DB 已完成（§8.42）；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`，发布与真实联调逐项点头。**F3 新增前置：`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 当前为空占位，P1 必须先 `get_context` 读 `runtime.cloudAgents.apiOrigin` 逐字填入（configured=false 时 chat 稳定 503）；同时确认 `qfmodel` 在 Models 目录启用。**
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
 - [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」），V0.2 验收口径据此判定通过。理由：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排；V0.4 判分服务化时本来就要重做该段。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
@@ -315,29 +317,30 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮实施 **V0.3 F2 · Function 业务骨架：auth + DB + coordinator + 静态 pack**（连续执行第 2/4 条）：
+本轮实施 **V0.3 F3 · QCA transport + SSE + dispatch + evidence**（连续执行第 3/4 条）：
 
-- `functions/app.ts`：`application(deps: AppDeps)` 依赖注入（db / requireUser / BackendError / dispatch? / resourceFingerprints?）；匿名路由 health/repos/pack；其余路由先 `requireUser(ctx)`，owner 只来自 SDK；chat POST 在 dispatch 未注入时**先于任何持久化写**稳定 503；AppError 在边界映射为 BackendError。
-- `functions/index.ts`：装配 `createDatabaseClient()` / `requireUser` / `BackendError`（仍只 import `_qoder/backend.mjs` 与 `app.mjs`）。
-- 新建 `functions/lib/errors.ts`：`AppError(code, status)` + `fail`；lib 层零平台 SDK import。
-- 新建 `functions/lib/db.ts`：平台注入 Supabase SDK 的最小结构面（select/insert/insertIfAbsent/update + eq/order/limit/select 链）；`rows()` 把 provider 错误一律映射 `service_unavailable` 503；UUID/字符串/数组守卫；`sha256Hex`（crypto.subtle）。
-- 新建 `functions/lib/packs.ts`：四仓库**完整 artifacts pack**（`artifacts/{zustand/9fed2eb,httpie/2105caa,fastify/0c7413a,preact/c95929d}/pack.json`）经 `with { type:'json' }` 静态导入 + `RepoKnowledgePackSchema.parse` 启动校验；`getPublicPack` = `toPublicPack` 投影。
-- 新建 `functions/lib/coordinator/db.ts`：`createDbLock`（lock_lease：insertIfAbsent token=1 → 过期则按 (lock_key, fencing_token, expires_at) 精确 CAS +1，0 行重读有界重试；释放只置 expires_at 不删行；进程内 token 注册表供被保护写）+ `createDbResourceIntents`（resource_binding：key=`<scope>:<kind>`，五态映射 ready→created / 其余→pending 先 probe；写前 claim lease_token CAS；fingerprint 不符 → `resource_config_changed` 409；attempts 进程内单调）。L12 `coordinator.ts`/`memory.ts` 零改动。
-- 新建 `functions/lib/chat-service.ts`：conversation/message/message_intent/session_intent 读写；beginRequest 幂等（intent 冲突比 fingerprint，异则 409；user message insertIfAbsent 唯一键）；completeRequest（assistant 终稿 + 已校验 citations + outcome accepted）；ensureSession（锁内 pending→创建→CAS ready）；advanceCursor 只前进。
-- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§82）。
+- 新建 `functions/official/`：`cloud-agents.mjs`、`sse.mjs`、`sse-chat/handler.mjs`、`sse-chat/managed-transport.mjs` —— 从本机 Qoder 扩展 assets **逐字节复制**（diff 零差异），相对导入原样可用；零修改。
+- 新建 `functions/lib/server-config.ts`：`CLOUD_AGENTS_ORIGIN`（**空占位，P1 填**）、稳定 `APPLICATION_SCOPE='repopilot-v03'`、服务端固定 `MODEL_ID='qfmodel'`、预算常量（8 轮 / 120s / 15s / 2 重连）。
+- 新建 `functions/lib/ask-config.ts`：`SYSTEM_PROMPT = __ASK_PROMPT__ + 输出格式硬约束`（`__ASK_PROMPT__` 由构建脚本从 ask.md 注入）；六 custom tools（`type:'custom'` + name/description/input_schema，名遍历 `ToolNameSchema.options`）；Agent/Environment 定义 + canonical sha-256 fingerprint + `qsites_*` 匹配 metadata（与官方 ensureCloudResources 方案一致）。
+- 新建 `functions/lib/qca-transport.ts`：`QcaTransport` 适配官方 client——sendEvents POST events；getHistory 有界分页（20 页）；streamEvents = openStream + readSSE，delta/event_start tee 给 `onDelta`，buffered 事件重编码为 L9 可消费 block 并旁路 `onBuffered`（游标/acceptedEventIds）；认证/配置类错误不可恢复，网络类包成 `QcaTransportTimeoutError` 交环对账恢复；合并环 signal 与 interrupt signal。
+- 新建 `functions/lib/ask-dispatch.ts`：L12 `coordinator.ensure` 确保 Agent/Environment（createResource 单次 POST + agent Idempotency-Key；probeExisting = findResources 唯一匹配，多匹配 409）；`service.ensureSession` 锁内建云会话（omit agent.version）；L9 环后台执行；终稿解析 `{answer,citations}` + CitationSchema + checkCitation 只存有效引用；timeout/budget → outcome unknown 不自动重发；interrupt 经 AbortSignal 停上游；LiveRun 快照投影 + watch 生成器（终态补帧保证官方 handler 关流）；官方 handler service 适配面（authorize/info/list/create/get/send/interrupt/watch）。
+- `functions/app.ts`：挂载 `createChatHandler` 于 `/api/chat/*`（先 requireUser）；F2 自有 POST messages 路由由官方 handler 取代；内部构建 dispatch 与共享 fingerprints 活对象。
+- `scripts/build-functions.mjs`：读 `docs/prompts/ask.md`（起点「你是 RepoPilot」）→ esbuild `define: { __ASK_PROMPT__ }`。
+- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§83）。
 
-`packages/schema` / web / pipeline / mock / L12 coordinator 形状零改动；无 DDL、无 SQL 字符串；未接 QCA（dispatch 注入点留空）；未 prepare/publish；未读 `.env`。
+L9 `qca-session.ts` 接口与实现零改动；`packages/schema` / web / pipeline / mock 零改动；未发起任何真实 QCA 调用（origin 空 + 无平台 PAT 本地不可达）；未 prepare/publish；未读 `.env`。
 
 ## 7. 决策
 
-- **pack 携带 = 完整 artifacts pack 进 bundle**：`createTools` 内 `RepoKnowledgePackSchema.parse` 硬校验 `challenges.min(1)`，public pack + `challenges:[]` 适配喂不了它；完整 pack 的 answers 只留服务端，`/api/pack` 回 `toPublicPack` 投影（与 web 静态数据同形）。bundle 1927.9 KiB，四仓库一次冷启动 parse。
-- **六表读写全走契约列名**，无 DDL、无 SQL 字符串、无 supabase SDK 打包（db 客户端由平台注入，lib 只声明最小结构面）。
-- **fencing 落地形状**：lock_lease 的 fencing_token 是锁代次；resource_binding/session_intent 的 lease_token 是行内 CAS 条件。取得锁后第一次写前先把行 lease_token CAS 到当前 token（claim），之后所有写 `.eq('lease_token', T)`；0 行一律 `write_conflict` 409，不当成功。**claim 放在 markCreated/bumpAttempts 内部**（probe 采纳路径不经过 ensurePending，必须在写前补 claim）。
-- **attempts 不持久**：契约 resource_binding 无 attempts 列（红线 2 不许加列），attempts 进程内单调、跨重启以 DB intent_state 对账为准；L12「ensurePending 建新记录置 1」语义在进程内保持。
-- **五态→L12 二态映射**：ready→created；pending/creating/unknown/failed→pending（先 probe 再决定 adopt/重建）。unknown 永不删行；failed 允许 probe 后重建（与官方 rejected 拒绝语义不同，属本应用修复路径，记入记忆供 CN 复核）。
-- **chat 路由 fail-fast 顺序**：dispatch 未注入 → 503 先于 beginRequest，避免 F2 阶段留下无终态的 unknown intent 垃圾。
-- **conversation 创建不做 DB 级幂等**：契约 conversation 表无 idempotency 列；重试创建产生空对话属可接受 PoC 行为（message 级幂等由 message_intent 唯一键保证）。删除对话路由本轮不做（契约只描述删除语义，V0.3 无批量删除需求；SDK delete 面未验证，不猜）。
-- **错误码闭集**：invalid_input 400 / login_required 401（SDK）/ not_found 404 / payload_too_large 413 / request_conflict 409 / write_conflict 409 / lock_busy 409 / resource_config_changed 409 / chat_not_configured 503 / ai_not_configured 503 / service_unavailable 503。provider 原文、SQL、凭证不出边界。
+- **官方资产零修改**：handler 的 create 命令只带 requestId → repoId 走 create URL `?repo=`，由 `service.authorize` 解析进 principal（handler 只校验 principal.id，额外字段透传）；citations 不进官方 snapshot 形状，前端终态后经自有 `GET /api/conversations/:id` 取已校验引用。四个文件 diff 逐字节一致，CN 复核可直接比对扩展 assets。
+- **L9 环 = dispatch 引擎，适配器 tee delta**：环只消费带 id+type 的 buffered 事件（重编码 SSE block）；delta/event_start 经 hooks 进 LiveRun 草稿（按 event_id 累积，event_start 重置），浏览器快照 = DB 终稿 + 草稿 overlay，重连替换语义不重复文本。环的 transport/tools/checkCitation 注入形状不动。
+- **资源确保走 L12 ensure 而非官方 ensureCloudResources**：两者语义等价（单飞/probe 采纳/creating 先落库/unknown 不删），但 L12 形状是 HANDOFF §4 冻结接口；probe 用与官方一致的 `qsites_scope/qsites_kind/qsites_config` metadata，跨实现可互认。agent create 带稳定 Idempotency-Key `repopilot-agent-<fingerprint>`。
+- **提示词单源**：ask.md 正文经构建期 define 注入，仓库内无第二份副本；追加的输出格式硬约束（JSON {answer,citations}、拒答标记 + 空引用）写在 ask-config.ts，属服务端投影契约，不改 ask.md 本体。
+- **终稿投影**：模型终稿按 JSON 解析 → CitationSchema 形状校验 → checkCitation 逐条校验，只存有效引用；解析失败 = 原文投影 + 零引用（不臆造）。拒答标记由提示词约束，服务端不强改文案。
+- **origin 空占位是停点的合规替代**：派发词禁 Sites MCP，`get_context` 不可调；配置留空 + 未配置稳定 503，P1 由 CN 会话读 `runtime.cloudAgents.apiOrigin` 逐字填入（§5 已登记）。不用管理 origin/文档示例顶替。
+- **模型固定 `qfmodel`**：台账既有启用模型；不随请求选模型，保证 fingerprint 稳定。P3 联调若该模型不可用，属配置修复（改 server-config 一处 + fingerprint 变化 → 新绑定），不在本轮猜。
+- **interrupt 语义**：abort 合并 signal 停上游；run 置 interrupted 后环的恢复/终态不再覆盖（state guard）；outcome 置 unknown 留对账。快照 state failed/interrupted 时补一条 assistant 终态消息供前端渲染错误态。
+- **watch 跨实例降级**：LiveRun 是进程内投影；无 live run 时 watch 轮询 DB（1s），pending（unknown intent）保持可恢复态，前端以新 requestId 显式重试。单实例 PoC 假设记入记忆。
 
 ## 8. 验证证据
 
@@ -881,6 +884,16 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - 源码 secret 自检：`QODER_PAT|QODER_DATABASE|secret` 在 functions/lib/* 与 app.ts 零命中。
 - **测试全部待用户**；零平台写、零 QCA、零 credits。DB 路由的真实行为只能部署后验（本地无平台 SDK）。
 
+### 8.45 V0.3 F3 交付证据（2026-11-26，执行方本地编译门槛，**不是用户验收**）
+
+- 官方资产复制：`diff` 扩展 assets ↔ `functions/official/` 四文件零差异（COPIES-IDENTICAL）。
+- `npm run build:functions`：`functions/dist/app.mjs 2004.8 KiB` + index.ts copied。
+- typecheck×2 通过；web build ✓ built in 1.74s，`scan-secrets: PASS (147 text files scanned, 0 hits)`。
+- `deno check functions/app.ts`（全路径）通过。首轮 10 个类型错误已修（qca-session 相对路径、chatFail never 标注、authorize 返回类型、readSSE signal 结构面），复跑零错误。
+- bundle node 判定（UTF-8 安全，esbuild 非 ASCII 转义为 \uXXXX，grep 中文会假阴性）：提示词起点「你是 RepoPilot 的开源项目学习教练」✓、拒答标记「超出当前仓库范围」✓、输出格式硬约束 ✓、六工具名 ✓、`type:"custom"` ✓。
+- 边界自检：裸 workspace/zod/node: import 0；`_qoder` 在 app.mjs 0；DDL 字符串 0；`qca-session.fixtures` 0（mock 不进生产）；`QODER_PAT` 在 bundle 仅 1 处 = 官方 client 的 `Deno?.env.get`，本仓库 TS 源码零读取（仅注释提及）。
+- **零真实 QCA**：origin 空占位 + 本地无平台 PAT，未发起任何网络调用；未跑测试；零平台写、零 credits。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -914,8 +927,8 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 1. **V0.3 剩余（2026-11-26 D0 重排，任务编号见 TASKS「当前派发」）**：~~身份探针~~ 已过（§8.37）→ ~~红线 1 修订~~ 已获批（§8.38）→ ~~建站+后端+PAT~~ 已完成（§8.40）→ ~~DB 迁移~~ 已完成（§8.42）→ 剩余：
    - ~~**F1** Function 可部署骨架 + 依赖打包~~ **已完成（2026-11-26，§8.43）**。
    - ~~**F2** 认证 + DB + coordinator 持久化 + 静态 pack 只读~~ **已完成（2026-11-26，§8.44）**。
-   - **F3** QCA transport + SSE + dispatch + evidence（官方 `cloud-agents.mjs`/`sse.mjs` 复制进部署目录；`QODER_PAT` 只在 Function 读；执行方不发起真实 QCA）← 当前。
-   - **F4** 前端真实模式接入（AskView 走真实 Function 端点，mock 仅 dev 开关保留）。
+   - ~~**F3** QCA transport + SSE + dispatch + evidence~~ **已完成（2026-11-26，§8.45；origin 空占位待 P1 填）**。
+   - **F4** 前端真实模式接入（AskView 走真实 Function 端点，mock 仅 dev 开关保留）← 当前。
    - **P1** 平台 Function 草稿：CN 会话 + 用户每步点头；先 `get_database_schema(refresh:true)` 拿新 `schemaRef`，再 `prepare_site`（Function 目录 + `databaseAccess: read_write` + 新 schemaRef），记录 actionId，不发布。
    - **P2** 公开发布：同一 actionId `publish_site` → `get_publish_status` → `show_publish_confirmation`；公开发布单独获用户点头。
    - **P3** 真实 QCA 联调 + 用户验收：10 题 ≥9/10 有效引用、域外拒答、无密钥、缺 PAT 稳定错误、刷新/重连不重发、会话隔离、并发首用一套资源、credits/延迟记账。
@@ -997,6 +1010,10 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **F2 已落地（2026-11-26，连续执行第 2/4 条）**：六表读写层 = `functions/lib/chat-service.ts` + `coordinator/db.ts`；锁 = lock_lease 单行 CAS（insert token=1 / 过期精确匹配旧值 +1 / 释放置过期不删行），行内 fencing = lease_token claim 后所有写 `.eq`；**claim 必须在 markCreated/bumpAttempts 内部做**（probe 采纳路径绕过 ensurePending）。attempts 无契约列 → 进程内单调。五态→L12 二态：ready→created，其余→pending 先 probe；failed 允许 probe 后重建（与官方 rejected 拒绝语义不同，CN 复核点）。chat fail-fast：dispatch 未注入先 503 再无任何写。conversation 创建无 DB 级幂等（契约无列）；删除路由未做（SDK delete 面未验证）。
 - **pack 携带定稿**：bundle 完整 artifacts pack（createTools 硬校验 challenges.min(1)），`/api/pack` 回 toPublicPack；答案只留服务端。bundle ≈1.93 MiB，P1 prepare 时若平台有 Function 体积上限需复核（未验证项）。
 - **F2 错误码闭集**：invalid_input/login_required/not_found/payload_too_large/request_conflict/write_conflict/lock_busy/resource_config_changed/chat_not_configured/ai_not_configured/service_unavailable；DB provider 错误一律 service_unavailable 503，原文不出边界。
+- **F3 已落地（2026-11-26，连续执行第 3/4 条）**：官方四资产零修改在 `functions/official/`；chat HTTP 面 = 官方 `createChatHandler` 挂 `/api/chat/*`；repoId 经 create URL query → authorize 解析（handler 不改）；citations 不进 snapshot，前端终态后 GET `/api/conversations/:id` 取。L9 环零改动作引擎；transport 适配器 tee delta（event_start 重置草稿、event_delta 按 event_id 累积）、buffered 重编码进环；快照 = DB 终稿 + 草稿 overlay → 重连替换不重复。资源确保走 L12 ensure + qsites_* metadata（与官方互认）；agent Idempotency-Key = `repopilot-agent-<fp>`。
+- **F3 关键坑**：① esbuild 非 ASCII 输出转义为 `\uXXXX`（大写 hex），**grep 中文判 bundle 内容必假阴性**，用 node includes + 按字符转义比对；② `declare const __X__` + esbuild define 可从 ask.md 单源注入提示词，deno check 认 ambient 声明；③ never 返回的箭头函数要 `const f: (x)=>never = ...` 显式标注才触发 TS 控制流收窄；④ 官方 sse.mjs readSSE 的 JSDoc 没标 signal 参数（实现支持），TS 侧补结构面 cast；⑤ qca-session.ts 在 functions/lib/ 下，lib 内导入用 './' 不是 '../'。
+- **F3 待平台项**：`CLOUD_AGENTS_ORIGIN` 空占位（P1 填 get_context.runtime.cloudAgents.apiOrigin，禁管理 origin 顶替）；`MODEL_ID='qfmodel'` 待 P3 确认启用；LiveRun 进程内投影 = 单实例假设，多实例时 watch 降级 DB 轮询（pending 可恢复，不重发）。
+- **F3 预算/配额**：maxToolRounds 8、maxDurationMs 120s、streamTimeout 15s、maxReconnects 2；每对话单活 run（conversation_busy 409）；prompt ≤4000（官方 handler）；acceptedEventIds 上限 500；终稿/草稿 ≤32000 字符。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。

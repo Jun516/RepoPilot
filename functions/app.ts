@@ -1,7 +1,9 @@
 import { ToolNameSchema } from '@repopilot/tools'
+import { createChatHandler } from './official/sse-chat/handler.mjs'
+import { createAskDispatch } from './lib/ask-dispatch.ts'
 import { createCoordinator } from './lib/coordinator/coordinator.ts'
 import { createDbLock, createDbResourceIntents } from './lib/coordinator/db.ts'
-import { createChatService, type ConversationRecord } from './lib/chat-service.ts'
+import { createChatService } from './lib/chat-service.ts'
 import { AppError, fail } from './lib/errors.ts'
 import { isUuid, type DbClient } from './lib/db.ts'
 import { getPublicPack, REPO_IDS, repoSummaries } from './lib/packs.ts'
@@ -12,22 +14,10 @@ export interface SiteContext {
   user?: { id: string } | null
 }
 
-// F3 注入真实 QCA 派发；未注入时 chat 路由稳定 503，不做任何持久化写。
-export interface ChatDispatch {
-  start(input: {
-    ownerId: string
-    conversation: ConversationRecord
-    requestId: string
-    prompt: string
-  }): Promise<void>
-}
-
 export interface AppDeps {
   db: DbClient
   requireUser: (ctx: SiteContext) => { id: string }
   BackendError: new (code: string, status: number) => Error
-  dispatch?: ChatDispatch
-  resourceFingerprints?: Record<string, string>
 }
 
 export function stripFunctionPrefix(pathname: string): string | undefined {
@@ -76,19 +66,15 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
   }
 }
 
-function requestIdHeader(request: Request): string {
-  const value = request.headers.get('idempotency-key')
-  if (!isUuid(value)) fail('invalid_input', 400)
-  return value
-}
-
 export function application(deps: AppDeps) {
   const leases = createDbLock(deps.db)
-  const intents = createDbResourceIntents(deps.db, leases, {
-    fingerprints: deps.resourceFingerprints ?? {},
-  })
+  // 活对象：ask-dispatch 的 ensureConfig 解析定义后填入 fingerprint。
+  const fingerprints: Record<string, string> = {}
+  const intents = createDbResourceIntents(deps.db, leases, { fingerprints })
   const coordinator = createCoordinator({ lock: leases.lock, intents })
   const service = createChatService({ db: deps.db, coordinator, leases })
+  const dispatch = createAskDispatch({ service, coordinator, fingerprints })
+  const chat = createChatHandler({ service: dispatch.serviceAdapter })
 
   async function route(ctx: SiteContext): Promise<Response> {
     const { request } = ctx
@@ -105,6 +91,13 @@ export function application(deps: AppDeps) {
     if (path === '/api/pack' && request.method === 'GET') {
       const repoId = url.searchParams.get('repo') ?? ''
       return json(getPublicPack(repoId))
+    }
+
+    // 官方 SSE chat handler（零修改复制）：/api/chat/config|conversations|.../messages|events|interrupt。
+    // owner 仍只来自 SDK requireUser；handler 内部再做 authorize 谓词。
+    if (path.startsWith('/api/chat/')) {
+      const user = deps.requireUser(ctx)
+      return await chat(request, user)
     }
 
     // 以下路由全部 requireUser；owner 只来自平台 SDK，忽略浏览器提交的任何 owner 字段。
@@ -125,31 +118,11 @@ export function application(deps: AppDeps) {
       return json({ conversation }, 201)
     }
 
-    const detail = path.match(/^\/api\/conversations\/([0-9a-f-]{36})(\/messages)?$/)
-    if (detail && isUuid(detail[1])) {
+    const detail = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/)
+    if (detail && isUuid(detail[1]) && request.method === 'GET') {
       const conversation = await service.getConversation(user.id, detail[1])
-      if (!detail[2] && request.method === 'GET') {
-        const messages = await service.listMessages(user.id, conversation.id)
-        return json({ conversation, messages })
-      }
-      if (detail[2] === '/messages' && request.method === 'POST') {
-        if (!deps.dispatch) fail('chat_not_configured', 503)
-        const requestId = requestIdHeader(request)
-        const body = await readJson(request)
-        const text = body['text']
-        if (typeof text !== 'string') fail('invalid_input', 400)
-        const begun = await service.beginRequest(user.id, conversation, requestId, text)
-        if (begun.kind === 'replay') {
-          return json({ requestId, status: begun.deliveryOutcome })
-        }
-        await deps.dispatch.start({
-          ownerId: user.id,
-          conversation,
-          requestId,
-          prompt: text.trim(),
-        })
-        return json({ requestId, status: 'pending' }, 202)
-      }
+      const messages = await service.listMessages(user.id, conversation.id)
+      return json({ conversation, messages })
     }
     fail('not_found', 404)
   }
