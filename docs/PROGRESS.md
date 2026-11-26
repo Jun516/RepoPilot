@@ -1095,3 +1095,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **待用户实测判定**：第 12 帧拆分解读（帧 11 保留 + 帧 12 追加，FULL_TEXT 尾部 = 规格句）；pack 未加载边界自造 issue 文案（理论不可达）；点击失败后 chip 被降级提示替换；J8 第 4 条强化断言（chip 在文本外）；`.source-path` trim 读取（先例一致）。详见 HANDOFF §7/§8.32。
 
 **平台侧**：未新增事项，未结仍 6 条；零 QCA/SQL/平台操作/credits，未读 pipeline/.env。
+
+## 67. V0.3 · L11 CN 只读复核（2026-11-26，`233b861`，纯文档轮）
+
+**结论：与规格一致，未发现需返修缺陷；测试未跑，归用户。** 范围恰好 8 文件（6 授权 + lockfile 一行 + 两文档），schema/artifacts/pipeline/functions 零改动。
+
+**只读探针（非测试）**：① mock `CITATIONS` 六条与 TASKS 表逐字一致，对照 artifacts 与 `web/public/data` 两套 pack，路径/行界/锚点 6/6 通过，commit 三仓库一致 → ALL_CITATIONS_OK；J7 用 public pack（无 answer）校，非同义反复。② FRAMES 仍 12 帧，帧 12 追加句使 FULL_TEXT 尾部恰为规格句一次；**裁定接受**该拆分解读（整句替换会重复帧 11 前缀）。③ ask-check diff 仅注释/import + J7–J10 追加块，既有 J1–J6 零改动；11 处 `r.ok` 源码展开运行时 17 条，43+17=60、8571+17=8588 算术自洽。④ J10 时序稳定：`switchRepo` 等 `.repo-badge a`，该节点只在 pack 加载成功后渲染，点击时必为 httpie pack。⑤ ask-check 直接 import `packages/evidence/src/index.ts`，本机 `node v22.18.0` 探针 IMPORT_OK；**脚本要求 Node ≥22.18**。
+
+**未修顺手项**：`ask-check.mjs:281` 旧「CDP Fetch」注释仍在（§9 既有条目，不阻塞）。**下一步**：用户按 HANDOFF §8.32 复跑并走查，签字后 L11 关闭、V0.3 本地地基完成。

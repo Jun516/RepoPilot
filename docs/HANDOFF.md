@@ -1412,3 +1412,17 @@ J2 console/pageerror 闭集豁免后 = 0          → pageerror=0 违规console=
 **红旗**：端口占用报错 → 先停外部 `npm run dev/preview/mock:sse`；J7 任一条 issue 非 0 = 引用表与 artifacts 失配（若 artifacts 重生成需同步复核引用表）；J10 出现 `.source-view` = openSource 被误调用；J1/J2/J3 文本全等 FAIL = chip 误入 `.ask-msg-text`。
 
 **待用户实测判定（规格未写清处，未自行扩大范围）**：① 第 12 帧拆分解读（帧 11 保留 + 帧 12 追加新句，FULL_TEXT 尾部 = 规格句；见 §7）；② pack 未加载边界的自造 issue 文案（理论不可达）；③ 点击失败后 chip 被降级提示替换（规格未规定保留 chip）；④ J8 第 4 条强化断言（规格三条之外）；⑤ `.source-path` trim 读取（先例一致）。
+
+### 8.33 V0.3 L11 CN 只读复核（2026-11-26，`233b861`，**不是用户验收**）
+
+**结论：交付与规格一致，1 条规格措辞按意图裁定接受；未发现需返修缺陷；测试未跑，归用户。**
+
+- **范围**：恰好 8 文件（6 授权 + lockfile 一行 + HANDOFF/PROGRESS）；schema / artifacts / pipeline / functions / 演示层零改动，工作区干净。
+- **引用表**：mock `CITATIONS` 六条与 TASKS 表格逐字一致。只读探针（非测试）对照 artifacts 与 `web/public/data` 两套 pack：6/6 路径存在、`endLine ≤ lineCount`、anchor 为区间原文子串；commit `9fed2eb / 2105caa / 0c7413a` 三处一致 → **ALL_CITATIONS_OK**。J7 用服务端 public pack（`has_answers=false`）校，非同义反复。
+- **帧**：FRAMES 仍 12 帧；帧 11「真实问答由平台侧」保留，帧 12 =「在后续版本接入。以下引用为固定示例，点击可跳转对应源码。」→ FULL_TEXT 尾部恰为规格句且只出现一次。**裁定：接受**（若整句替换帧 12 会重复「真实问答由平台侧」，属我方规格措辞不精确）。
+- **AskView**：chip 与降级提示为 `.ask-msg-text` 兄弟节点（J1 文本全等不受影响）；done 时用当前 pack `repo.commit` 盖章后过 `checkCitation`；点击 chip 用当前 pack 复核，失败 patch issues 且不调 `openSource`；retry 清空 citations。
+- **ask-check**：diff 仅注释/import 行 + J7–J10 追加块，既有 J1–J6 零改动；源码中 11 处 `r.ok` 展开为运行时 17 条（J7 循环 6 + J8 4 + J9 4 + J10 2 + `assertClean` 1）；43+17=60、8571+17=8588 算术自洽。
+- **J10 时序**：`switchRepo` 等待 `.repo-badge a`，该节点仅在 pack 加载成功后渲染（`TopBar.tsx:127-136`），点击时 pack 必为 httpie，不存在「旧 pack 误通过」竞态。
+- **运行时探针**：ask-check 直接 `import '../../packages/evidence/src/index.ts'`（Node 原生 type stripping）；本机 `node v22.18.0` 只读探针 `IMPORT_OK function`。**该脚本要求 Node ≥22.18**（v24 亦可）；低于此的 Node 22 会在 import 处失败，与产品代码无关。
+- **其他**：全仓 grep 旧第 12 帧文案仅 mock 一处（已改）；lockfile 仅一行；`packages/evidence` 的 schema 引用是 type-only，被擦除，运行时不解析 zod。
+- **顺手发现（未修，不阻塞）**：`ask-check.mjs:281` 小节标题仍写「CDP Fetch 掐断在途 /ask」（§9 既有条目；本轮授权文件已动却未顺手改注释）。
