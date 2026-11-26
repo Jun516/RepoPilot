@@ -1123,3 +1123,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **落库与连带改动**：`artifacts/preact/c95929d/` 四件套 + `web/public/data/preact/{pack,answer-key}.json` + manifest 四仓库全 `semantic:qca`；仅两处「恰含三仓库」清单断言改四（`demo-engine-check`、`demo-mechanism-check`），`three-repo-check` 按 manifest 自动 +14，`demo-engine-check` 对 preact 全量跑。mock `CITATIONS` / `OPEN_FIXTURES` / J7 / 布局重叠与机制专项仍固定三仓库（已知故意不扩，见 HANDOFF §9）。
 
 **证据边界**：以上均为生成报告与只读工具结果，执行方按测试纪律零测试（只 typecheck×2 + build）；防线 14/14 为生成侧报告值；全量基线以用户 `npm run verify` 实测为准，执行方不猜数。**平台未结 6 → 5 条。**
+
+## 70. V0.3 · 首轮 verify 12/13：scan-secrets 误报修复（2026-11-26，Qoder CN，非用户验收）
+
+**现象**：用户 `npm run verify` 12/13，唯一 FAIL = `ask-check.mjs`（栈顶 `buildWeb → web build 失败（exit 1）`）；其余 12 脚本 PASS，含四仓库 manifest 断言。
+
+**根因**：web build = `vite build && node ../scripts/scan-secrets.mjs`。vite 成功（463 modules）；scan-secrets 命中 preact 产物 3 个文件（artifacts pack:8786 / public-pack:8762 / web public pack:8762），内容唯一 = `debug/src/check-props.js` 的 React prop-types 哨兵 `ReactPropTypesSecret = 'SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED'`，属 generic-secret-assignment 误报。ask-check 用 `stdio:'ignore'` 吞了构建输出，终端只剩 exit 码。
+
+**修复**：`scripts/scan-secrets.mjs` 占位豁免加 `do[-_]?not[-_]?pass`；补真阴性用例「prop-types 哨兵常量」；`EXPECTED_MIN_CASES` 17→18。未排除 artifacts/public data、未改工件、未改正则阈值。
+
+**复跑证据（编译门槛）**：`npm run build --workspace=@repopilot/web` → scan-secrets PASS（129 文件 0 命中）、exit 0。**用户复跑 `npm run verify` 应恢复 13/13；总断言数以实测为准，不猜数。** 平台未结仍 5 条。

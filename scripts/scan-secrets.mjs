@@ -43,7 +43,8 @@ const PATTERNS = [
 ];
 
 // 占位值豁免：文档/示例里的假值不算泄漏（阈值与豁免规则由自测锁定）
-const PLACEHOLDER_RE = /(your[-_]|my[-_]|example|placeholder|changeme|redacted|xxxxx|\$\{|<[^>]*>)/i;
+// do-not-pass 家族 = React prop-types 哨兵常量（SECRET_DO_NOT_PASS_...），属已知假值
+const PLACEHOLDER_RE = /(your[-_]|my[-_]|example|placeholder|changeme|redacted|xxxxx|do[-_]?not[-_]?pass|\$\{|<[^>]*>)/i;
 
 /** 对一段文本逐行匹配，返回 { line, pattern }；绝不返回命中原文。 */
 function findHits(text) {
@@ -127,7 +128,7 @@ function exitCodeFor(hits) {
 }
 
 // —— 自测（L4 口径：负例必须命中预期防线消息；前置条件缺失显式 FAIL，绝不静默跳过）——
-const EXPECTED_MIN_CASES = 17;
+const EXPECTED_MIN_CASES = 18;
 
 function runSelfTest() {
   const cases = [];
@@ -175,13 +176,17 @@ function runSelfTest() {
   expectHit('负例 generic-secret-assignment', assignSample, 'generic-secret-assignment');
   expectHit('负例 private-key-header', pemSample, 'private-key-header');
 
-  // 7–10：真阴性（阈值 / 占位豁免 / 词内前缀不误报）
+  // 7–11：真阴性（阈值 / 占位豁免 / 词内前缀不误报 / prop-types 哨兵）
   expectClean('真阴性 短前缀不足阈值', P_PAT + 'abc12');
   expectClean('真阴性 your- 占位值', 'api_' + 'key: "your-' + 'api-' + 'key-' + 'here-123456"');
   expectClean('真阴性 example 占位值', 'token = "EXAMPLE' + 'TOKEN' + 'abcdef123456"');
   expectClean('真阴性 词内前缀子串', 'risk-management-task-list dept-ops');
+  expectClean(
+    '真阴性 prop-types 哨兵常量',
+    'ReactPropTypes' + 'Secret = ' + "'SECRET_" + 'DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED' + "'",
+  );
 
-  // 11：输出格式——只含 路径:行号:模式名，不含命中原文，行号正确
+  // 12：输出格式——只含 路径:行号:模式名，不含命中原文，行号正确
   {
     const text = 'first line\n' + patSample + '\nthird line';
     const hits = findHits(text);
@@ -196,7 +201,7 @@ function runSelfTest() {
     );
   }
 
-  // 12–16：文件级扫描（临时目录建在系统 tmp，用后即删，绝不进仓库）
+  // 13–17：文件级扫描（临时目录建在系统 tmp，用后即删，绝不进仓库）
   let tmp = null;
   let tmpClean = null;
   try {
@@ -210,14 +215,14 @@ function runSelfTest() {
     writeFileSync(path.join(tmpClean, 'readme.txt'), 'plain text, nothing sensitive\n');
 
     const r = scanTree(tmp);
-    // 12：普通文件负例被检出，路径/行号/模式名全对
+    // 13：普通文件负例被检出，路径/行号/模式名全对
     const h = r.hits[0];
     cases.push(
       r.hits.length === 1 && h.file === 'leak.txt' && h.line === 2 && h.pattern === 'qoder-pat'
         ? 'PASS 文件级负例 → leak.txt:2:qoder-pat 被真实拒绝'
         : `FAIL 文件级负例 → 期望恰 1 条 leak.txt:2:qoder-pat，实际 ${r.hits.length} 条`,
     );
-    // 13：.env 按路径排除——内容从未被读取、路径不出现在输出
+    // 14：.env 按路径排除——内容从未被读取、路径不出现在输出
     const envRead = r.readFiles.some((p) => p === '.env' || p.endsWith('/.env'));
     const envInOutput = r.hits.some((x) => x.file.includes('.env'));
     cases.push(
@@ -225,14 +230,14 @@ function runSelfTest() {
         ? 'PASS env 排除 → 未读取内容（readFiles 无 env），输出无 env 路径'
         : `FAIL env 排除 → read=${envRead} skipped=${r.envSkipped} inOutput=${envInOutput}`,
     );
-    // 14：node_modules 与锁文件被排除
+    // 15：node_modules 与锁文件被排除
     const excludedRead = r.readFiles.some((p) => p.startsWith('node_modules/') || p === 'package-lock.json');
     cases.push(
       !excludedRead && r.hits.length === 1
         ? 'PASS 目录/锁排除 → node_modules 与锁文件未扫描'
         : 'FAIL 目录/锁排除 → 排除项被扫描或产生额外命中',
     );
-    // 15–16：两态退出码语义
+    // 16–17：两态退出码语义
     const rc = scanTree(tmpClean);
     cases.push(exitCodeFor(rc.hits) === 0 ? 'PASS 退出码 干净树 → 0' : 'FAIL 退出码 干净树 → 非 0');
     cases.push(exitCodeFor(r.hits) === 1 ? 'PASS 退出码 命中树 → 1' : 'FAIL 退出码 命中树 → 非 1');
@@ -250,7 +255,7 @@ function runSelfTest() {
     }
   }
 
-  // 17：拆分构造生效——扫描器自身源码 0 命中
+  // 18：拆分构造生效——扫描器自身源码 0 命中
   {
     const own = readFileSync(SELF_PATH, 'utf8');
     const hits = findHits(own);

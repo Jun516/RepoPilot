@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**——执行方 = Qoder CN 本仓库（豆包额度不足退出，千问 token plan 接回）。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**同日完成第 4 仓库 preact 11.2.0 真实 QCA 泛化验证（见 §8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）**；第 4 仓库事项关闭，平台未结 **5 条**；下一站 = 平台侧四步（归 CN）。）
+> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**——执行方 = Qoder CN 本仓库（豆包额度不足退出，千问 token plan 接回）。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**同日完成第 4 仓库 preact 11.2.0 真实 QCA 泛化验证（见 §8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）**；用户首轮全量回归 12/13，唯一失败为 scan-secrets 误报 preact 源码里的 React prop-types 哨兵常量，已按占位豁免修复并复跑 build 干净（自测 17→18 例，见 §8.36）；第 4 仓库事项关闭，平台未结 **5 条**；下一站 = 平台侧四步（归 CN）。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
@@ -305,9 +305,10 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - `pipeline/src/generate.ts`：`modulesPrompt` 与 `partialModulesPrompt` 的 `keySymbols` 一行改为「必须是 1–5 个对象的数组，元素形状固定 {name,path,line}，禁止只写名称字符串；三个字段必须与下方符号索引完全一致，例如 [{"name":"符号名","path":"文件路径","line":行号}]」。这是首跑 `schema_mismatch` 的直接修复。
 - 新工件：`artifacts/preact/c95929d/{pack,public-pack,answer-key,generation-report}.json`；同步 `web/public/data/preact/{pack,answer-key}.json`；`web/public/data/index.json` manifest 增第 4 项（四仓库均 `semantic=qca`）。
 - `scripts/verify/demo-engine-check.mjs`、`scripts/verify/demo-mechanism-check.mjs`：两处「manifest 恰为三个仓库」断言更新为四仓库（加入 preact；语义仍是全等 + 全 qca）。
-- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§69）。
+- `scripts/scan-secrets.mjs`（用户首轮 verify 后补修）：占位豁免新增 `do[-_]?not[-_]?pass` 家族；新增真阴性自测用例「prop-types 哨兵常量」；`EXPECTED_MIN_CASES` 17→18。未改扫描范围、未排除 artifacts/public data、未动任何工件。
+- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§69、§70）。
 
-schema / SCHEMA_VERSION / `packages/schema` / functions / web 业务源码零改动；未扩展 mock `CITATIONS`，未给 preact 加 open fixture。真实 QCA 由用户指令触发；执行方未跑任何测试脚本、未起 dev/preview，仅 typecheck×2 + web build。
+schema / SCHEMA_VERSION / `packages/schema` / functions / web 业务源码零改动；未扩展 mock `CITATIONS`，未给 preact 加 open fixture。真实 QCA 由用户指令触发；执行方未跑任何测试脚本、未起 dev/preview，仅 typecheck×2 + web build（含 scan-secrets 门禁；修复后复跑 PASS 129 文件 0 命中）。
 
 ## 7. 决策
 
@@ -319,10 +320,11 @@ schema / SCHEMA_VERSION / `packages/schema` / functions / web 业务源码零改
 - **mock 引用表不扩**：L11 的 `CITATIONS` 是写死表 + J7 全等断言，扩 preact 需要新表与新断言；本轮只做生成泛化，不混入问答覆盖。preact 问答应为空引用是已知边界。
 - **验证断言只改 manifest 全等两处**：`three-repo-check` 按 manifest 自动纳入 preact（+14 项），`demo-engine-check` 也按 manifest 遍历；`layout-overlap` / `demo-mechanism` / `ask-check` 的固定三仓库专项保持不动，preact 不进入这些专项。
 - **clone 网络绕过不改 git config**：用一次性 `git -c "http.https://github.com/.proxy=" clone ...` 预填入 `pipeline/.cache/preact`（gitignored），pipeline 的 `ensureRepo` 见 `.git` 即跳过联网；未修改 `.gitconfig`。
+- **scan-secrets 按「已知假值」收窄，不排除 artifacts**：preact `debug/src/check-props.js` 内嵌 React prop-types 哨兵 `SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED`（44 字符）撞上 generic-secret-assignment 正则。处理方式 = 把它归入占位豁免（`do-not-pass` 短语）并补自测用例，而不是把 `artifacts/` 或 `web/public/data/` 整目录排除——门禁对生成产物继续生效；未改工件内容。
 
 ## 8. 验证证据
 
-**V0.3 第 4 仓库 preact（2026-11-26）**：真实 QCA 生成证据见 **§8.35**；执行方零测试，用户需自行复跑。
+**V0.3 第 4 仓库 preact（2026-11-26）**：真实 QCA 生成证据见 **§8.35**；首轮 verify 的 scan-secrets 误报修复见 **§8.36**；执行方零测试，用户需自行复跑。
 
 **V0.3 L11（2026-11-26，本地实现完成）**：按用户 2026-11-26 裁定，执行方**未跑任何测试**（ask-check / mobile-overflow / layout-overlap / 防线 / 全量 verify 一律未跑，实现中途未起 dev/preview/mock）。仅收尾编译门槛：`npm install`（lockfile 链接条目）+ typecheck×2 + web build 通过。J7–J10 共 17 条新断言已写进 ask-check 供用户实测；预期基线 8571 + 17 = **8588（算术预期，非实测）**。交付证据与用户必跑清单见 **§8.32**。下列 §8.1–§8.31 保留历史（L10 签字基线 8571 见 §8.31）。
 
@@ -757,6 +759,18 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 2. 红旗：preact 选不中/切换后空白；模块节点 ≠ 12；挑战 ≠ 12；源码树缺 `hooks/src`、`compat/src`、`debug/src` 前缀；`type-definitions` 卡片点击报错；任何 console error；manifest 不是四仓库。
 3. 已知边界：preact 问答无引用 chip（mock 表未扩）；开放题 fixture 开关在 preact 下隐藏（L3 fixture 仅三仓库）。
 
+### 8.36 用户首轮 verify 12/13：ask-check 内 web build 被 scan-secrets 误报拦截 → 修复（2026-11-26）
+
+**现象**：用户 `npm run verify` 12/13 PASS，唯一 FAIL = `ask-check.mjs`，栈顶 `buildWeb (ask-check.mjs:97)` → `web build 失败（exit 1）`；其余 12 脚本全 PASS（含 three-repo-check / demo-engine-check / demo-mechanism-check 的四仓库断言）。
+
+**根因**：web `build` = `vite build && node ../scripts/scan-secrets.mjs`。vite 构建成功（463 modules）；scan-secrets 在 preact 产物报 3 处 `generic-secret-assignment`（`artifacts/preact/c95929d/pack.json:8786`、同目录 `public-pack.json:8762`、`web/public/data/preact/pack.json:8762`），命中内容唯一：`debug/src/check-props.js` 的 `ReactPropTypesSecret = 'SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED'`（React prop-types 著名哨兵，非凭据）。ask-check 的 buildWeb 用 `stdio:'ignore'`，子进程输出被吞，终端只剩 exit 码。
+
+**修复**：`scripts/scan-secrets.mjs` 占位豁免加 `do[-_]?not[-_]?pass`；新增真阴性用例「prop-types 哨兵常量」，`EXPECTED_MIN_CASES` 17→18（自测总数为算术预期，执行方未跑）。不排除 artifacts / public data 整目录，未改任何工件内容。
+
+**复跑证据（编译门槛）**：`npm run build --workspace=@repopilot/web` → `scan-secrets: PASS (129 text files scanned, 0 hits)`，退出 0。
+
+**用户复跑**：`npm run verify` 应恢复 13/13；总断言数仍以实测输出为准（preact 使 three-repo-check / demo-engine-check 项数上浮，不猜数）。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -781,7 +795,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **用户先跑回归**：`npm run verify` + 人工走查 preact（红旗清单见 §8.35）。重点看 manifest 四仓库断言、`three-repo-check` 自动多跑 preact、`demo-engine-check` 对 preact 的完整引擎检查；测试全部归用户，执行方不代跑。
+1. **用户重跑回归**：首轮 12/13 的唯一失败（scan-secrets 误报）已修复（§8.36），重跑 `npm run verify` 应 13/13；再人工走查 preact（红旗清单见 §8.35）。重点看 manifest 四仓库断言、`three-repo-check` 自动多跑 preact、`demo-engine-check` 对 preact 的完整引擎检查；测试全部归用户，执行方不代跑、不报实测条数。
 2. **泛化结论收口**：用户实测通过后，把 preact 纳入 V0.3 演示范围，并按真实断言总数更新 AGENTS/HANDOFF 基线（不猜数）。
 3. **产品裁定**：是否保留 `.d.ts` 类型模块；是否把 mock 引用表/J7、open fixture、布局重叠与机制专项扩展到 preact（§9）。
 4. **平台侧四步**（归 CN）：Sites 后端 + 平台 PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调；平台未结 **5 条**。
@@ -821,6 +835,8 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **产物落库路径**：`artifacts/preact/c95929d/{pack,public-pack,answer-key,generation-report}.json` → 复制 `pack.json`/`answer-key.json` 到 `web/public/data/preact/`；`web/public/data/index.json` 四仓库全 `semantic:qca`。public pack 已剥答案、answer-key 12 条对齐。
 - **verify 脚本连带变化（执行方未跑，用户实测为准）**：只有两处「恰含三仓库」清单断言改成四仓库（`demo-engine-check.mjs`、`demo-mechanism-check.mjs`）；`three-repo-check` 按 manifest 动态遍历会自动 +14 断言；`demo-engine-check` 的 `checkRealRepo` 也对 preact 全量跑。`layout-overlap`/`demo-mechanism` 真实仓库循环、`ask-check` J7、mock `CITATIONS`、`OPEN_FIXTURES` 仍是固定三仓库——这是已知故意不扩的面，别误判为回归。
 - **证据边界（重复强调）**：以上所有数字来自生成报告与执行方只读工具，**不是用户验收**；全量断言总数以用户 `npm run verify` 实测为准，执行方不猜、不更新基线。
+- **scan-secrets 会扫生成产物里的上游源码（首轮 verify 实证）**：pack 内嵌 sources，第三方仓库可能自带已知假值——preact `debug/src/check-props.js` 的 React prop-types 哨兵 `SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED` 撞 generic-secret-assignment，导致 web build 门禁失败、ask-check 报「web build 失败（exit 1）」。正确修法 = 加进 `PLACEHOLDER_RE`（`do-not-pass` 家族）+ 补自测用例 + 同步 `EXPECTED_MIN_CASES`（现 18），**不要**排除 artifacts/public data 整目录，也不要改工件内容。
+- **ask-check 的 buildWeb 用 `stdio:'ignore'`**：build 失败只回 exit 码，看不到 stderr。诊断时手动跑 `npm run build --workspace=@repopilot/web` 看尾部（vite 成功后失败基本都在 scan-secrets）。
 - **下一步**：用户跑 `npm run verify` + preact 人工走查（红旗清单 §8.35）；通过后把 preact 纳入 V0.3 演示范围并按实测总数更新基线。平台侧四步（Sites 后端 + PAT → DB 迁移 → 公开发布 → 真实 QCA 问答联调）归 CN；平台未结 **5 条**（第 4 仓库事项已关闭）。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
