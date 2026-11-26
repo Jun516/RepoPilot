@@ -1055,3 +1055,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **mock 固定回复语义经用户确认**：任何 prompt 均返回同一 12 帧固定脚本（`mock-sse.mjs:15-29` 写死；`:77-91` 只对不带 Last-Event-ID 的连接计 prompt、不解析内容），属 L10 刻意设计——固定文本才能做逐帧全等断言；面板「mock · 非真实模型」徽标即此含义，真实问答接入属平台侧事项。
 
 **文档动作**：HANDOFF 全篇状态改为已签字、追加 §8.31 签字记录与 §9 空气泡观感 nit、§10/§11 下一步改为 L11 立项评审中；PROGRESS 本节。零生产代码、零 QCA、零 credits、零平台操作。
+
+## 63. V0.3 · L11 立项扩写 + 执行方切回 Qoder CN（2026-11-26，Qoder CN，纯文档轮）
+
+**结论：L11 规格已落盘 TASKS.md，待开工；本轮起执行方 = Qoder CN 本仓库。** 豆包额度不足退出，用户购买千问 token plan 接回 Qoder（可选模型清单见 HANDOFF §11）。
+
+**L11 接口三处**：① `/ask` 加 `repo` 参数（缺省/未知→空引用表），其余契约不动；② `done` payload 从 `{}` 扩为 `{"citations":[...]}`（不带 repoVersion，前端用当前 pack 的 commit 盖章后过 `checkCitation`；版本项同义反复不作证据）；③ 第 12 帧文案追加「以下引用为固定示例，点击可跳转对应源码。」，帧数/间隔/id 不变。
+
+**引用表六条（CN 逐条对照 `artifacts/<repo>/<sha>/pack.json` 的 `lineCount` 与 `source` 原文核实）**：zustand `src/middleware/persist.ts` 31–34、`src/middleware/immer.ts` 73–73；httpie `httpie/cli/argparser.py` 138–145、`httpie/cli/argtypes.py` 202–210；fastify `lib/decorate.js` 19–34、`lib/error-handler.js` 30–33。每条的行区间上界 ≤ lineCount、anchor 为区间内原文逐字子串。
+
+**判据 J7–J10**：J7 引用零伪造（对三仓库 fetch `/data/<repo>/pack.json`，6 条逐条过 `checkCitation` 零 issue，用服务端真实工件校 mock 表）；J8 渲染（chip 恰 2、文本含 `path:startLine`、回答含「固定示例」）；J9 联动（`.source-path` 全等 + `.code-line.hl` 的 `data-line` 集合逐行全等 + navCount 不变）；J10 降级（切 httpie 后点旧 chip：`.ask-view` 仍在、`.source-view` 未出现、提示含 `引用路径不存在:` 原文）。防空真三条写进判据。既有 43 条零改动；基线 = 8571 + 新增。
+
+**落点 6 文件**：`scripts/mock-sse.mjs` / `web/src/components/AskView.tsx` / `web/package.json`（加 workspace 内 `@repopilot/evidence`，lockfile 增链接条目，已预授权）/ `web/src/styles.css` / `scripts/verify/ask-check.mjs` / 两份文档。`CitationChip.tsx` / `SourceView.tsx` / `CodePane.tsx` / `store.ts` 不动；chip 渲染在 `.ask-msg-text` 之外，防破坏 J1 文本全等。

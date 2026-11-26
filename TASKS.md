@@ -256,10 +256,44 @@
 - **验收（收尾统一跑一次；实现中途不跑任何验证脚本，无改前预跑、无中途回归）**：代码全部写完后一次性跑 `node scripts/verify/ask-check.mjs` 与两个受影响导航脚本（`mobile-overflow-check`、`layout-overlap-check`），各自全绿并报条数；两个 workspace `typecheck`、`npm run build --workspace=@repopilot/web`、防线 14/14、迁移清单逐条列；**全量 `npm run verify` 归用户的测试清单环节，不派给执行方**。
 - **备注**：零 credits、零 schema 改动、零平台操作、零新依赖。**模型：Qwen 4 Max 0.47x**（规格清楚、结果可判对错；时序判据已给死）。
 
-### L11 · 回答内引用 → 源码联动
+### L11 · 回答内引用 → 源码联动（V0.3 本地地基第二项；2026-11-26 立项扩写）
 
-- **落点**：复用 `web/src/components/CitationChip.tsx` / `SourceView.tsx`。
-- **验收**：点回答里的引用 chip 跳到正确文件与行区间并高亮（沿用现有联动）；引用不存在/校验失败时有降级提示，不白屏。
+- **背景**：L10 的 mock 回答只声明「不检索源码」。L11 补上「可验证引用 → 源码联动」闭环：回答完成事件携带固定引用表，点 chip 复用既有 `openSource` 联动跳到 SourceView 精确行区间高亮；引用失效时有就地降级提示、不白屏。判据重心 = 引用零伪造（用服务端真实 pack 校验）+ 点击联动全等 + 降级不跳转。
+- **执行方（2026-11-26 变更）**：豆包额度不足退出，**本轮起执行方 = Qoder CN 本仓库**（用户千问 token plan 接回 Qoder）。AGENTS.md 红线与完成定义不变：前端改动要给 puppeteer + 系统 Edge 实测条数；**全量 `npm run verify` 仍归用户测试清单环节，不派跑**。
+- **接口变更（三处，接口在我，照填不发挥）**：
+  1. `GET /ask` 增加 `repo=<repoId>` query 参数（前端在发送消息时取 store 当前 `repoId`）；缺省或未知 repoId → 空引用表，不报错。其余契约（12 帧 / 120ms / id 递增 / `event: token` / `event: done` / CORS 三白名单 / 监听地址 / `/stats` 计数口径）**全部不动**。
+  2. `done` 事件 payload 从 `{}` 扩为 `{"citations":[{"path","startLine","endLine","anchor"?}]}`（不带 repoVersion）。前端解析后用**当前 pack 的 `repo.commit`** 盖章成完整 `Citation` 再送 `@repopilot/evidence` 的 `checkCitation`；盖章后路径/行界/锚点三项仍是实质校验，版本项在本场景是同义反复，**不当作证据**。
+  3. 第 12 帧文案改为「真实问答由平台侧在后续版本接入。以下引用为固定示例，点击可跳转对应源码。」帧数 / 间隔 / id / 事件名不变；ask-check 用 `import { FRAMES }` 做全等断言，会自动跟随。
+- **mock 固定引用表（2026-11-26 已逐条对照 `artifacts/<repo>/<sha>/pack.json` 的 lineCount 与 source 原文核实；写死不要改；J7 会再校一遍）**：
+
+  | repo | path | 行区间 | anchor |
+  |---|---|---|---|
+  | zustand | `src/middleware/persist.ts` | 31–34 | `export function createJSONStorage<S, R = unknown>(` |
+  | zustand | `src/middleware/immer.ts` | 73–73 | `const immerImpl: ImmerImpl = (initializer) => (set, get, store) => {` |
+  | httpie | `httpie/cli/argparser.py` | 138–145 | `class HTTPieArgumentParser(BaseHTTPieArgumentParser):` |
+  | httpie | `httpie/cli/argtypes.py` | 202–210 | `def parse_format_options(s: str, defaults: Optional[dict]) -> dict:` |
+  | fastify | `lib/decorate.js` | 19–34 | `function decorate (instance, name, fn, dependencies) {` |
+  | fastify | `lib/error-handler.js` | 30–33 | `function handleError (reply, error, cb) {` |
+
+  mock 只从这张表回放，不读 artifacts、不解析 prompt 内容、不加任何查询/断流钩子。
+- **落点（6 文件，只动这些）**：
+  ① `scripts/mock-sse.mjs` —— repo 参数 + 上表 + done payload + 第 12 帧文案；
+  ② `web/src/components/AskView.tsx` —— 消息模型加 `citations`；done 时解析、盖章、`checkCitation`；有效 → chip（复用 `.cite-chip` 样式类与 `citationLabel`，**不改 CitationChip 组件**），无效/校验失败 → 就地降级提示（含 issue 原文）；点击 chip 时用**当前** pack 再校验一次，通过才 `openSource`，失败则就地提示且不跳转。**chip 与降级提示渲染在 `.ask-msg-text` 之外（兄弟节点）**，不得改变既有 J1 对回答文本的全等读取；
+  ③ `web/package.json` —— dependencies 加 `"@repopilot/evidence": "*"`（workspace 内包，零外部新依赖；lockfile 增链接条目，属授权）；
+  ④ `web/src/styles.css` —— chip 行与降级提示样式；
+  ⑤ `scripts/verify/ask-check.mjs` —— 新增 J7–J10 组断言，既有 43 条零改动；
+  ⑥ `docs/HANDOFF.md` + `docs/PROGRESS.md`。
+  `CitationChip.tsx` / `SourceView.tsx` / `CodePane.tsx` / `store.ts` **不动**。
+- **判据（J7–J10）**：
+  - **J7 引用零伪造**：对 zustand / httpie / fastify 分别 fetch `/data/<repo>/pack.json`，把 mock 为该 repo 发出的每条引用（补该 pack 的 `repo.commit` 后）过 `checkCitation` → 每条 0 issue（6 条逐条成条）。用服务端真实工件校 mock 表，非同义反复。
+  - **J8 渲染**：zustand 完成一轮问答后，助手消息内 citation chip 恰 2 个；chip 文本含 `path:startLine`；回答文本含「固定示例」字样。
+  - **J9 联动**：点第 1 条 chip → 视图切到 source；`.source-path` 文本 === 引用路径；`.code-line.hl` 的 `data-line` 集合 === `[startLine..endLine]`（逐行比对，DOM 属性为准）；`navCount` 不变。
+  - **J10 降级**：zustand 回答完成后切仓库到 httpie → 点该 chip → **不跳转**（`.ask-view` 仍在、`.source-view` 未出现 = `openSource` 未被调用）、消息内出现降级提示且文案含 `引用路径不存在: src/middleware/persist.ts`、console/pageerror 0。
+  - **防空真**：J8 必须从 DOM 数 chip；J9 必须同时断言路径与行区间（只判视图切换不算过）；J10 必须断言「未跳转」这一效果（视图未变），不能只断言提示文案存在。
+- **明确不做**：① 不做 markdown 富文本；② 不改 CitationChip / SourceView / CodePane / store；③ 不给 mock 加断流 / 坏引用 / 查询钩子；④ mock 不读 artifacts、不解析 prompt；⑤ 不接真实检索 / QCA / credits；⑥ 不改 schema / `SCHEMA_VERSION` / pipeline / functions / artifacts。
+- **已知风险预授权**：① 新增 `@repopilot/evidence` 为 web 依赖会改 `package-lock.json`（仅 workspace 链接条目）；② 帧 12 文案变化会改变 `FULL_TEXT`，既有断言一律以 `FRAMES` 为源——若发现按旧文案写死的断言属实现错误（改为引用 `FRAMES`，不许把文案改回去）；③ 换仓库后旧回答的 chip 属预期降级路径，不是 bug。
+- **验收（收尾统一跑一次；实现中途不跑任何验证脚本，无改前预跑、无中途回归）**：全部写完后一次性跑 `node scripts/verify/ask-check.mjs`、`node scripts/verify/mobile-overflow-check.mjs`、`node scripts/verify/layout-overlap-check.mjs`，各自全绿并报条数；双 workspace typecheck、`npm run build --workspace=@repopilot/web`、防线 14/14；全量 `npm run verify` 归用户测试清单环节。**基线 = 8571 + 本轮新增**，交付时记新基线。
+- **备注**：零 credits、零平台操作、零 schema 改动。若 artifacts 重新生成（如第 4 个随机仓库），引用表与 J7 需同步复核。
 
 ### L12 · 协调器状态机（不含 SQL）
 
