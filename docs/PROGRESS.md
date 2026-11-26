@@ -1190,3 +1190,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **CN 只读复核**：`get_context` runtime 仍 CN 三字段；`local.sites` 出现 descriptor（projectId `01a217d8-1984-7c25-b026-bdc0f88d71c9`、siteId `01a217d8-1988-73e2-adf7-321e4f19ca62`）；`list_sites` = RepoPilot（slug `repopilot`、private、active、`hasPublishedContent=false`、host `repopilot-z5tgpx7srge.qoder.zone`、auth ready）；`get_site` backend ready、capabilities `database/functions/qoder/storage`、function_backend、functions `[]`、unpublished、secrets `[]`；`get_database_schema` ready、0 表、`stale=true`、observed_at `2026-11-26T12:33:18Z`。descriptor 无秘密。**差异**：执行方报 `stale=false`，CN 读 true → 记为坑：迁移/完整草稿前必须 `refresh:true` + 新 requestId。
 
 **范围**：CN 本轮零平台写操作、零 credits、零 SQL、未读 `pipeline/.env`；仅 docs 两文件改动；工作树留未跟踪 `.RepoPilot.qoder.site`（不手改、不提交，下一实现轮加 `.gitignore` 规则）。**下一步**：CN 出 V0.3 六张表（`conversation` / `message` / `resource_binding` / `session_intent` / `message_intent` / `lock_lease`）的结构与 reviewed SQL，等用户点头后由执行方经 Sites MCP 迁移；随后 Function 完整草稿（zod 携带先定型）。平台未结仍 **5 条**。
+
+## 77. V0.3 · DB 表结构契约（2026-11-26，Qoder CN，纯设计轮）
+
+**产出**：新建 `docs/DB-CONTRACT-V0.3.md`。V0.3 六表 = `app.conversation` / `app.message` / `app.resource_binding` / `app.session_intent` / `app.message_intent` / `app.lock_lease`；本批 9 条语句（6 表 + 3 索引），`accessPolicies: []`；V0.4 学习者三表、搜索缓存、Storage 不在本批。冻结 `packages/schema`、`SCHEMA_VERSION` 零改动。
+
+**关键决策**：平台 DDL 子集不支持 CHECK / 触发器 / RPC / 数组 / 部分索引 → 枚举存 text 由冻结 zod 校验、数组存 jsonb。平台无跨调用事务 → `resource_binding` / `session_intent` 增加内部 `lease_token bigint`，状态迁移用单行条件更新同时校验 token；`lock_lease.fencing_token` 单调递增、释放只置过期不删行；unknown 不删除。`owner_id` 只来自 `requireUser`，用户隔离靠 Function 谓词（平台 RLS 只管 Tenant），`accessPolicies` 固定 `[]`。外键只用单列 `conversation_id`，owner 一致性由 Function 写入前查 conversation 保证。消息只存终稿与已校验 `citations`，一轮最多一条 user + 一条 assistant。
+
+**范围**：零 SQL、零平台调用、零 credits、零代码；未派发执行方。**风险待平台验证**：复合主键/唯一约束、`app.message` 表名、Supabase 条件更新的受影响行数；任一被拒必须停下报 exact `validation_reason`，不得静默改结构。**下一步**：用户审阅契约 → 执行方按契约生成 DDL + `create_database_migration` plan（停在 apply 前）→ 用户点头 → apply → CN 只读复核 refresh 后的六表/三索引。
