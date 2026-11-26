@@ -1240,3 +1240,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证证据**：docs-only 轮；typecheck×2 照跑（见 commit）；测试待用户。
 
 **下一步**：用户把合并派发词交给订阅模型 → F1–F4 连续交付 → CN 整体只读复核 → P1 起回 CN 账户会话逐项点头。
+
+## 81. V0.3 · F1 Function 可部署骨架 + esbuild 打包（2026-11-26，订阅模型执行，连续执行第 1/4 条）
+
+**做了什么**：`functions/` 从「库 + fixture」变为可交给 `prepare_site` 的自包含目录骨架。新建 `functions/index.ts`（平台入口：只 import `./_qoder/backend.mjs` 与 `./app.mjs`，`Deno.serve` + `errorResponse` 兜底）、`functions/app.ts`（纯 handler：`stripFunctionPrefix` 双前缀路由 `/functions/v1/app/...` 与 `/app-d{32hex}/...`；`GET /api/health` 真实序列化 `ToolNameSchema.options`）、`scripts/build-functions.mjs`（esbuild 方案 A：bundle `app.ts` → `functions/dist/app.mjs`，zod + schema/tools/evidence 内联，`_qoder/*` external，`index.ts` 原样拷入 dist）。根 `package.json` 加 `build:functions` 与 devDep `esbuild ^0.25.0`（唯一新增依赖，派发授权）；`.gitignore` 显式 `functions/dist/`。
+
+**关键证据**：bundle 130.5 KiB；dist grep 零裸 `@repopilot/*`/`zod`/`node:` 导入、`_qoder` 在 app.mjs 零命中、无 `_qoder` 实体目录；`get_module_card` 在 bundle 命中 1 次（zod schema 未被 tree-shake）。编译门槛：typecheck×2 + web build（scan-secrets PASS 134 文件 0 命中）+ build:functions + `deno check functions/app.ts`（全路径 deno 2.9.8）全过。HANDOFF §8.43。
+
+**边界**：未接 DB/QCA，未改 web/schema/mock，未 prepare/publish，未读 `.env`，零测试（全部待用户）、零平台写、零 credits。`functions/dist/` 不入库。
+
+**下一步**：F2 业务骨架（auth + 六表 + coordinator 落库 + 静态 pack）。

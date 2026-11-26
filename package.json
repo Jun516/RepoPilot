@@ -13,9 +13,11 @@
   },
   "scripts": {
     "verify": "node scripts/verify/run-all.mjs",
-    "mock:sse": "node scripts/mock-sse.mjs"
+    "mock:sse": "node scripts/mock-sse.mjs",
+    "build:functions": "node scripts/build-functions.mjs"
   },
   "devDependencies": {
+    "esbuild": "^0.25.0",
     "puppeteer-core": "^24.0.0",
     "typescript": "^5.7.2"
   }

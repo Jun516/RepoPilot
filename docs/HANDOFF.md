@@ -11,6 +11,8 @@
 
 ## 1. 此刻状态
 
+**V0.3 F1 完成（2026-11-26，Function 可部署骨架 + esbuild 打包，连续执行模式第 1/4 条）**：`functions/index.ts`（平台入口，只 import `./_qoder/backend.mjs` 与 `./app.mjs`，`Deno.serve`）+ `functions/app.ts`（纯 handler，双前缀路由 `/functions/v1/app/...` 与 `/app-d{32hex}/...`，`/api/health` 真实返回 `ToolNameSchema.options`）+ `scripts/build-functions.mjs`（esbuild 方案 A：zod + schema/tools/evidence 内联进 `functions/dist/app.mjs`，`index.ts` 原样拷入，`_qoder/*` external）+ root `build:functions` + `.gitignore` 显式 `functions/dist/`。bundle 130.5 KiB（health-only，F2/F3 会增大）；dist grep 零裸 workspace/zod/node: 导入、零 `_qoder` 实体目录。编译门槛：typecheck×2 + web build（scan-secrets PASS 134 文件）+ build:functions + `deno check functions/app.ts`（全路径 `%USERPROFILE%\.deno\bin\deno.exe`，不在 PATH）全过。零测试、零平台写、零 QCA。证据 §8.43。下一条 = F2。
+
 **D0 文档对齐（2026-11-26，CN 纯文档轮）**：TASKS 当前轮从“待派 L10”改为“V0.3 Function 完整草稿（F1–F4）→ 发布（P1–P2）→ 真实 QCA（P3）→ 验收（A1）”；L10/L11 标记为已签字，L12–L14 已完成；AGENTS 红线 2 改为“禁止自行设计或未经批准执行；已批准契约的 DDL 只能逐字转写”；TASKS 底部“明确不要做”与已批准的平台四步对齐；AGENTS 新增账户/额度口径（Token Plan Lite ≠ 平台账户 ≠ QCA credits）。本轮零代码、零平台写、零 QCA、零 credits；下一步 = F1。
 
 **V0.3 平台第二步完成（2026-11-26，DB 迁移）**：用户审阅通过 `docs/DB-CONTRACT-V0.3.md`；执行方按契约生成 9 条 DDL，plan `01a217ed-4da9-7913-af36-45590a138e52` validated，用户口令后 apply `01a217f0-9c9c-7a94-b1d2-1d7bd7f1135d` succeeded，apply 后 refresh `01a217f0-c0c3-7525-a727-1dbefe509f19` succeeded；CN 只读复核六表三索引、列/类型/默认值/PK/UNIQUE/FK 全部一致。`access_policies` = function_backend 固定私有模板（非公开授权）。CN 读到 `stale=true`（执行方报 false），六表已在；Function 打包前必须再次 refresh 取新 `schemaRef`。零 DML/种子/Function/发布/QCA，零 credits。下一步 = Function 完整草稿（zod 携带先定型）。详见 §8.42。
@@ -311,28 +313,24 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮实施 **V0.3 第 4 仓库泛化验证（preact 11.2.0）**：
+本轮实施 **V0.3 F1 · Function 可部署骨架 + 依赖打包**（连续执行 F1–F4 第 1 条）：
 
-- `pipeline/src/repos.ts`：`REPOS` 追加 `{ id:'preact', github:'preactjs/preact', tag:'11.2.0', lang:'js', srcDirs:['src','hooks/src','compat/src','debug/src'], license:'MIT' }`；未改 `MAX_SOURCE_LINES`、许可证规则或解析器。
-- `pipeline/src/generate.ts`：`modulesPrompt` 与 `partialModulesPrompt` 的 `keySymbols` 一行改为「必须是 1–5 个对象的数组，元素形状固定 {name,path,line}，禁止只写名称字符串；三个字段必须与下方符号索引完全一致，例如 [{"name":"符号名","path":"文件路径","line":行号}]」。这是首跑 `schema_mismatch` 的直接修复。
-- 新工件：`artifacts/preact/c95929d/{pack,public-pack,answer-key,generation-report}.json`；同步 `web/public/data/preact/{pack,answer-key}.json`；`web/public/data/index.json` manifest 增第 4 项（四仓库均 `semantic=qca`）。
-- `scripts/verify/demo-engine-check.mjs`、`scripts/verify/demo-mechanism-check.mjs`：两处「manifest 恰为三个仓库」断言更新为四仓库（加入 preact；语义仍是全等 + 全 qca）。
-- `scripts/scan-secrets.mjs`（用户首轮 verify 后补修）：占位豁免新增 `do[-_]?not[-_]?pass` 家族；新增真阴性自测用例「prop-types 哨兵常量」；`EXPECTED_MIN_CASES` 17→18。未改扫描范围、未排除 artifacts/public data、未动任何工件。
-- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§69、§70）。
+- 新建 `functions/index.ts`：平台入口，只 import `./_qoder/backend.mjs`（`createSiteContext`/`errorResponse`）与 `./app.mjs`；`Deno.serve` + try/catch → `errorResponse(error, requestId)`。
+- 新建 `functions/app.ts`：可本地 `deno check` 的纯 handler；`stripFunctionPrefix` 同时接受 `/functions/v1/app/...`、`/app/...`、`/app-d{32hex}/...`；`GET /api/health` 返回 `{ ok, tools: ToolNameSchema.options }`（`@repopilot/tools` zod schema 的真实运行时使用，非 tree-shake 占位）。
+- 新建 `scripts/build-functions.mjs`：esbuild bundle `functions/app.ts` → `functions/dist/app.mjs`（format esm / platform neutral / target es2022，`_qoder/*` external），`functions/index.ts` 原样拷为 `dist/index.ts`；打印 bundle 体积。
+- 根 `package.json`：`build:functions` 脚本 + devDependency `esbuild ^0.25.0`（本轮唯一新增依赖，派发词授权）；`package-lock.json` 同步。
+- `.gitignore`：显式追加 `functions/dist/`（既有 `dist/` 已覆盖，按 TASKS 落点明写）。
+- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§81）。
 
-schema / SCHEMA_VERSION / `packages/schema` / functions / web 业务源码零改动；未扩展 mock `CITATIONS`，未给 preact 加 open fixture。真实 QCA 由用户指令触发；执行方未跑任何测试脚本、未起 dev/preview，仅 typecheck×2 + web build（含 scan-secrets 门禁；修复后复跑 PASS 129 文件 0 命中）。
+`packages/schema` / SCHEMA_VERSION / web / pipeline / mock 零改动；未接 DB/QCA；未 prepare/publish；未读 `.env`；`functions/dist/` 与 `_qoder/` 不入库（后者从未创建）。
 
 ## 7. 决策
 
-- **选 preact 而不是 click/jinja**：MIT + 多源码根 + 前端渲染域，能同时检验多目录解析、上下文预算与依赖图；click/jinja 仍是 Python 单根，泛化信息量更低。
-- **srcDirs 保留四个包**：`src`（core）、`hooks`、`compat`、`debug` 都属于该仓库对外发布的能力面；dry-run 实测 52,706 tokens，预算内且自动跳过大体积 `src/dom.d.ts`（3,209 行），因此不缩到两个根。
-- **不排除 `.d.ts`**：现有解析器把 zustand 的 `src/types.d.ts` 也当源码；给 preact 单开过滤会破坏跨仓库一致性。结果出现 1 个纯声明模块「类型声明与 JSX 命名空间」，内容经校验、可接受；是否长期保留类型模块留给后续产品裁定（§9）。
-- **提示词修而不改 schema**：`keySymbols` 字符串数组是模型未遵守隐含对象形状；schema 保持严格，不做静默纠正/字符串回填，避免把错误数据洗白。新提示词对两个模块入口同时生效。
-- **真实生成按用户「看下第四个仓库直接跑出来的效果」指令执行**：这是红线 4 的 QCA 真实调用；首跑失败后重跑仍属同一任务授权，累计 23.21 credits 已在 §8.35 明细披露。
-- **mock 引用表不扩**：L11 的 `CITATIONS` 是写死表 + J7 全等断言，扩 preact 需要新表与新断言；本轮只做生成泛化，不混入问答覆盖。preact 问答应为空引用是已知边界。
-- **验证断言只改 manifest 全等两处**：`three-repo-check` 按 manifest 自动纳入 preact（+14 项），`demo-engine-check` 也按 manifest 遍历；`layout-overlap` / `demo-mechanism` / `ask-check` 的固定三仓库专项保持不动，preact 不进入这些专项。
-- **clone 网络绕过不改 git config**：用一次性 `git -c "http.https://github.com/.proxy=" clone ...` 预填入 `pipeline/.cache/preact`（gitignored），pipeline 的 `ensureRepo` 见 `.git` 即跳过联网；未修改 `.gitconfig`。
-- **scan-secrets 按「已知假值」收窄，不排除 artifacts**：preact `debug/src/check-props.js` 内嵌 React prop-types 哨兵 `SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED`（44 字符）撞上 generic-secret-assignment 正则。处理方式 = 把它归入占位豁免（`do-not-pass` 短语）并补自测用例，而不是把 `artifacts/` 或 `web/public/data/` 整目录排除——门禁对生成产物继续生效；未改工件内容。
+- **打包方案 A 逐字执行**：esbuild 构建期内联 zod 与三个 workspace 包的运行时部分；部署目录 `functions/dist/` 只有 `index.ts` + `app.mjs`，无裸 `@repopilot/*`/`zod`/`node:` 导入（grep 证实）。未遇 Deno 兼容问题，未切换备选。
+- **`app.ts` 不 import `_qoder`**：平台 SDK 只在 `index.ts` 消费；`app.ts` 以依赖注入形态接收 db/requireUser 等（F2 起），保证本地 `deno check` 可跑、平台注入面最小。
+- **esbuild `platform: 'neutral'` + `mainFields: ['module','main']`**：workspace 包 `main: ./src/index.ts` 无构建产物，neutral 平台直接解析 TS 源入口并内联；zod v3 纯 JS 无 node 内置依赖，Deno 可消费。
+- **F1 的 `application()` 无参**：health-only 骨架；F2 扩为依赖注入签名时同步更新 `index.ts` 装配（仍只 import 两个模块）。
+- **deno check 用全路径**：deno 不在 PATH（HANDOFF §3 既有事实），按 AGENTS「本机 deno 可用则允许 deno check」以 `%USERPROFILE%\.deno\bin\deno.exe` 执行，不写「未做 Deno 编译检查」。
 
 ## 8. 验证证据
 
@@ -857,6 +855,16 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 **范围**：执行方未改代码/文档、未提交；CN 本轮只改 docs 三文件并提交台账。下一步 = Function 完整草稿（先定 zod 携带方式与新 `schemaRef`）→ 公开发布 → 真实 QCA 联调，每步用户点头。
 
+### 8.43 V0.3 F1 交付证据（2026-11-26，执行方本地编译门槛，**不是用户验收**）
+
+- `npm run build:functions`：`functions/dist/app.mjs 130.5 KiB` + `functions/dist/index.ts copied`（esbuild Done in 17ms）。
+- `npm run typecheck --workspace=@repopilot/pipeline` / `--workspace=@repopilot/web`：均通过（tsc --noEmit 零输出）。
+- `npm run build --workspace=@repopilot/web`：vite ✓ built in 1.75s；`scan-secrets: PASS (134 text files scanned, 0 hits)`。
+- `"%USERPROFILE%\.deno\bin\deno.exe" check functions/app.ts`：`Check functions/app.ts` 通过（deno 2.9.8，不在 PATH，全路径执行）。
+- dist 自检：`grep -nE "from ['\"](@repopilot|zod|node:)" functions/dist/app.mjs` 零命中；`grep -c "_qoder" functions/dist/app.mjs` = 0；`functions/dist/` 仅 `app.mjs` + `index.ts`；`functions/` 下无 `_qoder` 目录；`dist/index.ts` 仅两行 import（`./_qoder/backend.mjs`、`./app.mjs`）。
+- zod 真实进 bundle：`grep -c "get_module_card" functions/dist/app.mjs` = 1（`ToolNameSchema.options` 随 health 响应序列化，未被 tree-shake）。
+- **测试全部待用户**；未跑 verify/check/防线/puppeteer，未起 dev/preview/mock。零平台写、零 QCA、零 credits。
+
 ## 9. 顺手发现
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -888,8 +896,8 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 ## 10. 下一步
 
 1. **V0.3 剩余（2026-11-26 D0 重排，任务编号见 TASKS「当前派发」）**：~~身份探针~~ 已过（§8.37）→ ~~红线 1 修订~~ 已获批（§8.38）→ ~~建站+后端+PAT~~ 已完成（§8.40）→ ~~DB 迁移~~ 已完成（§8.42）→ 剩余：
-   - **F1** Function 可部署骨架 + 依赖打包（esbuild 单文件、`functions/index.ts`/`app.ts`、root `build:functions`；不联网、不碰平台）。
-   - **F2** 认证 + DB + coordinator 持久化 + 静态 pack 只读（`requireUser`、六表、无 DDL、稳定错误码）。
+   - ~~**F1** Function 可部署骨架 + 依赖打包~~ **已完成（2026-11-26，§8.43）**。
+   - **F2** 认证 + DB + coordinator 持久化 + 静态 pack 只读（`requireUser`、六表、无 DDL、稳定错误码）← 当前。
    - **F3** QCA transport + SSE + dispatch + evidence（官方 `cloud-agents.mjs`/`sse.mjs` 复制进部署目录；`QODER_PAT` 只在 Function 读；执行方不发起真实 QCA）。
    - **F4** 前端真实模式接入（AskView 走真实 Function 端点，mock 仅 dev 开关保留）。
    - **P1** 平台 Function 草稿：CN 会话 + 用户每步点头；先 `get_database_schema(refresh:true)` 拿新 `schemaRef`，再 `prepare_site`（Function 目录 + `databaseAccess: read_write` + 新 schemaRef），记录 actionId，不发布。
@@ -967,6 +975,9 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **QCA 官方资产在本机扩展里**：`cloud-agents.mjs`/`sse.mjs`/`sse-chat` 位于 `E:/Qoder/Qoder CN/.qoder-versions/0.5.20/resources/extensions/qoder.sites/dist/plugin/skills/sites-build-agent-app/assets/`；`createCloudAgentsClient({ origin })` 默认 `Deno.env.get('QODER_PAT')`，origin 取自 `get_context.runtime.cloudAgents.apiOrigin`。F3 复制进部署目录、相对导入，不全网找、不自造 transport 协议。
 - **Token Plan Lite 边界（2026-11-26 用户确认口径）**：订阅只覆盖订阅模型对话的 model token，**不等于 Qoder 平台账户、站点资源或 QCA credits**；线上 QCA 记在站点所有者 Qoder 账户、走平台托管 `QODER_PAT`。把模型调用改百炼直连属架构/定位变更，须用户批准并重写验收口径，执行方不得自行切换。
 - **平台写操作派发形状（P1/P2/P3）**：只走通过身份探针的 CN 账户会话 + Sites MCP；P1 前必须 `get_database_schema(refresh:true)` 拿新 `schemaRef`（`stale=true` 只表示目录新鲜度）；`prepare_site` 带 Function 目录时同时给 `databaseAccess`（read_write）与新 `schemaRef`；发布复用同一 actionId；每步单独获用户点头，执行方不得自行发起平台写。
+- **F1 已落地（2026-11-26，连续执行第 1/4 条）**：部署目录 = `functions/dist/`（`index.ts` 原样拷 + `app.mjs` bundle）；`app.ts` 零 `_qoder` import、依赖注入形态，本地 `deno check` 可跑；esbuild neutral 平台直接内联 workspace TS 源入口（`main: ./src/index.ts`），zod v3 无 node 内置依赖，方案 A 一次成功无兼容问题。health 真实序列化 `ToolNameSchema.options` 防 tree-shake。
+- **F2–F4 设计定稿（F1 轮确立，CN 复核点）**：① pack 携带 = bundle **artifacts 完整 pack**（`createTools` 内 `RepoKnowledgePackSchema.parse` 硬校验 `challenges.min(1)`，public pack + `challenges:[]` 适配只适用于 `checkCitation`，喂不了 `createTools`）；`/api/pack` 回 `toPublicPack` 投影，答案只留服务端。② F3 官方资产**零修改**复用：`cloud-agents.mjs`/`sse.mjs`/`sse-chat/{handler,managed-transport}.mjs` 复制进 `functions/`；repoId 经 create URL query 由 `service.authorize` 解析（官方 handler create 命令只带 requestId，不改 handler 本体）；citations 不走 snapshot（官方 snapshot 形状冻结），终态后前端经自有 `GET /api/conversations/:id` 取已校验引用。③ L9 `createQcaSessionRunner` 作 dispatch 引擎，接口不动；真实 transport 适配器把官方 delta 帧 tee 给浏览器投影、只向环重编码带 id+type 的 buffered 事件。④ F4 mock 开关 = 构建期 `VITE_ASK_MOCK=1`（ask-check buildWeb 注入该 env，60 断言与 mock 契约零改动）；默认构建 = 真实模式，mock URL 被死代码消除不进生产 bundle。
+- **functions/ 不在任何 npm workspace tsconfig 内**：pipeline include = src + schema + evidence；web include = src + schema。functions 的 TS 编译检查 = `deno check`（全路径），typecheck×2 不覆盖 functions 源码——交付证据别把 typecheck×2 说成 functions 已过 tsc。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
