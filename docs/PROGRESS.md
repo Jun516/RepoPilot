@@ -1079,3 +1079,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 ## 65. V0.3 · TASKS.md 补标 L12–L14 已完成（2026-11-26，Qoder CN，纯文档轮）
 
 用户指出 TASKS.md 未标状态导致误读（L12 协调器、L13 密钥扫描、L14 拒答边界早已交付并验收，状态只记在 PROGRESS）。本轮仅在 TASKS.md 三个标题上补 ✅ 与对应台账位置：L12（2026-11-23，PROGRESS §30–31 含用户实测验收）、L13（2026-11-22，§19–20）、L14（2026-11-22，§27–29 含用户裁定归档）。零代码、零任务范围变化。
+
+## 66. V0.3 · L11 回答内引用 → 源码联动（2026-11-26，Qoder CN 本地实现完成，待用户测试清单复跑）
+
+**做了什么**：按 TASKS.md L11（2026-11-26 立项扩写）恰好动授权 6 落点 + 预授权 lockfile：
+
+- `scripts/mock-sse.mjs`：`GET /ask` 加 `repo=<repoId>` query（缺省/未知 → 空引用表不报错）；新增 `CITATIONS` 导出 = 六条固定引用表（zustand/httpie/fastify 各 2 条，逐字照抄 TASKS 表，写死、不读 artifacts、不解析 prompt）；`done` payload `{}` → `{"citations":[...]}`（不带 repoVersion）；第 12 帧追加「以下引用为固定示例，点击可跳转对应源码。」（帧 11 保留，12 帧/120ms/id/事件名/CORS/监听地址//stats 全不动）。
+- `web/src/components/AskView.tsx`：消息模型加 `citations`；startStream URL 带当前 store repoId；done 解析 → 当前 pack `repo.commit` 盖章 → `checkCitation`（`{ ...pack, challenges: [] }` 适配，source.ts:57 先例）；有效出 `button.cite-chip`（复用类与 `citationLabel`，不改 CitationChip 组件），无效出 `p.ask-cite-degraded`（issue 原文）；**chip/提示渲染在 `.ask-msg-text` 之外（兄弟节点）**；点击 chip 用当前 pack 复核，通过才 `openSource`，失败就地降级不跳转；retry 重置 citations。
+- `web/package.json` 加 `"@repopilot/evidence": "*"`（零外部新依赖）；`package-lock.json` 仅增一行声明；`web/src/styles.css` 加 `.ask-citations` / `.ask-cite-degraded`。
+- `scripts/verify/ask-check.mjs`：新增 J7–J10 共 **17 条**（J7 引用零伪造 6 / J8 渲染 4 / J9 联动全等 4 / J10 切仓库降级 3），既有 43 条零改动、零旧断言迁移；J7 import mock 同一 `CITATIONS` 用服务端 pack 校；J10 复用 lib.mjs `switchRepo`。
+- `CitationChip.tsx` / `SourceView.tsx` / `CodePane.tsx` / `store.ts` 未动；schema/artifacts/pipeline/functions/演示层零改动。
+
+**关键证据（按 2026-11-26 裁定，执行方零测试）**：仅 `npm install`（lockfile diff 一行已核）+ typecheck×2 通过 + web build ✓（scan-secrets 随 build 123 文件 0 命中）。未跑任何 verify/check/防线，未起 dev/preview/mock。ask-check 预期 43→60、全量预期 8571+17=**8588（算术预期，待用户实测确认）**。用户必跑清单与红旗见 HANDOFF §8.32。
+
+**待用户实测判定**：第 12 帧拆分解读（帧 11 保留 + 帧 12 追加，FULL_TEXT 尾部 = 规格句）；pack 未加载边界自造 issue 文案（理论不可达）；点击失败后 chip 被降级提示替换；J8 第 4 条强化断言（chip 在文本外）；`.source-path` trim 读取（先例一致）。详见 HANDOFF §7/§8.32。
+
+**平台侧**：未新增事项，未结仍 6 条；零 QCA/SQL/平台操作/credits，未读 pipeline/.env。

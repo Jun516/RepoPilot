@@ -1,13 +1,13 @@
 // L10 · 本地 mock SSE 服务（零依赖、零联网、零 credits）。
-// 契约（TASKS.md L10，接口归 Qoder，勿自创）：
-//   GET /ask?requestId=<id>&prompt=<text> → text/event-stream；
+// 契约（TASKS.md L10 / L11，接口归 Qoder，勿自创）：
+//   GET /ask?requestId=<id>&prompt=<text>&repo=<repoId> → text/event-stream；
 //     12 帧固定脚本切片，帧格式 id: N（从 1 递增）/ event: token / data: {"text":"..."}，间隔 120ms；
-//     最后 event: done 后关闭连接。
+//     最后 event: done 携带 {"citations":[...]}（L11 固定引用表，按 repo 参数回放；缺省/未知 repo → 空表）后关闭连接。
 //   重连带 Last-Event-ID: N → 不递增 promptsReceived，从 N+1 回放剩余帧，不重新生成。
 //   GET /stats → { promptsReceived, connections, reconnects }；reconnects 只统计带 Last-Event-ID 的连接。
 //   CORS 白名单只含三个本地前端源；监听固定 127.0.0.1，不监听 0.0.0.0。
 // 只回固定脚本：不解析 prompt 内容、不连任何模型、不发起任何出网请求。
-// FRAMES 导出仅供 scripts/verify/ask-check.mjs 作为唯一事实来源做全等断言，不构成 HTTP 接口。
+// FRAMES / CITATIONS 导出仅供 scripts/verify/ask-check.mjs 作为唯一事实来源做全等断言，不构成 HTTP 接口。
 import http from 'node:http'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -24,9 +24,26 @@ export const FRAMES = [
   '从断点回放剩余帧，',
   '不会重复发送 prompt。',
   '真实问答由平台侧',
-  '在后续版本接入。',
+  '在后续版本接入。以下引用为固定示例，点击可跳转对应源码。',
 ]
 export const FULL_TEXT = FRAMES.join('')
+
+// L11 固定引用表（TASKS.md 2026-11-26 逐条对照 artifacts 核实，写死勿改；J7 用服务端 pack 再校一遍）。
+// 不带 repoVersion：由前端用当前 pack 的 repo.commit 盖章。mock 只从这张表回放，不读 artifacts。
+export const CITATIONS = {
+  zustand: [
+    { path: 'src/middleware/persist.ts', startLine: 31, endLine: 34, anchor: 'export function createJSONStorage<S, R = unknown>(' },
+    { path: 'src/middleware/immer.ts', startLine: 73, endLine: 73, anchor: 'const immerImpl: ImmerImpl = (initializer) => (set, get, store) => {' },
+  ],
+  httpie: [
+    { path: 'httpie/cli/argparser.py', startLine: 138, endLine: 145, anchor: 'class HTTPieArgumentParser(BaseHTTPieArgumentParser):' },
+    { path: 'httpie/cli/argtypes.py', startLine: 202, endLine: 210, anchor: 'def parse_format_options(s: str, defaults: Optional[dict]) -> dict:' },
+  ],
+  fastify: [
+    { path: 'lib/decorate.js', startLine: 19, endLine: 34, anchor: 'function decorate (instance, name, fn, dependencies) {' },
+    { path: 'lib/error-handler.js', startLine: 30, endLine: 33, anchor: 'function handleError (reply, error, cb) {' },
+  ],
+}
 
 const HOST = '127.0.0.1'
 const PORT = 8787
@@ -73,6 +90,7 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/ask') {
     stats.connections++
+    const citations = CITATIONS[url.searchParams.get('repo') ?? ''] ?? []
     // 只对「不带 Last-Event-ID」的连接计 prompt 并从头生成帧（2026-11-26 裁定口径）。
     const rawLast = req.headers['last-event-id']
     const last = typeof rawLast === 'string' ? Number.parseInt(rawLast, 10) : NaN
@@ -103,7 +121,7 @@ const server = http.createServer((req, res) => {
         next++
         timer = setTimeout(tick, INTERVAL_MS)
       } else {
-        res.write('event: done\ndata: {}\n\n')
+        res.write(`event: done\ndata: ${JSON.stringify({ citations })}\n\n`)
         res.end()
       }
     }

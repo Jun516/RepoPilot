@@ -4,14 +4,23 @@
 // 传输：EventSource + 浏览器原生 Last-Event-ID 重连；prompt 只在首连 query 里出现一次，
 // 前端不主动二次发起带 prompt 的新请求（重试按钮属用户显式操作）。
 import { useEffect, useRef, useSyncExternalStore, type FormEvent } from 'react'
+import { checkCitation } from '@repopilot/evidence'
+import type { Citation } from '@schema'
+import { citationLabel, useApp } from '../store'
 
 export type AskMessageStatus = 'streaming' | 'done' | 'interrupted' | 'error'
+
+interface AskCitation {
+  cite: Citation
+  issues: string[]
+}
 
 interface AskMessage {
   id: string
   role: 'user' | 'assistant'
   text: string
   status: AskMessageStatus
+  citations?: AskCitation[]
 }
 
 interface AskSession {
@@ -60,9 +69,17 @@ interface LiveStream {
 }
 const live = new Map<string, LiveStream>()
 
+/** 用当前 pack 校验引用；public pack 缺 answer/explanation，按 source.ts 先例以空 challenges 适配 RepoKnowledgePack。 */
+function validateCitation(cite: Citation, where: string): string[] {
+  const pack = useApp.getState().pack
+  if (!pack) return ['当前仓库工件未加载，无法校验引用']
+  return checkCitation(cite, where, { ...pack, challenges: [] }).map((i) => i.message)
+}
+
 function startStream(sessionId: string, messageId: string, prompt: string) {
   const requestId = `req-${++seq}-${Date.now()}`
-  const url = `${MOCK_ASK_BASE}?requestId=${encodeURIComponent(requestId)}&prompt=${encodeURIComponent(prompt)}`
+  const repoId = useApp.getState().repoId
+  const url = `${MOCK_ASK_BASE}?requestId=${encodeURIComponent(requestId)}&prompt=${encodeURIComponent(prompt)}&repo=${encodeURIComponent(repoId)}`
   const es = new EventSource(url)
   const entry: LiveStream = { es, opened: false }
   live.set(requestId, entry)
@@ -79,8 +96,29 @@ function startStream(sessionId: string, messageId: string, prompt: string) {
     }
   })
 
-  es.addEventListener('done', () => {
-    patchMessage(sessionId, messageId, (m) => ({ ...m, status: 'done' }))
+  es.addEventListener('done', (ev) => {
+    let citations: AskCitation[] = []
+    try {
+      const data = JSON.parse((ev as MessageEvent).data) as { citations?: unknown }
+      if (Array.isArray(data.citations)) {
+        const commit = useApp.getState().pack?.repo.commit ?? ''
+        citations = data.citations.flatMap((raw, i) => {
+          const c = raw as Partial<Citation>
+          if (typeof c.path !== 'string' || typeof c.startLine !== 'number' || typeof c.endLine !== 'number') return []
+          const cite: Citation = {
+            path: c.path,
+            startLine: c.startLine,
+            endLine: c.endLine,
+            repoVersion: commit,
+            ...(typeof c.anchor === 'string' ? { anchor: c.anchor } : {}),
+          }
+          return [{ cite, issues: validateCitation(cite, `ask:${messageId}#${i}`) }]
+        })
+      }
+    } catch {
+      // 非法 done payload 一律忽略，不臆造引用
+    }
+    patchMessage(sessionId, messageId, (m) => ({ ...m, status: 'done', citations }))
     es.close()
     live.delete(requestId)
   })
@@ -136,8 +174,29 @@ function retry(sessionId: string, messageId: string) {
   if (idx < 1) return
   const prompt = session.messages[idx - 1]?.text
   if (!prompt) return
-  patchMessage(sessionId, messageId, (m) => ({ ...m, text: '', status: 'streaming' }))
+  patchMessage(sessionId, messageId, (m) => ({ ...m, text: '', status: 'streaming', citations: [] }))
   startStream(sessionId, messageId, prompt)
+}
+
+/** 点击 chip：用当前 pack 再校验一次，通过才 openSource；失败就地降级、不跳转。 */
+function openCitation(sessionId: string, messageId: string, index: number) {
+  const session = state.sessions.find((s) => s.id === sessionId)
+  const entry = session?.messages.find((m) => m.id === messageId)?.citations?.[index]
+  if (!entry) return
+  const issues = validateCitation(entry.cite, `ask:${messageId}#${index}`)
+  if (issues.length > 0) {
+    patchMessage(sessionId, messageId, (m) => ({
+      ...m,
+      citations: m.citations?.map((c, i) => (i === index ? { ...c, issues } : c)),
+    }))
+    return
+  }
+  useApp.getState().openSource({
+    path: entry.cite.path,
+    startLine: entry.cite.startLine,
+    endLine: entry.cite.endLine,
+    label: '引用定位',
+  })
 }
 
 export function AskView() {
@@ -205,6 +264,27 @@ export function AskView() {
                 {m.text}
                 {m.status === 'streaming' && <span className="ask-cursor" aria-hidden />}
               </div>
+              {m.citations && m.citations.length > 0 && (
+                <div className="ask-citations">
+                  {m.citations.map((c, i) =>
+                    c.issues.length === 0 ? (
+                      <button
+                        key={i}
+                        type="button"
+                        className="cite-chip"
+                        title={`已验证引用 · 点击定位源码\n${c.cite.anchor ?? ''}`}
+                        onClick={() => openCitation(active.id, m.id, i)}
+                      >
+                        <span className="cite-path">{citationLabel(c.cite)}</span>
+                      </button>
+                    ) : (
+                      <p key={i} className="ask-cite-degraded">
+                        {c.issues.join('；')}
+                      </p>
+                    ),
+                  )}
+                </div>
+              )}
               {m.status === 'error' && (
                 <div className="ask-error">
                   <p>无法连接本地 mock 服务（127.0.0.1:8787）。请先运行 npm run mock:sse，再点击重试。</p>

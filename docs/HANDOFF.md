@@ -9,9 +9,9 @@
 
 ## 1. 此刻状态
 
-**当前 V0.3 L10（2026-11-26，本地交付轮，待用户测试清单复跑）**：问答面板 + mock SSE 落地，恰好 9 文件（新建 `web/src/components/AskView.tsx`、`scripts/mock-sse.mjs`、`scripts/verify/ask-check.mjs`；改 `store.ts` 的 View union、`TopBar.tsx` TABS、`App.tsx` 分支、`styles.css`、根 `package.json`、`run-all.mjs`）。会话/消息状态局部于 AskView 模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属写入；常驻「mock · 非真实模型」badge。mock 只回 12 帧固定脚本、零联网零 credits。J2 断流定稿为「流中途杀 mock 进程→重启」，浏览器原生重连，等式基准 = 页面已派发帧数 K（DOM 反推），新实例 `promptsReceived===0 && reconnects>=1`、首个 `Last-Event-ID===K`。J4 console 闭集豁免（pageerror 全程 0；仅 J4/J2 阶段豁免 mock-origin 网络日志）。收尾一次跑 **ask-check 43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules；全局基线 8528 → **8571**（+43）。**零旧断言迁移**。证据见 §8.29；**用户已于 2026-11-26 cmd 亲跑签字（§8.31），8571 = 签字基线**。
+**V0.3 L10（2026-11-26，已签字关闭）**：问答面板 + mock SSE 落地，恰好 9 文件（新建 `web/src/components/AskView.tsx`、`scripts/mock-sse.mjs`、`scripts/verify/ask-check.mjs`；改 `store.ts` 的 View union、`TopBar.tsx` TABS、`App.tsx` 分支、`styles.css`、根 `package.json`、`run-all.mjs`）。会话/消息状态局部于 AskView 模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属写入；常驻「mock · 非真实模型」badge。mock 只回 12 帧固定脚本、零联网零 credits。J2 断流定稿为「流中途杀 mock 进程→重启」，浏览器原生重连，等式基准 = 页面已派发帧数 K（DOM 反推），新实例 `promptsReceived===0 && reconnects>=1`、首个 `Last-Event-ID===K`。J4 console 闭集豁免（pageerror 全程 0；仅 J4/J2 阶段豁免 mock-origin 网络日志）。收尾一次跑 **ask-check 43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules；全局基线 8528 → **8571**（+43）。**零旧断言迁移**。证据见 §8.29；**用户已于 2026-11-26 cmd 亲跑签字（§8.31），8571 = 签字基线**。
 
-**当前 V0.3 L11（2026-11-26 立项扩写，待开工）**：回答内引用 → 源码联动。mock `/ask` 加 `repo` 参数、`done` payload 带 3 仓库固定引用表（每条已对照 artifacts 核实行号与锚点原文）；AskView 在 done 时盖章 `repoVersion` 并过 `@repopilot/evidence` 的 `checkCitation`，有效出 chip、失效就地降级；点击 chip 用当前 pack 复核后走既有 `openSource` 联动。新增 J7–J10（引用零伪造 / 渲染 / 联动全等 / 切仓库降级），既有 43 条零改动。**执行方自本轮起 = Qoder CN 本仓库**（豆包额度不足退出，用户千问 token plan 接回 Qoder）。
+**当前 V0.3 L11（2026-11-26，本地实现完成，待用户测试清单复跑）**：回答内引用 → 源码联动。mock `/ask` 加 `repo` 参数（缺省/未知 → 空引用表）、`done` payload 携带 3 仓库固定引用表（`CITATIONS` 导出，写死、不读 artifacts）；AskView 在 done 时用当前 pack `repo.commit` 盖章并过 `@repopilot/evidence` 的 `checkCitation`，有效出 chip（复用 `.cite-chip` 类与 `citationLabel`，渲染在 `.ask-msg-text` 之外）、失效就地降级；点击 chip 用当前 pack 复核，通过才走既有 `openSource`，失败就地提示不跳转。新增 J7–J10 共 **17 条**（J7 6 / J8 4 / J9 4 / J10 3），既有 43 条零改动、零旧断言迁移；预期基线 **8571 + 17 = 8588（算术预期，待用户实测确认）**。第 12 帧文案追加「以下引用为固定示例，点击可跳转对应源码。」（帧 11 保留，12 帧契约不变）。**执行方 = Qoder CN 本仓库，按 2026-11-26 裁定未跑任何测试**，仅 typecheck×2 + build 编译门槛通过；证据与用户必跑清单见 §8.32。
 
 **上一站 V0.2 L2.11（2026-11-25，已签字，回接基线 `72b0651` / 8528）**：`scene.ts` 只新增 `focus.relationEdgeIds` 与 `flow.direction` 两个授权字段；节点以 `data-relation=focus|neighbor|other` 暴露三档，computed opacity 逐步硬判 1 / 0.55 / 0.16。静态亮边集合与 pulse 分离：前者恒等于该步 graph 双向 `relationEdgeIds`，后者来自真实出边 flow 与有归属、有证据的入边 flow（独立 cap 4）。zustand 首步 0→9 亮边 / 4 pulse，第 4 步 1→3 亮边；第 5 步 depIn=12 但 graphIn=0，入边 flow 仍严格为 0。最终全量 **12 脚本 / 8528 断言 / 0 FAIL**，相对 L2.10 **+856**；typecheck、build、zustand 防线 14/14 均通过。用户已于 2026-11-26 cmd 亲跑签字（§8.26）。
 
@@ -293,43 +293,35 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**L2.11 交付轮未新增平台事项，未结仍为 6 条**。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。本地开发与浏览器验证已完成，但第 4 个随机仓库真实 QCA 生成仍需 CN 与用户推进。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。
+**L11 交付轮未新增平台事项，未结仍为 6 条**。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。本轮零 QCA、零 SQL、零平台调用、零 credits，未读 `pipeline/.env`。若 artifacts 重新生成（如第 4 个随机仓库），mock 引用表与 J7 需同步复核（TASKS L11 备注）。
 
 ## 6. 变更
 
-本轮实施 **V0.3 L10**，恰好 **9 个源码/测试文件** + 本文件 + `docs/PROGRESS.md`：
+本轮实施 **V0.3 L11**，恰好 TASKS 授权的 6 个落点（5 源码/测试 + 2 文档）+ `package-lock.json`（预授权链接条目）：
 
-新建 3：
-- `web/src/components/AskView.tsx`：问答面板。会话列表与消息状态局部于本文件模块作用域（`useSyncExternalStore` 订阅，不进全局 store、刷新即失）；流式帧按 sessionId+messageId 归属写入，与当前活跃会话解耦（切视图 tab 组件卸载但流不断）。传输用 EventSource + 浏览器原生 Last-Event-ID 重连；错误门控唯一条件 = 是否已派发过 ≥1 帧（已派发不 close 让原生重连跑完，从未派发才 close 进错误态）。常驻「mock · 非真实模型」badge；错误态文案 + 重试按钮。
-- `scripts/mock-sse.mjs`：纯 `node:http`，零依赖零联网。`GET /ask` 回 12 帧固定脚本切片（id 从 1 递增 / event: token / data:{text}，间隔 120ms，末尾 event: done 关闭）；带 Last-Event-ID 的重连从 N+1 回放、不计 prompt。`GET /stats` 三计数 + 只读观测字段 `firstConnLastSentId` / `firstReconnectLastEventId`（裁定授权扩展）。CORS 白名单仅三个本地源；监听固定 127.0.0.1:8787。导出 FRAMES 供 ask-check 全等断言。
-- `scripts/verify/ask-check.mjs`：J1–J6 + 390 共 **43 条**断言。自管 build→preview(4173)→mock(8787) 生命周期；J2 流中途杀进程→重启；console 闭集豁免收集器（带 location origin + 阶段标签）。
+- `scripts/mock-sse.mjs`：`GET /ask` 加 `repo=<repoId>` query（缺省/未知 repoId → 空引用表，不报错）；新增 `CITATIONS` 导出 = 六条固定引用表（zustand/httpie/fastify 各 2 条，写死，不读 artifacts、不解析 prompt、无查询/断流钩子）；`done` payload `{}` → `{"citations":[...]}`（不带 repoVersion）；第 12 帧文案追加「以下引用为固定示例，点击可跳转对应源码。」（帧 11「真实问答由平台侧」保留）。12 帧 / 120ms / id 递增 / 事件名 / CORS 三白名单 / 监听地址 / `/stats` 口径全部不动。
+- `web/src/components/AskView.tsx`：`AskMessage` 加 `citations?: AskCitation[]`（`{cite, issues}`）；`startStream` URL 加 `repo=` 当前 store `repoId`（retry 同取当前值）；done 时解析 payload → 当前 pack `repo.commit` 盖章 → `checkCitation`（public pack 以空 challenges 适配，`source.ts:57` 先例）；有效 → `button.cite-chip`（复用既有类与 `citationLabel`，**不改 CitationChip 组件**），无效 → `p.ask-cite-degraded`（issue 原文）；**chip 与降级提示渲染在 `.ask-msg-text` 之外（兄弟节点）**；点击 chip 用当前 pack 再校验，通过才 `openSource`（label「引用定位」），失败更新该条 issues 就地降级、不跳转；retry 重置 citations。
+- `web/package.json`：dependencies 加 `"@repopilot/evidence": "*"`（workspace 内包，零外部新依赖）；`package-lock.json` 仅增一行依赖声明（链接条目原已存在）。
+- `web/src/styles.css`：`.ask-citations`（flex wrap 行）、`.ask-citations .cite-chip`（min-width:0 + cursor）、`.ask-cite-degraded`（红色降级块，word-break）。
+- `scripts/verify/ask-check.mjs`：新增 J7–J10 共 **17 条**断言（J7 6 / J8 4 / J9 4 / J10 3），既有 43 条零改动；import `CITATIONS`（与 FRAMES 同源）与 `checkCitation`（相对路径 TS 入口，`demo-engine-check.mjs:5` 先例）；J10 复用 `lib.mjs` 既有 `switchRepo` helper。
+- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§66）。
 
-改动 6：
-- `web/src/store.ts`：仅 View union 加 `'ask'`（消息/会话状态不进全局 store）。
-- `web/src/components/TopBar.tsx`：TABS 末尾追加第 5 项「问答」（复用既有 InfoIcon，不新建图标文件），既有 4 项顺序不动。
-- `web/src/App.tsx`：加 `view === 'ask' && <AskView />` 渲染分支。
-- `web/src/styles.css`：AskView 全套样式 + ≤640 顶栏压缩（消化第 5 tab 的 390 溢出，纯 gap/字号）。
-- 根 `package.json`：加 `"mock:sse": "node scripts/mock-sse.mjs"`，零新依赖。
-- `scripts/verify/run-all.mjs`：SCRIPTS 挂载 `ask-check.mjs`。
-
-冻结的 `packages/schema/src/index.ts`、SCHEMA_VERSION、`artifacts/`、`pipeline/`、`functions/`、依赖与 lockfile 均零改动；未改演示层（L2.11 刚签字）。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器只访问本机 preview 与 mock。
-
+`CitationChip.tsx` / `SourceView.tsx` / `CodePane.tsx` / `store.ts` 未动；schema / SCHEMA_VERSION / artifacts / pipeline / functions / 演示层零改动。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`。
 
 ## 7. 决策
 
-- **J2 断流 = 杀 mock 进程→重启**（三轮裁定定稿）：`setOfflineMode`/`emulateNetworkConditions` 只拦新请求、掐不断在途流；CDP Fetch Response 阶段 pause 扣住响应体（failRequest 交付前中止、fulfillRequest 截断不可靠）；`window.stop()`/`Page.stopLoading` 致 readyState=CLOSED 零重连。唯服务端中途断连（RST/FIN）触发浏览器原生重连。故测试侧编排 `stopMock()`→`startMock()`，零钩子、零第二 EventSource、零 ES 挂 window。
-- **等式基准 = 页面已派发帧数 K，不是 mock 写入数**：内核缓冲让写入数偏大，用写入数凑等式物理不成立。K 由 DOM 文本长度反推（每帧字符数固定，cumLen 边界匹配）；新实例首个 `Last-Event-ID === K`。
-- **prompt 计数判据因进程重启改到新实例**：旧实例掐断前 `promptsReceived===1`；新实例 `promptsReceived===0 && reconnects>=1`（续传不被计成新 prompt，比原版更强）。
-- **AskView 错误门控唯一条件 = 是否已派发过 ≥1 帧**：`entry.opened` 仅在首个 token 置真（不用 onopen）。已派发遇错不 close、让原生重连跑完（J2）；从未派发才 close 进错误态 + 重试（J4 防无限重试）。两者不再互斥。
-- **ask-check 用 preview(4173) 而非 dev**：vite dev HMR 在 WebSocket 非正常关闭后 ping→location.reload()，杀进程必触发、整页清空内存会话。preview 无 HMR，4173 本就在契约 CORS 白名单内。ask-check 先 build 保证 dist 为当前源码。
-- **J4 console 闭集豁免**（裁定②）：pageerror 全程 0 不豁免；console error 仅豁免 location origin 精确等于 http://127.0.0.1:8787 的浏览器网络日志，且只在 J4/J2 两个故意制造失败阶段生效；应用自身 console.error（页面 origin）永不豁免。收集器带 location + 阶段标签。
-- **J5 零伪造闭集主判据**：web/src + mock-sse.mjs 全部 http(s) URL 主机名 ⊆ {127.0.0.1, localhost}；提取前剔除引号包裹 data: URI（内联 SVG xmlns 命名空间常量非网络端点）、排除 http://${...} 动态模板串；真实模型域名黑名单只作第二道。
-- **第 5 tab 的 390 溢出在 CSS 侧修**：≤640 顶栏 gap/字号压缩，不改 mobile-overflow-check 阈值。观感跨视图影响与 repo-switch 截断风险记 §9，不自行改。
-- **零旧断言迁移**：全仓库无脚本断言 tab 数量/topbar 字号/brand 尺寸；repo-switch.mjs 只判 display!==none。既有断言一条未删未改未放宽。
+- **第 12 帧文案解读**：规格引句「真实问答由平台侧在后续版本接入。以下引用为固定示例，点击可跳转对应源码。」是新的收尾语（跨帧 11–12 拼接）。实现保留帧 11、把新句追加进帧 12，`FULL_TEXT` 尾部与规格句逐字一致且不重复前缀；若按字面把整句塞进帧 12 会重复「真实问答由平台侧」。已列「待用户实测判定」。
+- **`CITATIONS` 导出沿用 `FRAMES` 先例**：ask-check J7 import 的是 mock 实际回放的同一常量，保证「校的就是发的」，全仓库无第二份引用表副本；导出仅供测试，不构成 HTTP 接口。
+- **public pack → `checkCitation` 适配沿用 `source.ts:57` 先例**：`{ ...pack, challenges: [] }`，不用类型断言、不改 evidence 导出面（checkCitation 只读 files/repo/source）。
+- **降级提示 = issue 原文以「；」连接**，无自造前缀；点击失败后该 chip 位置被降级提示替换（规格未规定保留 chip，J10 只要求提示存在 + 未跳转）。
+- **J9 `.source-path` 用 `.trim()` 全等**：FileIcon 与路径间有 JSX 前导空格，`demo-engine-check.mjs:708` 等先例均 trim；行区间按 `data-line` 排序后集合比对。
+- **J8 在规格三条外加一条强化断言**「chip 渲染在 `.ask-msg-text` 之外」（chipsInText===0），直接守护 J1 文本全等不变量；故 J8 为 4 条、本轮新增共 17 条。
+- **repo 参数在 `startStream` 内取当前值**：retry 也是新首连，与「发送消息时取 store 当前 repoId」口径一致。
+- **pack 为 null 的边界**（AskView 仅在 ready 渲染，理论不可达）：盖章空串并给自造 issue 文案「当前仓库工件未加载，无法校验引用」，不静默丢弃；已列「待用户实测判定」。
 
 ## 8. 验证证据
 
-**V0.3 L10 最终开发自测（2026-11-26，本机 PowerShell 调度 Node/npm + 系统 Edge）**：收尾统一跑一次——ask-check **43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules。全局基线 8528 → **8571**（+43）。最终交付证据、J2 四条判据原始数值、六张截图与零迁移说明见 **§8.29**；前两轮裁定与探针记录见 §8.27/§8.28。下列 §8.1–§8.26 保留历史；**当前结果都是开发自测，不冒充用户验收。**
+**V0.3 L11（2026-11-26，本地实现完成）**：按用户 2026-11-26 裁定，执行方**未跑任何测试**（ask-check / mobile-overflow / layout-overlap / 防线 / 全量 verify 一律未跑，实现中途未起 dev/preview/mock）。仅收尾编译门槛：`npm install`（lockfile 链接条目）+ typecheck×2 + web build 通过。J7–J10 共 17 条新断言已写进 ask-check 供用户实测；预期基线 8571 + 17 = **8588（算术预期，非实测）**。交付证据与用户必跑清单见 **§8.32**。下列 §8.1–§8.31 保留历史（L10 签字基线 8571 见 §8.31）。
 
 ### 8.1 实际命令与可数输出
 
@@ -737,14 +729,16 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **`ask-check.mjs:279` 陈旧注释**（CN 复核发现，本轮不改）：小节标题仍写「CDP Fetch 掐断在途 /ask」，而实现已按裁定①第三版改为杀 mock 进程 → 重启。下轮若动该文件顺手改注释即可，别按注释理解手段。
 - **HANDOFF 小节号在口头交付消息里会念错**（2026-11-26）：豆包消息写「§10 等平台侧 / §11 下一步 / §12 记忆更新」，实际文件是 §5 等平台侧 / §10 下一步 / §11 记忆更新，**文件结构完好**。口径：核对文档要看文件本身，别按消息里的编号推断他改没改结构；同理 CN 自己补 PROGRESS 前也要先 `grep -n "^## "` 取尾部号（本轮撞过一次 §59，已重编为 §60/§61）。
 - **J4 错误态留空白色气泡**（CN 走查用户截图发现，本轮不改）：mock 未启动时，助手消息的文本气泡渲染为一个空白色小胶囊，紧贴红色错误框上方；建议后续把错误块并入同一气泡或错误态不渲染空气泡。纯观感，J4 断言不受影响。
+- **L11 chip 无图标**（本轮决策，待用户观感判定）：问答 chip 只复用 `.cite-chip` 类与 `citationLabel` 文本，未带 CitationChip 组件的 LocateIcon/ShieldIcon（规格只要求复用类与 label，不改组件）；与模块卡 chip 并排时视觉略简。
+- **L11 降级提示替换 chip**：点击校验失败后该条 chip 位置变为红字提示，切回原仓库后不会自动恢复成 chip（需重新问答）；规格未要求恢复路径，J10 只判提示 + 未跳转。
 - **本轮未新增平台事项**：未结仍 **6 条**，零平台操作、零 credits；schema/artifacts/pipeline/functions/演示层均无顺手改动。
 
 ## 10. 下一步
 
-1. **L10 已签字关闭（2026-11-26）**：用户 cmd 亲跑必跑清单全绿 + 人工走查三态通过（§8.31），**8571 = 签字基线**。
-2. **当前 = L11（回答内引用 → 源码联动，已扩写进 TASKS.md，待开工）**：mock `done` 事件携带固定引用表、前端盖章过 `checkCitation`、chip 走既有 `openSource`、切仓库后点旧 chip 走降级；J7–J10 新增，既有 43 条零改动。**执行方 = Qoder CN 本仓库**（豆包退出，千问 token plan 接回）。**测试全部归用户（2026-11-26 裁定）：执行方写码 + typecheck×2 + build，不跑任何 verify/check/防线脚本。**
-3. **两处观感走查归用户**（§9）：≤640 顶栏压缩跨视图影响、repo-switch 96→72 截断风险，不自行改。
-4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5）：需用户点头并消耗 credits。
+1. **当前 = L11 本地实现完成，待用户测试清单复跑（§8.32）**：ask-check 预期 60/60、全量预期 8588（8571+17）；用户实测通过后签字关闭 L11，V0.3 本地地基（L10+L11）即完成。
+2. **L11 之后 = 平台侧联调（归 CN）**：真实问答 transport 装配、Sites Function 部署形态（zod 依赖）等 §5 事项；本地执行方不碰平台。
+3. **观感走查归用户**（§9）：≤640 顶栏压缩跨视图影响、repo-switch 截断风险（L10 遗留）+ L11 chip 无图标 / 降级替换 chip 两条新 nit。
+4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5）：需用户点头并消耗 credits；生成后 mock 引用表与 J7 需同步复核（TASKS L11 备注）。
 5. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续归 CN；本轮零平台操作、零 curl 绕过。
 
 ## 11. 给 Qoder 的记忆更新
@@ -766,7 +760,13 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **Qoder 可选模型（用户截图 2026-11-26，自定义列表）**：Qwen-4.0-Max（思考·高）/ Qwen-4.0-Preview-Max（高）/ Qwen-3.8-Flash（中）/ Qwen-3.8-Max（中）/ Qwen-3.7-Max / Qwen-3.7-Plus / Qwen-3.6-Flash（无可调思考）/ DeepSeek-v4-Pro（高）/ DeepSeek-V4-Pro-0813（高）/ DeepSeek-V4.1-Flash-1017（高）/ DeepSeek-V4.1-Flash（高）/ DeepSeek-V4-Flash-0731（高）/ GLM-5.3 / GLM-5.2（无可调思考）。机械型任务（规格清楚、可判对错）建议 Qwen-4.0-Max；判断型无实测数据，不荐。
 - **L11 方案要点**：引用随 `done` 事件走（不动 12 帧流式契约）；`repoVersion` 由前端盖章、版本项同义反复不作证据；J7 用服务端 `/data/<repo>/pack.json` 校 mock 引用表；切仓库后点旧 chip = 降级路径；chip 必须渲染在 `.ask-msg-text` 之外，防破坏既有 J1 文本全等断言。
 - **TASKS.md 状态标注（2026-11-26）**：L12 / L13 / L14 标题已补 ✅ 与台账位置（PROGRESS §30–31 / §19–20 / §27–29）。V0.3 本地地基只剩 L11 未签字；L11 通过后本地无开发任务，进入平台侧门控。
-- **下一步**：L11 开工（TASKS.md 已扩写）；两处 ≤640 观感项用户未提异议、视为接受；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进，平台未结 **6 条**。
+- **L11 已落地（2026-11-26，本地实现完成，待用户实测）**：引用随 `done` 事件走（12 帧流式契约不动）；`/ask` 加 `repo` 参数，缺省/未知 → 空表不报错；`repoVersion` 由前端用当前 pack `repo.commit` 盖章（版本项同义反复不作证据）；chip 复用 `.cite-chip` 类与 `citationLabel`、渲染在 `.ask-msg-text` 之外（兄弟节点，J1 文本全等不受影响）；点击 chip 用当前 pack 复核，通过才 `openSource`，失败就地降级不跳转；切仓库后点旧 chip = 预期降级路径。
+- **`CITATIONS` 导出 = FRAMES 之后第二个测试事实来源**：ask-check J7 import mock 实际回放的同一张表，用服务端 `/data/<repo>/pack.json` 逐条校（6 条 0 issue），全仓库无第二份副本；artifacts 重生成时引用表与 J7 需同步复核。
+- **第 12 帧新文案**：帧 11「真实问答由平台侧」保留，帧 12 追加「在后续版本接入。以下引用为固定示例，点击可跳转对应源码。」；FULL_TEXT 经 `import { FRAMES }` 自动跟随，零旧断言迁移（全仓库无其他脚本写死旧文案，已 grep 核实）。
+- **ask-check 43 → 60（+17：J7 6 / J8 4 / J9 4 / J10 3）**；预期全量基线 8571 + 17 = **8588**，待用户实测确认。J9 `.source-path` 用 trim 全等（FileIcon JSX 前导空格，先例一致）；J10 复用 lib.mjs `switchRepo`。
+- **public pack → checkCitation 适配先例**：`{ ...pack, challenges: [] }`（source.ts:57 / demo-engine-check:114），不用 cast、不改 evidence 导出面。
+- **零测试纪律首轮执行**：L11 执行方只跑 npm install + typecheck×2 + build，未跑任何 verify/check/防线，未起 dev/preview/mock；交付不报测试条数，8588 是算术预期非实测。
+- **下一步**：用户复跑 §8.32 必跑清单并签字 L11；之后 V0.3 本地地基完成，转平台侧联调（归 CN）；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进，平台未结 **6 条**。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
@@ -1389,3 +1389,26 @@ J2 console/pageerror 闭集豁免后 = 0          → pageerror=0 违规console=
 - **mock 固定脚本语义经用户确认**：任何 prompt 均返回同一 12 帧回复，属设计预期（固定文本才能逐帧全等断言）；真实问答接入归平台侧事项。
 
 **遗留（不派回）**：§9 新增一条错误态空气泡观感 nit；≤640 两处观感项用户未提异议，视为接受。
+
+### 8.32 V0.3 L11 交付证据与用户必跑清单（2026-11-26，本地实现完成，**不是用户验收**）
+
+**执行方实际跑过的命令（仅编译门槛，按 2026-11-26 裁定未跑任何测试）**：
+
+| 命令原文 | 现场结果 |
+|---|---|
+| `npm install --no-audit --no-fund` | up to date；`package-lock.json` 仅增一行 `"@repopilot/evidence": "*"` 声明（diff 已核） |
+| `npm run typecheck --workspace=@repopilot/pipeline` | 通过（tsc --noEmit 零输出） |
+| `npm run typecheck --workspace=@repopilot/web` | 通过（tsc --noEmit 零输出） |
+| `npm run build --workspace=@repopilot/web` | ✓ built in 1.63s；scan-secrets PASS（123 文件 0 命中，属 build 脚本自带） |
+
+**新增断言明细（17 条，既有 43 条零改动）**：J7 6 条（三仓库 × 2 引用，逐条过服务端 `/data/<repo>/pack.json` + `checkCitation` 0 issue）；J8 4 条（DOM 数 chip 恰 2 / chip 文本含 path:startLine / chip 在 `.ask-msg-text` 之外 / 回答含「固定示例」）；J9 4 条（视图切 source / `.source-path` trim 全等 / `.code-line.hl` data-line 集合 === [31..34] / navCount 不变）；J10 3 条（未跳转：ask 仍在且 source 未出现 / 降级提示含「引用路径不存在: src/middleware/persist.ts」/ console+pageerror 0）。ask-check 预期 43 → **60**；全量预期 8571 + 17 = **8588**。
+
+**用户必跑清单（Windows cmd 原生、自包含；先确保无外部 preview/mock 占用 4173/8787）**：
+
+1. `node scripts/verify/ask-check.mjs` → 预期 `PASS 60/60`、exit 0（自管 build→preview→mock）。
+2. `npm run verify` → 预期 12 脚本 / **8588** 断言 / 0 FAIL（基线 = 8571 + 17，实测后确认）。
+3. 人工走查：① zustand 问答完成后气泡下方 2 个 chip，点第 1 个 → 源码视图 `src/middleware/persist.ts` 31–34 行高亮；② 切 httpie 再回问答 tab，点旧 chip → 不跳转 + 红字「引用路径不存在: src/middleware/persist.ts」；③ 390 宽 chip 换行不溢出（mobile-overflow 已含断言，人眼复核观感）。
+
+**红旗**：端口占用报错 → 先停外部 `npm run dev/preview/mock:sse`；J7 任一条 issue 非 0 = 引用表与 artifacts 失配（若 artifacts 重生成需同步复核引用表）；J10 出现 `.source-view` = openSource 被误调用；J1/J2/J3 文本全等 FAIL = chip 误入 `.ask-msg-text`。
+
+**待用户实测判定（规格未写清处，未自行扩大范围）**：① 第 12 帧拆分解读（帧 11 保留 + 帧 12 追加新句，FULL_TEXT 尾部 = 规格句；见 §7）；② pack 未加载边界的自造 issue 文案（理论不可达）；③ 点击失败后 chip 被降级提示替换（规格未规定保留 chip）；④ J8 第 4 条强化断言（规格三条之外）；⑤ `.source-path` trim 读取（先例一致）。

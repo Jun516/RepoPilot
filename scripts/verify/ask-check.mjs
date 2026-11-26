@@ -1,4 +1,5 @@
 // L10 · 问答面板 + mock SSE 回归（J1–J6，TASKS.md L10 判据逐条断言）。
+// L11 追加 J7–J10（引用零伪造 / 渲染 / 联动全等 / 切仓库降级），既有 J1–J6 断言零改动。
 // 运行：node scripts/verify/ask-check.mjs
 // 生命周期自管：先 npm run build（保证 dist 为当前源码），再起 vite preview（4173）与 mock（8787）。
 // 为什么用 preview 而不是 dev：vite dev 的 HMR 客户端在 WebSocket 非正常关闭后会 ping→location.reload()，
@@ -29,13 +30,14 @@
 // J5 主判据 = 闭集：web/src 与 scripts/mock-sse.mjs 中所有 http(s) URL 主机名 ⊆ {127.0.0.1, localhost}。
 //   提取前剔除引号包裹的 data: URI（内联 SVG 的 xmlns 命名空间常量不是网络端点）；
 //   动态模板串 http://${...} 不是字面量 URL，不参与闭集；真实模型域名黑名单只作第二道。
-// 12 帧固定脚本唯一事实来源 = scripts/mock-sse.mjs 导出的 FRAMES。
+// 12 帧固定脚本与固定引用表唯一事实来源 = scripts/mock-sse.mjs 导出的 FRAMES / CITATIONS。
 // 4173 / 8787 若已被外部进程占用则直接报错退出。
 import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { ROOT, launch, newPage, clickTab, createReporter, enterTour, exitTour, sleep, shot } from './lib.mjs'
-import { FRAMES } from '../mock-sse.mjs'
+import { ROOT, launch, newPage, clickTab, createReporter, enterTour, exitTour, sleep, shot, switchRepo } from './lib.mjs'
+import { FRAMES, CITATIONS } from '../mock-sse.mjs'
+import { checkCitation } from '../../packages/evidence/src/index.ts'
 
 const FULL_TEXT = FRAMES.join('')
 const MOCK = 'http://127.0.0.1:8787'
@@ -419,6 +421,96 @@ try {
   await openAsk(page)
   r.ok('J6 问答 tab 往返切换后仍可用', await page.$('.ask-view') !== null)
   assertClean('J6 桌面全程 console/pageerror = 0（无豁免）', col)
+
+  // ===== J7 · 引用零伪造：mock 固定引用表逐条过服务端真实 pack（非同义反复）=====
+  col.phase = 'J7'
+  const packs = {}
+  for (const repo of ['zustand', 'httpie', 'fastify']) {
+    packs[repo] = await (await fetch(`${APP}/data/${repo}/pack.json`)).json()
+  }
+  for (const repo of ['zustand', 'httpie', 'fastify']) {
+    const pack = packs[repo]
+    for (const [i, raw] of CITATIONS[repo].entries()) {
+      const cite = { ...raw, repoVersion: pack.repo.commit }
+      const issues = checkCitation(cite, `J7:${repo}#${i}`, pack)
+      r.ok(`J7 ${repo} 引用 ${i + 1} 过服务端 pack 校验 0 issue`, issues.length === 0,
+        `${cite.path}:${cite.startLine}-${cite.endLine}` + (issues.length ? ` → ${issues.map((x) => x.message).join('；')}` : ''))
+    }
+  }
+
+  // ===== J8 · 渲染：chip 恰 2 个（DOM 实数）+ 文本含 path:startLine + 回答含「固定示例」=====
+  col.phase = 'J8'
+  await newSession(page)
+  await ask(page, '引用渲染验证')
+  await waitDone(page)
+  const j8 = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('.ask-msg.assistant')]
+    const last = els[els.length - 1]
+    const chips = [...(last?.querySelectorAll('.cite-chip') ?? [])]
+    return {
+      chipCount: chips.length,
+      chipTexts: chips.map((c) => c.textContent ?? ''),
+      chipsInText: last?.querySelectorAll('.ask-msg-text .cite-chip').length ?? 0,
+      text: last?.querySelector('.ask-msg-text')?.textContent ?? '',
+    }
+  })
+  const zc = CITATIONS.zustand
+  r.ok('J8 助手消息内 citation chip 恰 2 个（DOM 实数）', j8.chipCount === 2, `count=${j8.chipCount}`)
+  r.ok('J8 chip 文本含 path:startLine', zc.every((c, i) => (j8.chipTexts[i] ?? '').includes(`${c.path}:${c.startLine}`)), j8.chipTexts.join(' | '))
+  r.ok('J8 chip 渲染在 .ask-msg-text 之外（兄弟节点）', j8.chipsInText === 0, `chipsInText=${j8.chipsInText}`)
+  r.ok('J8 回答文本含「固定示例」', j8.text.includes('固定示例'))
+
+  // ===== J9 · 联动：点第 1 条 chip → source 视图路径 + 行区间全等（DOM 属性为准），navCount 不变 =====
+  col.phase = 'J9'
+  let nav9 = 0
+  const nav9Handler = (f) => { if (f === page.mainFrame()) nav9++ }
+  page.on('framenavigated', nav9Handler)
+  await page.evaluate(() => {
+    const els = [...document.querySelectorAll('.ask-msg.assistant')]
+    els[els.length - 1].querySelector('.cite-chip').click()
+  })
+  await page.waitForSelector('.source-view .code-line.hl', { timeout: 10000 })
+  const j9 = await page.evaluate(() => ({
+    askGone: !document.querySelector('.ask-view'),
+    path: document.querySelector('.source-path')?.textContent.trim() ?? '',
+    hl: [...document.querySelectorAll('.code-line.hl')].map((el) => Number(el.getAttribute('data-line'))).sort((a, b) => a - b),
+  }))
+  page.off('framenavigated', nav9Handler)
+  const c0 = zc[0]
+  const expectedLines = []
+  for (let n = c0.startLine; n <= c0.endLine; n++) expectedLines.push(n)
+  r.ok('J9 点第 1 条 chip 视图切到 source', j9.askGone)
+  r.ok('J9 .source-path 文本 === 引用路径', j9.path === c0.path, j9.path)
+  r.ok('J9 .code-line.hl data-line 集合 === [startLine..endLine]', JSON.stringify(j9.hl) === JSON.stringify(expectedLines),
+    `hl=[${j9.hl}] expected=[${expectedLines}]`)
+  r.ok('J9 navCount 不变（零 reload）', nav9 === 0, `navCount=${nav9}`)
+
+  // ===== J10 · 降级：切仓库后点旧 chip 不跳转（openSource 未被调用）+ 就地提示含 issue 原文 =====
+  col.phase = 'J10'
+  await openAsk(page)
+  const hp = packs.httpie
+  await switchRepo(page, 'httpie', `${hp.repo.owner}/${hp.repo.name}`)
+  await openAsk(page)
+  await page.waitForSelector('.ask-msg.assistant .cite-chip', { timeout: 10000 })
+  await page.evaluate(() => {
+    const els = [...document.querySelectorAll('.ask-msg.assistant')]
+    els[els.length - 1].querySelector('.cite-chip').click()
+  })
+  await page.waitForSelector('.ask-cite-degraded', { timeout: 5000 })
+  const j10 = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('.ask-msg.assistant')]
+    const last = els[els.length - 1]
+    return {
+      askStill: !!document.querySelector('.ask-view'),
+      sourceAbsent: !document.querySelector('.source-view'),
+      degraded: [...(last?.querySelectorAll('.ask-cite-degraded') ?? [])].map((el) => el.textContent ?? ''),
+    }
+  })
+  r.ok('J10 点旧 chip 不跳转（.ask-view 仍在、.source-view 未出现）', j10.askStill && j10.sourceAbsent,
+    `askStill=${j10.askStill} sourceAbsent=${j10.sourceAbsent}`)
+  r.ok('J10 降级提示含「引用路径不存在: src/middleware/persist.ts」', j10.degraded.some((t) => t.includes(`引用路径不存在: ${c0.path}`)),
+    j10.degraded.join(' | '))
+  assertClean('J10 console/pageerror = 0（无豁免）', col)
   await page.close()
 
   // ===== 390×844 · 第 5 个 tab 不引发横向溢出 =====
