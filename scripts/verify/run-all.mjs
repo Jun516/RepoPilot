@@ -19,6 +19,7 @@ const SCRIPTS = [
   'layout-overlap-check.mjs',
   'mobile-overflow-check.mjs',
   'open-challenge-check.mjs',
+  'ask-check.mjs',
 ]
 
 const server = await ensureServer()

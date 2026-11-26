@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-25（**V0.2 L2.11 本地实现与全量验证完成，等待用户 Windows cmd 复跑和截图走查**：演示节点改为 focus 1 / neighbor 0.55 / other 0.16 三档，单跳无关节点仍 `display:none`；静态亮边改取 `focus.relationEdgeIds`，双向 pulse 仅在源码取证、graph 模块边与引用方归属同时成立时生成，入边独立 cap 4。最终 `npm run verify` 为 **12/12 脚本、8528/8528 断言、0 FAIL**，相对 L2.10 回接基线新增 **856**。五张指定截图已生成并人工查看；第 4 个随机仓库、矮视口字高与宽屏留白仍不冒充解决。**用户验收尚未发生**；未结平台事项仍 **6 条**。）
+> 最后更新：2026-11-26（**V0.3 L10 本地实现完成，待用户测试清单复跑**：新增问答面板 AskView + 本地 mock SSE 服务 + ask-check 回归，第 5 个 tab「问答」。J2 断流手段经三轮裁定定稿为「流中途杀 mock 进程→重启」，等式基准为页面已派发帧数；J4 console 采闭集豁免。收尾一次跑：**ask-check 43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules。全局基线 8528 → **8571**（+43）。零旧断言迁移、零 credits、零 schema/平台改动。六张截图已生成。**用户验收尚未发生**；未结平台事项仍 **6 条**。）
 >
 > 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
 
@@ -9,7 +9,9 @@
 
 ## 1. 此刻状态
 
-**当前 V0.2 L2.11（2026-11-25，本地交付轮，代码基线 `720fd2d` / 任务基线 `b745ec4`）**：`scene.ts` 只新增 `focus.relationEdgeIds` 与 `flow.direction` 两个授权字段；节点以 `data-relation=focus|neighbor|other` 暴露三档，computed opacity 逐步硬判 1 / 0.55 / 0.16。静态亮边集合与 pulse 分离：前者恒等于该步 graph 双向 `relationEdgeIds`，后者来自真实出边 flow 与有归属、有证据的入边 flow（独立 cap 4）。zustand 首步 0→9 亮边 / 4 pulse，第 4 步 1→3 亮边；第 5 步 depIn=12 但 graphIn=0，入边 flow 仍严格为 0。最终全量 **12 脚本 / 8528 断言 / 0 FAIL**，相对 L2.10 **+856**；typecheck、build、zustand 防线 14/14 均通过。**这只是本地开发自测，用户 cmd 复跑、五张截图走查与第 4 个随机仓库验收尚未发生。**
+**当前 V0.3 L10（2026-11-26，本地交付轮，待用户测试清单复跑）**：问答面板 + mock SSE 落地，恰好 9 文件（新建 `web/src/components/AskView.tsx`、`scripts/mock-sse.mjs`、`scripts/verify/ask-check.mjs`；改 `store.ts` 的 View union、`TopBar.tsx` TABS、`App.tsx` 分支、`styles.css`、根 `package.json`、`run-all.mjs`）。会话/消息状态局部于 AskView 模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属写入；常驻「mock · 非真实模型」badge。mock 只回 12 帧固定脚本、零联网零 credits。J2 断流定稿为「流中途杀 mock 进程→重启」，浏览器原生重连，等式基准 = 页面已派发帧数 K（DOM 反推），新实例 `promptsReceived===0 && reconnects>=1`、首个 `Last-Event-ID===K`。J4 console 闭集豁免（pageerror 全程 0；仅 J4/J2 阶段豁免 mock-origin 网络日志）。收尾一次跑 **ask-check 43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules；全局基线 8528 → **8571**（+43）。**零旧断言迁移**。证据见 §8.29；这只是本地自测，用户测试清单复跑与两处观感走查尚未发生。
+
+**上一站 V0.2 L2.11（2026-11-25，已签字，回接基线 `72b0651` / 8528）**：`scene.ts` 只新增 `focus.relationEdgeIds` 与 `flow.direction` 两个授权字段；节点以 `data-relation=focus|neighbor|other` 暴露三档，computed opacity 逐步硬判 1 / 0.55 / 0.16。静态亮边集合与 pulse 分离：前者恒等于该步 graph 双向 `relationEdgeIds`，后者来自真实出边 flow 与有归属、有证据的入边 flow（独立 cap 4）。zustand 首步 0→9 亮边 / 4 pulse，第 4 步 1→3 亮边；第 5 步 depIn=12 但 graphIn=0，入边 flow 仍严格为 0。最终全量 **12 脚本 / 8528 断言 / 0 FAIL**，相对 L2.10 **+856**；typecheck、build、zustand 防线 14/14 均通过。用户已于 2026-11-26 cmd 亲跑签字（§8.26）。
 
 **L2.8 已验收历史（2026-11-24，commit `d0e4e5e`）**：真实源码派生 invoke/stateDelta/branch/expand、精确导入证据 flow、三级能力按证据降级；真实 stateDelta 逐行验源 zustand/httpie/fastify = **2/5/5**，空 symbols 为 **11 步 narration / 0 invoke/stateDelta/flow**，全量 **5709/5709**。用户验收记录在 §8.17，本轮不重写历史。
 
@@ -293,33 +295,39 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮从代码基线 `720fd2d`、任务基线 `b745ec4` 实施 **V0.2 L2.11**，只修改以下 7 个源码/测试文件与本文件、`docs/PROGRESS.md`，共 **9 文件**：
+本轮实施 **V0.3 L10**，恰好 **9 个源码/测试文件** + 本文件 + `docs/PROGRESS.md`：
 
-- `web/src/lib/demo/scene.ts`：只加 `focus.relationEdgeIds: string[]` 与 `flow.direction: 'in' | 'out'`；未改联合分支、`PanelRow`、camera 或冻结 schema。
-- `web/src/lib/demo/derive/buildScene.ts`：focus 暴露现有 graph 双向边 id；出边文案与派生顺序不变；入边先确认引用文件属于 graph.from 邻居模块，再反查 import/reexport/require 证据，成功集独立 cap 4，并为每条 flow 配既有 `structure + DemoEvidence` 行。
-- `web/src/lib/demo/engine.tsx`：节点新增 `data-relation`，focus 保留 `is-active`，邻居/无关分别使用 `is-neighbor`/`is-other`；静态亮边取 focus 集合，pulse/流动路径只取有 edgeId 的双向 flow；未改布局与相机。
-- `web/src/components/DemoView.css`：neighbor opacity 0.16 → **0.55**，新增 other 0.16；focus 仍为 1，单跳 display 逻辑不变。
-- `scripts/verify/demo-engine-check.mjs`：迁移旧单档 opacity 与出边亮边判据，新增 J1–J8、J5c/J5d/J5e、逐步 L2.10 cards 基线、三档 DOM/computed style、引用方 chip 与独立 graph 度数复算；生成五张指定截图。
-- `scripts/verify/demo-mechanism-check.mjs`：structure 证据断言拆为「真实验源」+「本模块或已配对入边引用方的闭集」；读取集仅扩到 graph 已配对入边邻居文件。stateDelta/branch/expand 约束未动。
-- `scripts/verify/demo-mode-check.mjs`：只改两个独立 oracle helper 与指定五条断言；亮边与 pulse 分别从 pack 现场复算，脚本总数仍为 **36/36**。
+新建 3：
+- `web/src/components/AskView.tsx`：问答面板。会话列表与消息状态局部于本文件模块作用域（`useSyncExternalStore` 订阅，不进全局 store、刷新即失）；流式帧按 sessionId+messageId 归属写入，与当前活跃会话解耦（切视图 tab 组件卸载但流不断）。传输用 EventSource + 浏览器原生 Last-Event-ID 重连；错误门控唯一条件 = 是否已派发过 ≥1 帧（已派发不 close 让原生重连跑完，从未派发才 close 进错误态）。常驻「mock · 非真实模型」badge；错误态文案 + 重试按钮。
+- `scripts/mock-sse.mjs`：纯 `node:http`，零依赖零联网。`GET /ask` 回 12 帧固定脚本切片（id 从 1 递增 / event: token / data:{text}，间隔 120ms，末尾 event: done 关闭）；带 Last-Event-ID 的重连从 N+1 回放、不计 prompt。`GET /stats` 三计数 + 只读观测字段 `firstConnLastSentId` / `firstReconnectLastEventId`（裁定授权扩展）。CORS 白名单仅三个本地源；监听固定 127.0.0.1:8787。导出 FRAMES 供 ask-check 全等断言。
+- `scripts/verify/ask-check.mjs`：J1–J6 + 390 共 **43 条**断言。自管 build→preview(4173)→mock(8787) 生命周期；J2 流中途杀进程→重启；console 闭集豁免收集器（带 location origin + 阶段标签）。
 
-冻结的 `packages/schema/src/index.ts`、SCHEMA_VERSION、`artifacts/`、`pipeline/`、`functions/`、`MapView.tsx`、`mapLayout.ts`、`store.ts`、依赖与 lockfile 均零改动；未改 `isoLayout`、camera、zoom、节点名称或 AGENTS/TASKS。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器只访问本机开发服务。
+改动 6：
+- `web/src/store.ts`：仅 View union 加 `'ask'`（消息/会话状态不进全局 store）。
+- `web/src/components/TopBar.tsx`：TABS 末尾追加第 5 项「问答」（复用既有 InfoIcon，不新建图标文件），既有 4 项顺序不动。
+- `web/src/App.tsx`：加 `view === 'ask' && <AskView />` 渲染分支。
+- `web/src/styles.css`：AskView 全套样式 + ≤640 顶栏压缩（消化第 5 tab 的 390 溢出，纯 gap/字号）。
+- 根 `package.json`：加 `"mock:sse": "node scripts/mock-sse.mjs"`，零新依赖。
+- `scripts/verify/run-all.mjs`：SCRIPTS 挂载 `ask-check.mjs`。
+
+冻结的 `packages/schema/src/index.ts`、SCHEMA_VERSION、`artifacts/`、`pipeline/`、`functions/`、依赖与 lockfile 均零改动；未改演示层（L2.11 刚签字）。零平台调用、零 SQL、零 QCA、零 credits，未读取 `pipeline/.env`；浏览器只访问本机 preview 与 mock。
 
 
 ## 7. 决策
 
-- **关系档只由 graph 端点决定**：当前模块为 focus，focus.neighbors 内为 neighbor，其余为 other；单跳隐藏继续使用原 visibleIds，完整上下文只改变 display，不改变 other=0.16。没有按仓库、层或模块名特判。
-- **亮边与 pulse 是两个集合**：所有 graph 关系边都应常亮，动画只表示已经定位到源码证据的 flow，因此首步 9 条亮边 / 4 条 pulse 是正确结果，不把二者写成相等或 `<=` 的宽松判据。
-- **归属先于证据，成功后停止扫描**：入边先由 `graphEdge.to===step.moduleId` 且 `filesOf(graphEdge.from)` 含 depEdge.from 确认来源，再读取引用方源码。首条 `src/index.ts` 不属于任何模块 entry/keySymbols，必须跳过；cap 作用于归属与取证均成功的集合，并在达到 4 条后短路，避免读取未配对文件。
-- **证据不加第三字段**：入边 flow 本身只有授权的两个新字段，cite 放在同序 `PanelRow.structure.evidence`，由既有 CitationChip 渲染；from/to 永远按 graph 真实端点填，direction 不翻转端点。
-- **入边允许天然为 0**：没有 graph 入边或引用文件不归属邻居时不生成 flow，不造模块边、不改工件。J5d 只用 zustand 首步 ≥1 防空真，并钉住第 5 步为 0；J8 仍按每步现场 graph 度数计算。
-- **机制带不许静默变化**：所有入边 flow 必有 edgeId；测试按 L2.10 的出边与机制动作独立复算逐步 cards.length，而不是仅检查卡片有没有报错。
-- **旧覆盖迁移不删除**：原「可见非当前节点 opacity=.16」迁为单跳三档 + 完整上下文 other=.16；原「活动边=flow」迁为「静态亮边=relationEdgeIds、pulse=flow」。demo-mode 五条、mechanism 的 structure/reads 守卫去向见 §8.25。
-- **不扩大视觉范围**：布局、相机、`zoom>1`、`node.scale`、名称截断、矮视口字高与宽屏留白均未触碰；真实/fixture 边界与全部防线保持原样。
+- **J2 断流 = 杀 mock 进程→重启**（三轮裁定定稿）：`setOfflineMode`/`emulateNetworkConditions` 只拦新请求、掐不断在途流；CDP Fetch Response 阶段 pause 扣住响应体（failRequest 交付前中止、fulfillRequest 截断不可靠）；`window.stop()`/`Page.stopLoading` 致 readyState=CLOSED 零重连。唯服务端中途断连（RST/FIN）触发浏览器原生重连。故测试侧编排 `stopMock()`→`startMock()`，零钩子、零第二 EventSource、零 ES 挂 window。
+- **等式基准 = 页面已派发帧数 K，不是 mock 写入数**：内核缓冲让写入数偏大，用写入数凑等式物理不成立。K 由 DOM 文本长度反推（每帧字符数固定，cumLen 边界匹配）；新实例首个 `Last-Event-ID === K`。
+- **prompt 计数判据因进程重启改到新实例**：旧实例掐断前 `promptsReceived===1`；新实例 `promptsReceived===0 && reconnects>=1`（续传不被计成新 prompt，比原版更强）。
+- **AskView 错误门控唯一条件 = 是否已派发过 ≥1 帧**：`entry.opened` 仅在首个 token 置真（不用 onopen）。已派发遇错不 close、让原生重连跑完（J2）；从未派发才 close 进错误态 + 重试（J4 防无限重试）。两者不再互斥。
+- **ask-check 用 preview(4173) 而非 dev**：vite dev HMR 在 WebSocket 非正常关闭后 ping→location.reload()，杀进程必触发、整页清空内存会话。preview 无 HMR，4173 本就在契约 CORS 白名单内。ask-check 先 build 保证 dist 为当前源码。
+- **J4 console 闭集豁免**（裁定②）：pageerror 全程 0 不豁免；console error 仅豁免 location origin 精确等于 http://127.0.0.1:8787 的浏览器网络日志，且只在 J4/J2 两个故意制造失败阶段生效；应用自身 console.error（页面 origin）永不豁免。收集器带 location + 阶段标签。
+- **J5 零伪造闭集主判据**：web/src + mock-sse.mjs 全部 http(s) URL 主机名 ⊆ {127.0.0.1, localhost}；提取前剔除引号包裹 data: URI（内联 SVG xmlns 命名空间常量非网络端点）、排除 http://${...} 动态模板串；真实模型域名黑名单只作第二道。
+- **第 5 tab 的 390 溢出在 CSS 侧修**：≤640 顶栏 gap/字号压缩，不改 mobile-overflow-check 阈值。观感跨视图影响与 repo-switch 截断风险记 §9，不自行改。
+- **零旧断言迁移**：全仓库无脚本断言 tab 数量/topbar 字号/brand 尺寸；repo-switch.mjs 只判 display!==none。既有断言一条未删未改未放宽。
 
 ## 8. 验证证据
 
-**L2.11 最终开发自测（2026-11-25，本机 PowerShell 调度 Node/npm + 系统 Edge）**：改前完整基线为 `scripts/verify/.shots/l211-before-verify.log`（12 脚本 / 7672 断言）；最终完整日志为 `scripts/verify/.shots/l211-after-verify.log`（均已忽略、不提交），未截尾。最终交付证据、逐脚本分解、五张截图与旧断言迁移表见 **§8.25**。下列 §8.1–§8.24 保留历史；**当前结果都是开发自测，不冒充用户验收。**
+**V0.3 L10 最终开发自测（2026-11-26，本机 PowerShell 调度 Node/npm + 系统 Edge）**：收尾统一跑一次——ask-check **43/43**、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules。全局基线 8528 → **8571**（+43）。最终交付证据、J2 四条判据原始数值、六张截图与零迁移说明见 **§8.29**；前两轮裁定与探针记录见 §8.27/§8.28。下列 §8.1–§8.26 保留历史；**当前结果都是开发自测，不冒充用户验收。**
 
 ### 8.1 实际命令与可数输出
 
@@ -720,36 +728,34 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 9. 顺手发现
 
-- **首步第一条反向 depEdge 没有模块归属**：`src/index.ts → src/vanilla.ts` 的引用方不在任何模块 entry/keySymbols 内，不能生成 flow。若对 raw depIn 直接 `.slice(0,4)`，首步只会得到 3 条 pulse；本轮按「归属 + 取证成功集」计 cap，并在 4 条后短路，才同时满足 pulse=4 与读取闭集。
-- **cap 不能变成多扫文件的借口**：成功后继续 flatMap 全量 depIn 会读取未配对邻居文件，触发 mechanism 的 unrelated 读取防线。生产循环达到 4 条即停止；后续步骤没有因此少生成任何合法 pulse。
-- **两个 verify 脚本的 DOM 快照形状不同**：engine 的 sourceRows 使用 `chips[]`，mechanism 使用 `citations`；跨脚本复用 J5 chip 判据时不能混字段。本轮失败只发生在测试读取层，最终生产归属、验源与真实 chip 点击均逐步通过。
-- **900 高视口字高、390 宽度绑定与 2560 留白仍在**：这些分别是 L2.10 已记录的物理限制或待裁定项，本轮只改亮度/边高亮，未通过动布局、相机或 zoom 制造表面改善。
-- **第 4 个随机仓库仍未走查**：三仓库 J1–J8 全绿不能替代第四仓库泛化验证；真实 QCA 生成已列 §5，由 CN 与用户决定。
-- **本轮未新增平台事项**：未结仍 **6 条**，零平台操作、零 credits；artifacts、schema、布局与相机均无顺手改动。
+- **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
+- **repo-switch 96→72 可能截断长仓库名**（保留，待用户人工走查，不自行改）：≤640 切换器 max-width 96→72，较长仓库名（如 pmndrs/zustand）可能被截断。repo-switch.mjs 只判 display!==none 不判宽度，脚本不覆盖此观感。
+- **mock 写入数 ≠ 页面派发数**：J2 旧实例 `firstConnLastSentId` 快照可能小于页面实收 K（内核缓冲 + 读取时机），等式必须用页面派发数反推，不能用服务端写入数。已按裁定改基准。
+- **ask-check 自管 build/preview/mock，端口占用即报错退出**：4173/8787 若被外部进程占用直接 throw，避免测到陈旧 dist 或污染 /stats；用户复跑前需确保无外部 preview/mock 在跑。
+- **本轮未新增平台事项**：未结仍 **6 条**，零平台操作、零 credits；schema/artifacts/pipeline/functions/演示层均无顺手改动。
 
 ## 10. 下一步
 
-1. **L2.11 已签字，停在 L10 派发前**：用户 2026-11-26 亲跑 ①–⑥（verify 8528/8528、两个 typecheck、build 462 modules、防线 14/14、人工走查第 1/4/5 步与完整上下文分档）全绿。**回接基线 = `72b0651` / 8528**，L2.10 的 7672 降级为历史值。
-2. **当前待派 = L10（问答面板 + mock SSE）**，模型按分档表 = **Qwen 4 Max 0.47x**（规格清楚、可判对错），不是 Kimi。L10 原两行规格需先扩成可判对错的派发条目（落点、判据、明确不做）再转交。
-3. **签字后不扩新需求**：矮视口字高、390 宽度绑定和 2560 留白继续分开裁定，不顺手改布局或相机。
-4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5 第 6 条）：需用户点头并消耗 credits，用于验证 graph 驱动逻辑在结构差异更大的仓库上不特判。
-5. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续归 CN；本轮没有调用平台工具，也没有用 curl 绕过。
+1. **L10 本地全绿，待用户测试清单复跑**：ask-check 43/43、mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules。全局基线 8528 → **8571**。全量 `npm run verify` 归用户测试清单环节，本轮未派跑。
+2. **下一站 = L11（回答内引用 → 源码联动）**：复用 CitationChip/SourceView，点引用 chip 跳正确文件行区间并高亮，引用不存在/校验失败有降级提示不白屏。接口形状遵循 HANDOFF §4，不要自创。
+3. **两处观感走查归用户**（§9）：≤640 顶栏压缩跨视图影响、repo-switch 96→72 截断风险，不自行改。
+4. **第 4 个随机仓库仍待 CN 真实 QCA 生成**（§5）：需用户点头并消耗 credits。
+5. **平台未结 6 条**：Sites/PAT/数据库/发布/日志诊断/真实 QCA 与 C 类遥测继续归 CN；本轮零平台操作、零 curl 绕过。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **L2.11 三档亮度已落地**：DOM `data-relation=focus|neighbor|other`，CSS 分别为 1 / 0.55 / 0.16；focus 保留 `is-active`，neighbor/other 使用不同类名。单跳 other 仍 `display:none + data-visible=false`，完整上下文 other 仍 0.16。
-- **静态亮边与 pulse 永久分离**：亮边恒取 `focus.relationEdgeIds`，pulse/流动路径只取带 edgeId 的真实 flow。zustand 首步是 9 亮边 / 4 pulse，禁止再把两套数量写成相等。
-- **入边归属是不可绕过的前置条件**：`depEdge.from` 必须属于 graph.from 邻居模块的 entry/keySymbols，随后才做源码取证与生成 flow；cite 与 fromModuleId 分属两模块即谎报来源。
-- **cap 4 作用于成功集且必须短路**：首条 `src/index.ts` 无模块归属，raw depIn 直接 slice 只得 3 pulse；归属与取证成功后计 4，达到即停止读取，避免 mechanism 的 unrelated 读取集假绿。
-- **证据载体仍是 PanelRow**：scene 只新增 relationEdgeIds 与 direction 两字段；入边 chip 由同序 structure 行的 `evidence.cite` 白送，不给 flow 增加 where，不把路径行号塞进 payloadLabel 冒充证据。
-- **graph 端点决定方向**：入边 from=引用方、to=主体，direction 只作语义标记；out 文案保持 L2.10，in 必须含「被依赖」与「非调用事实」，肯定式运行时表述继续禁止。
-- **天然零入边必须如实输出**：zustand 第 5 步 depIn=12 / graphIn=0，入边 flow=0；第 3/11 步同样不许为「有输入线」造边。J8 的期望永远来自 graph 现场度数。
-- **独立 oracle 三条底线**：demo-mode 不 import buildScene、不从 DOM 反推；pulse 按双向取证和 cap 现场复算；mechanism 的读取/证据闭集只扩到 graph 已配对邻居，不扩成任意 pack.files。
-- **L2.11 最终本地证据**：12 脚本 / **8528/8528** / 0 FAIL；分解 `7+42+15+55+22+28+36+3608+4659+18+11+27=8528`，相对 7672 新增 **856**（engine +378、mechanism +478，mode 36 不变）。双 typecheck、build 462 modules + 120 files 0 hits、zustand 防线 14/14、console/pageerror 0。
-- **五张当前截图**：`.shots/l2.11-zustand-step1.png`、`l2.11-zustand-step4.png`、`l2.11-context-neighbor.png`、`l2.11-wide-2560.png`、`l2.11-mobile-390x844.png`，均已实际查看，不提交。
-- **范围与验收状态**：本轮恰好 7 个源码/测试 + HANDOFF/PROGRESS 共 9 文件；schema/artifacts/pipeline/functions/布局/相机零改动，未读 `pipeline/.env`，零 QCA/SQL/平台操作。**8528 目前是本地证据，用户签字尚未发生。**
-- **旧断言迁移见 §8.25**：engine 单档 opacity、demo-mode 指定五条、mechanism structure/reads 全部有逐条去向；不要用计数增加替代标签差分。
-- **下一步**：等待用户复跑与截图走查；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进，平台未结 **6 条**。
+- **L10 问答面板已落地**：第 5 tab「问答」，AskView 会话/消息状态局部模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属；常驻「mock · 非真实模型」badge。View union 加 'ask'，TABS 末尾追加，既有 4 项顺序不动。
+- **mock SSE 契约冻结**：12 帧固定脚本、id 从 1 递增、event: token、120ms、末尾 done；重连带 Last-Event-ID 从 N+1 回放不计 prompt；CORS 三白名单、只绑 127.0.0.1:8787；零联网零 credits。/stats 观测字段 firstConnLastSentId/firstReconnectLastEventId 仅只读扩展，不改帧序/帧数/间隔/事件名。
+- **J2 断流定稿 = 杀 mock 进程→重启**：offline  emulation/Fetch /window.stop 三类手段均经探针实测否决（详见 §8.28）。唯服务端中途断连触发原生重连。禁止给 mock 加断流端点/参数、禁止 ES 挂 window、禁止手动 new 第二个 EventSource。
+- **J2 等式基准 = 页面已派发帧数 K（DOM 反推），不是 mock 写入数**：内核缓冲让写入数偏大。新实例 promptsReceived===0 && reconnects>=1、首个 Last-Event-ID===K；旧实例掐断前 promptsReceived===1。
+- **AskView 错误门控唯一条件 = 是否已派发 ≥1 帧**：opened 仅首个 token 置真（不用 onopen）；已派发遇错不 close 让原生重连跑完，从未派发才 close 进错误态。J4 防无限重试与 J2 原生重连靠这一个条件区分，不再互斥。
+- **J4 console 闭集豁免**：pageerror 全程 0 不豁免；console error 仅豁免 origin===http://127.0.0.1:8787 且落在 J4/J2 阶段的浏览器网络日志；应用 console.error（页面 origin）永不豁免。
+- **ask-check 用 preview(4173) 非 dev**：dev HMR 在 WS 非正常关闭后 reload 会清空内存会话；4173 在契约白名单内。ask-check 先 build 再 preview 再 mock，端口占用即报错。
+- **J5 零伪造闭集**：web/src + mock-sse.mjs 全部 http(s) 主机名 ⊆ {127.0.0.1, localhost}；剔除 data: URI 与动态模板串；真实模型域名黑名单第二道。本轮 32 文件 / 4 URL / 0 违规。
+- **L10 最终本地证据**：ask-check **43/43**（J4 5 + J1 5 + J2 8 + J3 8 + J5 4 + J6 8 + 390 5 = 43），mobile-overflow 11/11、layout-overlap 18/18、防线 14/14、双 typecheck、build 463 modules。全局基线 8528 → **8571**（+43）。**零旧断言迁移**。
+- **六张当前截图**：`.shots/ask-streaming-mid.png`、`ask-streaming-done.png`、`ask-reconnect-done.png`、`ask-session-switch.png`、`ask-error-state.png`、`ask-mobile-390.png`，均已生成，不提交。
+- **范围与验收状态**：恰好 9 源码/测试 + HANDOFF/PROGRESS；schema/artifacts/pipeline/functions/演示层零改动，未读 pipeline/.env，零 QCA/SQL/平台操作。**8571 目前是本地证据，用户测试清单复跑尚未发生。**
+- **下一步**：L11（回答内引用→源码联动）；两处观感走查归用户；第 4 个随机仓库真实 QCA 仍由 CN 与用户推进，平台未结 **6 条**。
 ### 8.16 CN 只读复核（2026-11-24，`d0e4e5e`，**不是用户验收**）
 
 CN 在本轮做的全部是只读取证，浏览器回归/构建/主观走查**未跑**，仍待用户按 §8.15 执行。
@@ -1306,3 +1312,42 @@ npm run dev --workspace=@repopilot/web
 **补一条规格缺口（本轮第三次）**：前端在**已交付至少一帧后**遇错不得 `es.close()`，否则浏览器原生重连被应用自己掐死——他上一轮观察到的「`opened=false` 走错误态并 close」正是这条没写清导致的。J4 的防无限重试与 J2 的原生重连靠「是否已派发过帧」这一个条件区分，二者不再互斥。
 
 **仍未结**：J3/J5/J6/390 四组因 J2 中止未跑，需复跑到全绿后一次性报数。两处观感走查项（≤640 顶栏压缩跨视图影响、`repo-switch` 96→72 可能截断长仓库名）仍归用户人工看。
+
+### 8.29 V0.3 L10 最终交付：杀进程方案全绿（2026-11-26，本地自测，待用户测试清单复跑）
+
+**手段落地**：按 §8.28 定稿，J2 = 流中途 `stopMock()` 杀进程 → `startMock()` 重启；AskView 错误门控改为「是否已派发 ≥1 帧」唯一条件（移除上一轮误加的 `es.onopen`，`opened` 仅首个 token 置真）；mock /stats 观测字段改为 `firstReconnectLastEventId`（只记本实例首个重连 header）。
+
+**收尾统一跑一次（本机 PowerShell + 系统 Edge，原始输出）**：
+
+- 两个 workspace typecheck：pipeline / web 均 exit 0。
+- `npm run build --workspace=@repopilot/web`：✓ **463 modules**（+1=AskView），scan-secrets PASS（123 文件 0 命中）。
+- `node scripts/verify/ask-check.mjs`：**PASS 43/43**，exit 0。分组：J4 5 / J1 5 / J2 8 / J3 8 / J5 4 / J6 8 / 390 5。
+- `node scripts/verify/mobile-overflow-check.mjs`：**PASS 11/11**（5 tab 下 390/390 无溢出）。
+- `node scripts/verify/layout-overlap-check.mjs`：**PASS 18/18**（三仓库节点互叠 0、标签压节点 7/20/12→0、httpie 移动端 390/390）。
+- 防线自测：**14/14**（pipeline 未动）。
+- 全局基线：8528 → **8571**（+43）。
+
+**J2 四条判据原始数值（各自单独成条）**：
+
+```
+J2-1 掐断瞬间页面已派发帧数 K ∈ [1,11]      → K=3 cutLen=30
+J2-2 新实例首个 Last-Event-ID === K          → firstReconnectLastEventId=3 vs K=3
+J2-3a 旧实例 promptsReceived === 1（掐断前） → {promptsReceived:1,connections:1,reconnects:0,firstConnLastSentId:2,...}
+J2-3b 新实例 promptsReceived===0 且 reconnects>=1 → {promptsReceived:0,connections:1,reconnects:1,firstReconnectLastEventId:3}
+J2-4a 终态文本 === 12 帧拼接全等             → len 128/128 status=done timedOut=false
+J2-4b DOM 恰 1 user + 1 assistant            → {user:1,assistant:1}
+J2-4c navCount 不变（零 reload）             → navCount=0
+J2 console/pageerror 闭集豁免后 = 0          → pageerror=0 违规console=0 豁免=2
+```
+
+注：旧实例 `firstConnLastSentId=2` 是 ≥2 帧时刻的快照，掐断时页面已派发 K=3——印证「等式基准必须用页面派发数、不能用服务端写入数」。
+
+**console 闭集豁免（裁定②）自证**：J4 豁免=1（连接被拒）、J2 豁免=2（杀进程 RST + 重连前拒绝），均 origin 命中 8787 且落在 J4/J2 阶段；J1/J3/J5/J6/390 违规 console=0、pageerror 全程 0。应用自身 console.error 永不豁免。
+
+**J5 零伪造**：扫描 32 文件 / 4 URL，主机名全部 ⊆ {127.0.0.1, localhost}，违规=[]；真实模型域名黑名单 0 命中。badge 含「mock」与「非真实模型」。
+
+**旧断言迁移：零**。全仓库无脚本断言 tab 数量/topbar 字号/brand 尺寸；`repo-switch.mjs:50` 只判 display!==none。既有断言一条未删、未改、未放宽；新增 43 条全部为 L10 新判据。
+
+**六张截图**（`.shots/`，gitignored）：`ask-streaming-mid.png`（流式中途）、`ask-streaming-done.png`（流式完成）、`ask-reconnect-done.png`（J2 杀进程后重连完成终态）、`ask-session-switch.png`（A/B 切会话）、`ask-error-state.png`（mock 未启动错误态）、`ask-mobile-390.png`（390×844）。
+
+**范围**：`git status` 恰好 9 源码/测试文件（6 改 3 新）+ HANDOFF/PROGRESS。schema/artifacts/pipeline/functions/演示层零改动，未读 pipeline/.env，零 QCA/SQL/平台操作、零 credits、零新依赖。**8571 是本地证据，用户测试清单复跑与两处观感走查尚未发生。**

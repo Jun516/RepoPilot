@@ -6,6 +6,7 @@ import { MapView } from './components/MapView'
 import { DemoView } from './components/DemoView'
 import { SourceView } from './components/SourceView'
 import { ChallengesView } from './components/ChallengesView'
+import { AskView } from './components/AskView'
 import { RefreshIcon } from './components/Icons'
 
 function LoadingState() {
@@ -69,6 +70,7 @@ export default function App() {
               {view === 'demo' && <DemoView pack={pack} />}
               {view === 'source' && <SourceView pack={pack} />}
               {view === 'challenges' && <ChallengesView pack={pack} />}
+              {view === 'ask' && <AskView />}
             </motion.div>
           </AnimatePresence>
         )}

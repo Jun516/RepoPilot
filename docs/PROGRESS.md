@@ -1007,3 +1007,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **永久口径（本轮教训）**：**派发词里凡指定"用某个 API/手段达成某效果"，CN 必须先在本地把该手段跑出该效果再写进判据**——60 秒的探针换掉两轮停报，比事后裁定便宜得多。
 
 **本轮 CN 动作**：`TASKS.md` L10 J2 整条重写；`HANDOFF.md` §8.28；PROGRESS 追加本节；新增只读探针（gitignored）。零生产代码改动、零 QCA、零 credits、零平台操作；平台未结仍 **6 条**。
+
+## 59. V0.3 · L10 问答面板 + mock SSE 最终交付（2026-11-26，本地实现与验证完成，待用户测试清单复跑）
+
+**实施范围**：承接 §58 定稿（断流 = 杀 mock 进程→重启、等式基准 = 页面已派发帧数、AskView 错误门控唯一条件 = 是否已派发 ≥1 帧）。恰好 **9 个源码/测试文件** + HANDOFF/PROGRESS：新建 `web/src/components/AskView.tsx`、`scripts/mock-sse.mjs`、`scripts/verify/ask-check.mjs`；改 `web/src/store.ts`（View union 只加 `'ask'`）、`web/src/components/TopBar.tsx`（TABS 末尾追加第 5 项「问答」，复用 InfoIcon）、`web/src/App.tsx`（渲染分支）、`web/src/styles.css`（AskView 样式 + ≤640 顶栏压缩）、根 `package.json`（`mock:sse` 脚本，零新依赖）、`scripts/verify/run-all.mjs`（挂载）。冻结 schema/SCHEMA_VERSION、artifacts、pipeline、functions、演示层零改动；未读 `pipeline/.env`。
+
+**实现要点**：AskView 会话/消息状态局部于模块作用域（`useSyncExternalStore`，不进全局 store、刷新即失），帧按 sessionId+messageId 归属写入、与活跃会话解耦；常驻「mock · 非真实模型」badge；错误门控 `entry.opened` 仅首个 token 置真（移除上一轮误加的 `es.onopen`），已派发遇错不 close 让浏览器原生重连跑完，从未派发才 close 进错误态 + 重试。mock-sse 纯 `node:http` 零依赖零联网，12 帧固定脚本 / 120ms / id 递增 / event:token / 末尾 done，重连带 Last-Event-ID 从 N+1 回放不计 prompt，CORS 三白名单、只绑 127.0.0.1:8787；/stats 增只读观测字段 `firstConnLastSentId` / `firstReconnectLastEventId`（裁定授权，不改帧序/帧数/间隔/事件名）。ask-check 自管 build→preview(4173)→mock(8787) 生命周期（preview 避开 dev HMR 的 reload 清空内存会话），J2 流中途 `stopMock()`→`startMock()`，console 闭集豁免收集器带 location origin + 阶段标签。
+
+**最终可数证据（收尾统一跑一次）**：`node scripts/verify/ask-check.mjs` **PASS 43/43**（J4 5 / J1 5 / J2 8 / J3 8 / J5 4 / J6 8 / 390 5）；`mobile-overflow-check` **11/11**、`layout-overlap-check` **18/18**、防线自测 **14/14**；两个 workspace typecheck exit 0；web build **463 modules**（+1=AskView）、scan-secrets 123 文件 0 命中。全局基线 8528 → **8571**（+43）。
+
+**J2 四条判据原始数值**：K=3（cutLen=30，∈[1,11]）；新实例 `firstReconnectLastEventId=3 === K`；旧实例掐断前 `promptsReceived=1`；新实例 `promptsReceived=0 && reconnects=1`；终态文本 128/128 全等、status=done；DOM 恰 1 user + 1 assistant；navCount=0。旧实例 `firstConnLastSentId=2` 是 ≥2 帧时刻快照、小于页面实收 K=3，印证等式基准必须用页面派发数。console 闭集豁免：J4 豁免=1、J2 豁免=2（均 origin 命中 8787 且落在 J4/J2），J1/J3/J5/J6/390 违规 console=0、pageerror 全程 0。
+
+**J5 零伪造**：扫描 32 文件 / 4 URL，主机名全部 ⊆ {127.0.0.1, localhost}，违规=[]；真实模型域名黑名单 0 命中；badge 含「mock」与「非真实模型」。
+
+**旧断言迁移：零**。全仓库无脚本断言 tab 数量/topbar 字号/brand 尺寸；`repo-switch.mjs:50` 只判 display!==none。既有断言一条未删未改未放宽，新增 43 条全为 L10 新判据。
+
+**六张截图**（`.shots/`，gitignored）：`ask-streaming-mid.png`、`ask-streaming-done.png`、`ask-reconnect-done.png`（J2 杀进程后重连完成终态）、`ask-session-switch.png`、`ask-error-state.png`、`ask-mobile-390.png`。
+
+**边界与下一步**：零 QCA、零 SQL、零平台调用、零 credits、零新依赖；schema/artifacts/pipeline/functions/演示层零改动。**8571 是本地开发证据，用户测试清单复跑尚未发生**；两处观感走查（≤640 顶栏压缩跨视图影响、repo-switch 96→72 可能截断长仓库名）记 HANDOFF §9 归用户人工看，不自行改。全量 `npm run verify` 归用户测试清单环节，本轮未派跑。通过后下一站 **L11**（回答内引用→源码联动）；平台未结仍 **6 条**。

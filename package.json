@@ -12,7 +12,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "verify": "node scripts/verify/run-all.mjs"
+    "verify": "node scripts/verify/run-all.mjs",
+    "mock:sse": "node scripts/mock-sse.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "^24.0.0",

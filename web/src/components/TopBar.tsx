@@ -1,12 +1,13 @@
 import { motion } from 'framer-motion'
 import { useApp, type View } from '../store'
-import { CodeIcon, MapIcon, PlayIcon, TargetIcon } from './Icons'
+import { CodeIcon, InfoIcon, MapIcon, PlayIcon, TargetIcon } from './Icons'
 
 const TABS: { id: View; label: string; icon: typeof MapIcon }[] = [
   { id: 'map', label: '学习地图', icon: MapIcon },
   { id: 'demo', label: '动态演示', icon: PlayIcon },
   { id: 'source', label: '源码浏览', icon: CodeIcon },
   { id: 'challenges', label: '学习挑战', icon: TargetIcon },
+  { id: 'ask', label: '问答', icon: InfoIcon },
 ]
 
 function ProgressRing() {
