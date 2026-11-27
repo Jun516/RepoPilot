@@ -1411,3 +1411,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试、零真实 provider/QCA、零平台写。注入 fixture 越权测试待用户验收。
 
 **下一步**：R4 B5 连接测试与迟到响应判据。
+
+## 97. V0.3A · R4 B5 连接测试与迟到响应判据（2026-11-27，订阅模型执行，返修第 4/4 条，R1–R4 全部关闭）
+
+**做了什么**：`fixtures/agent-provider.mjs` 增 connection_probe 探针路径（请求 tools 含 connection_probe 时先 tool_call 后回 OK，与 model 名无关）与 `late` 场景（2.5s 后迟到完成，客户端 abort 则 res.destroyed 不写）。`agent-browser-check.mjs` 增 runConnectionTest/waitForProviderModel helper、两级连接测试成功态（chat 两级 ✓）与失败态（401 两级 ✗）断言、迟到响应「旧请求本应迟到完成→切仓库→切回」断言（旧会话 interrupted 且无「迟到完成」文本、新会话为空）。总时长上限（90s）列为手动验收项（HANDOFF §8.47 第 4 条）。
+
+**关键证据**：判据均可判伪、无 assert(true)；只补本地 mock 与 harness，未调用真实 provider，未挂载 run-all。执行方未运行脚本（返修轮不跑 node --check/数据自检/bundle grep）。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过。
+
+**验证边界**：零真实 provider/QCA、零平台写。两级连接测试、迟到隔离、总时长手动项待用户实测，条数以实际输出为准。
+
+**下一步**：R1–R4 已全部独立 commit，停下待用户执行返修后验收清单（B5 harness + npm run verify + mobile-overflow + 四仓库示例走查 + 真实 provider 手动清单）→ CN 再复核 → 通过后进入 V0.3B。

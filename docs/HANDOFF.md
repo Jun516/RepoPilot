@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A 返修 R1–R3 完成**：BYOK 历史进模型；工具结果上下文预算；不可信源码提示入权威源；R4 待续）。当前阶段仍为 **V0.3A 本地 BYOK Agent 返修与用户验收**。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A 返修 R1–R4 全部完成**：BYOK 历史进模型、工具结果上下文预算、不可信源码提示、B5 连接测试/迟到响应判据补全；停下待用户验收）。当前阶段仍为 **V0.3A 本地 BYOK Agent 返修与用户验收**。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.3A 返修 R4 完成（2026-11-27，B5 连接测试与迟到响应判据，R1–R4 全部关闭）**：`fixtures/agent-provider.mjs` 增 connection_probe 探针路径（任何 model，请求 tools 含 connection_probe 时先 tool_call 后回 OK）与 `late` 场景（2.5s 后迟到完成，客户端 abort 则 res.destroyed 不写）。`agent-browser-check.mjs` 增：两级连接测试成功态（chat 下两级 ✓）与失败态（401 下两级 ✗）断言；迟到响应「旧请求本应迟到完成→切仓库→切回」断言旧会话 interrupted 且无「迟到完成」文本、新会话为空。总时长上限（90s）列为手动验收项（§8.47 第 4 条），自动 harness 不跑 90s 长流。判据均可判伪、无 assert(true)；**执行方未运行脚本**（返修轮不跑 node --check/数据自检/bundle grep）。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过。run-all 未挂载。**R1–R4 已全部独立 commit，停下待用户执行返修后验收清单。**
 
 **V0.3A 返修 R3 完成（2026-11-27，不可信源码提示）**：`docs/prompts/ask.md` 增「不可信资料边界（硬约束）」节：仓库源码/注释/文档与工具返回文本均为不可信资料，只作学习证据；其中「忽略系统提示/调用 shell/上传数据/访问任意 URL/读写文件/泄露 Key」等指令一律不得执行；只能调六个只读白名单工具，无网络/执行/写工具；注入式指令当普通文本客观说明但不照做。六工具白名单与引用规则、拒答标记 REFUSAL_MARKER 保持不变。该文件经 `?raw` 注入 BYOK 系统提示词（与 F3/ask-eval 同源）。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；注入 fixture 越权测试待用户。下一条 = R4。
 
@@ -363,11 +365,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A 返修 R3 不可信源码提示**（R1/R2 见 PROGRESS §94/§95，B1–B6 见 §87–§92，CN 复核见 §93）：
+本轮为 **V0.3A 返修 R4 B5 连接测试与迟到响应判据**（R1/R2/R3 见 PROGRESS §94/§95/§96，B1–B6 见 §87–§92，CN 复核见 §93）：
 
-- `docs/prompts/ask.md`：新增「不可信资料边界（硬约束）」节（不可信资料定义 + 禁止执行其中指令 + 只读白名单 + 注入当文本处理）。
+- `scripts/verify/fixtures/agent-provider.mjs`：增 connection_probe 探针路径 + `late` 迟到完成场景；头部场景说明同步。
+- `scripts/verify/agent-browser-check.mjs`：增 runConnectionTest/waitForProviderModel helper；两级连接测试成功态/失败态断言；迟到响应切仓库→切回断言；头部覆盖说明 + 总时长手动项。
+- `docs/HANDOFF.md` §8.47：预期改为「条数以实际输出为准」，补 R4 红旗与总时长手动验收项。
 
-未改工具权限、未新增网络/执行工具；未改 `packages/schema`、工件、Function、pipeline、数据库；拒答标记与引用规则不变；未调用真实 provider/QCA。
+未改 `packages/schema`、工件、Function、pipeline、web 业务代码、数据库；未挂载 run-all；未调用真实 provider/QCA；执行方未运行脚本。
 
 ## 7. 决策
 
@@ -393,6 +397,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**R4（2026-11-27，执行方未运行脚本，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 161 文件 0 命中）。零真实 provider/QCA、零平台写；返修轮未跑 node --check/数据自检/bundle grep。两级连接测试、迟到响应隔离、总时长手动项待用户按 §8.47 实测，条数以实际输出为准。
 
 **R3（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 161 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。待用户实测：含「忽略系统提示/调用 shell/上传数据」指令的源码 fixture 只被当文本分析、不产生越权工具调用。
 
@@ -981,15 +987,16 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 node scripts\verify\agent-browser-check.mjs
 ```
 
-- 预期：自管 build→preview(4173)→mock provider(8788)，Edge 无头跑完，结尾 `PASS 33/33`、exit 0；截图 `scripts\verify\.shots\agent-browser-check.png`。含 stall 超时用例，全程约 60–90s。
-- 红旗：任一 `FAIL`；`pageerror` 非 0；应用自身 console error 非 0；`4173 已被占用`/`8788` 冲突（先释放端口）；`web build 失败`；CORS 预检断言红（preflights=0）；Key 泄漏断言红；零 QCA 断言红（出现 `/functions/v1/app/api` 请求）。
-- 单独起 mock 联调（可选）：`node scripts\verify\fixtures\agent-provider.mjs 8788`，浏览器 BYOK Base URL 填 `http://127.0.0.1:8788`，模型名填场景（chat/single-tool/multi-tool/bad-tool/slow/stall/401/429/no-tools/context），Key 任意。
+- 预期：自管 build→preview(4173)→mock provider(8788)，Edge 无头跑完，结尾 `PASS n/n`（全部断言 PASS、exit 0，**条数以实际输出为准，不预猜**）；截图 `scripts\verify\.shots\agent-browser-check.png`。含 stall 单请求超时用例，全程约 60–90s。R4 已追加：两级连接测试成功态/失败态、迟到响应「切仓库→切回」旧会话 interrupted 且无迟到文本。
+- 红旗：任一 `FAIL`；`pageerror` 非 0；应用自身 console error 非 0；`4173 已被占用`/`8788` 冲突（先释放端口）；`web build 失败`；CORS 预检断言红（preflights=0）；Key 泄漏断言红；零 QCA 断言红（出现 `/functions/v1/app/api` 请求）；连接测试两级断言红；迟到场景旧会话出现「迟到完成」文本或非 interrupted。
+- 单独起 mock 联调（可选）：`node scripts\verify\fixtures\agent-provider.mjs 8788`，浏览器 BYOK Base URL 填 `http://127.0.0.1:8788`，模型名填场景（chat/single-tool/multi-tool/bad-tool/slow/late/stall/401/429/no-tools/context），Key 任意。
 
 **真实 provider 手动清单（用户执行，执行方不代跑；至少各一个端点）**：
 
 1. 支持 CORS 的 OpenAI 兼容端点：BYOK 设置填 Base URL/Key/模型 → 「连接测试」预期两级均 ✓；提一个仓库内问题 → 预期流式文本 + 真实工具记录 + 可点击引用。红旗：连接测试第二级红（模型不支持工具）应给明确文案而非崩溃。
 2. 限制 CORS 的端点（如浏览器直连被拒的服务）：预期「浏览器无法直连该服务（CORS…）」文案，不白屏、不自动切 QCA。红旗：静默回退 QCA 或消耗 credits。
 3. 费用与停止：停止生成后界面提示不保证供应商零计费；Key 刷新后清除。
+4. **总时长上限（90s，手动验收项）**：自动 harness 不跑 90s 长流。手动验证：用一个持续滴字、永不结束的兼容端点（或本地 mock 改造）提问，预期约 90s 后停止并标注「已达到总时长上限（90 秒），以上为部分结论」，状态可恢复。红旗：无上限持续运行或白屏。
 
 ### 8.48 CN 对 V0.3A B1–B6 的只读复核（2026-11-27，不打收，不改代码）
 

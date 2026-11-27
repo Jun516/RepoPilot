@@ -8,10 +8,12 @@
 //   multi-tool   多轮工具：search_symbols → read_source → 最终文本（按 tool 消息数判轮）
 //   bad-tool     非法工具参数：read_source startLine>endLine，工具稳定失败后回文本
 //   slow         慢速滴字（每 400ms 一段），用于停止/Abort 测试
+//   late         2.5s 后才产出最终文本，用于切仓库迟到响应隔离测试
 //   stall        首字节延迟 35s，用于单请求 30s 超时测试
 //   401 / 429    认证失败 / 限流（带 CORS 头，浏览器可读状态码）
 //   no-tools     400，响应体含 tools/function 关键词 → 映射 tools_unsupported
 //   context      400，响应体含 maximum context length → 映射 context_overflow
+//   （任何 model）请求 tools 含 connection_probe 时走无副作用探针路径，供两级连接测试第二级。
 import http from 'node:http'
 
 const CORS = {
@@ -86,10 +88,34 @@ export function startAgentProvider(port = 8788) {
     if (model === 'no-tools') return jsonError(res, 400, 'this model does not support tools / function calling')
     if (model === 'context') return jsonError(res, 400, 'maximum context length exceeded for this model')
 
+    // 两级连接测试的第二级：请求携带无副作用探针工具 connection_probe（与 model 名无关）。
+    const toolNames = (Array.isArray(parsed.tools) ? parsed.tools : []).map((t) => t?.function?.name)
+    if (toolNames.includes('connection_probe')) {
+      beginStream(res)
+      if (toolMsgs === 0) {
+        toolCall(res, 'call_probe', 'connection_probe', '{}')
+        finish(res, 'tool_calls')
+      } else {
+        delta(res, 'OK')
+        finish(res, 'stop')
+      }
+      return
+    }
+
     if (model === 'stall') {
       await sleep(35000)
       beginStream(res)
       delta(res, 'too late')
+      finish(res, 'stop')
+      return
+    }
+
+    // 迟到完成：2.5s 后才产出最终文本；若客户端已 abort（切仓库）则 res.destroyed，不再写入。
+    if (model === 'late') {
+      await sleep(2500)
+      if (res.destroyed) return
+      beginStream(res)
+      delta(res, '迟到完成')
       finish(res, 'stop')
       return
     }

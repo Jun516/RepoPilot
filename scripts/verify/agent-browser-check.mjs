@@ -1,4 +1,4 @@
-// V0.3A B5 · 浏览器 Agent 兼容性验证 harness（判据可判伪，禁止 assert(true)/只判 exit code）。
+// V0.3A B5 + R4 · 浏览器 Agent 兼容性验证 harness（判据可判伪，禁止 assert(true)/只判 exit code）。
 // 运行：node scripts/verify/agent-browser-check.mjs
 // 生命周期自管：npm run build（默认非 mock，BYOK 可用）→ vite preview(4173) → 本地 mock provider(8788)。
 // 浏览器（系统 Edge）页面在 4173，BYOK 直连 8788（跨端口=跨域，真实触发 CORS 预检）。
@@ -8,6 +8,9 @@
 // 覆盖：CORS 预检 / 普通聊天流 / 单工具 / 多轮工具 / 非法工具参数 / 停止 Abort / 单请求超时 /
 //       401 / 429 / 模型不支持工具 / 上下文超限 / Key 仅内存（localStorage/URL/console 无泄漏）/
 //       刷新清除 / 清除按钮 / 切仓库迟到响应隔离 / BYOK 失败零 QCA 回退。
+// R4 追加：两级连接测试（聊天 + 无副作用探针工具）成功态与失败态；
+//       迟到响应「旧请求本应迟到完成 → 切仓库 → 切回」断言旧会话 interrupted 且无迟到文本、新会话为空。
+// 总时长上限（90s）为手动验收项（见 HANDOFF §8.47）：自动用例不跑 90s 长流，避免 harness 过长。
 import { spawn, spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { ROOT, launch, newPage, clickTab, createReporter, sleep, shot, switchRepo, gotoApp } from './lib.mjs'
@@ -124,6 +127,25 @@ async function waitStreaming(page, timeout = 10000) {
   }, { timeout })
 }
 
+// ---------- R4：连接测试与迟到响应 ----------
+async function runConnectionTest(page) {
+  await openSettings(page)
+  await page.evaluate(() => [...document.querySelectorAll('.agent-btn')].find((b) => b.textContent.includes('连接测试'))?.click())
+  await page.waitForSelector('.agent-test-result', { timeout: 40000 })
+  return page.evaluate(() => ({
+    ok: document.querySelectorAll('.agent-test-result .ok').length,
+    fail: document.querySelectorAll('.agent-test-result .fail').length,
+  }))
+}
+async function waitForProviderModel(model, timeout = 8000) {
+  const deadline = Date.now() + timeout
+  while (Date.now() < deadline) {
+    if ((provider.stats.byModel[model] ?? 0) >= 1) return
+    await sleep(100)
+  }
+  throw new Error(`provider 未收到 model=${model} 请求`)
+}
+
 // ---------- console / pageerror / 网络收集 ----------
 function attachCollector(page) {
   const c = { pageErrors: [], consoleErrors: [], consoleAll: [], requests: [] }
@@ -163,6 +185,10 @@ try {
   r.ok('聊天流文本来自 mock', (a?.text ?? '').includes('我是 mock 模型'), a?.text)
   r.ok('CORS 预检被触发', provider.stats.preflights >= 1, `preflights=${provider.stats.preflights}`)
   r.ok('Key 以 Authorization 发往 provider', provider.stats.authPresent >= 1, `auth=${provider.stats.authPresent}`)
+
+  // 1b. 两级连接测试（R4）：普通聊天 + 无副作用探针工具均成功
+  const connOk = await runConnectionTest(page)
+  r.ok('连接测试两级均通过', connOk.ok === 2 && connOk.fail === 0, JSON.stringify(connOk))
 
   // 2. 单工具 + 引用 chip
   await setModel(page, 'single-tool')
@@ -216,6 +242,10 @@ try {
   r.ok('401 提供重试', a?.hasRetry === true)
   r.ok('BYOK 失败仍停留 byok 模式', await page.$('.ask-mode-btn[data-mode="byok"].active') !== null)
 
+  // 6b. 两级连接测试失败态（R4）：401 下两级均失败且各有文案
+  const connFail = await runConnectionTest(page)
+  r.ok('连接测试失败态两级均红', connFail.fail === 2 && connFail.ok === 0, JSON.stringify(connFail))
+
   // 7. 429 限流
   await setModel(page, '429')
   await send(page, '限流')
@@ -258,6 +288,23 @@ try {
   await enterByok(page)
   const httpieEmpty = await page.evaluate(() => document.querySelectorAll('.ask-msg').length === 0 && Boolean(document.querySelector('.ask-empty')))
   r.ok('切仓库后 BYOK 新会话为空', httpieEmpty)
+
+  // 12b. R4 迟到响应：旧请求本应 2.5s 后迟到完成 → 切仓库终止 → 切回，旧会话无迟到文本
+  await switchRepo(page, 'zustand', 'pmndrs/zustand')
+  await enterByok(page)
+  await setModel(page, 'late')
+  await send(page, '迟到测试')
+  await waitForProviderModel('late')
+  await switchRepo(page, 'httpie', 'httpie/cli')
+  await enterByok(page)
+  const httpieEmptyLate = await page.evaluate(() => document.querySelectorAll('.ask-msg').length === 0 && Boolean(document.querySelector('.ask-empty')))
+  r.ok('R4 迟到场景切仓库后新会话为空', httpieEmptyLate)
+  await switchRepo(page, 'zustand', 'pmndrs/zustand')
+  await enterByok(page)
+  await sleep(3000)
+  const late = await lastAssistant(page)
+  r.ok('R4 旧请求被终止（interrupted）', late?.status === 'interrupted', late?.status)
+  r.ok('R4 旧会话无迟到文本', !(late?.text ?? '').includes('迟到完成'), late?.text)
 
   // 13. 刷新清除 Key
   await page.reload({ waitUntil: 'networkidle0' })
