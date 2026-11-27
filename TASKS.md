@@ -806,19 +806,19 @@ Commit 顺序与标题：
 
 #### V0.5C-R1 · GitHub 搜索、链接导入与导入前预检
 
-- **目标**：提供带筛选的 GitHub 关键词搜索、仓库链接导入和本地 ZIP 备用入口，在下载前展示真实元数据、兼容性、重复导入判断与双模式差异。
+- **目标**：提供带筛选的 GitHub 关键词搜索、仓库链接导入和本地文件夹导入备用入口，在下载前展示真实元数据、兼容性、重复导入判断与双模式差异。
 - **建议落点**：新建 `web/src/lib/import/github.ts`、`preflight.ts`、`types.ts`；新建 `web/src/components/ImportDialog.tsx`；`HomeView.tsx` 增加导入入口但不新增顶级 tab。
 - **功能要求**：
   - GitHub 公共仓库搜索仅搜索仓库元数据，不做代码搜索；支持 language、Stars、repository size 筛选及输入防抖、结果缓存、取消旧请求、限流文案；体积沿用 GitHub KB 口径并在 UI 标明。
   - 每个结果显示描述、许可证和静态分析兼容性；兼容性来自支持语言/扩展名与预检结果，未知项标“未知”，不把搜索成功等同于可完整分析。
   - 链接导入第一版仅接受 `github.com/owner/repo` 及可解析的 tree/tag/commit 路径；私有仓库明确不支持；移动 ref 在获取前解析并锁定完整 commit。
-  - 本地 ZIP 作为在线下载失败或不支持时的备用入口，不默认要求上传。**2026-11-27 实测后待用户裁定**：在线归档下载已被证明不可跨域，逐文件路线成立，因此「备用」的触发条件不再是偶发失败而是常态；本地 ZIP（或本地文件夹上传）是否保留需产品裁定，未裁定前 C-R1 不实现该入口。
+  - 本地文件夹上传作为在线获取不可用或不支持时的备用入口，不默认要求上传。**2026-11-28 用户裁定**：在线 ZIP 归档已实测不可跨域、逐文件路线成立，因此**删除 ZIP 入口，只保留本地文件夹上传**（`showDirectoryPicker` 或多文件 input，零新依赖）。本地文件夹同样必须走与 git 树一致的确定性条目过滤（扩展名、单文件体积、行数上限、符号链接/非常规文件跳过并记原因），不得因为是本地就放宽；无 Git commit 时用确定性 `contentHash` 作为 `repoVersion`。
   - 预检展示仓库名、默认分支/tag/commit、主要语言、仓库体积、许可证、候选源码目录、分析范围和 50,000 行上限；大型仓库允许选择子目录；许可证未知、无可解析源码、体积超限时给出明确阻断原因。
-  - 以规范化 owner/repo 识别同一 GitHub 仓库；已存在时展示已有版本与可用工件。同一仓库同 commit 可复用，ZIP 按确定性 contentHash 判重；静态结构只按 repo + version + scope + parserConfig 匹配复用，AI 工件另按 analysisHash + model + generationConfigHash + promptVersion + artifactVersion + 功能粒度匹配，二者缓存独立，不因换模型而重新下载或静态解析；同仓库不同版本或不同子目录不静默合并。
+  - 以规范化 owner/repo 识别同一 GitHub 仓库；已存在时展示已有版本与可用工件。同一仓库同 commit 可复用，本地文件夹按确定性 contentHash 判重；静态结构只按 repo + version + scope + parserConfig 匹配复用，AI 工件另按 analysisHash + model + generationConfigHash + promptVersion + artifactVersion + 功能粒度匹配，二者缓存独立，不因换模型而重新下载或静态解析；同仓库不同版本或不同子目录不静默合并。
   - 导入前说明免费体验缺少语义模块卡、机制讲解、学习挑战；BYOK 完整模式使用用户 API 且质量取决于模型。
 - **技术验证**：用户先验证 GitHub 源码获取，包括搜索/archive 的浏览器 CORS、302 重定向、匿名速率、筛选参数与错误响应；不得用 curl 或服务端 PAT 代替浏览器验证。
   - **已完成（2026-11-27，用户浏览器实测，HANDOFF §8 / PROGRESS §121）**：metadata、search、tags→完整 commit、`git/trees?recursive=1`（四仓库全 `truncated=false`）、`raw.githubusercontent.com` 内容通道（与 `git/blobs` 逐字节一致）、51 文件并发 8 全成功（5.9 秒）均通过；`/rate_limit` 实测 `limit=60 remaining=57 used=3`，证明 raw 不计 API 限速。**archive/ZIP 实测不可跨域读取**（`codeload` → `render.githubusercontent.com`，`net::ERR_FAILED`），故获取主路径改为「1 次树 + N 次 raw」，见 R2 的口径更正。
-- **验收**：筛选结果与 GitHub 响应一致；空结果/限流/取消正确；描述、许可证、兼容性可追溯到真实字段或明确未知；同仓库不同版本、同版本不同 scope 不被误判为同一工件；仅更换 AI 模型/提示词/生成配置时不触发重新下载或静态解析；有效与无效链接、ZIP、预检字段和子目录选择可判伪；无 Key、无 QCA、无平台写。
+- **验收**：筛选结果与 GitHub 响应一致；空结果/限流/取消正确；描述、许可证、兼容性可追溯到真实字段或明确未知；同仓库不同版本、同版本不同 scope 不被误判为同一工件；仅更换 AI 模型/提示词/生成配置时不触发重新下载或静态解析；有效与无效链接、本地文件夹导入、预检字段和子目录选择可判伪；无 Key、无 QCA、无平台写。
 - **停点**：浏览器 CORS 或速率不可用 → 记录证据并提出 Function 代理方案，等用户批准，不静默改成服务端。**2026-11-27 实测后本停点未触发**：归档下载确实不可跨域，但逐文件路线在四仓库全通，Function 代理议题已关闭，不开后端、不部署 Function、不建 Secret/PAT、不要 GitHub Token。
 
 #### V0.5C-R2 · 安全获取、进度状态机与检查点
@@ -834,7 +834,7 @@ Commit 顺序与标题：
   - 检查点只记录已完成且可复用的单元；执行中未知结果不得写成成功。恢复按 checkpoint + 内容/配置哈希重验，迟到响应不得覆盖新任务；同一仓库同一版本不并发覆盖。
   - 页面仅负责当前会话任务；明确提示关闭或刷新后不会在后台继续，重开页面后由用户确认恢复，不承诺 Service Worker/后台任务。
   - 显示已用时间、当前阶段、失败原因和可操作建议。
-- **依赖门控**：~~ZIP 解压建议 `fflate`，具体版本须用户批准；批准前不得自行引入其他 ZIP 库~~ → **2026-11-27 实测定案：主路径不解压，`fflate` 批准事项取消，C-R2 零新增依赖**。若用户另行裁定保留本地 ZIP 备用入口，该入口的解压依赖仍须单独批准。
+- **依赖门控**：~~ZIP 解压建议 `fflate`，具体版本须用户批准；批准前不得自行引入其他 ZIP 库~~ → **2026-11-27 实测定案：主路径不解压，`fflate` 批准事项取消；2026-11-28 用户进一步裁定删除 ZIP 入口，只保留本地文件夹上传，因此 C-R 全程零新增依赖**。本地文件夹上传走 Web `File`/`FileSystemDirectoryHandle`，不需要解压库。若将来重新引入 ZIP，其解压依赖仍须单独批准。
 - **验收**：真实字节/文件/模块/请求/批次与已用时间可判伪；取消后无迟到写入；关闭后无后台续跑；超时不永久等待；达到重试上限即停止且不重复已完成阶段；过滤清单、单文件体积上限、symlink/gitlink 负例与跳过原因可判伪；同一 commit 重复导入必须命中 `ETag`/304 或 IndexedDB 复用而不重新逐文件拉取；不执行任何仓库脚本。
 
 #### V0.5C-B1 · Web Worker/WASM 解析与独立结构工件
@@ -844,11 +844,12 @@ Commit 顺序与标题：
 - **契约要求**：
   - `RepoAnalysisArtifact` 含 repo/ref/commit 或 contentHash、license/language/scope、files/symbols/depEdges/source、parserVersion/configHash/stats；`scope` 至少含 scopeRoot、includedPaths、excludedPaths、filterHash、scopeHash。
   - 范围元数据记录候选文件/已纳入文件/已跳过文件及原因，覆盖率分母明确；只分析选定范围，子目录结果必须标注“局部分析”，不称“全仓库分析”。
-  - 独立 zod 校验；不要求 modules/challenges，不修改冻结 pack schema；ZIP 无 Git commit 时使用确定性内容哈希作为 `repoVersion`。
+  - 独立 zod 校验；不要求 modules/challenges，不修改冻结 pack schema；本地文件夹导入无 Git commit 时使用确定性内容哈希作为 `repoVersion`。
   - 文件路径统一正斜杠；行号与 source 一致；依赖边只表示 import/reexport；跨目录但落在选定 scope 内的边正常解析，指向 scope 外的目标保留 out-of-scope 标记，不虚构目标节点。
 - **功能要求**：
   - Worker 内初始化 web-tree-sitter，按语言加载 WASM，分批解析并回报真实文件进度；Worker 有墙钟时间、堆/内存观测和取消阈值，超限明确失败或要求缩小范围，不静默截断。
   - **grammar 必须按扩展名逐文件分派**（实测口径）：`.ts/.d.ts → typescript`、`.js/.mjs/.cjs → javascript`、`.py → python`。整仓库统一指定 grammar 会把 preact 的 11 个 `.d.ts` 判成上千处假 `ERROR`，并把耗时虚高约 5 倍。
+  - **浏览器侧语言映射扩到 `.tsx/.jsx`（2026-11-28 用户裁定）**：`web/src/workers/parser.worker.ts` 的映射表为 `.tsx → tsx`、`.jsx → javascript`（或 tsx，按实测择一），`tree-sitter-tsx.wasm` 按方案 A 一并复制进 `web/public/wasm/`。**`pipeline/src/parse.ts` 的 `EXT_LANG` 不改**——四个预置 pack 实测不含此类文件，改动 Node 侧会牵动已签字工件的覆盖率分母。因此浏览器导入 TSX/JSX 仓库的收录范围会大于 CLI 预置工件，属已知且已裁定的不对称，需在结构工件的 `parserConfigHash` 与覆盖率分母里如实体现。
   - **Worker 内所有模块与 wasm 路径必须是同源相对路径或带 origin 的完整 URL**，不得依赖 `/@fs/` 这类 dev-server 专有前缀——`blob:` Worker 里绝对路径 specifier 解析不出来。Worker 内的异常必须 `postMessage` 回主线程，不能只挂 `onerror`，否则表现为「Promise 挂了但界面什么都没打」。
   - **内存观测指标要换**：`performance.memory` 只在 window 存在，Worker 内实测为 `undefined`。C-B1 需改用 WASM 线性内存长度或 `performance.measureUserAgentSpecificMemory()`（要跨源隔离），并在交付里写明用的是哪个指标。
   - **每个新 Worker 约 50ms 固定成本**（grammar 在 Worker 内无缓存，每次重建都要 `Language.load`）。反复导入的场景应复用同一 Worker，而不是每次导入新建。
@@ -915,7 +916,7 @@ Commit 顺序与标题：
 - **功能要求**：
   - IndexedDB 保存元数据、源码、结构工件、语义工件、callgraph 和导入检查点；学习档案仍按 `repoId@repoVersion` 存 localStorage。
   - “我的仓库”每个仓库/版本有独立完成面板，分功能显示 ready/generating/partial/not-generated/unsupported/failed、scope、最近进度、失败原因、继续/升级/重试入口；不能把另一仓库或另一 scope 的完成度带入当前项。
-  - 支持继续学习、免费升级完整、重试失败模块/功能、切换版本、删除和导出恢复；版本优先 commit，ZIP 使用 contentHash，同仓库不同版本学习进度隔离。
+  - 支持继续学习、免费升级完整、重试失败模块/功能、切换版本、删除和导出恢复；版本优先 commit，本地文件夹导入使用 contentHash，同仓库不同版本学习进度隔离。
   - 写入采用事务/临时版本原子切换；校验 schemaVersion、repoVersion、scopeHash、analysisHash、parserConfigHash 与 provenance 后再挂载；损坏、缺哈希或不匹配工件拒绝覆盖并保留原版本。重新生成失败不得删除当前有效语义工件。
   - 对 IndexedDB 配额/事务失败显示明确错误和可操作建议，不把部分写入标成成功；读取学习档案失败不得污染源工件。
   - 导出包不含 API Key、Provider 凭证、会话历史；恢复时校验版本、范围、结构、引用和 provenance；删除二次确认，只删选定仓库/版本，预置仓库不可删除。
@@ -924,7 +925,7 @@ Commit 顺序与标题：
 #### V0.5C-M2 · 统一回归与发布前验收
 
 - **目标**：证明预置与导入、免费与完整、桌面与移动都通过同一产品壳，且新能力没有破坏既有契约；不以“已配置 API Key”替代完整性与可用性验收。
-- **范围**：四预置仓库 + 至少一个 TS/JS 导入仓库 + 一个 Python 导入仓库 + ~~一个 ZIP 导入仓库~~（**2026-11-27 实测：在线 ZIP 不可跨域获取，该项改为「本地 ZIP 或本地文件夹导入」并待产品裁定是否保留**，未裁定前不计入验收范围）；免费/完整/升级/增量/失败恢复路径；至少一个子目录局部分析正例。
+- **范围**：四预置仓库 + 至少一个 TS/JS 导入仓库 + 一个 Python 导入仓库 + 一个**本地文件夹**导入仓库（**2026-11-28 用户裁定：ZIP 入口删除，本地文件夹上传保留并计入验收范围**）；免费/完整/升级/增量/失败恢复路径；至少一个子目录局部分析正例。
 - **陌生仓库泛化验收**：另选未参与开发调优的公开 JavaScript、TypeScript、Python 仓库逐语言导入验收，记录来源、commit/license、scope 与真实覆盖；不得为验收仓库硬编码模块、路径、依赖、答案或演示，也不得把四预置仓库特判复制到分析器。覆盖大型仓库局部导入、网络中断、预算耗尽、异常目录与 git 树条目负例（symlink `120000`、gitlink `160000`、超单文件上限、非 blob；2026-11-27 实测后 ZIP 负例作废，且四预置仓库 symlink 均为 0，负例须另找含符号链接的仓库）；失败按真实能力状态降级，不修改测试输入换取通过。
 - **关键技术验证（按用户指定顺序，均归入现有任务，不另增阶段）**：
   - 第一批 1 — GitHub 源码获取（R1/R2）：浏览器 CORS/302、筛选、匿名速率、commit 锁定与 archive 错误。**已通过（2026-11-27 用户浏览器实测，HANDOFF §8 / PROGRESS §121）**：metadata/search/tags→commit/trees/raw 全通，archive 与 ZIP 确认不可跨域；获取路线定案为「1 次树 + N 次 raw」，Function 代理与 `fflate` 均不需要。
@@ -940,7 +941,7 @@ Commit 顺序与标题：
   - 功能覆盖：源码、索引、地图、演示、Agent、挑战、影响分析按模式逐项勾选；完成面板与工件状态一致。
   - 泛化：另用未参与开发调优的公开 JS/TS/Python 仓库逐语言验收，记录来源、commit/license、scope 与真实覆盖；不得硬编码验收仓库结果。
   - 进度与恢复：真实阶段/文件/模块/功能/请求/批次、已用时间、取消、超时、有限重试、预算暂停、检查点和刷新恢复；关闭页面后无后台续跑。
-  - 安全：固定 commit/内容哈希、ZIP 防护与确定性过滤、Worker 上限、Key 不落盘、工件版本/哈希校验、仓库/版本/scope 数据隔离、无凭证导出、不可信源码提示、无 QCA 回退。
+  - 安全：固定 commit/内容哈希、git 树条目过滤与本地导入确定性过滤、Worker 上限、Key 不落盘、工件版本/哈希校验、仓库/版本/scope 数据隔离、无凭证导出、不可信源码提示、无 QCA 回退。
   - 兼容：1440×900 与 390×844；既有 ask-check 12 帧 mock、DOM 选择器和四仓库行为不回退。
   - 性能：目标浏览器内存/解析/IndexedDB 写入有记录；超限明确失败，不静默截断。
 - **执行纪律**：执行方只实现与更新台账并 commit；所有编译、测试、浏览器和真实 provider 验收由用户执行。

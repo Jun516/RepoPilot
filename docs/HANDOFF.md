@@ -416,6 +416,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 本轮未修改业务代码、`packages/*`、`packages/schema`/`SCHEMA_VERSION`、既有 pack、`call-graph.json`、`pipeline/src/parse.ts`、functions、`pipeline/.env`；未新增/升级/挪动任何依赖（**明确未升级 `tree-sitter-wasms`**，理由见 §7）；未创建 `web/public/wasm/`、未改 Vite 配置、未改 `.gitignore`（属 C-B1 实现，待派发）；未触发 QCA、未消耗 credits、未重生成任何工件；CN 未运行 CLI/编译/测试/浏览器，浏览器脚本全部由用户执行。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
 
+**同轮追加：四项待裁定全部关闭（2026-11-28 用户裁定，见 §7 与 §10 表格）** — (a) 架构文档 ZIP 表述**改**（13 处段落清单已列出，**待用户逐段过目后才动 `docs/ARCHITECTURE.md`**，本轮未改）；(b) 本地导入**只留文件夹、删 ZIP**；(c) `.tsx/.jsx`**扩，仅浏览器侧**，`pipeline/src/parse.ts` 不动；(d) `tree-sitter-wasms`**不升级**（用户无偏好，按 CN 建议定案）。据此更新：
+
+- `TASKS.md`：C-R1 目标行与备用入口行改为本地文件夹；C-R2 依赖门控行改为「C-R 全程零新增依赖」；C-R1 判重与验收行、C-B1 契约行、C-M2 版本行与范围行、V0.5C 安全行共 6 处 ZIP 措辞改为本地文件夹；C-B1 功能要求新增「浏览器侧语言映射扩 `.tsx/.jsx`、Node 侧不动、范围不对称要写进 `parserConfigHash` 与覆盖率分母」。
+- `docs/HANDOFF.md`：§7 新增四项裁定决策块；§9 三条发现（架构文档冲突、C-M2 ZIP 项、`.tsx/.jsx` 缺口）标注裁定结果与剩余开口；§10 待裁定表改为裁定结果表。
+
+`.d.ts` 是否进符号索引、以及 `docs/ARCHITECTURE.md` 的逐段改法，是本轮**唯一两个仍未收口**的开口，均在 C-B1/C-R1 派发词之前需要用户点头。
+
 ## 7. 决策
 
 - **V0.5C 正式化**：自定义仓库导入与四个预置仓库并列，属于正式产品功能，不再是可选扩展。
@@ -435,6 +442,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **C-B1 浏览器 WASM 打包方式 = 方案 A（2026-11-28 用户裁定）**：新增构建期复制脚本，把 5 个 `.wasm` 从根 `node_modules` 拷进 `web/public/wasm/`（该目录进 `.gitignore`，二进制不入仓库），Worker 内用 `Parser.init({ locateFile })` 指向静态路径，grammar 按语言首次使用时再拉取。**`web/package.json` 不新增任何依赖**，沿用已锁定的 `web-tree-sitter@0.25.10`（MIT）与 `tree-sitter-wasms@0.1.13`（Unlicense），版本权威在 `pipeline/package.json`，两处不得各自漂移。首屏实际只下载核心 204KB + 所用语言的 grammar（typescript 2.3MB / tsx 2.4MB / javascript 636KB / python 468KB），全量 5 文件约 6.0MB。方案 B（依赖挪进 web + Vite 资产规则）与方案 C（CDN 取 grammar，引入第三方网络依赖）均作废。
 - **导入性能与缓存口径（2026-11-27）**：并发上限取 8（实测约 8.6 文件/秒），单仓库导入 6–35 秒、四仓库合计约 85 秒，因此进度反馈与 IndexedDB 结果复用是 C-R2 的必需项而非优化项；重复导入同一 commit 必须用 `ETag`/`If-None-Match` 走 304。API 配额只被元数据与树请求消耗（匿名 60/小时），raw 不计入，故请求预算应按「API 次数」而非「文件数」设限。
 - **安全边界（2026-11-27 改写）**：不执行导入仓库代码；Key 仅内存；失败不自动回退 QCA。**逐文件路线下的过滤规则**：`mode === "120000"` 拒绝（symlink）、`mode === "160000"` 或 `type === "commit"` 跳过（submodule，无 `size` 且不可 raw 取内容）、`type !== "blob"` 一律排除在体积统计之外；路径穿越/绝对路径/NUL/解压炸弹在 git 树中结构性不可能，不再作为断言项，但仍须按体积与扩展名确定性过滤并记录跳过原因与计数。
+- **V0.5C 四项待裁定已于 2026-11-28 全部关闭（用户裁定）**：
+  - **(a) `docs/ARCHITECTURE.md` 的 C-R ZIP 表述 → 改**。已批准方向；CN 已列出 13 处涉及 ZIP/archive/Function 代理的段落清单待用户逐段过目后再动文件（架构文档是事实来源第 5 位，不批量重写）。
+  - **(b) 本地导入入口 → 只保留本地文件夹上传，删除 ZIP**。理由：`fflate` 随 ZIP 主路径作废，本地文件夹走 `showDirectoryPicker`/多文件 input 零新依赖，仍能覆盖离线演示与无网场景。C-M2 验收范围相应改为「一个本地文件夹导入仓库」，本地导入必须复用与 git 树一致的确定性过滤（扩展名/体积/行数上限/符号链接跳过并记原因），不得因为是本地就放宽。已写入 `TASKS.md` C-R1/C-R2/C-B1/C-M2。
+  - **(c) `.tsx/.jsx` → 扩，但只扩浏览器侧**。`parser.worker.ts` 的映射表加 `.tsx`（`tree-sitter-tsx.wasm` 本地已有，按方案 A 一并复制），**`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**——四个预置 pack 实测不含此类文件，改 Node 侧会牵动已签字工件的覆盖率分母。由此产生的「浏览器导入收录范围 > CLI 预置工件」是已裁定的不对称，必须在 `parserConfigHash` 与覆盖率分母里如实体现，不得伪装成两边一致。
+  - **(d) `tree-sitter-wasms` → 不升级**（用户无偏好，按 CN 建议定案）。zustand 的 12 处 `ERROR` 保留原样，改为把 `errors`/`missing` 计数落进结构工件并可见。
 - **实施顺序**：先验证并实现 C-R 获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 预留。用户指定两批验证：第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-R/B 可与 V0.5A 并行。
 - **C1 pack 仓库身份**：冻结 `RepoMetaSchema` 只有 `repo.owner/repo.name/repo.commit`，没有 `repo.id`；应用 repoId 的权威来源是 `pipeline/src/repos.ts` 的注册表 `id`，它与 GitHub `owner/name` 并非恒等（httpie 对应 `httpie/cli`）。CLI 复用 `repoById` 校验 pack 身份，并以注册表 `spec.id` 写调用图，不从 `pack.repo.name` 推导 id，也不新增仓库硬编码。四仓库 CLI 已复验通过，C1 关闭；这不改变 C2 analyzer、真实 edges 与准确性门禁仍未完成的事实。
 - **筛选与去重**：GitHub 搜索支持 language/Stars/size；结果展示描述、许可证和兼容性。静态复用键为 repoKey + repoVersion + scopeHash + parserConfigHash；AI 复用键另含 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度，两套缓存独立。
@@ -1195,13 +1207,13 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 9. 顺手发现
 
-- **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。**
+- **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 是否进符号索引仍未裁定，留作 C-B1 派发时的开口。
 - **`preact/src/dom.d.ts` 单文件 3,210 行，占 preact 整个 pack 的三分之一**（2026-11-28 实测）：这是本轮最慢单文件（解析 27ms）。它同时是 §9 既有一条「preact 出现纯 `.d.ts` 模块」的量化补充——声明文件在体量统计里权重极高，若 C-B1 按文件数而非行数设预算会被它拖偏。是否把 `.d.ts` 排除在符号索引之外仍是产品裁定，本轮不改。
 - **`tree-sitter-wasms@0.1.13` 对 zustand 的失败点是语法特征，不是仓库特征**（2026-11-28）：4 个文件、12 处 `ERROR`、`missing=0`，全部落在「跨行泛型参数列表 + 嵌套泛型实参 + 无函数体重载签名」的返回标注上。fastify（大量运行时 JS）与 httpie（Python）为 0，preact 的 `.d.ts` 用对 grammar 后也为 0。含义：**任何重度使用类型体操的 TS 仓库都会稳定带少量 `ERROR`**，所以门禁不能设计成「错误为零才可用」。
 - **Worker 里 `performance.memory` 不存在**（2026-11-28 实测 `heapMB: null`）：本项目此前所有内存证据都来自主线程控制台，Worker 侧从来没有过可用指标。C-B1 若要兑现「堆/内存观测」这条功能要求，必须先换指标，否则该要求无法验收。
 - **`blob:` Worker 与 `/@fs/` 不兼容**（2026-11-28）：只在验证脚手架里成立，方案 A 的产物形态不受影响。若后续把验证脚本搬进 `scripts/verify/` 做自动化，要记得用 `location.origin` 拼完整 URL。
-- **C-M2 的验收范围里「一个 ZIP 导入仓库」已失去技术前提**（2026-11-27）：`TASKS.md:920` 仍写「四预置仓库 + 至少一个 TS/JS 导入仓库 + 一个 Python 导入仓库 + 一个 ZIP 导入仓库」。ZIP 主路径实测作废后，这一项要么改成本地文件夹上传，要么删除。属产品裁定，本轮只标注不改。
-- **`ARCHITECTURE.md` 的 C-R 表述与新实测冲突**（2026-11-27，本轮未改）：架构文档仍按「archive/ZIP 获取 + 解压防护」描述 C-R，且把 Function 代理列为「浏览器直连失败后」的备选。实测结论是「归档失败但逐文件成功，代理不需要」。是否修订架构文档等用户批准后再动。
+- **C-M2 的验收范围里「一个 ZIP 导入仓库」已失去技术前提**（2026-11-27 发现，**2026-11-28 用户裁定关闭**）：ZIP 主路径实测作废后，该项改为「一个**本地文件夹**导入仓库」并计入验收范围，ZIP 入口删除。`TASKS.md` C-M2 范围行与 C-R1 目标/备用入口/依赖门控行已按裁定更新。
+- **`ARCHITECTURE.md` 的 C-R 表述与新实测冲突**（2026-11-27 发现，**2026-11-28 用户裁定「改」**）：架构文档仍按「archive/ZIP 获取 + 解压防护」描述 C-R，且把 Function 代理列为「浏览器直连失败后」的备选；实测结论是「归档失败但逐文件成功，代理不需要」。CN 已列出 13 处涉及 ZIP/archive/Function 代理/contentHash 的段落（`:24/:25/:52/:397/:418/:448/:449/:467/:621/:632/:634/:643/:649/:655/:706/:724/:725/:749` 中取相关项），**待用户逐段过目后再动文件**，本轮未改架构文档。
 - **httpie 最大文件 1019KB，距 1MB 阈值仅 29KB**（2026-11-27 实测）：若把「单文件上限」定成 1MB，httpie 会在阈值边缘通过，而任何同类大文件仓库会随机失败。上限应显式写成可配置项并记录跳过原因，不要依赖刚好没超。
 - **fastify 的源码体量是 zustand 的 6.8 倍**（2256KB vs 330KB，305 vs 51 文件）：免费结构模式若默认全量拉取，fastify/preact 的首次导入体验会明显慢于演示仓库。建议 C-R2 把「先拉 scope 内、scope 外按需」作为默认，而不是先做完缓存再说。
 - **`git/blobs` 的 base64 体积约为原文 1.33 倍**（2026-11-27 由 `rawLen===apiLen` 与两种传输形态推得）：即便 raw 不受 CORS 限制，也不该退回 blobs 通道做全量导入，否则同一份源码多消耗约 1/3 流量和一次解码。
@@ -1250,16 +1262,16 @@ node scripts\verify\mobile-overflow-check.mjs
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
 8. **平台四主题均不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
 
-**待用户裁定（截至 2026-11-28，四项，均不阻塞第一批 3）**：
+**待用户裁定（2026-11-28 全部关闭，裁定结果见 §7）**：
 
-| ID | 事项 | CN 倾向 | 依据 |
+| ID | 事项 | 用户裁定 | 依据 |
 |---|---|---|---|
-| (a) | 是否修订 `docs/ARCHITECTURE.md` 的 C-R「archive/ZIP 获取 + 解压防护」表述，并删去 Function 代理备选 | **改** | 实测已证 ZIP 不可用、代理不需要；文档与代码现状冲突会误导派发（§9） |
-| (b) | 是否保留「本地 ZIP / 本地文件夹上传」导入入口 | **保留本地文件夹上传，删 ZIP** | ZIP 依赖（`fflate`）随主路径作废；本地文件夹用 `showDirectoryPicker`/多文件 input，无需新依赖 |
-| (c) | C-B1 是否把 `EXT_LANG` 扩到 `.tsx/.jsx` | **扩**（仅浏览器侧，不动 `pipeline/src/parse.ts`） | 预置 pack 无此类文件（实测 `UNMAPPED` 空），扩了不影响既有工件；不扩则 React/TSX 仓库导入直接漏源码，`tree-sitter-tsx.wasm` 本地已有 |
-| (d) | 是否升级 `tree-sitter-wasms` 消掉 zustand 的 12 处 `ERROR` | **不升** | 符号与行号已实测一致，升级只让 `hasError` 变好看，却要担 ABI 风险并可能改动既有工件结论（§7） |
+| (a) | 是否修订 `docs/ARCHITECTURE.md` 的 C-R「archive/ZIP 获取 + 解压防护」表述，并删去 Function 代理备选 | **改**（13 处段落清单已列出，逐段过目后动文件） | 实测已证 ZIP 不可用、代理不需要；文档与现状冲突会误导派发 |
+| (b) | 是否保留「本地 ZIP / 本地文件夹上传」导入入口 | **只留本地文件夹，删 ZIP** | `fflate` 随主路径作废；本地文件夹零新依赖 |
+| (c) | C-B1 是否把 `EXT_LANG` 扩到 `.tsx/.jsx` | **扩，仅浏览器侧**（不改 `pipeline/src/parse.ts`） | 预置 pack 无此类文件；不扩则 React/TSX 仓库导入静默漏源码 |
+| (d) | 是否升级 `tree-sitter-wasms` 消掉 zustand 的 12 处 `ERROR` | **无偏好 → 按 CN 建议不升级** | 符号与行号已实测一致，升级只让 `hasError` 变好看，却要担 ABI 风险 |
 
-裁定 (c) 若选「扩」，需同时决定 `.d.ts` 是否进符号索引——`preact/src/dom.d.ts` 单文件 3,210 行占该 pack 三分之一，且 preact 已有纯 `.d.ts` 模块（§9 既有条目），两问一起答比分开答省事。
+裁定 (c) 时一并考虑过 `.d.ts` 是否进符号索引（`preact/src/dom.d.ts` 单文件 3,210 行占该 pack 三分之一）；**本轮未裁定，仍留开口**，等 C-B1 派发词时再问，不静默并入。
 
 ## 11. 给 Qoder 的记忆更新
 
