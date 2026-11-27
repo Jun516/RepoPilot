@@ -27,6 +27,7 @@ export interface ToolCallRecord {
   status: ToolCallStatus
   evidenceIds?: string[]
   errorCode?: string
+  truncated?: boolean
 }
 
 export interface AgentMessage {
@@ -43,6 +44,7 @@ export interface AgentToolOutput {
   summary: string
   evidence?: Citation[]
   error?: { code: string; message: string }
+  truncated?: boolean
 }
 
 export type AgentErrorCode =

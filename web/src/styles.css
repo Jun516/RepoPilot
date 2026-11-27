@@ -955,6 +955,7 @@ input, select { font-family: inherit; }
 .ask-tool-status.error { color: var(--red); }
 .ask-tool-evidence { flex: none; color: var(--blue); font-family: var(--font-mono); }
 .ask-tool-error { flex: none; color: var(--red); font-family: var(--font-mono); }
+.ask-tool-truncated { flex: none; color: var(--honey-deep); font-weight: 600; }
 .ask-limit-note { margin: 6px 0 0; font-size: 11.5px; color: var(--honey-deep); }
 .ask-send-btn.stop { background: var(--red); }
 .ask-send-btn.stop:hover:not(:disabled) { background: #a8281e; }

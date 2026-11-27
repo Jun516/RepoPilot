@@ -149,6 +149,7 @@ export async function runToolLoop(opts: RunToolLoopOptions): Promise<AgentRunRes
             status: output.error ? 'error' : 'done',
             evidenceIds,
             ...(output.error ? { errorCode: output.error.code } : {}),
+            ...(output.truncated ? { truncated: true } : {}),
           })
           opts.onStatus?.('streaming')
           break

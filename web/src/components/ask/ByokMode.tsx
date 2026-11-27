@@ -249,6 +249,7 @@ export function ByokMode() {
                       {t.evidenceIds && t.evidenceIds.length > 0 && (
                         <span className="ask-tool-evidence">{t.evidenceIds.join(' ')}</span>
                       )}
+                      {t.truncated && <span className="ask-tool-truncated">已截断</span>}
                       {t.errorCode && <span className="ask-tool-error">{t.errorCode}</span>}
                     </div>
                   ))}

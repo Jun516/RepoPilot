@@ -1391,3 +1391,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试、零真实 provider/QCA、零平台写。连续两轮追问使用前文、超预算裁剪、旧仓库消息隔离待用户实测。
 
 **下一步**：R2 工具结果上下文预算。
+
+## 95. V0.3A · R2 工具结果上下文预算（2026-11-27，订阅模型执行，返修第 2/4 条）
+
+**做了什么**：`web/src/lib/agent/tools.ts` 增 `budgetOutput`：summary 字符上限 `MAX_TOOL_RESULT_CHARS=6000`、evidence 条数上限 `MAX_EVIDENCE_ITEMS=60`（优先保留 evidence），超限确定性截断并追加 `…[工具结果已按上下文预算截断]`、置 `truncated`。`types.ts` 的 AgentToolOutput/ToolCallRecord 增 `truncated?`，tool-loop 透传，ByokMode 渲染「已截断」徽标（`.ask-tool-truncated`）。
+
+**关键证据**：大 read_source/search_code/依赖结果不再无上限进模型；证据编号仍可校验；截断在工具结果（summary 标记）与 UI（徽标）均可见。只改浏览器 Agent 路径，Function 六工具语义与冻结输入 schema 零改动。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过。
+
+**验证边界**：零测试、零真实 provider/QCA、零平台写。上限/证据可校验/截断可见待用户实测。
+
+**下一步**：R3 不可信源码提示。
