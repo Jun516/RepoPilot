@@ -30,6 +30,7 @@
 // J5 主判据 = 闭集：web/src 与 scripts/mock-sse.mjs 中所有 http(s) URL 主机名 ⊆ {127.0.0.1, localhost}。
 //   提取前剔除引号包裹的 data: URI（内联 SVG 的 xmlns 命名空间常量不是网络端点）；
 //   动态模板串 http://${...} 不是字面量 URL，不参与闭集；真实模型域名黑名单只作第二道。
+//   R5 精确豁免：仅 web/src/components/AgentSettings.tsx 中完整等于 https://your-provider/v1 的占位符跳过（非请求目标）。
 // 12 帧固定脚本与固定引用表唯一事实来源 = scripts/mock-sse.mjs 导出的 FRAMES / CITATIONS。
 // 4173 / 8787 若已被外部进程占用则直接报错退出。
 import { spawn, spawnSync } from 'node:child_process'
@@ -208,6 +209,9 @@ function scanUrls() {
     for (const u of urls) {
       urlCount++
       const clean = u.replace(/[),.;\]}]+$/, '')
+      // R5 精确豁免：BYOK 面板的纯占位符（非运行时请求目标）。仅限来源文件与完整 URL 同时精确匹配，
+      // 不放宽 allowed 主机集合、不关闭 J5、不豁免任何其他 URL。
+      if (rel === 'web/src/components/AgentSettings.tsx' && clean === 'https://your-provider/v1') continue
       let host = null
       try { host = new URL(clean).hostname } catch { /* 解析失败按违规记 */ }
       if (!host || !allowed.has(host)) violations.push(`${rel}: ${clean}`)

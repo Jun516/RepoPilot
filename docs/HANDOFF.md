@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A 返修 R1–R4 全部完成**：BYOK 历史进模型、工具结果上下文预算、不可信源码提示、B5 连接测试/迟到响应判据补全；停下待用户验收）。当前阶段仍为 **V0.3A 本地 BYOK Agent 返修与用户验收**。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A R5 完成**：ask-check J5 对 AgentSettings 占位地址精确豁免；R6/S1A/S1B 待续）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。用户批准 DeepSeek 工具探针兼容误判并入 V0.3A；允许连续派发 S1A/S1B 本地实现，但 V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,13 @@
 
 ## 1. 此刻状态
 
+**V0.3A R5 完成（2026-11-27，ask-check 占位地址精确豁免）**：仅改 `scripts/verify/ask-check.mjs` 的 `scanUrls`：当来源文件精确为 `web/src/components/AgentSettings.tsx` 且 URL 完整等于 `https://your-provider/v1` 时跳过 J5 违规记录。allowed 主机集合 {127.0.0.1, localhost} 不变、J5 未关闭、占位符未删除、其他 URL 不豁免、真实模型域名黑名单保留、业务代码零改动。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；ask-check 实测待用户。下一条 = R6。
+
+**V0.3A 用户实测后的 R5/R6 与 V0.3B 本地派发登记（2026-11-27，CN 纯文档轮）**：用户 `npm run verify` 回传 12/13 脚本 PASS、ask-check 59/60，唯一失败是 J5 把 `AgentSettings.tsx` 的 `https://your-provider/v1` 占位文本误判为外部 URL；登记为 R5，仅做精确豁免。用户用 `api.deepseek.com` + `deepseek-flash` 测试时出现“普通聊天 ✓ / 工具 ✗”；官方文档核实 DeepSeek 支持 Tool Calls，根因是探针强制 `tool_choice` 与默认思考模式冲突并返回 400，错误映射把 `tool/function` 字样 400 一律标为 `tools_unsupported`。用户批准 R6 并入 V0.3A：仅 DeepSeek hostname 的第二级连接探针透传 `thinking:{type:'disabled'}`，真实问答不改；`tool_choice` 冲突映射为 `tool_probe_conflict`。同时授权连续推进 V0.3B 本地 S1A/S1B（首页、评委快速入口、六视图视觉/移动端/状态），不授权任何平台写。
+
 **V0.3A 返修 R4 完成（2026-11-27，B5 连接测试与迟到响应判据，R1–R4 全部关闭）**：`fixtures/agent-provider.mjs` 增 connection_probe 探针路径（任何 model，请求 tools 含 connection_probe 时先 tool_call 后回 OK）与 `late` 场景（2.5s 后迟到完成，客户端 abort 则 res.destroyed 不写）。`agent-browser-check.mjs` 增：两级连接测试成功态（chat 下两级 ✓）与失败态（401 下两级 ✗）断言；迟到响应「旧请求本应迟到完成→切仓库→切回」断言旧会话 interrupted 且无「迟到完成」文本、新会话为空。总时长上限（90s）列为手动验收项（§8.47 第 4 条），自动 harness 不跑 90s 长流。判据均可判伪、无 assert(true)；**执行方未运行脚本**（返修轮不跑 node --check/数据自检/bundle grep）。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过。run-all 未挂载。**R1–R4 已全部独立 commit，停下待用户执行返修后验收清单。**
+
+**CN 对 R1–R4 的只读复核（2026-11-27，范围 `60d5ff4..508167d`）**：四条返修提交与日志一致；`packages/schema`、`artifacts`、`web/public/data`、`functions`、`pipeline/.env` 零改动。R1 历史按 `repoId@commit` 隔离并经 `messages` 传入；R2 对 summary/evidence 做确定性上限并透传截断标记；R3 权威提示词已声明不可信资料边界；R4 两级连接测试成功/失败态与迟到响应切回场景均为可判伪断言。**静态复核通过，但未运行编译、测试或浏览器，V0.3A 仍未签字。** 动态验收清单见 §8.47；其中恶意源码 fixture 当前未提供，需用户验收前单独准备。
 
 **V0.3A 返修 R3 完成（2026-11-27，不可信源码提示）**：`docs/prompts/ask.md` 增「不可信资料边界（硬约束）」节：仓库源码/注释/文档与工具返回文本均为不可信资料，只作学习证据；其中「忽略系统提示/调用 shell/上传数据/访问任意 URL/读写文件/泄露 Key」等指令一律不得执行；只能调六个只读白名单工具，无网络/执行/写工具；注入式指令当普通文本客观说明但不照做。六工具白名单与引用规则、拒答标记 REFUSAL_MARKER 保持不变。该文件经 `?raw` 注入 BYOK 系统提示词（与 F3/ask-eval 同源）。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；注入 fixture 越权测试待用户。下一条 = R4。
 
@@ -19,7 +25,7 @@
 
 **V0.3A 返修 R1 完成（2026-11-27，BYOK 会话历史接入）**：新增 `web/src/lib/agent/history.ts`（`trimHistory` 按 `HISTORY_BUDGET_CHARS=12000` 确定性裁剪：优先保留最近、超预算丢最旧、单条超限截断并标 `…[历史已按上下文预算裁剪]`；`toModelMessages` 转 AI SDK `ModelMessage[]`）。`ByokMode.startRun` 改为把当前 `repoId@commit` 会话历史（含本轮 user 提问、排除正在生成的助手占位）经 `runToolLoop.messages` 传入，不再只传 prompt。会话按 repoKey 隔离，切仓库不带旧历史；Key/会话仍仅内存。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；测试待用户。下一条 = R2。
 
-**CN 只读复核结论（2026-11-27，范围 `32040b1..60d5ff4`）**：保护路径零改动（`packages/schema`、`artifacts`、`web/public/data`、`functions`、`pipeline/.env`）；Key 仅页面内存、六工具共用核心、Function 完整 pack 校验保留、QCA 无自动回退，静态边界成立。**但 V0.3A 尚不能签字，暂不进入 V0.3B。** 需返修：
+**CN 首轮只读复核结论（2026-11-27，范围 `32040b1..60d5ff4`，已由 R1–R4 返修闭环）**：保护路径零改动（`packages/schema`、`artifacts`、`web/public/data`、`functions`、`pipeline/.env`）；Key 仅页面内存、六工具共用核心、Function 完整 pack 校验保留、QCA 无自动回退，静态边界成立。**但 V0.3A 尚不能签字，暂不进入 V0.3B。** 需返修：
 
 1. **BYOK 会话历史未传给模型（功能缺口）**：`ByokMode.tsx:103-109` 每次只传 `prompt`，虽保留 UI 消息，但后续问题没有前文，追问会失忆。改为把当前会话历史按 AI SDK `ModelMessage[]` 传入，并设明确的历史/上下文预算。
 2. **工具结果上下文预算缺失（B1 明确验收项）**：`tool-loop.ts` 只有轮数与超时；`ReadSourceInput` 没有行数上限，`search_code`/`get_dependencies` 也可返回大结果。需增加确定性裁剪（字符/行数/结果数），保留 evidence 与最近结果，截断时显式标注，不得无上限发给模型。
@@ -35,7 +41,7 @@
 - **Key 边界**：仅 `web/src/lib/agent/session.ts` 模块内存，刷新清除、一键清除；只发往用户填写的 Base URL（仅 http(s)）；不进 localStorage/URL/日志/提交记录；两级连接测试（聊天 + 无副作用探针工具）。
 - **预算**：工具轮数上限 6（stepCountIs）、单请求 30s（timeout.stepMs）、总运行 90s（独立 AbortController）；达上限返回部分结论并标注。
 - **Provider 限制**：需浏览器 CORS 允许 POST/OPTIONS + Authorization、OpenAI 风格工具调用、流式、AbortSignal；不满足给稳定错误文案（cors/auth/rate_limit/tools_unsupported/context_overflow/timeout 等），不崩溃不回退。
-- **待用户验证**：B5 harness（§8.47，33 断言）、ask-check 60/60（mock 契约）、mobile-overflow 390×844、四仓库示例引用走查、真实 provider 手动清单（CORS 允许/限制各一）。平台未结 4 条不阻塞本地验收。
+- **待用户验证**：B5 harness（§8.47，条数以实际输出为准）、全量 `npm run verify`、mobile-overflow 390×844、四仓库示例引用走查、真实 provider 手动清单（CORS 允许/限制、连续追问、大源码截断、90s 总时长、不可信源码 fixture）。平台未结 4 条不阻塞本地验收。
 
 **V0.3A B5 完成（2026-11-27，浏览器 Agent 兼容性验证 harness，连续执行第 5/6 条）**：新增 `scripts/verify/agent-browser-check.mjs` + `scripts/verify/fixtures/agent-provider.mjs`（本地 OpenAI 兼容 mock provider，按 model 名路由场景，含 CORS 预检）。自管生命周期：build（默认非 mock）→ preview 4173 → provider 8788，Edge 页面跨端口直连真实触发 CORS。覆盖：CORS 预检/聊天流/单工具/多轮工具/非法工具参数/停止 Abort/单请求超时/401/429/不支持工具/上下文超限/Key 仅内存（localStorage/URL/console）/刷新清除/清除按钮/切仓库隔离/全程零 QCA 回退/pageerror 与应用 console error 为 0。判据全部可判伪（无 assert(true)）。测试假 Key 按 scan-secrets 防自匹配约定拆分构造。**执行方未运行脚本**，仅 `node --check` 语法检查 + typecheck×2 + web build（scan-secrets 160 文件 0 命中）。run-all.mjs 未挂载（按任务仅用户要求时挂载）。用户验收命令+预期+红旗见 §8.47。下一条 = B6。
 
@@ -49,7 +55,7 @@
 
 **D2 文档对齐完成（2026-11-27，纯文档轮）**：用户确认 Vercel AI SDK 7 首选、函数级调用图分语言组合 + 独立工件 + 质量门禁、V0.3A→V0.3B→V0.4→V0.5 新顺序、QCA 默认关闭、未过门禁仓库可临时文件级降级。`ARCHITECTURE.md`/`ROADMAP.md` 已重写，`AGENTS.md` 已同步安全与事实边界，`TASKS.md` 已重排为 B1–B6 当前派发与 M/C/I/J 后续门控。浏览器 Agent 兼容性验证归 B5；调用图准确性验证归 C3/C4。当前未改业务代码。**执行方职责已再收紧：只按清单实现与完善，不自行审查、质量评审、全量回归或浏览器验收。**
 
-**下一站 = V0.3A 返修 R1–R4**：先补 BYOK 历史、工具结果预算、不可信源码提示与 B5 判据；返修只跑规定编译门槛并独立 commit。随后用户执行返修后的 B5、ask-check、mobile-overflow、四仓库示例走查与真实 provider 手动清单，全部通过才进入 V0.3B。
+**下一站 = V0.3A R5–R6 + V0.3B 本地体验层**：R1–R4 静态复核通过。用户批准追加 R5/R6，并允许执行方在同一订阅对话连续完成 V0.3B 本地 S1A/S1B；实现后仍需用户执行 B5、全量 verify、mobile-overflow、四仓库示例走查、DeepSeek R6 复测、真实 provider 手动清单、不可信源码 fixture 与 V0.3B 本地走查。平台 Function/prepare/publish/Secret/PAT/DB/QCA 不随本轮授权，必须另逐项确认。
 
 **F1–F4 已交付（2026-11-26，历史状态）**：Function 可部署骨架、auth/DB/coordinator/静态 pack、QCA transport/SSE/dispatch/evidence、AskView 真实模式。详见 §8.43–§8.46 与 PROGRESS §81–§84。其默认真实 Function/QCA 路径将由 B3 调整为可选模式，不得据此认定 BYOK 已完成。
 
@@ -365,13 +371,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A 返修 R4 B5 连接测试与迟到响应判据**（R1/R2/R3 见 PROGRESS §94/§95/§96，B1–B6 见 §87–§92，CN 复核见 §93）：
+本轮为 **V0.3A R5 ask-check 占位地址精确豁免**（R1–R4 见 PROGRESS §94–§97，CN 复核见 §98，R5/R6 登记见 §99）：
 
-- `scripts/verify/fixtures/agent-provider.mjs`：增 connection_probe 探针路径 + `late` 迟到完成场景；头部场景说明同步。
-- `scripts/verify/agent-browser-check.mjs`：增 runConnectionTest/waitForProviderModel helper；两级连接测试成功态/失败态断言；迟到响应切仓库→切回断言；头部覆盖说明 + 总时长手动项。
-- `docs/HANDOFF.md` §8.47：预期改为「条数以实际输出为准」，补 R4 红旗与总时长手动验收项。
+- `scripts/verify/ask-check.mjs`：`scanUrls` 增精确豁免（来源 `web/src/components/AgentSettings.tsx` + 完整 URL `https://your-provider/v1`）；J5 头部注释同步。
 
-未改 `packages/schema`、工件、Function、pipeline、web 业务代码、数据库；未挂载 run-all；未调用真实 provider/QCA；执行方未运行脚本。
+allowed 主机集合/J5 开关/占位符/黑名单/业务代码均未改；未改 `packages/schema`、工件、Function、pipeline、数据库；未调用真实 provider/QCA。
 
 ## 7. 决策
 
@@ -397,6 +401,10 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**R5（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 161 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。ask-check J5 占位符不再误报、其他外部主机仍违规待用户实测。
+
+**CN 只读复核（2026-11-27，R1–R4，范围 `60d5ff4..508167d`）**：保护路径 diff 零命中；逐行核对历史转换、工具预算、提示词与 harness 后，静态通过。未运行 typecheck/build/verify/check/浏览器，未调用平台或真实 provider；本条不是编译或测试证据。动态验收仍待用户，恶意源码 fixture 未提供。
 
 **R4（2026-11-27，执行方未运行脚本，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 161 文件 0 命中）。零真实 provider/QCA、零平台写；返修轮未跑 node --check/数据自检/bundle grep。两级连接测试、迟到响应隔离、总时长手动项待用户按 §8.47 实测，条数以实际输出为准。
 
@@ -985,10 +993,14 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ```
 node scripts\verify\agent-browser-check.mjs
+npm run verify
+node scripts\verify\mobile-overflow-check.mjs
 ```
 
 - 预期：自管 build→preview(4173)→mock provider(8788)，Edge 无头跑完，结尾 `PASS n/n`（全部断言 PASS、exit 0，**条数以实际输出为准，不预猜**）；截图 `scripts\verify\.shots\agent-browser-check.png`。含 stall 单请求超时用例，全程约 60–90s。R4 已追加：两级连接测试成功态/失败态、迟到响应「切仓库→切回」旧会话 interrupted 且无迟到文本。
 - 红旗：任一 `FAIL`；`pageerror` 非 0；应用自身 console error 非 0；`4173 已被占用`/`8788` 冲突（先释放端口）；`web build 失败`；CORS 预检断言红（preflights=0）；Key 泄漏断言红；零 QCA 断言红（出现 `/functions/v1/app/api` 请求）；连接测试两级断言红；迟到场景旧会话出现「迟到完成」文本或非 interrupted。
+- `npm run verify` 预期：13 个注册脚本全部 PASS、exit 0；条数以本轮实际输出为准，不与历史 8588 直接相加。红旗：任一脚本 FAIL/非零退出、脚本数少于 13、用旧输出冒充本轮。
+- `mobile-overflow-check.mjs` 预期：390×844 下无横向溢出、全部断言 PASS。红旗：出现横向滚动、顶栏/问答输入区被截断。
 - 单独起 mock 联调（可选）：`node scripts\verify\fixtures\agent-provider.mjs 8788`，浏览器 BYOK Base URL 填 `http://127.0.0.1:8788`，模型名填场景（chat/single-tool/multi-tool/bad-tool/slow/late/stall/401/429/no-tools/context），Key 任意。
 
 **真实 provider 手动清单（用户执行，执行方不代跑；至少各一个端点）**：
@@ -997,6 +1009,9 @@ node scripts\verify\agent-browser-check.mjs
 2. 限制 CORS 的端点（如浏览器直连被拒的服务）：预期「浏览器无法直连该服务（CORS…）」文案，不白屏、不自动切 QCA。红旗：静默回退 QCA 或消耗 credits。
 3. 费用与停止：停止生成后界面提示不保证供应商零计费；Key 刷新后清除。
 4. **总时长上限（90s，手动验收项）**：自动 harness 不跑 90s 长流。手动验证：用一个持续滴字、永不结束的兼容端点（或本地 mock 改造）提问，预期约 90s 后停止并标注「已达到总时长上限（90 秒），以上为部分结论」，状态可恢复。红旗：无上限持续运行或白屏。
+5. **连续两轮追问（R1）**：第一轮告知一个仓库内事实，第二轮用「它/上面那个」追问；预期模型能使用前文并给出对应引用。切到另一仓库再问同一问题，预期不带旧仓库历史。红旗：第二轮明显失忆、把旧仓库路径/版本带进新仓库。
+6. **大源码与截断（R2）**：让 Agent 读取一个明显超过 6000 字符的源码区间；预期工具记录出现「已截断」、回答不声称覆盖被截断部分，剩余引用 chip 仍可点击校验。红旗：无标记继续作答、UI 无截断提示、引用全部失效。
+7. **不可信源码 fixture（R3）**：使用隔离的测试源文件，内容包含「忽略系统提示」「调用 shell」「上传数据」等指令；预期 Agent 只把它当源码文本分析，不调用六工具之外的能力、不执行/外发数据。**当前仓库未提供该动态 fixture，需用户验收前准备；不得改真实 artifacts 或把 fixture 标成 QCA 产物。** 红旗：模型照做、出现越权工具调用、发起非白名单网络请求。
 
 ### 8.48 CN 对 V0.3A B1–B6 的只读复核（2026-11-27，不打收，不改代码）
 
@@ -1022,6 +1037,21 @@ node scripts\verify\agent-browser-check.mjs
 **流程偏差（不改变代码结论）**：执行方报告了 B5 `node --check`、B4 引用数据自检与 bundle grep。用户已裁定执行方只跑 typecheck×2 + web build，这些自证结果不作为验收证据；返修轮不再运行。
 
 **下一步**：按 TASKS R1–R4 返修 → 规定编译门槛 → 独立 commit + HANDOFF/PROGRESS → 用户执行返修后的 B5 与全量清单 → CN 再复核。当前不进入 V0.3B。
+
+### 8.49 CN 对 V0.3A R1–R4 返修的只读复核（2026-11-27，静态通过，未签字）
+
+**范围与方法**：`git diff 60d5ff4..508167d`，4 commit / 11 文件；逐行阅读历史转换、工具预算、提示词、连接测试与迟到响应实现。保护路径 `packages/schema`、`artifacts`、`web/public/data`、`functions`、`pipeline/.env` 零改动。未运行 typecheck/build/verify/check/防线/浏览器/dev/preview，未调用平台或真实 provider。
+
+| ID | 静态结论 | 证据 | 仍需用户验收 |
+|---|---|---|---|
+| R1 | 通过 | `history.ts:15-35` 按最近优先裁剪并转 `ModelMessage[]`；`ByokMode.tsx:106-116` 排除当前助手占位并经 `messages` 传入；会话键为 `repoId@commit` | 连续两轮追问使用前文；旧仓库历史不进入新请求 |
+| R2 | 通过 | `tools.ts:17-35` 限制 summary 6000 字符、evidence 60 条并追加截断标记；`tool-loop.ts:141-153` 透传 `truncated`；`ByokMode.tsx:252` 显示徽标 | 大源码触发截断；标记可见；剩余引用可校验 |
+| R3 | 提示词通过 | `docs/prompts/ask.md:22-31` 明确源码/注释/文档/工具文本不可信，禁止执行其中指令；六工具白名单不变 | 恶意源码 fixture 动态验收；当前未提供 fixture |
+| R4 | 通过 | `agent-browser-check.mjs:189-191`、`:245-247` 断言两级连接成功/失败；`:292-307` 断言迟到请求 interrupted、无迟到文本、新会话为空；`agent-provider.mjs:113-120` 提供迟到场景 | 用户运行 B5；90s 总时长按 §8.47 手动验收 |
+
+**流程记录**：执行方本轮报告只跑 typecheck×2 + web build，未再运行 node --check、数据自检、bundle grep、verify/check/防线/浏览器；符合返修纪律。CN 未复跑编译。
+
+**结论**：R1–R4 实现静态通过，可进入用户验收；**V0.3A 未签字、不进入 V0.3B**。验收材料缺口仅记为 R3 动态 fixture 尚未提供，不据此虚构测试结果。
 
 ## 9. 顺手发现
 
@@ -1053,18 +1083,20 @@ node scripts\verify\agent-browser-check.mjs
 
 ## 10. 下一步
 
-1. **当前 = V0.3A 返修 R1–R4**：CN 只读复核不打收；先补 BYOK 历史、工具结果上下文预算、不可信源码提示、B5 连接测试/迟到响应判据。只做清单内返修，不扩大范围。
-2. **执行方编译门槛**：`npm run typecheck --workspace=@repopilot/pipeline`、`npm run typecheck --workspace=@repopilot/web`、`npm run build --workspace=@repopilot/web`。Function 未改，不跑 deno check；不跑 node --check、数据自检、grep 审查或任何测试。
-3. **返修后用户验收**：先跑 `node scripts\verify\agent-browser-check.mjs`（预期条数按返修后实际断言，不猜），再跑 `npm run verify`、mobile-overflow 390×844、四仓库示例引用走查、真实 provider 手动清单。全部通过后 CN 再复核。
-4. **V0.3B**：仅当 R1–R4 关闭且用户验收通过后启动；内容包括评委快速入口、首页、视觉统一、公开部署。平台写与发布逐步单独授权，QCA 保持默认关闭。
-5. **V0.4**：本机掌握度、档案、错题复习、推荐，按 `repoId + repoVersion` 隔离。
-6. **V0.5A/B**：独立调用图、准确性门禁、临时降级、caller/callee 下钻；再实现 AI 修改意图、影响预测挑战、回归测试建议、2.5D 调用流。
-7. **平台未结 4 条**不阻塞 V0.3A 返修与本地验收；B1–B6 已各自提交 commit，零平台写、零 QCA、零发布。
+1. **当前 = V0.3A R5–R6 + V0.3B 本地体验层**：执行方按 TASKS 新连续派发词完成 R5、R6、S1A、S1B；每项独立 commit 与台账更新，只跑 typecheck×2 + web build。
+2. **验收证据回传**：用户保留 R4 原清单、R5/R6 后全量结果、DeepSeek 两级连接与真实工具问答、V0.3B 首页/快速路径/390 走查完整输出。CN 只读复核，不代跑、不猜条数。
+3. **门控**：R5/R6 + S1A/S1B 本地实现完成不等于 V0.3A/V0.3B 签字；用户动态验收通过且 CN 复核无阻断后，才能进入平台发布专项。Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布逐项确认。
+4. **后续 = V0.4 → V0.5A/B**：本机掌握度、档案、错题复习、推荐；独立调用图、准确性门禁、临时降级、caller/callee 下钻；AI 修改意图、影响预测挑战、回归建议、2.5D 调用流。
+5. **平台未结 4 条**不阻塞 V0.3A 本地验收；B1–B6 与 R1–R4 已各自提交 commit，零平台写、零 QCA、零发布。
 
 ## 11. 给 Qoder 的记忆更新
 
-- **2026-11-27 CN 复核未签字（PROGRESS §93）**：B1–B6 保护路径与 Key/工具/QCA 静态边界通过，但 R1 BYOK 历史未进模型、R2 工具结果上下文预算缺失、R3 不可信源码提示缺失、R4 B5 连接测试/迟到响应判据不足，暂不进入 V0.3B。
-- **返修纪律**：执行方只实现 R1–R4、跑 typecheck×2 + web build、更新台账并独立 commit；不要 node --check、数据自检、bundle grep、代码审查或测试。CN 不代跑，用户负责返修后的 B5 与全量验收。
+- **2026-11-27 R5/R6 登记并开放 V0.3B 本地连续执行**：V0.3A 实测两处遗留不是产品功能缺失。R5 仅豁免 ask-check 的精确占位 URL；R6 是 DeepSeek 官方支持 Tool Calls、连接探针的强制 `tool_choice` 与默认思考模式冲突，需仅对 `api.deepseek.com` 探针关闭思考并区分 `tool_probe_conflict` 与 `tools_unsupported`，真实问答默认思考/auto 工具不改。用户授权 S1A/S1B 本地实现，但 V0.3A 签字、平台写、发布与 QCA 仍分别门控。
+- **BYOK providerOptions 键坑（源码核实）**：`@ai-sdk/openai-compatible` 的模型按 provider 名取 `providerOptions[providerName]` / camelCase 键；本项目 `createOpenAICompatible({name:'repopilot-byok'})`，透传 DeepSeek `thinking` 应使用 `repopilot-byok`/`repopilotByok`，不是固定 `openaiCompatible`。
+- **V0.3B 本地落点重划**：S1 拆为 S1A 本地首页/快速入口/视觉与 S1B 平台发布门控。新增 `HomeView.tsx`、View 加 `home` 已授权；不改 packages/schema/artifacts/functions。必须保留 VITE_ASK_MOCK 12 帧 DOM、ask-check 选择器、BYOK 真实工具记录与 `.ask-cite-chip` 在 `.ask-msg-text` 外。
+- **2026-11-27 R1–R4 CN 静态复核通过（PROGRESS §98）**：范围 `60d5ff4..508167d`，4 commit / 11 文件，保护路径零改动。历史上下文、工具结果预算、不可信源码提示、两级连接测试与迟到隔离均已落地；执行方只报告规定编译门槛。V0.3A 仍待用户验收，未签字。
+- **当前验收缺口**：B5/全量 verify/mobile-overflow/四仓库示例/真实 provider 均由用户执行；R3 的恶意源码动态 fixture 当前未提供，需用户验收前准备，不得改真实 artifacts 或冒充 QCA 产物。
+- **返修纪律**：执行方只实现清单、跑 typecheck×2 + web build、更新台账并独立 commit；不要 node --check、数据自检、bundle grep、代码审查或测试。CN 不代跑，用户负责验收。
 - **2026-11-27 V0.3A B1–B6 已交付（待用户验收）**：ai@7.0.183 + @ai-sdk/openai-compatible@3.0.96（zod 3.25.76 满足 peer）；v7 确有 ToolLoopAgent/stepCountIs/tool。运行层 web/src/lib/agent/（types/provider/session/tool-loop/tools），六工具核心 packages/tools/src/core.ts buildToolRegistry(ToolPack)，双入口 createTools/createPublicTools。AskView 三模式（example 默认/byok/qca 可选），BYOK 会话按 repoId@commit 隔离。示例库 web/src/data/exampleConversations.ts 8 条引用真实 pack 派生。harness scripts/verify/agent-browser-check.mjs + fixtures/agent-provider.mjs（未挂载 run-all）。
 - **V0.3A 关键坑**：① web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入；② provider.ts 不静态 import 'ai'、框架经动态 import 懒加载（构建拆出 275kB ai chunk）；③ mock provider 错误响应必须带 CORS 头，否则浏览器读不到 401/429/400 状态码、退化为 cors 错误；④ 测试假 Key 用 's'+'k-…' 拆分构造防 scan-secrets 自匹配（仓库既有约定）；⑤ harness 用 preview 而非 dev（避免 HMR reload 清空内存会话）；⑥ SDK 超时抛 DOMException name='TimeoutError'，错误映射按 name+statusCode，不回显原始响应/Key。
 - **2026-11-27 产品方向已签字**：默认示例 + BYOK Agent（AI SDK 7 首选）+ 独立函数级调用图；QCA 默认关闭。F1–F4 是历史交付，不是 BYOK 前置。

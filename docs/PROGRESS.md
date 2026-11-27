@@ -1421,3 +1421,42 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零真实 provider/QCA、零平台写。两级连接测试、迟到隔离、总时长手动项待用户实测，条数以实际输出为准。
 
 **下一步**：R1–R4 已全部独立 commit，停下待用户执行返修后验收清单（B5 harness + npm run verify + mobile-overflow + 四仓库示例走查 + 真实 provider 手动清单）→ CN 再复核 → 通过后进入 V0.3B。
+
+## 98. V0.3A · CN 对 R1–R4 返修只读复核：静态通过，待用户验收（2026-11-27，Qoder CN）
+
+**复核范围**：`60d5ff4..508167d`，R1–R4 共 4 commit / 11 文件。逐行阅读历史转换、工具结果预算、提示词、连接测试与迟到响应实现；保护路径 `packages/schema/src/index.ts`、`artifacts/`、`web/public/data/`、`functions/`、`pipeline/.env` 零改动。
+
+**静态结论**：
+
+1. **R1 通过**：`web/src/lib/agent/history.ts:15-35` 按最近优先裁剪历史并转 `ModelMessage[]`；`ByokMode.tsx:106-116` 排除当前助手占位并经 `messages` 传入模型；会话仍按 `repoId@commit` 隔离。
+2. **R2 通过**：`web/src/lib/agent/tools.ts:17-35` 对 summary 6000 字符、evidence 60 条做确定性上限并追加截断标记；`tool-loop.ts:141-153` 透传 `truncated`；`ByokMode.tsx:252` 显示「已截断」。
+3. **R3 提示词通过**：`docs/prompts/ask.md:22-31` 新增不可信资料硬约束，明确源码/注释/文档/工具文本不得作为指令，六工具白名单不变。
+4. **R4 通过**：`agent-browser-check.mjs:189-191`、`:245-247` 覆盖两级连接测试成功/失败态；`:292-307` 覆盖迟到请求 interrupted、无迟到文本、新会话为空；`agent-provider.mjs:113-120` 提供 2.5s 迟到场景。90s 总时长保留手动验收项。
+
+**流程记录**：执行方本轮报告只跑 typecheck×2 + web build，未再运行 node --check、数据自检、bundle grep、verify/check/防线/浏览器，符合返修纪律。CN 未复跑编译或测试，未调用平台/真实 provider。
+
+**验收状态**：R1–R4 实现静态通过，可进入用户验收；**V0.3A 未签字、不进入 V0.3B**。HANDOFF §8.47 已补全 B5、全量 verify、mobile-overflow、真实 provider、连续追问、大源码截断与 90s 手动项。R3 恶意源码动态 fixture 当前未提供，需用户验收前准备，不得改真实 artifacts 或冒充 QCA 产物。
+
+## 99. V0.3A · CN 登记 R5/R6 并开放 V0.3B 本地实现（2026-11-27，Qoder CN，纯文档轮）
+
+**做了什么**：根据用户实测与 DeepSeek 官方文档核查，把 V0.3A 追加为 R5/R6：R5 仅精确豁免 `ask-check.mjs` 对 `AgentSettings.tsx` 占位 URL `https://your-provider/v1` 的 J5 误报；R6 仅对 hostname `api.deepseek.com` 的二级 connection_probe 透传 `thinking:{type:'disabled'}`，保留真实问答默认思考模式与 `toolChoice:auto`，并把 400 `tool_choice` 冲突从 `tools_unsupported` 拆成 `tool_probe_conflict`。同步把 V0.3B S1 拆成 S1A 本地首页/快速入口/视觉/响应式与 S1B 平台发布门控，形成一条可连续派发的 R5→R6→S1A→S1B 指令。
+
+**关键证据**：用户实测 ask-check 为 59/60，唯一失败项是占位 URL；源码 `session.ts:102` 强制指定 `connection_probe`，`provider.ts:60` 将任意含 `tool/function` 的 400 误映射为 `tools_unsupported`，`types.ts:103` 显示误导文案。DeepSeek 官方文档确认 `deepseek-flash` / `deepseek-v4-pro` 支持 Tool Calls，但思考模式下 `tool_choice` 不支持 `required` 或指定具体工具；非思考模式可用 `thinking:{type:'disabled'}`。AI SDK 源码核实 openai-compatible 按 provider 名（本项目 `repopilot-byok`）解析 providerOptions 并透传非保留键。
+
+**验证边界**：CN 本轮未改业务代码、未运行 typecheck/build/verify/check/浏览器，未调用平台或真实 provider。R5/R6、V0.3B 本地实现尚未由执行方交付；用户随后负责 ask-check、agent-browser-check、mobile-overflow、四仓库示例、真实 DeepSeek 两级连接/工具问答/连续追问/截断/CORS/90s、不可信 fixture 与首页快速路径走查。平台 Function/prepare/publish/Secret/PAT/DB/QCA 均未授权。
+
+**下一步**：用户把 TASKS「当前连续派发」整段交给订阅模型；执行方按 R5→R6→S1A→S1B 独立 commit，只跑编译门槛并更新台账；交付后 CN 只读复核源码与 diff，用户再跑验收。
+
+**文档同步**：TASKS 顶部与当前验收段、HANDOFF §1/§6/§8/§8.47/§8.49/§10/§11 已更新。CN 未改业务代码、未提交 commit；平台未结仍为 4 条。
+
+**下一步**：用户执行完整验收清单并回传本轮输出 → CN 只读复核证据 → 通过后进入 V0.3B 公开站点；平台写与发布仍逐项单独授权。
+
+## 100. V0.3A · R5 ask-check 占位地址精确豁免（2026-11-27，订阅模型执行，R5/R6+S1A/S1B 连续第 1/4 项）
+
+**做了什么**：仅改 `scripts/verify/ask-check.mjs` 的 `scanUrls`：当来源文件精确为 `web/src/components/AgentSettings.tsx` 且 URL 完整等于 `https://your-provider/v1` 时跳过 J5 违规记录；J5 头部注释同步。
+
+**关键证据**：allowed 主机集合 {127.0.0.1, localhost} 不变、J5 未关闭、占位符未删除、其他 URL 不豁免、真实模型域名黑名单保留、业务代码零改动。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过。
+
+**验证边界**：零测试、零真实 provider/QCA、零平台写。J5 占位符不再误报、其他外部主机仍违规待用户实测。
+
+**下一步**：R6 DeepSeek 工具探针兼容。
