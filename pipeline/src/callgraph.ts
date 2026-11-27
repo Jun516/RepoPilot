@@ -58,8 +58,8 @@ async function main(): Promise<void> {
 
   const packPath = path.join(base, short, 'pack.json')
   const pack = RepoKnowledgePackSchema.parse(JSON.parse(await readFile(packPath, 'utf8')))
-  if (pack.repo.id !== repo) {
-    console.error(`pack.repo.id（${pack.repo.id}）与请求仓库（${repo}）不一致`)
+  if (pack.repo.name !== repo) {
+    console.error(`pack.repo.name（${pack.repo.name}）与请求仓库（${repo}）不一致`)
     process.exit(1)
   }
   const commit = pack.repo.commit
@@ -113,7 +113,7 @@ async function main(): Promise<void> {
 
   const artifact: CallGraphArtifact = {
     schemaVersion: CALLGRAPH_SCHEMA_VERSION,
-    repo: { id: pack.repo.id, commit },
+    repo: { id: pack.repo.name, commit },
     generator: { analyzers: [], configHash, generatedAt: new Date().toISOString() },
     status: 'not-run',
     nodes,

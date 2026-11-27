@@ -1664,3 +1664,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。CN 本轮只读截图、schema、pack 与 CLI 源码后更新文档；未改业务代码、schema、pack、artifacts、functions、`pipeline/.env` 或依赖，未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 保持既有未跟踪状态，不纳入提交。
 
 **下一步**：派发 C1 上述定向返修；用户对四仓库复跑并验收后，C1 才可关闭，之后另行派发 C2。未通过前不把 C1 记为已完成或真实调用图可用。
+
+## 118. V0.5A · C1R CLI 仓库身份定向返修（2026-11-27，Qoder CN，用户明确授权直接实现）
+
+**授权与范围**：用户明确要求 CN 开始 C1 定向返修。本轮只修改 `pipeline/src/callgraph.ts` 的仓库身份适配，不修改 `packages/callgraph`、冻结 `packages/schema`/`SCHEMA_VERSION`、既有 pack/artifacts、functions、`pipeline/.env` 或依赖；不实现 C2 analyzer，不生成真实 edges，不触碰 QCA/平台/provider。
+
+**代码改动**：CLI 身份校验从 `pack.repo.id !== repo` 改为 `pack.repo.name !== repo`，错误提示同步显示 `pack.repo.name`；调用图 `repo.id` 赋值从 `pack.repo.id` 改为 `pack.repo.name`。版本继续读取 `pack.repo.commit`，原有 commit 长度校验、pack 只读、不联网/不 clone/不读 `.env`/不 import 或触发 QCA、非 not-run 输出不覆盖等边界保持不变。
+
+**静态核对**：定向 Grep 确认 `pipeline/src/callgraph.ts` 中不再存在 `pack.repo.id` 读取；`:61` 使用 `pack.repo.name` 校验，`:116` 使用 `pack.repo.name` 生成 `CallGraphArtifact.repo.id`。这只是源码差异证据，不是 CLI 运行、编译、测试或浏览器验收结果。
+
+**验证边界**：CN 未运行 callgraph CLI、typecheck、build、verify、check、防线、数据自检、bundle grep、dev/preview/mock 或浏览器；未调用真实 provider/QCA，未执行平台写。C1R 状态为代码返修完成、用户 CLI 验收待执行，C1 尚不能签字，C2 不派发。
+
+**变更文件**：`pipeline/src/callgraph.ts`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。既有未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
+
+**下一步**：用户对 zustand/httpie/fastify/preact 分别重跑 CLI，验收身份校验、两处骨架输出和原 not-run 保护；通过后关闭 C1，再按既定路线进入 V0.5C 技术验证或另行派发 C2。
