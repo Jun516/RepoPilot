@@ -1322,3 +1322,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试、零真实 provider/QCA、零平台写。六工具契约/确定性、错误边界、答案不进浏览器 bundle 实测待用户（tools 33/33 与 B5）。
 
 **下一步**：B3 AskView 三模式与真实工具记录。
+
+## 89. V0.3A · B3 AskView 三模式与真实工具记录（2026-11-27，订阅模型执行，连续执行第 3/6 条）
+
+**做了什么**：AskView 非 mock 构建改为三模式路由（示例默认 / BYOK Agent 主路径 / QCA 可选关闭），新增 `ask-modebar`。新建 `web/src/lib/askCitations.ts`（共享 validateCitation/toAskCitations/openCitation）、`web/src/components/ask/ExampleMode.tsx`（curated 示例，零联网）、`ask/ByokMode.tsx`（runToolLoop 真实流式 + 工具记录区 + 停止/重试/错误/上限标注）、`web/src/data/exampleConversations.ts` 契约骨架（数据待 B4）。styles.css 增三模式与工具记录样式 + 移动端覆盖。
+
+**关键证据**：BYOK 会话按 `repoId@commit` 隔离，切仓库 useEffect abort 旧 run，迟到响应只写发起时 repoKey；系统提示词经 `docs/prompts/ask.md?raw` 单一权威源注入；工具记录 DOM `.ask-tool[data-status][data-tool-name]` 只来自框架真实事件。QCA 仅显式选择启用，BYOK 失败不切 QCA。mock 构建（VITE_ASK_MOCK=1）零模式条、DOM 与 12 帧契约逐字保留。web build 拆分：AI 框架 275.65 kB + provider 30.41 kB 为懒加载 chunk（仅 BYOK 动作下载）。
+
+**验证边界**：typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过；零测试、零真实 provider/QCA、零平台写。示例数据当前为空（B4 填充）。ask-check/mock 双向 bundle、mobile-overflow、BYOK 单/多轮与停止/错误、切仓库隔离实测待用户。
+
+**下一步**：B4 四仓库真实示例问答。

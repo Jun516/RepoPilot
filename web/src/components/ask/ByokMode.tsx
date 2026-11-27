@@ -1,0 +1,301 @@
+import { useEffect, useRef, useSyncExternalStore, useState, type FormEvent } from 'react'
+import { citationLabel, useApp } from '../../store'
+import { AgentSettings } from '../AgentSettings'
+import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../../lib/agent/session'
+import { runToolLoop } from '../../lib/agent/tool-loop'
+import { createAgentTools } from '../../lib/agent/tools'
+import { agentErrorText, type LimitReached, type ToolCallRecord } from '../../lib/agent/types'
+import { openCitation, toAskCitations, type AskCitation } from '../../lib/askCitations'
+import askPrompt from '../../../../docs/prompts/ask.md?raw'
+
+// BYOK 模式（V0.3A B3，主真实路径）：浏览器直连用户填写的 OpenAI 兼容服务。
+// 工具记录只来自 runToolLoop 的框架真实事件；Key 仅内存；切仓库终止旧请求、迟到响应按 repoKey 隔离。
+// BYOK 失败不调用 QCA、不自动重试付费请求。
+
+interface ByokMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  status: 'streaming' | 'done' | 'error' | 'interrupted'
+  toolCalls: ToolCallRecord[]
+  citations: AskCitation[]
+  errorCode?: string
+  limitNote?: string
+}
+
+interface ByokSession {
+  messages: ByokMessage[]
+}
+
+const sessions = new Map<string, ByokSession>()
+const listeners = new Set<() => void>()
+let version = 0
+let seq = 0
+
+function emit() {
+  version += 1
+  for (const fn of listeners) fn()
+}
+const subscribe = (fn: () => void) => {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+const getSnapshot = () => version
+
+function getSession(repoKey: string): ByokSession {
+  let session = sessions.get(repoKey)
+  if (!session) {
+    session = { messages: [] }
+    sessions.set(repoKey, session)
+  }
+  return session
+}
+
+function patchMessage(repoKey: string, messageId: string, patch: (m: ByokMessage) => ByokMessage) {
+  const session = sessions.get(repoKey)
+  if (!session) return
+  session.messages = session.messages.map((m) => (m.id === messageId ? patch(m) : m))
+  emit()
+}
+
+interface ActiveRun {
+  id: string
+  repoKey: string
+  controller: AbortController
+}
+let activeRun: ActiveRun | null = null
+
+function limitNoteText(limit: LimitReached): string | undefined {
+  if (limit === 'rounds') return '已达到工具轮数上限（6 轮），以上为部分结论。'
+  if (limit === 'total-timeout') return '已达到总时长上限（90 秒），以上为部分结论。'
+  if (limit === 'request-timeout') return '单次请求超时（30 秒），以上为部分结论。'
+  return undefined
+}
+
+const TOOL_STATUS_LABEL: Record<ToolCallRecord['status'], string> = {
+  running: '运行中',
+  done: '完成',
+  error: '错误',
+}
+
+async function startRun(repoKey: string, prompt: string, reuseId?: string) {
+  const config = getConfigSnapshot()
+  const pack = useApp.getState().pack
+  if (!isConfigReady(config) || !pack) return
+
+  const session = getSession(repoKey)
+  const assistantId = reuseId ?? `byok-m${++seq}`
+  if (reuseId) {
+    patchMessage(repoKey, reuseId, (m) => ({ ...m, text: '', status: 'streaming', toolCalls: [], citations: [], errorCode: undefined, limitNote: undefined }))
+  } else {
+    session.messages = [
+      ...session.messages,
+      { id: `byok-m${++seq}`, role: 'user', text: prompt, status: 'done', toolCalls: [], citations: [] },
+      { id: assistantId, role: 'assistant', text: '', status: 'streaming', toolCalls: [], citations: [] },
+    ]
+    emit()
+  }
+
+  const controller = new AbortController()
+  const runId = `run-${++seq}`
+  activeRun = { id: runId, repoKey, controller }
+
+  const tools = await createAgentTools(pack)
+  const result = await runToolLoop({
+    config,
+    prompt,
+    tools,
+    instructions: askPrompt,
+    signal: controller.signal,
+    onTextDelta: (text) => {
+      if (activeRun?.id !== runId) return
+      patchMessage(repoKey, assistantId, (m) => ({ ...m, text: m.text + text }))
+    },
+    onToolCall: (record) => {
+      if (activeRun?.id !== runId) return
+      patchMessage(repoKey, assistantId, (m) => {
+        const rest = m.toolCalls.filter((t) => t.id !== record.id)
+        return { ...m, toolCalls: [...rest, record] }
+      })
+    },
+  })
+
+  // 迟到响应只写入发起时的 repoKey 会话，绝不污染切换后的新会话。
+  const status: ByokMessage['status'] = result.error?.code === 'aborted'
+    ? 'interrupted'
+    : result.error
+      ? 'error'
+      : 'done'
+  patchMessage(repoKey, assistantId, (m) => ({
+    ...m,
+    text: result.text || m.text,
+    status,
+    toolCalls: result.toolCalls.length > 0 ? result.toolCalls : m.toolCalls,
+    citations: toAskCitations(result.citations, `byok:${assistantId}`),
+    ...(result.error ? { errorCode: result.error.code } : {}),
+    ...(limitNoteText(result.limitReached) ? { limitNote: limitNoteText(result.limitReached) } : {}),
+  }))
+  if (activeRun?.id === runId) activeRun = null
+}
+
+function stop() {
+  activeRun?.controller.abort()
+}
+
+function newSession(repoKey: string) {
+  if (activeRun && activeRun.repoKey === repoKey) stop()
+  sessions.set(repoKey, { messages: [] })
+  emit()
+}
+
+function retry(repoKey: string, messageId: string) {
+  const session = sessions.get(repoKey)
+  if (!session) return
+  const idx = session.messages.findIndex((m) => m.id === messageId)
+  if (idx < 1) return
+  const prompt = session.messages[idx - 1]?.text
+  if (!prompt) return
+  void startRun(repoKey, prompt, messageId)
+}
+
+export function ByokMode() {
+  useSyncExternalStore(subscribe, getSnapshot)
+  const config = useSyncExternalStore(subscribeConfig, getConfigSnapshot)
+  const repoId = useApp((s) => s.repoId)
+  const commit = useApp((s) => s.pack?.repo.commit ?? '')
+  const repoKey = `${repoId}@${commit}`
+  const inputRef = useRef<HTMLInputElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [settingsOpen, setSettingsOpen] = useState(!isConfigReady(config))
+
+  const session = getSession(repoKey)
+  const streaming = session.messages.some((m) => m.role === 'assistant' && m.status === 'streaming')
+  const ready = isConfigReady(config)
+
+  useEffect(() => {
+    if (activeRun && activeRun.repoKey !== repoKey) {
+      activeRun.controller.abort()
+      activeRun = null
+    }
+  }, [repoKey])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [session.messages[session.messages.length - 1]?.text, session.messages.length, repoKey])
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const value = inputRef.current?.value.trim() ?? ''
+    if (!value || streaming || !ready) return
+    void startRun(repoKey, value)
+    if (inputRef.current) inputRef.current.value = ''
+  }
+
+  return (
+    <div className="ask-view">
+      <aside className="ask-sessions">
+        <button className="ask-new-btn" type="button" onClick={() => setSettingsOpen((v) => !v)}>
+          {settingsOpen ? '收起设置' : 'BYOK 设置'}
+        </button>
+        <button className="ask-new-btn" type="button" onClick={() => newSession(repoKey)}>
+          ＋ 新会话
+        </button>
+        <p className="ask-sessions-hint">
+          {ready ? '已配置 BYOK；Key 仅存页面内存，刷新即清除。' : '尚未配置；填写 Base URL / Key / 模型后即可提问。'}
+        </p>
+      </aside>
+
+      <section className="ask-main">
+        <header className="ask-header">
+          <h2>仓库问答</h2>
+          <span className="ask-mock-badge" title="浏览器直连你填写的服务商；工具只读，引用经证据校验。">
+            BYOK Agent · 直连你的服务商
+          </span>
+        </header>
+
+        {settingsOpen && (
+          <div className="ask-settings-wrap">
+            <AgentSettings onSaved={() => setSettingsOpen(false)} />
+          </div>
+        )}
+
+        <div className="ask-messages" ref={scrollRef}>
+          {session.messages.length === 0 && (
+            <div className="ask-empty">
+              <h3>{ready ? '问一个关于这个仓库的问题' : '先配置你的模型服务'}</h3>
+              <p>Agent 会自主调用本地只读工具取证，回答附可点击引用；源码片段会发送到你填写的服务商。</p>
+            </div>
+          )}
+          {session.messages.map((m) => (
+            <div key={m.id} className={`ask-msg ${m.role}`} data-status={m.status}>
+              <div className="ask-msg-role">{m.role === 'user' ? '你' : '助手'}</div>
+              {m.role === 'assistant' && m.toolCalls.length > 0 && (
+                <div className="ask-tools">
+                  {m.toolCalls.map((t) => (
+                    <div key={t.id} className="ask-tool" data-status={t.status} data-tool-name={t.toolName}>
+                      <span className="ask-tool-name mono">{t.toolName}</span>
+                      <span className="ask-tool-input" title={t.inputSummary}>{t.inputSummary}</span>
+                      <span className={`ask-tool-status ${t.status}`}>{TOOL_STATUS_LABEL[t.status]}</span>
+                      {t.evidenceIds && t.evidenceIds.length > 0 && (
+                        <span className="ask-tool-evidence">{t.evidenceIds.join(' ')}</span>
+                      )}
+                      {t.errorCode && <span className="ask-tool-error">{t.errorCode}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="ask-msg-text">
+                {m.text}
+                {m.status === 'streaming' && <span className="ask-cursor" aria-hidden />}
+              </div>
+              {m.limitNote && <p className="ask-limit-note">{m.limitNote}</p>}
+              {m.status === 'interrupted' && <p className="ask-limit-note">已停止生成。</p>}
+              {m.citations.length > 0 && (
+                <div className="ask-citations">
+                  {m.citations.map((c, i) =>
+                    c.issues.length === 0 ? (
+                      <button
+                        key={i}
+                        type="button"
+                        className="cite-chip"
+                        title={`已验证引用 · 点击定位源码\n${c.cite.anchor ?? ''}`}
+                        onClick={() => openCitation(c.cite, `byok:${m.id}#${i}`)}
+                      >
+                        <span className="cite-path">{citationLabel(c.cite)}</span>
+                      </button>
+                    ) : (
+                      <p key={i} className="ask-cite-degraded">{c.issues.join('；')}</p>
+                    ),
+                  )}
+                </div>
+              )}
+              {m.status === 'error' && (
+                <div className="ask-error">
+                  <p>{agentErrorText(m.errorCode)}</p>
+                  <button className="ask-retry-btn" type="button" onClick={() => retry(repoKey, m.id)}>重试</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <form className="ask-input" onSubmit={submit}>
+          <input
+            ref={inputRef}
+            className="ask-input-field"
+            type="text"
+            placeholder={ready ? '输入问题（BYOK 真实模型，引用可溯源）' : '请先在 BYOK 设置中填写配置'}
+            aria-label="问题输入框"
+            disabled={!ready}
+          />
+          {streaming ? (
+            <button className="ask-send-btn stop" type="button" onClick={stop}>停止</button>
+          ) : (
+            <button className="ask-send-btn" type="submit" disabled={!ready}>发送</button>
+          )}
+        </form>
+      </section>
+    </div>
+  )
+}

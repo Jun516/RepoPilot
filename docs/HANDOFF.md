@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A B2 浏览器安全工具层完成**：packages/tools 抽共享核心 + createPublicTools 浏览器入口，web 适配 AI SDK 六工具白名单）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A B3 AskView 三模式完成**：示例默认 / BYOK 主路径 / QCA 可选关闭，真实工具记录区，切仓库隔离；mock 12 帧契约保留）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.3A B3 完成（2026-11-27，AskView 三模式与真实工具记录，连续执行第 3/6 条）**：AskView 非 mock 构建改为三模式路由（`ask-modebar`：示例默认 / BYOK Agent / QCA 可选），mock 构建（VITE_ASK_MOCK=1）DOM 与 12 帧契约逐字保留。新增 `web/src/components/ask/ExampleMode.tsx`（curated 示例，零联网，引用 checkCitation→openSource）、`ask/ByokMode.tsx`（runToolLoop 真实流式 + 工具记录区 `.ask-tool[data-status/data-tool-name]` + 停止/重试/错误文案 + 上限标注），共享 `web/src/lib/askCitations.ts`（validateCitation/toAskCitations/openCitation）。BYOK 会话按 `repoId@commit` 隔离，切仓库 abort 旧 run、迟到响应只写发起时会话；系统提示词经 `docs/prompts/ask.md?raw` 单一权威源注入。QCA 仅显式选择启用，BYOK 失败不切 QCA。新建 `web/src/data/exampleConversations.ts` 契约骨架（**示例数据 B4 填充，当前为空**）。AI 框架拆为懒加载 chunk（仅在 BYOK 动作下载）。typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过；测试待用户。下一条 = B4。
 
 **V0.3A B2 完成（2026-11-27，浏览器安全工具层与六工具复用，连续执行第 2/6 条）**：`packages/tools` 抽出共享只读核心 `core.ts`（`buildToolRegistry(pack: ToolPack)`，六工具唯一实现），`ToolPack = Omit<RepoKnowledgePack,'challenges'>` 定义于 contracts.ts，internal.ts 四个 helper 改收 ToolPack。`index.ts` 双入口：`createTools(fullPack)` 保留 `RepoKnowledgePackSchema.parse` 完整校验（Function 侧零回退）；新增 `createPublicTools(publicPack)` 走 `PublicKnowledgePackSchema.parse`。核心不读 challenges/answer/explanation，答案不进浏览器。新增 `web/src/lib/agent/tools.ts`：`createAgentTools(pack)` 动态 import `tool`，按 `ToolNameSchema.options` 白名单装配六工具，execute 复用确定性工具（context.repoVersion=pack.repo.commit，budget.maxToolRounds=6），只回 summary+evidence(+error)、data 不发模型。web 接入 `@repopilot/tools` workspace 依赖，tsconfig 增 `allowImportingTsExtensions` 并 include tools/src。typecheck×3（tools/pipeline/web）+ web build（scan-secrets 154 文件 0 命中）通过；测试待用户。下一条 = B3。
 
@@ -333,17 +335,16 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A B2 浏览器安全工具层与六工具复用**（B1 变更见 PROGRESS §87）：
+本轮为 **V0.3A B3 AskView 三模式与真实工具记录**（B1/B2 变更见 PROGRESS §87/§88）：
 
-- `packages/tools/src/contracts.ts`：新增 `ToolPack = Omit<RepoKnowledgePack,'challenges'>`（六工具只读核心所需结构子集）。
-- `packages/tools/src/internal.ts`：citationForSymbol/sourceLines/createCodeSearcher/createDependencyMatcher 参数类型由 RepoKnowledgePack 改为 ToolPack。
-- 新建 `packages/tools/src/core.ts`：`buildToolRegistry(pack: ToolPack)` 承载六工具唯一实现（自 index.ts 迁入，逻辑逐字保留）。
-- `packages/tools/src/index.ts`：精简为 `createTools`（完整 pack 校验）+ `createPublicTools`（public pack 校验）双入口，均装配 buildToolRegistry；导出面不变。
-- 新建 `web/src/lib/agent/tools.ts`：`createAgentTools(pack)` 白名单适配 AI SDK 六工具，只回 summary+evidence。
-- `web/package.json` + `package-lock.json`：新增 workspace 依赖 `@repopilot/tools`（非外部新依赖）。
-- `web/tsconfig.json`：增 `allowImportingTsExtensions`，include 增 `../packages/tools/src`。
+- `web/src/components/AskView.tsx`：非 mock 构建增三模式路由（example 默认 / byok / qca），`ask-modebar` + `ask-mode-btn[data-mode]`；mock 构建 DOM 与 12 帧契约不变；QCA badge 改「真实 QCA · 可选」；本地 validateCitation 改从 lib 导入。
+- 新建 `web/src/lib/askCitations.ts`：validateCitation/toAskCitations/openCitation 共享引用校验与跳转。
+- 新建 `web/src/components/ask/ExampleMode.tsx`：curated 示例展示，引用逐条校验、点击跳转。
+- 新建 `web/src/components/ask/ByokMode.tsx`：BYOK 真实流式 + 工具记录 + 停止/重试/错误/上限；会话按 repoId@commit 隔离，切仓库 abort；提示词 ask.md?raw 注入。
+- 新建 `web/src/data/exampleConversations.ts`：示例库契约骨架（ExampleTurn/ExampleConversation/getExamples），数据待 B4。
+- `web/src/styles.css`：新增 `.ask-shell/.ask-modebar/.ask-mode-btn/.ask-tools/.ask-tool*/.ask-limit-note/.ask-example-turn/.ask-settings-wrap` + 移动端覆盖。
 
-未改 `packages/schema`、工件、Function 业务逻辑、pipeline、数据库；未接 AskView（B3）；未调用真实 provider/QCA。
+未改 `packages/schema`、工件、Function、pipeline、数据库；未调用真实 provider/QCA。示例数据当前为空（B4 填充）。
 
 ## 7. 决策
 
@@ -361,8 +362,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B1 运行层接口（2026-11-27 落地）**：`runToolLoop({config,prompt|messages,tools,instructions,signal,budget,onTextDelta,onToolCall,onStatus})→AgentRunResult`；工具输出约定 `AgentToolOutput={summary,evidence?,error?}`；证据 E 编号在运行层生成（不改 CitationSchema）；错误码联合 `AgentErrorCode` 14 项；Key 仅 `session.ts` 模块内存。框架动态 import 懒加载，provider.ts 不静态 import 'ai'。
 - **B1 预算与超时**：stopWhen stepCountIs(6)；单请求 timeout.stepMs=30s（SDK 抛 TimeoutError）；总运行独立 AbortController 90s（abort reason 为 TimeoutError DOMException），与外部 signal 经 AbortSignal.any 合并；达上限返回部分结论 + limitReached（rounds/total-timeout/request-timeout）。
 - **B2 工具复用形状（2026-11-27 落地）**：六工具唯一实现 = `packages/tools/src/core.ts` 的 `buildToolRegistry(ToolPack)`；`ToolPack=Omit<RepoKnowledgePack,'challenges'>`。createTools 保留完整校验、createPublicTools 走 public 校验，Function 侧接口零改动。浏览器适配 `createAgentTools` 按 ToolNameSchema.options 白名单、只回 summary+evidence（data 不发模型）；web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入。
+- **B3 三模式与隔离（2026-11-27 落地）**：mode 为 AskView 组件 useState（默认 example，离开问答视图再回重置为示例）；QCA 会话/BYOK 会话均模块作用域。BYOK 会话键 = `repoId@commit`，切仓库 useEffect abort 旧 run，迟到响应只写发起时 repoKey。BYOK 系统提示词 = `docs/prompts/ask.md?raw`（单一权威源，与 F3/ask-eval 同源）。工具记录 DOM：`.ask-tool[data-status][data-tool-name]` + 输入摘要 + 状态 + E 编号。mock 构建零模式条、DOM 逐字保留。
 
 ## 8. 验证证据
+
+**B3（2026-11-27，执行方本地编译门槛，不是用户验收）**：pipeline、web typecheck 通过；web build 通过（scan-secrets PASS 158 文件 0 命中）。构建产物拆分：主 chunk 688.75 kB，AI 框架懒加载 chunk 275.65 kB + provider 30.41 kB（仅 BYOK 动作下载），agent 运行时 chunk 136.64 kB。零测试、零真实 provider/QCA、零平台写。**待用户实测**：ask-check 60/60（mock 12 帧契约与双向 bundle 判定）、mobile-overflow 390×844、BYOK 单/多轮工具与停止/错误/重试、切仓库隔离、示例引用跳转（示例数据 B4 填充后）。
 
 **B2（2026-11-27，执行方本地编译门槛，不是用户验收）**：`npm run typecheck --workspace=@repopilot/tools` 通过（重构在 exactOptionalPropertyTypes=true 下编译）；pipeline、web typecheck 通过；web build 通过（scan-secrets PASS 154 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。六工具契约/确定性、repoVersion 不匹配/非法输入/越界行号/缺证据稳定失败、答案不进浏览器 bundle 等实测待用户（tools 33/33 与 B5 harness）。
 

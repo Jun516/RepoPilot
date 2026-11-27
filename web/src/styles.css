@@ -924,6 +924,40 @@ input, select { font-family: inherit; }
 .agent-security-note { border-top: 1px dashed var(--line-strong); padding-top: 10px; display: flex; flex-direction: column; gap: 3px; }
 .agent-security-note p { margin: 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
 
+/* ============ 问答三模式与工具记录（V0.3A B3） ============ */
+.ask-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ask-modebar { display: flex; gap: 6px; padding: 10px 14px 0; flex: none; }
+.ask-mode-btn {
+  padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px;
+  background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+.ask-mode-btn:hover { background: var(--surface-2); }
+.ask-mode-btn.active { background: var(--honey-soft); border-color: var(--honey); color: var(--honey-deep); }
+.ask-shell > .ask-view { flex: 1; min-height: 0; }
+.ask-settings-wrap { padding: 12px 14px 0; flex: none; max-height: 46%; overflow-y: auto; }
+.ask-example-turn { display: flex; flex-direction: column; gap: 10px; max-width: 720px; }
+.ask-tools { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; max-width: 100%; }
+.ask-tool {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface-2); font-size: 11.5px; min-width: 0;
+}
+.ask-tool-name { font-weight: 600; color: var(--ink-2); flex: none; }
+.ask-tool-input {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--ink-3); font-family: var(--font-mono);
+}
+.ask-tool-status { flex: none; font-weight: 600; }
+.ask-tool-status.running { color: var(--honey-deep); }
+.ask-tool-status.done { color: var(--green); }
+.ask-tool-status.error { color: var(--red); }
+.ask-tool-evidence { flex: none; color: var(--blue); font-family: var(--font-mono); }
+.ask-tool-error { flex: none; color: var(--red); font-family: var(--font-mono); }
+.ask-limit-note { margin: 6px 0 0; font-size: 11.5px; color: var(--honey-deep); }
+.ask-send-btn.stop { background: var(--red); }
+.ask-send-btn.stop:hover:not(:disabled) { background: #a8281e; }
+
 /* ============ 响应式 ============ */
 @media (max-width: 960px) {
   .brand-sub { display: none; }
@@ -994,4 +1028,8 @@ input, select { font-family: inherit; }
   .ask-messages { padding: 12px; }
   .ask-input { padding: 10px 12px 12px; gap: 8px; }
   .ask-send-btn { padding: 9px 14px; }
+  .ask-modebar { padding: 8px 12px 0; flex-wrap: wrap; }
+  .ask-mode-btn { padding: 5px 11px; font-size: 12px; }
+  .ask-settings-wrap { padding: 10px 12px 0; max-height: 52%; }
+  .ask-tool-input { flex-basis: 100%; order: 5; white-space: normal; overflow-wrap: anywhere; }
 }

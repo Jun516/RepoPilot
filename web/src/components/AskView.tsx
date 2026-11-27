@@ -1,12 +1,23 @@
-// L10/L11 问答面板 + F4 真实模式。
+// L10/L11 问答面板 + F4 真实模式 + V0.3A B3 三模式。
 // 构建期开关 VITE_ASK_MOCK=1 → 本地 mock SSE（12 帧固定脚本，契约冻结，ask-check 用）；
-// 默认构建 = 真实模式：同源 /functions/v1/app/api（官方 chat handler + 自有 conversations 路由）。
+// 默认构建 = 三模式：示例（默认，curated）/ BYOK Agent（主真实路径）/ QCA（可选，默认关闭）。
+// QCA 路径保留 F4：同源 /functions/v1/app/api（官方 chat handler + 自有 conversations 路由）。
 // 会话/消息状态局部于本文件模块作用域：不进全局 store；真实模式会话 id = 服务端 conversation uuid。
 // 真实模式快照为替换语义（DB 终稿 + 草稿 overlay），重连不重复文本；引用在终态后经详情路由取回。
-import { useEffect, useRef, useSyncExternalStore, type FormEvent } from 'react'
-import { checkCitation } from '@repopilot/evidence'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { Citation } from '@schema'
 import { citationLabel, useApp } from '../store'
+import { validateCitation } from '../lib/askCitations'
+import { ExampleMode } from './ask/ExampleMode'
+import { ByokMode } from './ask/ByokMode'
+
+export type AskMode = 'example' | 'byok' | 'qca'
+
+const MODES: { id: AskMode; label: string }[] = [
+  { id: 'example', label: '示例' },
+  { id: 'byok', label: 'BYOK Agent' },
+  { id: 'qca', label: 'QCA（可选）' },
+]
 
 export type AskMessageStatus = 'streaming' | 'done' | 'interrupted' | 'error'
 
@@ -74,13 +85,6 @@ interface LiveStream {
   opened: boolean
 }
 const live = new Map<string, LiveStream>()
-
-/** 用当前 pack 校验引用；public pack 缺 answer/explanation，按 source.ts 先例以空 challenges 适配 RepoKnowledgePack。 */
-function validateCitation(cite: Citation, where: string): string[] {
-  const pack = useApp.getState().pack
-  if (!pack) return ['当前仓库工件未加载，无法校验引用']
-  return checkCitation(cite, where, { ...pack, challenges: [] }).map((i) => i.message)
-}
 
 // ---------- mock 传输（VITE_ASK_MOCK=1；契约与 L10/L11 逐字一致） ----------
 
@@ -436,13 +440,14 @@ function openCitation(sessionId: string, messageId: string, index: number) {
 export function AskView() {
   const snap = useSyncExternalStore(subscribe, getSnapshot)
   const repoId = useApp((s) => s.repoId)
+  const [mode, setMode] = useState<AskMode>('example')
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const active = snap.sessions.find((s) => s.id === snap.activeId) ?? snap.sessions[0]
 
   useEffect(() => {
-    if (!ASK_MOCK) void realLoadSessions(repoId)
-  }, [repoId])
+    if (!ASK_MOCK && mode === 'qca') void realLoadSessions(repoId)
+  }, [repoId, mode])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -459,22 +464,7 @@ export function AskView() {
     if (inputRef.current) inputRef.current.value = ''
   }
 
-  if (!active) {
-    return (
-      <div className="ask-view">
-        <section className="ask-main">
-          <div className="ask-empty">
-            <h3>正在加载会话…</h3>
-            <p>真实问答需要站点 Function 已部署并登录 Qoder 账户。</p>
-          </div>
-        </section>
-      </div>
-    )
-  }
-
-  const lastText = active.messages[active.messages.length - 1]?.text ?? ''
-
-  return (
+  const conversation = active ? (
     <div className="ask-view">
       <aside className="ask-sessions">
         <button className="ask-new-btn" onClick={newSession}>
@@ -506,8 +496,8 @@ export function AskView() {
               mock · 非真实模型
             </span>
           ) : (
-            <span className="ask-mock-badge" title="由站点 Function 调用真实 QCA，引用经服务端证据校验。">
-              真实 QCA · 平台 Function
+            <span className="ask-mock-badge" title="可选路径：由站点 Function 调用真实 QCA，默认关闭，引用经服务端证据校验。">
+              真实 QCA · 可选
             </span>
           )}
         </header>
@@ -580,6 +570,40 @@ export function AskView() {
           </button>
         </form>
       </section>
+    </div>
+  ) : (
+    <div className="ask-view">
+      <section className="ask-main">
+        <div className="ask-empty">
+          <h3>正在加载会话…</h3>
+          <p>真实问答需要站点 Function 已部署并登录 Qoder 账户。</p>
+        </div>
+      </section>
+    </div>
+  )
+
+  if (ASK_MOCK) return conversation
+
+  return (
+    <div className="ask-shell">
+      <div className="ask-modebar" role="tablist" aria-label="问答模式">
+        {MODES.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            data-mode={id}
+            aria-selected={mode === id}
+            className={`ask-mode-btn${mode === id ? ' active' : ''}`}
+            onClick={() => setMode(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === 'example' && <ExampleMode />}
+      {mode === 'byok' && <ByokMode />}
+      {mode === 'qca' && conversation}
     </div>
   )
 }
