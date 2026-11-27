@@ -1312,3 +1312,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：typecheck×2 + web build（vite 463 modules，scan-secrets 152 文件 0 命中）通过；零测试、零真实 provider/QCA、零平台写。B1 未接 AskView（B3 接线），默认构建暂未引用 agent 层。浏览器兼容性/Key 清除/停止超时/连接测试实测待用户（B5）。
 
 **下一步**：B2 浏览器安全工具层与六工具复用。
+
+## 88. V0.3A · B2 浏览器安全工具层与六工具复用（2026-11-27，订阅模型执行，连续执行第 2/6 条）
+
+**做了什么**：`packages/tools` 抽出共享只读核心。新增 `core.ts` 的 `buildToolRegistry(pack: ToolPack)` 承载六工具唯一实现（自 index.ts 逐字迁入）；`contracts.ts` 定义 `ToolPack = Omit<RepoKnowledgePack,'challenges'>`；`internal.ts` 四个 helper 改收 ToolPack。`index.ts` 精简为双入口：`createTools(fullPack)` 保留 `RepoKnowledgePackSchema.parse` 完整校验（Function 侧零回退），新增 `createPublicTools(publicPack)` 走 `PublicKnowledgePackSchema.parse`。新增 `web/src/lib/agent/tools.ts` 的 `createAgentTools(pack)`：动态 import `tool`，按 `ToolNameSchema.options` 白名单装配六工具，execute 复用确定性工具（repoVersion=pack.repo.commit、maxToolRounds=6），只回 summary+evidence(+error)，data 不发模型。web 接入 `@repopilot/tools` workspace 依赖，tsconfig 增 `allowImportingTsExtensions` 并 include tools/src。
+
+**关键证据**：核心不读 challenges/answer/explanation，答案永不进工具层；六工具逻辑仅一份（buildToolRegistry），无复制。Function 侧 `createTools`/`ToolNameSchema`/`ToolRegistry` 导出面与签名不变。typecheck×3（tools/pipeline/web）+ web build（scan-secrets 154 文件 0 命中）通过。
+
+**验证边界**：零测试、零真实 provider/QCA、零平台写。六工具契约/确定性、错误边界、答案不进浏览器 bundle 实测待用户（tools 33/33 与 B5）。
+
+**下一步**：B3 AskView 三模式与真实工具记录。

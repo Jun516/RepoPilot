@@ -7,9 +7,14 @@ import {
   ModuleLayerSchema,
   RepoSymbolSchema,
   ToolResultSchema,
+  type RepoKnowledgePack,
   type ToolContext,
   type ToolResult,
 } from '@repopilot/schema'
+
+// 六工具只读核心所需的结构子集：不含 challenges，故完整 pack 与 public pack 都可传入。
+// 浏览器入口据此复用同一份工具逻辑，答案/解析永不进入工具层（红线 6 / B2）。
+export type ToolPack = Omit<RepoKnowledgePack, 'challenges'>
 
 export const ToolNameSchema = z.enum([
   'get_module_card',

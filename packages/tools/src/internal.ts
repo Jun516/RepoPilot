@@ -1,5 +1,5 @@
-import type { Citation, DepEdge, RepoKnowledgePack, RepoSymbol } from '@repopilot/schema'
-import type { CodeHit, DependencyMatch, SourceLine } from './contracts.ts'
+import type { Citation, DepEdge, RepoSymbol } from '@repopilot/schema'
+import type { CodeHit, DependencyMatch, SourceLine, ToolPack } from './contracts.ts'
 
 export function formatCitation(citation: Citation): string {
   const range = citation.startLine === citation.endLine
@@ -24,7 +24,7 @@ export function dedupeEvidence(evidence: Citation[]): Citation[] {
   })
 }
 
-export function citationForSymbol(pack: RepoKnowledgePack, symbol: RepoSymbol): Citation {
+export function citationForSymbol(pack: ToolPack, symbol: RepoSymbol): Citation {
   return {
     path: symbol.path,
     startLine: symbol.line,
@@ -33,7 +33,7 @@ export function citationForSymbol(pack: RepoKnowledgePack, symbol: RepoSymbol): 
   }
 }
 
-export function sourceLines(pack: RepoKnowledgePack, path: string): string[] | undefined {
+export function sourceLines(pack: ToolPack, path: string): string[] | undefined {
   const source = pack.source[path]
   if (source === undefined) return undefined
   return source.replace(/\n$/, '').split('\n')
@@ -53,7 +53,7 @@ function tokenize(text: string): string[] {
 }
 
 // 工具实例创建时从工件内打包源码建立倒排索引；运行时不再读取仓库或调用外部服务。
-export function createCodeSearcher(pack: RepoKnowledgePack): (query: string) => CodeHit[] {
+export function createCodeSearcher(pack: ToolPack): (query: string) => CodeHit[] {
   const lines: IndexedLine[] = []
   const postings = new Map<string, IndexedLine[]>()
 
@@ -175,7 +175,7 @@ function jsSpecifiers(line: string): string[] {
 // DepEdge 契约只有路径，没有导入语句行号；从工件源码反查并保留真实语句证据。
 // 找不到时显式省略 citation，绝不拿文件首行等无关位置冒充依赖证据。
 export function createDependencyMatcher(
-  pack: RepoKnowledgePack,
+  pack: ToolPack,
 ): (edge: DepEdge) => DependencyMatch {
   const known = new Set(pack.files.map((file) => file.path))
   const cache = new Map<string, DependencyMatch>()

@@ -15,6 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.1.0",
     "@repopilot/evidence": "*",
     "@repopilot/schema": "*",
+    "@repopilot/tools": "*",
     "ai": "^7.0.183",
     "framer-motion": "^11.18.0",
     "prism-react-renderer": "^2.4.1",
