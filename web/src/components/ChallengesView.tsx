@@ -320,6 +320,13 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
           </div>
         )}
 
+        {visible.length === 0 && openVisible.length === 0 && (
+          <div className="view-empty">
+            <h3>该筛选下暂无挑战题</h3>
+            <p>切换模块筛选或回到「全部」查看真实题目。</p>
+          </div>
+        )}
+
         {visible.map((ch) => (
           <ChallengeCard key={ch.id} ch={ch} pack={pack} />
         ))}

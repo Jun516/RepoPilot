@@ -1480,3 +1480,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试、零真实 provider/QCA、零平台写。无 Key 体验路径、统计溯源、双分辨率布局、verify 不回退待用户实测。
 
 **下一步**：S1B 站点视觉与移动端状态统一。
+
+## 103. V0.3B · S1B 站点视觉与移动端状态统一（2026-11-27，订阅模型执行，R5/R6+S1A/S1B 连续第 4/4 项，全部关闭）
+
+**做了什么**：以不破坏 DOM 契约的 CSS 统一为主——`styles.css` 增全局 `:focus-visible` 键盘焦点环（button/link/select/textarea outline；input 另加 box-shadow 环不被既有 outline:none 覆盖）、可复用 `.view-empty` 空态、统一禁用态光标、`prefers-reduced-motion` 降级；`ChallengesView` 增筛选为空时的防御性 `.view-empty`（additive，仅空时渲染）。
+
+**关键证据**：六视图层级/卡片/chip/badge/状态色沿用既有 Honey&Ink 设计变量；空/加载/错误/停止/降级五态齐备。既有验收 DOM 契约（示例模式、BYOK 工具记录区、QCA 不自动回退、引用 chip 在 .ask-msg-text 外、VITE_ASK_MOCK=1 的 12 帧 mock 与 ask-check 选择器）零改动。未新增依赖、未复制虚构数据。typecheck×2 + web build（scan-secrets 162 文件 0 命中）通过。
+
+**验证边界**：零测试、零真实 provider/QCA、零平台写。1440×900/390×844 布局、键盘焦点、五态、verify 契约不回退待用户实测。
+
+**下一步**：R5/R6/S1A/S1B 已全部独立 commit，停下待用户验收（R4 原清单 + 全量 verify + DeepSeek 手动复测 + V0.3B 首页/快速路径/390 走查）→ CN 再复核 → 通过后进入 V0.3B 平台发布专项（逐项授权）。

@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A R5–R6 + V0.3B S1A 完成**：占位地址豁免、DeepSeek 探针兼容、首页与评委快速入口；S1B 待续）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。用户批准 DeepSeek 工具探针兼容误判并入 V0.3A；允许连续派发 S1A/S1B 本地实现，但 V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A R5–R6 + V0.3B S1A/S1B 本地全部完成**：占位地址豁免、DeepSeek 探针兼容、首页评委入口、六视图视觉/焦点/状态统一；停下待用户验收）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控；本轮零平台写。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.3B S1B 完成（2026-11-27，站点视觉与移动端状态统一，R5/R6+S1A/S1B 全部关闭）**：以不破坏 DOM 契约的 CSS 统一为主——全局 `:focus-visible` 键盘焦点环（button/link/select/textarea 用 outline，input 另加 box-shadow 环以不被既有 outline:none 覆盖，鼠标点击不显环）；新增可复用 `.view-empty` 空态；统一禁用态光标；`prefers-reduced-motion` 降级动效。`ChallengesView` 增防御性空态（仅筛选结果为空时渲染，不影响答题契约）。六视图层级/卡片/chip/badge/状态色沿用既有 Honey&Ink 设计变量；空/加载/错误/停止/降级五态齐备（App LoadingState/ErrorState、问答 interrupted/error/cite-degraded、fixture badge、挑战空态）。桌面 1440×900 与移动 390×844 响应式沿用既有断点 + 首页移动端覆盖。**保留既有验收 DOM 契约**：示例模式、BYOK 工具记录区、QCA 不自动回退、引用 chip 在 `.ask-msg-text` 外、VITE_ASK_MOCK=1 的 12 帧 mock 与 ask-check 选择器均未改。未新增依赖、未复制虚构数据。typecheck×2 + web build（scan-secrets 162 文件 0 命中）通过；测试待用户。**R5/R6/S1A/S1B 已各自独立 commit，停下待用户验收。**
 
 **V0.3B S1A 完成（2026-11-27，首页与评委快速体验入口）**：新增 `web/src/components/HomeView.tsx`；`store.ts` View 联合增 `home` 并设默认视图；App/TopBar 接入（TopBar 增首页 tab + HomeIcon）。首页含四仓库真实卡片（github/tag/semantic + 模块/挑战/路径步/文件/符号/关系边六项结构计数，全部来自既有同源静态工件 `/data/<repo>/pack.json`，模块作用域缓存）与「30 秒评委快速体验」五步路径（选择仓库→地图→示例问答→点引用跳源码→挑战答题），按钮复用既有 switchRepo/setView，无新增外部 URL/网络服务/依赖，无虚构访问量/耗时/命中率/评分。示例/BYOK/QCA 状态引导文案齐备。**必要最小适配**：`scripts/verify/lib.mjs` 的 `gotoApp` 在默认首页下先点「学习地图」tab 再等 `.module-node`，保留全部回归脚本既有 DOM 契约（含 ask-check 12 帧 mock）。typecheck×2 + web build（scan-secrets 162 文件 0 命中）通过；测试待用户。下一条 = S1B。
 
@@ -375,15 +377,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3B S1A 首页与评委快速体验入口**（R5/R6 见 PROGRESS §100/§101，R1–R4 见 §94–§97，CN 复核见 §98，登记见 §99）：
+本轮为 **V0.3B S1B 站点视觉与移动端状态统一**（S1A 见 PROGRESS §102，R5/R6 见 §100/§101，R1–R4 见 §94–§97，CN 复核见 §98，登记见 §99）：
 
-- 新建 `web/src/components/HomeView.tsx`：四仓库真实卡片 + 可验证结构统计 + 30 秒评委五步路径 + 示例/BYOK/QCA 引导。
-- `web/src/store.ts`：View 联合增 `home`，默认视图 `home`（切换仓库仍回 map，既有语义不扩大）。
-- `web/src/App.tsx`：渲染 HomeView；`web/src/components/TopBar.tsx`：增首页 tab；`web/src/components/Icons.tsx`：增 HomeIcon。
-- `web/src/styles.css`：首页样式 + 移动端覆盖。
-- `scripts/verify/lib.mjs`：`gotoApp` 默认首页下先点学习地图 tab 再等 `.module-node`（保留回归 DOM 契约的最小适配）。
+- `web/src/styles.css`：全局 `:focus-visible` 键盘焦点环、可复用 `.view-empty` 空态、统一禁用态光标、`prefers-reduced-motion` 降级。
+- `web/src/components/ChallengesView.tsx`：筛选结果为空时的防御性 `.view-empty` 空态（additive，仅空时渲染）。
 
-未改 `packages/schema`、工件、Function、pipeline、数据库；未新增依赖/外部 URL/网络服务；未调用真实 provider/QCA；未平台写。
+六视图视觉沿用既有设计变量；既有验收 DOM 契约（示例/BYOK 工具记录/QCA 不回退/引用 chip 位置/12 帧 mock/ask-check 选择器）零改动。未新增依赖、未复制虚构数据；未改 schema/工件/Function/pipeline/数据库；未平台写、未真实 provider/QCA。
 
 ## 7. 决策
 
@@ -409,6 +408,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**S1B（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 162 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。待用户实测：1440×900/390×844 六视图布局完整、键盘 Tab 焦点可见、空/加载/错误/停止/降级五态、ask-check 与全量 verify DOM 契约不回退。
 
 **S1A（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 162 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。待用户实测：新访客无 Key 走完「地图→示例问答→引用→答题」、统计可追溯真实工件、1440×900/390×844 布局、ask-check 与全量 verify 不回退（gotoApp 已适配首页默认）。
 
@@ -1101,11 +1102,11 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **当前 = V0.3A R5–R6 + V0.3B 本地体验层**：执行方按 TASKS 新连续派发词完成 R5、R6、S1A、S1B；每项独立 commit 与台账更新，只跑 typecheck×2 + web build。
+1. **当前 = R5/R6 + S1A/S1B 本地已交付，待用户验收**：四项已各自独立 commit（R5 占位豁免 / R6 DeepSeek 探针 / S1A 首页评委入口 / S1B 视觉状态统一）。下一步由用户跑 R4 原清单 + R5/R6 后全量 verify + DeepSeek 手动复测（§8.47）+ V0.3B 首页/快速路径/390 走查；CN 只读复核同步台账。
 2. **验收证据回传**：用户保留 R4 原清单、R5/R6 后全量结果、DeepSeek 两级连接与真实工具问答、V0.3B 首页/快速路径/390 走查完整输出。CN 只读复核，不代跑、不猜条数。
 3. **门控**：R5/R6 + S1A/S1B 本地实现完成不等于 V0.3A/V0.3B 签字；用户动态验收通过且 CN 复核无阻断后，才能进入平台发布专项。Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布逐项确认。
 4. **后续 = V0.4 → V0.5A/B**：本机掌握度、档案、错题复习、推荐；独立调用图、准确性门禁、临时降级、caller/callee 下钻；AI 修改意图、影响预测挑战、回归建议、2.5D 调用流。
-5. **平台未结 4 条**不阻塞 V0.3A 本地验收；B1–B6 与 R1–R4 已各自提交 commit，零平台写、零 QCA、零发布。
+5. **平台未结 4 条**不阻塞本地验收；B1–B6、R1–R6、S1A/S1B 已各自提交 commit，零平台写、零 QCA、零发布。
 
 ## 11. 给 Qoder 的记忆更新
 

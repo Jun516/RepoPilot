@@ -1006,6 +1006,32 @@ input, select { font-family: inherit; }
 .home-enter svg { width: 14px; height: 14px; }
 .home-guidance { margin: 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; border-top: 1px dashed var(--line-strong); padding-top: 14px; }
 
+/* ============ 站点视觉与状态统一（V0.3B S1B） ============ */
+/* 键盘焦点可见：鼠标点击不显示环，键盘 Tab 导航显示清晰焦点环（box-shadow 不被 outline:none 覆盖）。 */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
+/* 统一可复用空态（各视图按需采用；问答保留既有 .ask-empty 契约）。 */
+.view-empty { margin: auto; text-align: center; color: var(--ink-3); max-width: 420px; padding: 32px 16px; }
+.view-empty h3 { margin: 0 0 6px; color: var(--ink-2); font-size: 15px; }
+.view-empty p { margin: 0; font-size: 12.5px; line-height: 1.6; }
+/* 统一禁用态与降级态语言。 */
+button:disabled, .btn:disabled { cursor: not-allowed; }
+/* 尊重系统减少动效偏好。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
 /* ============ 响应式 ============ */
 @media (max-width: 960px) {
   .brand-sub { display: none; }
