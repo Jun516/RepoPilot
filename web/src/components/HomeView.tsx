@@ -1,4 +1,7 @@
+import { useMemo, useState } from 'react'
+import { getModuleProgress, getPendingMistakeIds, recommendNextModule, summarizeMastery } from '@repopilot/mastery'
 import { useApp } from '../store'
+import { ARCHIVE_VERSION } from '../lib/learning/profileStore'
 import { ArrowRightIcon, CompassIcon } from './Icons'
 
 const SEMANTIC_LABEL: Record<string, string> = {
@@ -21,6 +24,11 @@ export function HomeView() {
   const switchRepo = useApp((s) => s.switchRepo)
   const setView = useApp((s) => s.setView)
   const load = useApp((s) => s.load)
+  const learningProfile = useApp((s) => s.learningProfile)
+  const learningStorage = useApp((s) => s.learningStorage)
+  const clearLearningProfile = useApp((s) => s.clearLearningProfile)
+  const selectModule = useApp((s) => s.selectModule)
+  const [confirmClear, setConfirmClear] = useState(false)
 
   const enterRepo = (id: string) => {
     switchRepo(id)
@@ -38,6 +46,65 @@ export function HomeView() {
         commit: pack.repo.commit,
       }
     : null
+
+  const pathModuleIds = useMemo(() => {
+    const ids = pack?.learningPath?.steps.map((s) => s.moduleId) ?? pack?.modules.map((m) => m.id) ?? []
+    return [...new Set(ids)]
+  }, [pack])
+
+  const learning = useMemo(() => {
+    if (!pack || !learningProfile) return null
+    const summary = summarizeMastery(learningProfile)
+    const mastered = summary.mastered
+    const learningCount = summary.learning
+    const unseen = Math.max(0, pack.modules.length - mastered - learningCount)
+    const lastByChallenge = new Map<string, { moduleId: string; correct: boolean }>()
+    for (const a of learningProfile.attempts) lastByChallenge.set(a.challengeId, { moduleId: a.moduleId, correct: a.correct })
+    const pendingByModule = new Map<string, number>()
+    for (const a of lastByChallenge.values()) {
+      if (!a.correct) pendingByModule.set(a.moduleId, (pendingByModule.get(a.moduleId) ?? 0) + 1)
+    }
+    const weak = pack.modules.filter((m) => {
+      const p = getModuleProgress(learningProfile, m.id)
+      return p.state === 'learning' || (pendingByModule.get(m.id) ?? 0) > 0
+    })
+    const recommendation = recommendNextModule(learningProfile, pathModuleIds)
+    const allMastered = pack.modules.length > 0 && mastered === pack.modules.length
+    const hasData = learningProfile.attempts.length > 0
+    return { mastered, learningCount, unseen, pending: summary.pendingMistakes, weak, recommendation, allMastered, hasData }
+  }, [pack, learningProfile, pathModuleIds])
+
+  const moduleName = (id: string) => pack?.modules.find((m) => m.id === id)?.name ?? id
+
+  const gotoModule = (id: string) => {
+    selectModule(id)
+    setView('map')
+  }
+
+  const exportProfile = () => {
+    if (!pack || !learningProfile) return
+    const payload = {
+      format: 'repopilot-learning-profile',
+      version: ARCHIVE_VERSION,
+      repoId: learningProfile.repoId,
+      repoVersion: learningProfile.repoVersion,
+      exportedAt: new Date().toISOString(),
+      modules: learningProfile.modules,
+      attempts: learningProfile.attempts,
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `repopilot-profile-${learningProfile.repoId}-${learningProfile.repoVersion.slice(0, 7)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const doClear = () => {
+    clearLearningProfile()
+    setConfirmClear(false)
+  }
 
   return (
     <div className="home-view">
@@ -90,6 +157,79 @@ export function HomeView() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="home-profile" aria-label="本机学习档案">
+          <div className="home-profile-head">
+            <h2>本机学习档案</h2>
+            {pack && <span className="home-profile-repo mono">{repoId}@{pack.repo.commit.slice(0, 7)}</span>}
+            {learningStorage === 'memory' && <span className="home-storage-badge memory">仅本次页面有效</span>}
+            {learningStorage === 'disabled' && <span className="home-storage-badge disabled">持久化已停用</span>}
+          </div>
+
+          {!learning || !learning.hasData ? (
+            <div className="view-empty">
+              <h3>暂无学习数据</h3>
+              <p>到挑战页答题后，这里会记录掌握度、待复习错题与下一步推荐。档案只存本机，按仓库版本隔离。</p>
+              <button className="btn btn-primary" type="button" onClick={() => setView('challenges')}>去答题</button>
+            </div>
+          ) : (
+            <>
+              <div className="home-profile-stats">
+                <div className="home-profile-stat"><b>{learning.unseen}</b><span>未学习</span></div>
+                <div className="home-profile-stat"><b>{learning.learningCount}</b><span>学习中</span></div>
+                <div className="home-profile-stat"><b>{learning.mastered}</b><span>已掌握</span></div>
+                <div className="home-profile-stat"><b>{learning.pending}</b><span>待复习错题</span></div>
+              </div>
+
+              {learning.allMastered && (
+                <p className="home-profile-done">全部模块已掌握。可导出档案留存，或清空后重新学习。</p>
+              )}
+
+              {learning.weak.length > 0 && (
+                <div className="home-profile-block">
+                  <h3>薄弱模块</h3>
+                  <div className="home-weak-list">
+                    {learning.weak.map((m) => (
+                      <button key={m.id} className="home-weak-chip" type="button" onClick={() => gotoModule(m.id)}>
+                        {m.name} <ArrowRightIcon />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="home-profile-block">
+                <h3>下一步推荐</h3>
+                {learning.recommendation ? (
+                  <div className="home-recommend">
+                    <button className="btn btn-primary" type="button" onClick={() => gotoModule(learning.recommendation!.moduleId)}>
+                      {moduleName(learning.recommendation!.moduleId)} <ArrowRightIcon />
+                    </button>
+                    <span className="home-recommend-reason">{learning.recommendation.reason}</span>
+                  </div>
+                ) : (
+                  <p className="home-recommend-reason">学习路径模块均已掌握，暂无下一步推荐。</p>
+                )}
+              </div>
+            </>
+          )}
+
+          <div className="home-profile-actions">
+            <button className="btn" type="button" onClick={exportProfile} disabled={!learningProfile}>导出档案 JSON</button>
+            {confirmClear ? (
+              <span className="home-clear-confirm">
+                <span>确认清空当前仓库版本档案？其他仓库不受影响。</span>
+                <button className="btn home-clear-yes" type="button" onClick={doClear}>确认清空</button>
+                <button className="btn" type="button" onClick={() => setConfirmClear(false)}>取消</button>
+              </span>
+            ) : (
+              <button className="btn" type="button" onClick={() => setConfirmClear(true)} disabled={!learningProfile}>清空当前档案</button>
+            )}
+          </div>
+          {learningStorage === 'disabled' && (
+            <p className="home-profile-note">检测到损坏或未来版本档案，已停用持久化以保护原值；本次会话仍可学习，但不会写入本机存储。</p>
+          )}
         </section>
 
         <section className="home-repos" aria-label="仓库卡片">

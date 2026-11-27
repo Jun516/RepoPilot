@@ -1562,3 +1562,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行编译/测试/浏览器；验收待用户。地图交互不回退、390 无溢出、契约不回退待用户验收。
 
 **下一步**：A4 学习档案推荐导出清空。
+
+## 111. V0.4 · A4 学习档案推荐导出清空（2026-11-27，订阅模型执行，A1–A4 连续第 4/4 项，全部关闭）
+
+**做了什么**：HomeView 增本机学习档案面板——当前 repoId@commit、unseen/learning/mastered 数量（unseen 按 pack 模块总数复算）、待复习错题数、薄弱模块（learning 或有 pending）、下一步推荐（recommendNextModule，理由可复算随档案重算）；推荐/薄弱按钮复用 selectModule+setView('map')。导出当前仓库档案 JSON（format/version/repoId/完整 repoVersion/exportedAt/modules/attempts），Blob 下载不发网络、不含 Key，文件名含 repoId+commit 前 7 位。清空二次确认（inline 确认/取消）只清当前仓库版本。状态齐备：无数据空态、仅本次页面有效（memory）、持久化已停用（disabled）、全部掌握完成态。styles 增档案面板样式 + 移动端 2 列统计。
+
+**关键证据**：未新增 ProfileView/顶级 tab；开放题自评不改 mastery；无学习进度云端请求；导出无 Key。复用 A2 clearLearningProfile/selectModule/setView。未改 schema/artifacts/functions/.env，未新增外部依赖。
+
+**验证边界**：执行方未运行编译/测试/浏览器；验收待用户。推荐可解释/导出无 Key/清空隔离/双分辨率/键盘焦点/四态待用户验收。
+
+**下一步**：V0.4 A1–A4 已全部独立 commit，停下待用户验收（全量 verify + mobile-overflow + V0.4 走查）→ CN 再复核 → 通过后进入 V0.5A/B 或平台发布专项（逐项授权）。
