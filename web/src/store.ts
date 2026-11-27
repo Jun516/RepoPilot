@@ -6,7 +6,15 @@ import {
   type Citation,
   type PublicKnowledgePack,
 } from '@schema'
+import { createProfile, recordAttempt, type LearningProfile } from '@repopilot/mastery'
 import type { OpenAnswerRecord, OpenSelfAssessment } from './lib/openChallenges'
+import {
+  clearProfile,
+  getOrCreateProfile,
+  getStorageStatus,
+  saveProfile,
+  type StorageStatus,
+} from './lib/learning/profileStore'
 
 export type View = 'home' | 'map' | 'demo' | 'source' | 'challenges' | 'ask'
 export type MapMode = 'free' | 'guided'
@@ -51,6 +59,9 @@ interface AppState {
   openFixtureEnabled: boolean
   openAnswers: Record<string, OpenAnswerRecord>
   mobileFilesOpen: boolean
+  // V0.4 本机学习档案：按 repoId@commit 隔离；learningStorage 表示持久化状态（persistent/memory/disabled）
+  learningProfile: LearningProfile | null
+  learningStorage: StorageStatus
   load: (repoId?: string) => Promise<void>
   switchRepo: (id: string) => void
   setView: (v: View) => void
@@ -71,6 +82,7 @@ interface AppState {
   assessOpen: (challengeId: string, assessment: OpenSelfAssessment) => void
   retryOpen: (challengeId: string) => void
   setMobileFiles: (open: boolean) => void
+  clearLearningProfile: () => void
 }
 
 export const useApp = create<AppState>((set, get) => ({
@@ -92,6 +104,8 @@ export const useApp = create<AppState>((set, get) => ({
   openFixtureEnabled: false,
   openAnswers: {},
   mobileFilesOpen: false,
+  learningProfile: null,
+  learningStorage: 'persistent',
 
   load: async (repoId) => {
     const id = repoId ?? get().repoId
@@ -107,11 +121,16 @@ export const useApp = create<AppState>((set, get) => ({
       if (!packRes.ok || !keyRes.ok) throw new Error(`工件请求失败 (${packRes.status}/${keyRes.status})`)
       const pack = PublicKnowledgePackSchema.parse(await packRes.json())
       const answerKey = AnswerKeySchema.parse(await keyRes.json())
+      // 迟到响应守卫：异步期间若已切仓库，放弃本次结果，不污染新仓库。
+      if (get().repoId !== id) return
+      const learningProfile = getOrCreateProfile(id, pack.repo.commit)
       set({
         pack,
         answerKey,
         repos,
         loadState: 'ready',
+        learningProfile,
+        learningStorage: getStorageStatus(),
         ...(switching
           ? { answers: {}, openAnswers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', view: 'map' as View }
           : {}),
@@ -151,9 +170,25 @@ export const useApp = create<AppState>((set, get) => ({
     set({ view: 'challenges', challengeFilter: moduleId ?? 'all' }),
 
   answer: (challengeId, selected) => {
-    const { answers, answerKey } = get()
+    const { answers, answerKey, pack, learningProfile, repoId } = get()
     if (!answerKey || answers[challengeId]?.graded) return
     set({ answers: { ...answers, [challengeId]: { selected, graded: true } } })
+    // V0.4 A2：客观题首次判分追加一次 attempt（时间戳由调用方传入）；retry 不删历史，开放题不计入。
+    const challenge = pack?.challenges.find((c) => c.id === challengeId)
+    const key = answerKey[challengeId]
+    if (challenge && key && learningProfile) {
+      const next = recordAttempt(learningProfile, {
+        challengeId,
+        moduleId: challenge.moduleId,
+        correct: key.answer === selected,
+        answeredAt: Date.now(),
+      })
+      // 写回前再次核对当前仓库，迟到响应不得污染新仓库。
+      if (get().repoId === repoId) {
+        saveProfile(next)
+        set({ learningProfile: next, learningStorage: getStorageStatus() })
+      }
+    }
   },
 
   retry: (challengeId) => {
@@ -187,6 +222,13 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   setMobileFiles: (mobileFilesOpen) => set({ mobileFilesOpen }),
+
+  clearLearningProfile: () => {
+    const { repoId, pack } = get()
+    if (!pack) return
+    clearProfile(repoId, pack.repo.commit)
+    set({ learningProfile: createProfile(repoId, pack.repo.commit), learningStorage: getStorageStatus() })
+  },
 }))
 
 export function isCorrect(

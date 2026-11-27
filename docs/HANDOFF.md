@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.4 A1 完成**：新增 @repopilot/mastery 掌握度纯函数包；S1AR 已提交 `7759ea2`；A2–A4 待续）。当前阶段为 **V0.4 本机学习闭环（A1–A4）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.4 A1–A2 完成**：mastery 纯函数包 + 按 repoId@commit 隔离的本机档案存储与 store 接入；A3–A4 待续）。当前阶段为 **V0.4 本机学习闭环（A1–A4）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.4 A2 完成（2026-11-27，本机档案存储与 store 接入）**：新增 `web/src/lib/learning/profileStore.ts`：localStorage key `repopilot.learning-profile.v1`，外层 archive 独立 `version: 1`（不复用 SCHEMA_VERSION），按 `repoId@完整commit` 保存多 profile；只含模块聚合与客观题 attempt 历史，无 userId/Key/会话/模型配置。localStorage 不可用/配额失败 → 内存档案（`memory`，仅本次页面有效）；损坏/未来版本 → `disabled` 停用持久化、保留原值不覆盖。`store.ts` 增 `learningProfile/learningStorage/clearLearningProfile`；load 校验后按 repoId@commit hydrate 并加迟到响应守卫（`get().repoId !== id` 放弃）；answer 首次判分追加一次 attempt（`Date.now()` 由 store 传入）+ 写回前核对 repoId；retry 只删答题卡不删历史；开放题 submit/assess/retry 不计 mastery；clearLearningProfile 只清当前仓库版本。无学习进度网络请求/云同步/登录/排名/import/DB/Function/QCA。**执行方未运行编译/测试/浏览器；验收待用户。** 下一条 = A3。
 
 **V0.4 A1 完成（2026-11-27，掌握度纯函数包）**：新增 `packages/mastery/`（package.json/tsconfig.json/src/index.ts），包名 `@repopilot/mastery`，沿用 evidence 的 TS 源码直出模式；`web/package.json` 增 workspace 依赖，`npm install` 更新锁文件。导出 `ChallengeAttempt/ModuleProgress/LearningProfile/MasterySummary/ModuleRecommendation` 与 `createProfile/recordAttempt/getModuleProgress/getPendingMistakeIds/summarizeMastery/recommendNextModule`。state type-only 对齐冻结 schema `MasteryState`。掌握度按 attempts 追加顺序回放、sticky mastered（答错不降级）；错题取每题最近一次结果（pending/resolved，历史不删）；推荐按调用方 learningPath 顺序（pending→learning→unseen→null），理由仅由状态/数量派生。recordAttempt 时间戳由调用方传入，包内无 Date.now/Math.random/DOM/localStorage/fetch/AI/仓库名特判。未改 schema/SCHEMA_VERSION。**执行方未运行编译/测试/浏览器；验收待用户。** 下一条 = A2。
 
@@ -383,12 +385,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.4 A1 掌握度纯函数包**（S1AR 见 PROGRESS §105，V0.4 拆解见 §106，纪律见 §107）：
+本轮为 **V0.4 A2 本机档案存储与 store 接入**（A1 见 PROGRESS §108，S1AR 见 §105，V0.4 拆解见 §106，纪律见 §107）：
 
-- 新建 `packages/mastery/package.json`、`packages/mastery/tsconfig.json`、`packages/mastery/src/index.ts`（@repopilot/mastery，evidence 源码直出模式）。
-- `web/package.json`：增 `@repopilot/mastery` workspace 依赖；`package-lock.json` 经 npm install 更新。
+- 新建 `web/src/lib/learning/profileStore.ts`：localStorage archive（version 1）+ 内存退化 + 损坏停用 + getProfile/getOrCreateProfile/saveProfile/clearProfile/getStorageStatus。
+- `web/src/store.ts`：增 learningProfile/learningStorage/clearLearningProfile；load hydrate + 迟到守卫；answer 首次判分追加 attempt + 写回核对；retry/开放题语义不变。
 
-未改 `packages/schema`/`SCHEMA_VERSION`、artifacts、web/public/data、functions、pipeline/.env；未新增外部依赖；未平台写、未真实 provider/QCA。执行方未运行编译/测试/浏览器。
+未改 `packages/schema`/`SCHEMA_VERSION`、artifacts、web/public/data、functions、pipeline/.env；未新增外部依赖；无学习进度网络请求；未平台写、未真实 provider/QCA。执行方未运行编译/测试/浏览器。
 
 ## 7. 决策
 
@@ -414,6 +416,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**A2（2026-11-27）**：执行方未运行编译/测试/浏览器；验收待用户。刷新保留、切仓库隔离/切回恢复、重试不丢错题、迟到响应不污染、内存退化与损坏停用提示、无学习进度网络请求等口径待用户验收。零真实 provider/QCA、零平台写。
 
 **A1（2026-11-27）**：执行方未运行编译/测试/浏览器；验收待用户。纯函数包同输入同输出、sticky mastered、错题最近一次结果、推荐顺序与理由可复算等口径待用户验收。零真实 provider/QCA、零平台写。
 

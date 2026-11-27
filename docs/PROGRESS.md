@@ -1542,3 +1542,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行编译/测试/浏览器；验收待用户。零真实 provider/QCA、零平台写；未新增外部依赖。
 
 **下一步**：A2 本机档案存储与 store 接入。
+
+## 109. V0.4 · A2 本机档案存储与 store 接入（2026-11-27，订阅模型执行，A1–A4 连续第 2/4 项）
+
+**做了什么**：新增 `web/src/lib/learning/profileStore.ts`（localStorage key `repopilot.learning-profile.v1`，archive 独立 version 1，按 repoId@完整commit 隔离多 profile；getProfile/getOrCreateProfile/saveProfile/clearProfile/getStorageStatus；不可用/配额→内存，损坏/未来版本→停用持久化保留原值）。`store.ts` 增 learningProfile/learningStorage/clearLearningProfile；load 校验后 hydrate + 迟到守卫；answer 首次判分追加 attempt（Date.now 由 store 传入）+ 写回核对 repoId；retry 只删答题卡；开放题不计 mastery；清空只清当前仓库版本。
+
+**关键证据**：profile 只含模块聚合与客观题 attempt 历史，无 userId/Key/会话/模型配置；无学习进度网络请求/云同步/登录/排名/import/DB/Function/QCA。未改 schema/SCHEMA_VERSION/artifacts/functions/.env，未新增外部依赖。
+
+**验证边界**：执行方未运行编译/测试/浏览器；验收待用户。刷新保留/切仓库隔离/重试不丢错题/迟到不污染/退化与停用提示待用户验收。
+
+**下一步**：A3 地图掌握度与错题复习。
