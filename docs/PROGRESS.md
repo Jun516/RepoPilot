@@ -1616,3 +1616,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改业务代码、冻结 schema、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
 
 **验证边界**：执行方未运行编译/测试/浏览器，未调用平台、真实 provider 或 QCA；验收待用户。下一步先完成技术验证，再派发 C-R1/R2，不直接进入 C-G。
+
+## 115. V0.5C · 11 项要求补充与验收口径收口（2026-11-27，Qoder CN，纯文档轮）
+
+**范围裁定**：用户认可既有 C-R/C-B/C-G/C-M 四阶段与八项任务，本轮不重新设计架构、不改变阶段、不新增任务编号、不影响 V0.3A/B、V0.4、V0.5A/B 与 V1.0 核心任务。只检查并补充 `ROADMAP.md`、`ARCHITECTURE.md`、`TASKS.md`、`HANDOFF.md`、`PROGRESS.md`；已覆盖内容不重复登记。
+
+**新增要求与归属**：① GitHub language/Stars/size 筛选、描述/许可证/兼容性、仓库/commit/contentHash 判重与按 repo+version+scope+parserConfig 复用归 R1；② 子目录 scope/filterHash/scopeHash、覆盖分母、跳过原因、scope 外依赖与“局部分析”标识归 B1/B2；③ token/请求/超时/取消/有限重试/预算前暂停、实际 usage 与估算分离归 G1/G2；④ 适配现有 `DemoScene/DemoStep/DemoAction/PanelRow/DemoEvidence` 的结构化机制演示、动作/面板/证据门禁与降级归 G1；⑤ 基础结构先学、模块门禁通过才 ready 并逐项解锁归 G2；⑥ 真实阶段/文件/模块/请求/批次、已用时间、取消、超时、有限重试、检查点、关闭后无后台续跑归 R2/G2/M2；⑦ 每仓库/版本/scope 独立 ready/generating/partial/not-generated/unsupported/failed 完成面板归 G2/M1；⑧ 问答与生成复用 BYOK 配置但独立模型、预算、请求、取消、错误、恢复和 usage 归 G1；⑨ 固定 commit/内容哈希、ZIP 确定性过滤、Worker 资源上限、IndexedDB 配额、工件版本/哈希、数据隔离、无凭证导出归 R2/B1/M1；⑩ 导入调用图与预置离线图分开，先浏览器适配与准确性门禁，失败文件级降级，AI 不写静态边归 B1/B2；⑪ 静态覆盖、AI 质量、实际可用性三轴验收，Key 配置不等于完整归 M2。
+
+**架构补充**：`RepoAnalysisArtifact.scope` 与覆盖率成为身份/复用约束；`SemanticLayerArtifact` 增加 demoScenes、moduleStates、budget/usage/stopReason 与演示门禁；`LearningRepositoryView` 增加 scope、capabilityStatus、demoScenes。新增请求前预算检查、实际 usage 缺失标未知、Agent/Generation 双控制器、原子切换与工件哈希校验。导入 `ImportJob` 记录 repoVersion/scopeHash/parserConfigHash，检查点只保存完成单元；页面关闭不承诺后台执行。
+
+**五项关键技术验证**：GitHub 源码获取（R1/R2）、Worker/WASM 解析（B1）、统一数据适配（B2）、结构化演示生成（G1/G2）、调用图浏览器适配（B1/B2）。均归入现有任务，由用户执行；本轮未实测。
+
+**可判伪验收**：筛选/去重不同 scope 不误复用；局部分析分母和 scope 外依赖可见；预算在请求前暂停、usage 缺失显示未知；无证据动作不进入机制演示；门禁前不解锁、门禁后立即学习；完成面板六态独立；关闭后无后台续跑；配额/哈希/损坏负例不覆盖；导出不含 Key/凭证；浏览器调用图未过门禁仅文件级；三轴分别记录。
+
+**变更文件**：`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改业务代码、冻结 schema、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
+
+**验证边界**：执行方未运行编译/测试/浏览器，未调用平台、真实 provider 或 QCA；验收待用户。下一步先完成五项技术验证，再派发 C-R1/R2；浏览器获取不可用、ZIP 依赖、Function 代理或核心能力降级仍需逐项批准。

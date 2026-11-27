@@ -416,26 +416,56 @@ RepoAnalysisArtifact              # 免费结构模式，必需
 - schemaVersion: 1
 - repo: { id, url, ref, commit?, contentHash, version }
 - source: { provider: 'github' | 'zip', license, language, scopeRoot }
+- scope: { scopeRoot, includedPaths, excludedPaths, filterHash, scopeHash,
+           candidateFiles, includedFiles, skippedFiles, skipReasons }
 - files / symbols / depEdges / source
 - generator: { kind: 'static-analysis', parserVersion, configHash, generatedAt }
-- stats: { files, symbols, depEdges, sourceLines, durationMs }
+- stats: { files, symbols, depEdges, sourceLines, durationMs, coverage }
 
 SemanticLayerArtifact             # BYOK 完整模式，可选
 - schemaVersion: 1
-- repoId / repoVersion / analysisHash
+- repoId / repoVersion / scopeHash / analysisHash
 - provenance: { kind: 'byok', providerHost, model, generatedAt }
 - modules / graph / learningPath / challenges / answerKey
-- generation: { status, completedModuleIds, failedModuleIds, batches }
-- gate: { structure, citations, dependencies, challenges }
+- demoScenes: DemoSceneContract[]  # 适配现有 web DemoScene，独立于冻结 pack
+- generation: { status, moduleStates, completedModuleIds, failedModuleIds, batches,
+                budget, usage, stopReason }
+- gate: { structure, citations, dependencies, challenges, demo }
 
 CallGraphArtifact                 # V0.5A，可选
 - status / gate / nodes / edges / unresolved
 ```
 
-- `RepoAnalysisArtifact` 只描述静态事实，不要求 modules/challenges。
-- `SemanticLayerArtifact` 与 QCA pack 分离，避免把 BYOK 写成 `qca`，也避免为了 provenance 改冻结 schema。
+- `RepoAnalysisArtifact` 只描述静态事实，不要求 modules/challenges；`scope` 是仓库身份的一部分，结构覆盖率以过滤后适用解析器的候选文件为分母，跳过/失败/不支持分别计数。
+- `SemanticLayerArtifact` 与 QCA pack 分离，避免把 BYOK 写成 `qca`，也避免为了 provenance 改冻结 schema。`demoScenes` 在生成层校验为现有 `DemoScene` 结构，在视图层重新验证；不是冻结 pack 字段。
 - 四个预置仓库通过 `pack → view` 适配器进入同一视图；导入仓库通过 `analysis + optional semantic + optional callgraph → view`。
 - 如果用户宁愿最小扩展 `GeneratorMetaSchema.semantic`，必须单独批准；当前计划不依赖该改动。
+
+### 6A.2A 分析范围、版本与复用键
+
+- GitHub 仓库身份使用规范化 `owner/repo`；移动分支/tag 在预检后解析为完整 commit，下载与 `RepoAnalysisArtifact.repo.commit` 一致。ZIP 无 commit 时按确定性文件清单与内容计算 `contentHash`。
+- 分析复用键为 `repoKey + repoVersion + scopeHash + parserConfigHash`。同仓库不同 commit、ZIP 不同内容或不同子目录均不覆盖旧工件；相同键已有成功工件时提示打开/继续，不重复下载或解析。
+- `scopeHash` 由 scopeRoot、纳入/排除规则和确定性文件过滤结果计算；`filterHash` 单独记录规则版本。目录选择、过滤规则或 parserConfig 变化都必须生成新结构工件并重新计算 analysisHash。
+- scope 外 import/reexport 保留 `{ targetPath, outOfScope: true }` 标记，不补造 scope 外文件、符号或依赖节点。影响分析报告区分“已覆盖 scope 内影响”和“scope 外未知”。
+- 子目录范围在所有相关界面显示“局部分析”；`ready` 只表示当前 scope 的适用能力完成，不表示全仓库完成。
+
+### 6A.2B 结构化语义演示契约
+
+BYOK 输出先落独立 JSON，再由生成层适配为 `web/src/lib/demo/scene.ts` 的现有类型，不能要求改冻结 `packages/schema`：
+
+```text
+DemoScene = { repoCommit, steps, capabilities: ('mechanism'|'structural'|'narration')[] }
+DemoStep = { id, moduleId, title, tier, actions, panel, camera, durationMs }
+DemoAction = focus | flow | invoke | stateDelta | branch | expand
+PanelRow = metrics | stateDelta | ops | calls | events | structure | evidenceOnly
+DemoEvidence = { cite, where }
+```
+
+- `focus` 的 moduleId/neighbors/relationEdgeIds、`flow` 的 fromModuleId/toModuleId、`invoke` 的 SymbolRef、`expand` 的 symbols 都必须存在于当前 `LearningRepositoryView`；`repoCommit` 对 ZIP 使用 repoVersion 标识，不伪造 commit。
+- 生成中间结构中的 scenes/relationships/steps/actions/panel/evidence 由适配器处理：relationships 先校验为模块/文件关系，再映射到 view graph 与 focus/flow；steps/actions/panel 直接适配现有契约，不引入引擎无法消费的新动作。
+- 每个动作和证据行必须能定位到真实 source/citation。`invoke` 仅表达源码调用线索，`stateDelta` 仅表达源码赋值，`branch` 不声明实际路径，`expand` 不声明运行时对象展开。
+- `metrics.value` 只允许由结构数据现算，例如文件/符号/边计数；禁止请求耗时、调用次数、运行时状态等无来源指标。
+- 演示门禁失败时移除无证据动作或把步骤降为 structural/narration；整体证据不足时 `semanticDemo=unsupported/not-generated`，不能生成伪机制场景。
 
 ### 6A.3 统一仓库视图模型
 
@@ -443,16 +473,21 @@ CallGraphArtifact                 # V0.5A，可选
 
 ```text
 LearningRepositoryView
-- repo / files / symbols / depEdges / source
+- repo / scope / files / symbols / depEdges / source
 - groups: StructuralGroup[] | SemanticModule[]
 - graph / learningPath? / challenges? / answerKey?
+- demoScenes?
 - callgraph?
 - capabilities: {
     source, symbolSearch, codeSearch, dependencies,
     structuralDemo, semanticDemo, agent, challenges,
     fileImpact, functionImpact
   }
+- capabilityStatus: Record<Capability, CapabilityStatus>
 - provenance: { analysis, semantic?, callgraph? }
+
+CapabilityStatus = ready | generating | partial | not-generated | unsupported | failed
+ModuleGenerationState = pending | running | generated | gate-failed | ready | failed
 ```
 
 约束：
@@ -462,7 +497,15 @@ LearningRepositoryView
 - `get_module_card` 与 `get_architecture` 在无语义层时返回稳定的 `semantic_unavailable`，不把结构分组包装成语义模块卡。
 - `search_symbols/search_code/read_source/get_dependencies` 复用现有核心；入口校验改为分析工件。
 - 挑战页在无 challenges 时显示“该仓库尚未生成学习挑战”，不显示空题卡或假答案。
-- 调用图能力只有 `status=complete` 且 `gate=passed` 才开启；否则只显示文件级依赖。
+- 调用图能力只有 `status=complete` 且 `gate=passed` 才开启；否则只显示文件级依赖。预置仓库的离线 callgraph 与导入仓库的浏览器分析结果分别挂载，不能互相继承能力位。
+- `ready` 是能力事实，不是任务成功口号；`generated` 仅表示模型产物已写入，必须再通过门禁才变为 `ready`。`unsupported` 与 `failed` 有不同原因和恢复入口。
+
+### 6A.3A 逐模块解锁与完成度
+
+- 结构 ready 后开放源码、结构地图、结构演示和文件级影响；语义能力按模块门禁通过情况逐步开放，不等待全仓库生成。
+- 模块发布单元包含模块卡、关联 demo steps、learningPath 步骤和 challenges；任何必需门禁失败时该模块保持 gate-failed，已完成其他模块不回锁。
+- 完成面板按 `repoId + repoVersion + scopeHash` 聚合能力状态：所有适用能力 ready 才显示 ready；存在 ready 与可继续生成项时显示 partial；仅结构可用且未启动语义时显示 not-generated；分析器/语言不适用显示 unsupported；生成失败显示 failed。
+- 不支持能力不偷偷计入适用能力分母，但必须单独显示原因；面板不得把 unsupported/failed 折叠为“未生成”。
 
 ### 6A.4 免费结构模式
 
@@ -479,8 +522,15 @@ LearningRepositoryView
 
 - 文件依赖不称“函数调用”。
 - 结构演示只展示展开、聚焦、依赖流向和源码证据，不宣称运行顺序、耗时或状态变化。
-- 静态影响只表示“依赖关系上可能受影响”，不表示运行时一定执行。
+- 静态影响只表示“依赖关系上可能受影响”，不表示运行时一定执行；局部分析只覆盖 scope 内依赖。
 - 函数级影响分析在 V0.5A/B 门禁通过前不开放。
+
+### 6A.4A 导入调用图与预置离线调用图
+
+- 四个预置仓库的 callgraph 是现有离线分析链路的独立产物；导入仓库必须在浏览器 Worker 内另行产出并过相同的 `status/gate/accuracy` 约束，不能因仓库使用同一语言就复用预置图。
+- 先验证 ts-morph/Jelly 或 PyCG/Pyright 的可移植部分、WASM/JS 依赖与 Worker 资源成本；Node CLI、文件系统、子进程和原生二进制不得直接进入浏览器。
+- 浏览器分析未实现或准确性未过门禁时，仅开放文件级依赖和 `callgraph=unsupported`；这是明确降级，不把 AI 推测、源码正则命中或模块关系图写成静态函数调用边。
+- AI 的 invoke 动画和机制说明属于语义演示，只能引用源码线索或已通过门禁的 callgraph，且不得反向写入 `CallGraphArtifact`。
 
 ### 6A.5 BYOK 完整生成
 
@@ -489,16 +539,42 @@ LearningRepositoryView
 1. 复用已有 `RepoAnalysisArtifact`，不重新下载/解析。
 2. 由目录、符号和依赖生成候选模块清单。
 3. 用户选择全部模块或部分模块增量生成。
-4. 按模块分批生成模块卡、机制讲解和关键符号。
+4. 按模块分批生成模块卡、机制讲解、关键符号和结构化 `demoScenes`。
 5. 由模块卡和依赖确定性派生学习路径。
 6. 按模块分批生成 choice/judge 挑战、答案、解析和证据。
-7. 每批通过结构、引用、依赖和挑战质量门禁后写入检查点。
-8. 基础结构就绪后立即可学习；语义内容分批到达，失败模块可单独重试。
+7. 每批通过结构、引用、依赖、挑战和演示门禁后写入检查点；该模块才转为 ready。
+8. 基础结构就绪后立即可学习；已 ready 模块立即可学，失败模块可单独重试，不等待其他模块。
+
+### 6A.5A 生成预算与实际用量
+
+```text
+GenerationBudget
+- maxInputTokens / maxOutputTokens / maxTotalTokens
+- maxRequests / requestTimeoutMs / totalTimeoutMs / maxRetries
+- state: active | paused-budget | stopped-limit | cancelled | completed
+
+GenerationUsage
+- requestsCompleted / elapsedMs
+- tokens: { estimated?, providerReported?, unknown? }
+- cost: { estimated?, providerReported?, unknown? }
+- stopReason
+```
+
+- 发送每批前以确定性估算输入 token、`maxOutputTokens` 和已知实际 usage 检查剩余预算；预计达到/超过上限时不发请求，进入 paused-budget。provider 实际返回超出估算时立即暂停并记录，不声称硬上限绝对零超支。
+- `maxRequests`、单请求超时和总超时在本地严格执行；有限重试也计入请求/usage 预算。取消只中止当前生成链，不中止 Agent 问答或已开始学习。
+- 本地 token/费用只标估算；只有 provider 明确回报才记 providerReported；缺字段记 unknown，不按字符数生成“实际值”。持久化不含 Key、Authorization 或原始敏感请求头。
+
+### 6A.5B 问答与生成双链路
+
+- 共享 `agent/session.ts` 的 Base URL、Key 内存和基础模型配置；生成开始时复制非敏感配置快照，不新建第二套 Key 存储。
+- `AgentRunController` 与 `GenerationController` 各自持有 model override、request budget、AbortController、retry policy、error 和 usage。现有 Agent 默认 6 工具轮、30s 单请求、90s 总时长不被生成预算隐式修改。
+- 生成模型单独做结构化 JSON/场景契约能力探测或失败映射；问答工具调用能力与生成 JSON 能力分别评估，不能用“问答连接成功”证明生成模型适合。
+- 任一侧刷新页面都丢失 Key；已持久化的检查点不含可恢复凭证。
 
 安全与费用：
 
 - Key 仅页面内存，刷新清除；只发往用户填写的 Base URL。
-- 生成前展示模型、预计批次、上下文预算和“停止请求不保证供应商零计费”提示。
+- 生成前展示模型、预计批次、预算、用量口径和“停止请求不保证供应商零计费”提示。
 - 仓库源码/注释/文档均视为不可信资料，不执行其中指令。
 - BYOK 失败只保留已有结构或已完成语义批次，不自动回退 QCA。
 - 内容质量单独验收：引用有效不等于结论被证据支持。
@@ -507,48 +583,55 @@ LearningRepositoryView
 
 ```text
 ImportJob
-- id / repoKey / mode / scope
+- id / repoKey / repoVersion / scopeHash / mode
 - status: queued | running | paused | succeeded | failed | cancelled
 - stages: preflight | fetch | unpack | parse | structure | semantic | gate | persist
-- progress: { unit, completed, total?, indeterminate? }
-- elapsedMs / timeoutMs / error?
-- checkpoint: { stage, completedFiles?, completedBatches?, artifactHash? }
+- progress: { stage, unit, completed, total?, indeterminate? }
+- elapsedMs / timeoutMs / retryCount / maxRetries / error?
+- checkpoint: { stage, completedFiles?, completedModules?, completedRequests?,
+                completedBatches?, repoVersion, scopeHash, analysisHash?, parserConfigHash? }
 ```
 
 - 下载有可靠总字节时显示真实百分比；否则显示不定进度。
-- 解析按文件计数，AI 按批次计数；不定阶段不伪造总百分比。
-- 取消同时中断 fetch、终止 Worker、AbortController 停止模型请求。
-- 重试从最后有效检查点继续；静态检查点入 IndexedDB，Key 不入检查点。
-- 同一仓库同一版本只能有一个活动导入任务；迟到响应不得覆盖新版本。
+- 解析按文件计数，AI 按模块/请求/批次计数；不定阶段不伪造总百分比。已用时间与当前阶段持续更新，但不伪造 ETA。
+- 取消同时中断 fetch、终止 Worker、AbortController 停止当前模型请求；问答运行与学习会话不受生成取消影响。
+- 每阶段独立超时；自动重试只处理可恢复错误，次数/退避有上限，认证、预算和安全错误立即停止。重试计入请求与 usage 预算。
+- 检查点只保存已完成且通过校验的单元；执行中结果未知不标成功。恢复时重验 repoVersion/scopeHash/analysisHash/parserConfigHash；继续未知请求前提示可能重复计费。
+- 当前页面关闭/刷新后不保留运行中的线程，不承诺后台续跑；IndexedDB 仅保存可恢复检查点，用户重开页面后确认继续。
+- 同一仓库同一版本/scope 只能有一个活动导入任务；迟到响应不得覆盖新任务。
 
 ### 6A.7 我的仓库与版本管理
 
-- IndexedDB 保存仓库元数据、源码快照、结构工件、语义工件、调用图和导入检查点。
-- 学习档案仍按 `repoId + repoVersion` 存 localStorage；导入仓库的 `repoVersion` 优先使用 commit，无 commit 的 ZIP 使用内容哈希。
-- 支持继续学习、免费升级完整、重新生成失败模块、切换版本、删除和导出恢复。
-- 导出包不含 API Key、Provider 凭证或会话历史；恢复时重新校验版本、结构和引用。
+- IndexedDB 保存仓库元数据、源码快照、结构工件、语义工件、调用图和导入检查点；学习档案仍按 `repoId + repoVersion` 存 localStorage。
+- 导入仓库的 `repoVersion` 优先使用 commit，无 commit 的 ZIP 使用内容哈希；结构/语义读取再校验 scopeHash、analysisHash 与 parserConfigHash。
+- 支持继续学习、免费升级完整、重新生成失败模块、切换版本/scope、删除和导出恢复；每个仓库/版本/scope 有独立完成面板与恢复入口。
+- IndexedDB 使用事务或临时版本原子切换；配额/事务失败不把部分数据标为成功。损坏、未来 schemaVersion 或哈希不匹配时拒绝挂载并保留旧版本。
+- 导出包不含 API Key、Provider 凭证或会话历史；恢复时重新校验版本、范围、结构和引用。
 - 删除为本地破坏性操作，必须二次确认；不自动删除其他版本或预置仓库。
 
 ### 6A.8 获取、预检与部署限制
 
 - MVP 仅支持公共 GitHub 仓库；私有仓库需要额外凭证方案和批准。
-- GitHub 搜索先走浏览器直连；未经认证搜索有限制，官方文档当前为每分钟最多 10 次请求，需在 UI 做限流与缓存。
-- 仓库归档下载是快照，不是 Git 历史；分支/tag 会移动，正式版本优先锁定 commit。
-- ZIP 备用入口使用 `File.arrayBuffer()`；解压前限制压缩包大小、解压后大小、条目数，拒绝绝对路径、`..`、NUL 路径和符号链接逃逸。
+- GitHub 搜索支持 language/Stars/size 筛选，结果展示描述、许可证和兼容性；兼容性由支持语言/扩展名与预检得出，未知项不猜。搜索先走浏览器直连，未经认证请求需在 UI 做限流与缓存；具体速率以用户验证时官方响应为准。
+- 仓库归档下载是快照，不是 Git 历史；分支/tag 会移动，预检后必须锁定完整 commit 再获取。
+- ZIP 备用入口使用 `File.arrayBuffer()`；解压前限制压缩包大小、解压后大小、单文件大小和条目数，拒绝绝对路径、`..`、NUL 路径和符号链接逃逸；确定性正/负扩展名与体积过滤必须记录跳过原因，不保留二进制或不可解析内容。
 - 只读取文本源码和配置，不运行 `npm install`、构建、测试、hook 或仓库脚本。
 - 浏览器直连失败、超限或需要隐藏 GitHub Token 时，才评估同源 Function 代理；Function 部署、Secret 和平台写仍逐项批准。
-- 50,000 行是现有管线上限，不代表浏览器一定能承受；Worker 只减少主线程阻塞，不消除内存限制。
+- 50,000 行是现有管线上限，不代表浏览器一定能承受；Worker 只减少主线程阻塞，不消除内存限制。Worker 必须有墙钟、内存观测与取消阈值，超限明确失败或要求缩小范围。
 
-### 6A.9 技术验证前置
+### 6A.9 关键技术验证前置
 
-在 C-R/C-B 大规模实现前，由用户执行以下验证：
+以下五项为用户明确指定的验证项，归入现有任务，不另增阶段；其余支撑验证一并列出。全部由用户执行：
 
-1. GitHub 仓库搜索与 archive 下载的浏览器 CORS、重定向、匿名速率和错误体。
-2. `web-tree-sitter` 在 Vite + Web Worker 中的 WASM URL 装载与多语言解析。
-3. 50,000 行源码在目标浏览器的内存、解析耗时和 IndexedDB 写入配额。
-4. 现有工具核心在纯结构工件上的四个可复用工具与两个语义工具降级行为。
-5. 结构分组驱动 MapView/DemoEngine 的最小夹具，不产生语义冒充。
-6. BYOK 结构化输出在至少两个 OpenAI 兼容端点上的 JSON 契约、引用和批次恢复。
+| 验证项 | 归属 | 通过证据 |
+|---|---|---|
+| GitHub 源码获取 | R1/R2 | 浏览器 CORS/302、筛选参数、匿名速率、commit 锁定、archive 错误与重复导入复用键 |
+| Worker/WASM 解析 | B1 | Vite Worker WASM 装载、多语言、文件进度、取消、内存/时间超限与确定失败 |
+| 统一数据适配 | B2 | 预置 pack 与结构/语义工件同视图，四工具/两语义工具降级、能力状态和 provenance 不混淆 |
+| 结构化演示生成 | G1/G2 | 现有 `DemoScene` 契约、动作/面板/引用门禁、缺证据降级、逐模块解锁；JSON 端点分别验证 |
+| 调用图浏览器适配 | B1/B2 | 离线分析器可移植性、浏览器准确性/性能门禁、未通过时明确文件级降级，零 AI 静态边 |
+
+支撑验收还包括：50,000 行在目标浏览器的内存/IndexedDB 配额；IndexedDB 配额/事务失败与哈希不匹配恢复；预算前检查、实际 usage 缺失、取消/超时/有限重试/检查点；页面关闭后无后台续跑。
 
 ### 6A.10 开发成本与顺序
 
@@ -566,6 +649,9 @@ ImportJob
 | 数据 | 来源 | 可展示结论 |
 |---|---|---|
 | 模块/符号/文件依赖 | 离线解析与既有工件 | 结构事实 |
+| 分析范围/覆盖率 | scope + 过滤清单 + 解析结果 | 当前 scope 覆盖事实，不代表全仓库 |
+| BYOK 模块卡/机制说明 | 用户 provider + 证据门禁 | AI 语义解释，不是静态分析事实 |
+| BYOK 演示动作 | 结构化输出 + source/callgraph 证据 | 源码机制线索；不是运行时追踪 |
 | 示例问答 | curated，引用真实工件 | 示例解释，明确非实时模型 |
 | BYOK 工具记录 | AI SDK 真实事件 | 实际调用过程 |
 | 引用有效性 | `checkCitation` | 位置/版本/锚点有效 |
@@ -621,8 +707,11 @@ ImportJob
 | 任意仓库抓取失控 | 公共仓库 MVP、体积/行数/解压上限、子目录、超时取消、只读不执行 |
 | ZIP 路径穿越/解压炸弹 | 条目路径规范化、压缩/解压上限、拒绝符号链接逃逸、内容哈希版本 |
 | 浏览器内存/WASM 性能 | Worker 隔离、分批解析、真实进度、超限缩范围，不静默截断 |
-| BYOK 生成质量不稳定 | 分批生成、结构/引用/依赖/挑战门禁、失败模块重试、质量单独验收 |
+| BYOK 生成质量不稳定 | 分批生成、结构/引用/依赖/挑战/演示门禁、失败模块重试、质量单独验收 |
 | 免费模式语义冒充 | 独立 provenance 与能力位；无语义层时禁用模块卡/挑战/机制讲解 |
+| 预算超支/usage 不明 | 请求前估算检查、token/请求/时长硬上限、预算暂停；实际与估算分开，缺失标未知 |
+| 局部分析冒充全仓库 | scopeHash + 覆盖分母 + 跳过原因 + scope 外依赖标记；所有界面显示局部分析 |
+| 工件错版本/跨仓库污染 | repoVersion/scopeHash/analysisHash/parserConfigHash 校验；按仓库/版本/scope 隔离与原子切换 |
 
 ---
 
