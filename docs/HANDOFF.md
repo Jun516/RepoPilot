@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.4 A1–A2 完成**：mastery 纯函数包 + 按 repoId@commit 隔离的本机档案存储与 store 接入；A3–A4 待续）。当前阶段为 **V0.4 本机学习闭环（A1–A4）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.4 A1–A3 完成**：mastery 纯函数包 + 本机档案存储 + 地图掌握度与错题复习；A4 待续）。当前阶段为 **V0.4 本机学习闭环（A1–A4）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.4 A3 完成（2026-11-27，地图掌握度与错题复习）**：`MapView.tsx` 模块节点增独立 `.node-mastery`（环点 + 文字标签 + 作答次数），状态 unseen/learning/mastered，无档案显示「暂无学习数据」（不冒充 unseen）；文字恒在，颜色非唯一信息载体；不覆盖 layer 填充/focus/selected/guided/step badge；图例增学习中/已掌握/暂无学习数据三行（真实状态，无虚构）；MiniMap 保持 layer 着色不变。`ChallengesView.tsx` 增 `reviewOnly` 开关 + 「错题复习 N」入口（N=getPendingMistakeIds 数），开启只显示 pending 题卡、关闭恢复模块筛选；reviewOnly 时隐藏开放题；空态区分复习/筛选。store 增 `reviewOnly/toggleReviewOnly`（切仓库重置）。score-board 与顶栏 ProgressRing 仍表示本次会话进度，语义/DOM 不变。修正 `openChallenges.ts` 与 ChallengesView 过期表述（删「真实 AI 评语 V0.4 接入」「V0.3 起判分迁移至服务端 Function」），开放题仅参考答案对照 + 自评、不计客观题掌握度。mastered 后答错仍 mastered 且进错题复习；复习答对退出 pending、历史保留（A1/A2 机制）。维持 6 tab；未改 ask-check 12 帧 mock 与 `.ask-cite-chip` 契约。**执行方未运行编译/测试/浏览器；验收待用户。** 下一条 = A4。
 
 **V0.4 A2 完成（2026-11-27，本机档案存储与 store 接入）**：新增 `web/src/lib/learning/profileStore.ts`：localStorage key `repopilot.learning-profile.v1`，外层 archive 独立 `version: 1`（不复用 SCHEMA_VERSION），按 `repoId@完整commit` 保存多 profile；只含模块聚合与客观题 attempt 历史，无 userId/Key/会话/模型配置。localStorage 不可用/配额失败 → 内存档案（`memory`，仅本次页面有效）；损坏/未来版本 → `disabled` 停用持久化、保留原值不覆盖。`store.ts` 增 `learningProfile/learningStorage/clearLearningProfile`；load 校验后按 repoId@commit hydrate 并加迟到响应守卫（`get().repoId !== id` 放弃）；answer 首次判分追加一次 attempt（`Date.now()` 由 store 传入）+ 写回前核对 repoId；retry 只删答题卡不删历史；开放题 submit/assess/retry 不计 mastery；clearLearningProfile 只清当前仓库版本。无学习进度网络请求/云同步/登录/排名/import/DB/Function/QCA。**执行方未运行编译/测试/浏览器；验收待用户。** 下一条 = A3。
 
@@ -385,12 +387,15 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.4 A2 本机档案存储与 store 接入**（A1 见 PROGRESS §108，S1AR 见 §105，V0.4 拆解见 §106，纪律见 §107）：
+本轮为 **V0.4 A3 地图掌握度与错题复习**（A1/A2 见 PROGRESS §108/§109，S1AR 见 §105，V0.4 拆解见 §106，纪律见 §107）：
 
-- 新建 `web/src/lib/learning/profileStore.ts`：localStorage archive（version 1）+ 内存退化 + 损坏停用 + getProfile/getOrCreateProfile/saveProfile/clearProfile/getStorageStatus。
-- `web/src/store.ts`：增 learningProfile/learningStorage/clearLearningProfile；load hydrate + 迟到守卫；answer 首次判分追加 attempt + 写回核对；retry/开放题语义不变。
+- `web/src/components/MapView.tsx`：节点 `.node-mastery` 标签 + 图例三行；MiniMap 不变。
+- `web/src/components/ChallengesView.tsx`：reviewOnly 开关 + 错题复习 N 入口 + 空态区分；修正过期表述。
+- `web/src/lib/openChallenges.ts`：删除「真实 AI 评语 V0.4」「服务端化」过期表述。
+- `web/src/store.ts`：增 reviewOnly/toggleReviewOnly（切仓库重置）。
+- `web/src/styles.css`：.node-mastery/.legend-mastery/.review-bar/.review-toggle/.review-note。
 
-未改 `packages/schema`/`SCHEMA_VERSION`、artifacts、web/public/data、functions、pipeline/.env；未新增外部依赖；无学习进度网络请求；未平台写、未真实 provider/QCA。执行方未运行编译/测试/浏览器。
+未改 `packages/schema`/`SCHEMA_VERSION`、artifacts、web/public/data、functions、pipeline/.env；未新增顶级 tab（维持 6 tab）；未改 ask-check 12 帧 mock 与 `.ask-cite-chip` 契约；未新增外部依赖/网络请求；未平台写、未真实 provider/QCA。执行方未运行编译/测试/浏览器。
 
 ## 7. 决策
 
@@ -416,6 +421,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**A3（2026-11-27）**：执行方未运行编译/测试/浏览器；验收待用户。mastered 后答错仍 mastered 且进复习、复习答对退出 pending 历史保留、地图既有交互不回退、390×844 无横向溢出、ProgressRing/score-board 语义不变、6 tab 与 ask-check 契约不回退等口径待用户验收。零真实 provider/QCA、零平台写。
 
 **A2（2026-11-27）**：执行方未运行编译/测试/浏览器；验收待用户。刷新保留、切仓库隔离/切回恢复、重试不丢错题、迟到响应不污染、内存退化与损坏停用提示、无学习进度网络请求等口径待用户验收。零真实 provider/QCA、零平台写。
 

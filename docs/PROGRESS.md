@@ -1552,3 +1552,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行编译/测试/浏览器；验收待用户。刷新保留/切仓库隔离/重试不丢错题/迟到不污染/退化与停用提示待用户验收。
 
 **下一步**：A3 地图掌握度与错题复习。
+
+## 110. V0.4 · A3 地图掌握度与错题复习（2026-11-27，订阅模型执行，A1–A4 连续第 3/4 项）
+
+**做了什么**：MapView 节点增独立 `.node-mastery`（环点+文字+作答次数，unseen/learning/mastered，无档案显示「暂无学习数据」），图例增三行真实状态，MiniMap 保持 layer 着色；ChallengesView 增 reviewOnly 开关 + 「错题复习 N」入口（开启只显示 pending 题卡、关闭恢复筛选、复习时隐藏开放题、空态区分）；store 增 reviewOnly/toggleReviewOnly（切仓库重置）；修正 openChallenges.ts 与 ChallengesView 过期表述（删 AI 评语 V0.4/服务端 Function 迁移）；styles 增掌握度/复习样式。
+
+**关键证据**：文字恒在颜色非唯一载体；不覆盖 layer/focus/selected/guided/step badge；score-board 与 ProgressRing 仍本次会话进度、DOM 不变；mastered 答错不降级且进复习、复习答对退出 pending 历史保留（A1/A2 机制）；维持 6 tab；未改 ask-check 12 帧 mock 与 .ask-cite-chip 契约。未改 schema/artifacts/functions/.env，未新增依赖/网络请求。
+
+**验证边界**：执行方未运行编译/测试/浏览器；验收待用户。地图交互不回退、390 无溢出、契约不回退待用户验收。
+
+**下一步**：A4 学习档案推荐导出清空。

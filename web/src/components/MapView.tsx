@@ -17,7 +17,8 @@ import ReactFlow, {
   type NodeProps,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
-import type { ModuleCard, PublicKnowledgePack } from '@schema'
+import type { MasteryState, ModuleCard, PublicKnowledgePack } from '@schema'
+import { getModuleProgress } from '@repopilot/mastery'
 import { LAYER_META, useApp } from '../store'
 import { computeLayout, neighborhood, NODE_W, type Band, type EdgeRoute } from '../lib/mapLayout'
 import { CompassIcon, FitIcon, PlayIcon, RouteIcon, TargetIcon } from './Icons'
@@ -36,6 +37,13 @@ interface ModuleNodeData {
   index: number
   focus: FocusState
   step: number | null
+  mastery: { state: MasteryState; attempts: number } | null
+}
+
+const MASTERY_LABEL: Record<MasteryState, string> = {
+  unseen: '未学习',
+  learning: '学习中',
+  mastered: '已掌握',
 }
 
 const ModuleNode = memo(({ data }: NodeProps<ModuleNodeData>) => {
@@ -83,6 +91,13 @@ const ModuleNode = memo(({ data }: NodeProps<ModuleNodeData>) => {
       </div>
       <div className="module-node-name">{data.module.name}</div>
       <div className="module-node-tag">{data.module.tagline}</div>
+      <div className={`node-mastery state-${data.mastery ? data.mastery.state : 'none'}`}>
+        <span className="node-mastery-dot" aria-hidden />
+        <span>{data.mastery ? MASTERY_LABEL[data.mastery.state] : '暂无学习数据'}</span>
+        {data.mastery && data.mastery.attempts > 0 && (
+          <span className="node-mastery-count">{data.mastery.attempts} 次作答</span>
+        )}
+      </div>
       <div className="module-node-foot">
         <span className="node-entry">{data.module.entry.path.replace('src/', '')}</span>
         <span className="node-symbols">{data.symbolCount} 符号</span>
@@ -199,6 +214,7 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
   const replay = useApp((s) => s.replay)
   const answers = useApp((s) => s.answers)
   const answerKey = useApp((s) => s.answerKey)
+  const learningProfile = useApp((s) => s.learningProfile)
   const { fitView, setCenter } = useReactFlow()
 
   const layout = useMemo(() => computeLayout(pack), [pack])
@@ -239,6 +255,7 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
       const stats = statsByModule.get(m.id) ?? { total: 0, correct: 0 }
       const pos = layout.positions[m.id] ?? { x: n.x, y: n.y }
       const focusState: FocusState = !focus ? 'none' : m.id === activeId ? 'active' : focus.nodes.has(m.id) ? 'neighbor' : 'dim'
+      const progress = learningProfile ? getModuleProgress(learningProfile, m.id) : null
       return {
         id: n.id,
         type: 'module',
@@ -252,6 +269,7 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
           index: i,
           focus: focusState,
           step: guided ? stepOf.get(m.id) ?? null : null,
+          mastery: progress ? { state: progress.state, attempts: progress.attempts } : null,
         },
       }
     })
@@ -278,7 +296,7 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
       }
     })
     return { nodes: [...bandNodes, ...moduleNodes], edges }
-  }, [pack, layout, focus, activeId, guided, selectedModuleId, answers, answerKey, replayNonce])
+  }, [pack, layout, focus, activeId, guided, selectedModuleId, answers, answerKey, replayNonce, learningProfile])
 
   useEffect(() => {
     if (!guided || !activeId) return
@@ -349,6 +367,9 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
             ))}
             <div className="legend-row"><span className="legend-line" /> 运行时 import</div>
             <div className="legend-row"><span className="legend-line dashed" /> 类型扩展 / 契约</div>
+            <div className="legend-row"><span className="legend-mastery state-learning" /> 学习中</div>
+            <div className="legend-row"><span className="legend-mastery state-mastered" /> 已掌握</div>
+            <div className="legend-row"><span className="legend-mastery state-none" /> 暂无学习数据</div>
           </div>
         )}
       </div>

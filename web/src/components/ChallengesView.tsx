@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { PublicChallenge, PublicKnowledgePack } from '@schema'
+import { getPendingMistakeIds } from '@repopilot/mastery'
 import { LAYER_META, isCorrect, useApp } from '../store'
 import { OPEN_FIXTURES, gradeOpen, type OpenChallenge } from '../lib/openChallenges'
 import { CitationChip } from './CitationChip'
@@ -239,6 +240,15 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
   const repoId = useApp((s) => s.repoId)
   const openFixtureEnabled = useApp((s) => s.openFixtureEnabled)
   const toggleOpenFixture = useApp((s) => s.toggleOpenFixture)
+  const reviewOnly = useApp((s) => s.reviewOnly)
+  const toggleReviewOnly = useApp((s) => s.toggleReviewOnly)
+  const learningProfile = useApp((s) => s.learningProfile)
+
+  const pendingIds = useMemo(
+    () => (learningProfile ? getPendingMistakeIds(learningProfile) : []),
+    [learningProfile],
+  )
+  const pendingSet = useMemo(() => new Set(pendingIds), [pendingIds])
 
   const modulesWithChallenges = useMemo(() => {
     const counts = new Map<string, number>()
@@ -246,12 +256,15 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
     return pack.modules.filter((m) => counts.has(m.id)).map((m) => ({ module: m, count: counts.get(m.id)! }))
   }, [pack])
 
-  const visible = filter === 'all' ? pack.challenges : pack.challenges.filter((c) => c.moduleId === filter)
+  // reviewOnly 开启时只显示 pending mistake 题卡；关闭恢复原模块筛选。
+  const visible = reviewOnly
+    ? pack.challenges.filter((c) => pendingSet.has(c.id))
+    : filter === 'all' ? pack.challenges : pack.challenges.filter((c) => c.moduleId === filter)
 
   // L3：本地 fixture 开放题，默认收起；展开后跟随模块筛选，但不混入真实题列表与得分统计
   const openFixtures = OPEN_FIXTURES[repoId]
   const openVisible =
-    openFixtureEnabled && openFixtures
+    openFixtureEnabled && openFixtures && !reviewOnly
       ? filter === 'all'
         ? openFixtures.challenges
         : openFixtures.challenges.filter((c) => c.moduleId === filter)
@@ -292,6 +305,21 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
           </div>
         </div>
 
+        <div className="review-bar">
+          <button
+            className={`review-toggle${reviewOnly ? ' on' : ''}`}
+            onClick={toggleReviewOnly}
+            aria-pressed={reviewOnly}
+            disabled={pendingIds.length === 0 && !reviewOnly}
+            title={reviewOnly ? '关闭错题复习，恢复模块筛选' : '只重做最近一次答错的题'}
+          >
+            <RefreshIcon /> 错题复习 <span className="cnt">{pendingIds.length}</span>
+          </button>
+          <span className="review-note">
+            {reviewOnly ? '正在复习最近一次答错的题；答对后退出待复习，历史保留。' : '按本机档案中每题最近一次结果筛选待复习错题。'}
+          </span>
+        </div>
+
         <div className="filter-bar" role="tablist" aria-label="按模块筛选">
           <button className={`filter-pill${filter === 'all' ? ' active' : ''}`} onClick={() => openChallenges()}>
             全部 <span className="cnt">{pack.challenges.length}</span>
@@ -316,14 +344,14 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
             >
               {openFixtureEnabled ? '收起开放题示例' : '展开开放题示例（fixture）'}
             </button>
-            <span className="open-fixture-note">本地手写示例 · 非 QCA 产物 · 真实 AI 评语 V0.4 接入</span>
+            <span className="open-fixture-note">本地手写示例 · 非 QCA 产物 · 仅参考答案对照与用户自评</span>
           </div>
         )}
 
         {visible.length === 0 && openVisible.length === 0 && (
           <div className="view-empty">
-            <h3>该筛选下暂无挑战题</h3>
-            <p>切换模块筛选或回到「全部」查看真实题目。</p>
+            <h3>{reviewOnly ? '暂无待复习错题' : '该筛选下暂无挑战题'}</h3>
+            <p>{reviewOnly ? '最近一次答错的题为零；关闭错题复习可回到全部题目。' : '切换模块筛选或回到「全部」查看真实题目。'}</p>
           </div>
         )}
 
@@ -341,7 +369,7 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
 
         <div className="challenges-footnote">
           <InfoIcon />
-          判分在浏览器本地完成（确定性比对，同答案同结果）；答案键与题目分离存储，V0.3 起判分迁移至服务端 Function。
+          判分在浏览器本地完成（确定性比对，同答案同结果）；答案键与题目分离存储。开放题仅参考答案对照与用户自评，不做 AI 判分，不计客观题掌握度。
         </div>
       </div>
     </div>

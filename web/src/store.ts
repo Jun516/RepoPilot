@@ -55,6 +55,8 @@ interface AppState {
   sourceTarget: SourceTarget | null
   challengeFilter: string
   answers: Record<string, AnswerRecord>
+  // V0.4 A3：错题复习开关（开启后挑战页只显示 pending mistake 题卡）
+  reviewOnly: boolean
   // L3 开放题（本地 fixture）：与真实 choice/judge 的 answers 完全隔离，不计入得分与进度环
   openFixtureEnabled: boolean
   openAnswers: Record<string, OpenAnswerRecord>
@@ -77,6 +79,7 @@ interface AppState {
   openChallenges: (moduleId?: string) => void
   answer: (challengeId: string, selected: string) => void
   retry: (challengeId: string) => void
+  toggleReviewOnly: () => void
   toggleOpenFixture: () => void
   submitOpen: (challengeId: string, text: string) => void
   assessOpen: (challengeId: string, assessment: OpenSelfAssessment) => void
@@ -101,6 +104,7 @@ export const useApp = create<AppState>((set, get) => ({
   sourceTarget: null,
   challengeFilter: 'all',
   answers: {},
+  reviewOnly: false,
   openFixtureEnabled: false,
   openAnswers: {},
   mobileFilesOpen: false,
@@ -132,7 +136,7 @@ export const useApp = create<AppState>((set, get) => ({
         learningProfile,
         learningStorage: getStorageStatus(),
         ...(switching
-          ? { answers: {}, openAnswers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', view: 'map' as View }
+          ? { answers: {}, openAnswers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', reviewOnly: false, view: 'map' as View }
           : {}),
       })
     } catch (e) {
@@ -197,6 +201,8 @@ export const useApp = create<AppState>((set, get) => ({
     delete next[challengeId]
     set({ answers: next })
   },
+
+  toggleReviewOnly: () => set({ reviewOnly: !get().reviewOnly }),
 
   toggleOpenFixture: () => set({ openFixtureEnabled: !get().openFixtureEnabled }),
 

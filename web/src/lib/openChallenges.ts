@@ -3,13 +3,13 @@
 // ⚠️ 本文件全部内容为前端本地 fixture（fixture:true），不是 QCA 产物：
 // - 冻结契约 packages/schema 的题型枚举只有 choice/judge，open 类型因此定义在 web 本地，
 //   不进 @schema、不写 artifacts/、不写 web/public/data/（契约变更需 Qoder 确认，见 AGENTS.md 硬边界 3）。
-// - 真实 open 题由 Qoder 侧重生成 challenges 段（HANDOFF §5）；真实 AI 评语属 V0.4。
+// - 真实 open 题由 Qoder 侧重生成 challenges 段（HANDOFF §5）；开放题仅参考答案对照 + 用户自评，不做 AI 判分。
 // - evidence 逐条复用真实 pack 中已通过防线校验的引用（含 anchor/repoVersion），保证源码联动可跳转。
 //
 // 判分接口形状遵循 HANDOFF §4「接口在我、实现在他」：
 //   输入 answer 记录 + answerKey 记录 → 输出 verdict/explanation/evidence 的纯函数。
 //   本地阶段 open 题只产出「待评 / 自评」态，绝不做任何自动判分或 AI 评语伪装；
-//   V0.4 服务端化时保持签名不变，前端只换数据来源。
+//   保持纯函数签名不变；开放题自评不计入客观题掌握度。
 import type { Citation } from '@schema'
 
 export type OpenSelfAssessment = 'understood' | 'needs-review'
@@ -47,7 +47,7 @@ export interface OpenVerdict {
 }
 
 export const OPEN_PENDING_EXPLANATION =
-  '开放题不做本地自动判分：请对照参考答案与自查要点自评。真实 AI 评语将在 V0.4 由服务端判分 Function 提供。'
+  '开放题不做本地自动判分：请对照参考答案与自查要点自评。'
 
 /**
  * open 题判分纯函数（本地 stub）。确定性：同输入同输出，无网络、无随机。
