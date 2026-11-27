@@ -1532,3 +1532,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：本轮只改规则与计划文档，未运行编译、测试、浏览器、平台或真实 provider。S1AR 此前由 CN 一次性授权实际跑过 typecheck/build 属于已发生事实，不改写历史；此后执行方不再执行任何编译或测试。
 
 **下一步**：用户先完成 S1AR 验收并提交；之后使用已移除编译要求的 V0.4 A1–A4 派发词。
+
+## 108. V0.4 · A1 掌握度纯函数包（2026-11-27，订阅模型执行，A1–A4 连续第 1/4 项）
+
+**做了什么**：新增 `packages/mastery/`（package.json/tsconfig.json/src/index.ts），包名 `@repopilot/mastery`，沿用 evidence 的 TS 源码直出模式；`web/package.json` 增 workspace 依赖，npm install 更新锁文件。导出类型 ChallengeAttempt/ModuleProgress/LearningProfile/MasterySummary/ModuleRecommendation 与函数 createProfile/recordAttempt/getModuleProgress/getPendingMistakeIds/summarizeMastery/recommendNextModule。
+
+**关键证据**：state type-only 对齐冻结 schema MasteryState（未改 schema）。掌握度按 attempts 追加顺序回放、sticky mastered（≥2 不同 challengeId 且 correct/attempts≥2/3 达到后答错不降级）；错题取每题最近一次结果（错误 pending/正确 resolved，历史不删）；推荐按调用方 learningPath 顺序 pending→learning→unseen→null，理由仅由状态/数量派生。recordAttempt 时间戳由调用方传入；包内无 Date.now/Math.random/DOM/localStorage/fetch/AI/仓库名特判。
+
+**验证边界**：执行方未运行编译/测试/浏览器；验收待用户。零真实 provider/QCA、零平台写；未新增外部依赖。
+
+**下一步**：A2 本机档案存储与 store 接入。

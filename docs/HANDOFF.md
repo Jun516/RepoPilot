@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**R5/R6 与 S1A/S1B 已交付；R6 用户 DeepSeek 复测正常；S1AR 已由 CN 按用户一次性授权直接修复并通过编译门槛，待用户测试**）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B S1AR 验收**。V0.3A/V0.3B 仍未签字；平台发布逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核；本轮 S1AR 是用户明确批准的一次性例外。
+> 最后更新：2026-11-27（**V0.4 A1 完成**：新增 @repopilot/mastery 掌握度纯函数包；S1AR 已提交 `7759ea2`；A2–A4 待续）。当前阶段为 **V0.4 本机学习闭环（A1–A4）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,9 @@
 
 ## 1. 此刻状态
 
-**V0.3B S1AR 定向修复完成（2026-11-27，CN 按用户一次性授权直接实现，PROGRESS §105）**：`scripts/verify/ask-check.mjs` 删除独立 `gotoApp`、改用 `lib.mjs` 共享入口；J6 tab 断言 5→6，并新增首页可进入断言，其余 J1–J10 与 12 帧 mock 契约未删改。`web/src/components/HomeView.tsx` 移除四个新增 `pack.json` fetch 与模块级缓存，统计只从当前已加载 `pack` 计算；其他仓库显示“切换后查看结构统计”；repos 为空时显示 `.view-empty` 与重试按钮，不再永久“工件加载中…”。`styles.css` 仅补 `.view-empty .btn` 间距。typecheck×2 + web build 通过；未跑 verify/check/浏览器/真实 provider/平台。**改动未 commit，待用户测试后决定提交。**
+**V0.4 A1 完成（2026-11-27，掌握度纯函数包）**：新增 `packages/mastery/`（package.json/tsconfig.json/src/index.ts），包名 `@repopilot/mastery`，沿用 evidence 的 TS 源码直出模式；`web/package.json` 增 workspace 依赖，`npm install` 更新锁文件。导出 `ChallengeAttempt/ModuleProgress/LearningProfile/MasterySummary/ModuleRecommendation` 与 `createProfile/recordAttempt/getModuleProgress/getPendingMistakeIds/summarizeMastery/recommendNextModule`。state type-only 对齐冻结 schema `MasteryState`。掌握度按 attempts 追加顺序回放、sticky mastered（答错不降级）；错题取每题最近一次结果（pending/resolved，历史不删）；推荐按调用方 learningPath 顺序（pending→learning→unseen→null），理由仅由状态/数量派生。recordAttempt 时间戳由调用方传入，包内无 Date.now/Math.random/DOM/localStorage/fetch/AI/仓库名特判。未改 schema/SCHEMA_VERSION。**执行方未运行编译/测试/浏览器；验收待用户。** 下一条 = A2。
+
+**V0.3B S1AR 定向修复完成（2026-11-27，CN 按用户一次性授权直接实现，PROGRESS §105）**：`scripts/verify/ask-check.mjs` 删除独立 `gotoApp`、改用 `lib.mjs` 共享入口；J6 tab 断言 5→6，并新增首页可进入断言，其余 J1–J10 与 12 帧 mock 契约未删改。`web/src/components/HomeView.tsx` 移除四个新增 `pack.json` fetch 与模块级缓存，统计只从当前已加载 `pack` 计算；其他仓库显示“切换后查看结构统计”；repos 为空时显示 `.view-empty` 与重试按钮，不再永久“工件加载中…”。`styles.css` 仅补 `.view-empty .btn` 间距。**已由用户验收并提交 `7759ea2`。**
 
 **CN 对 R5/R6/S1A/S1B 的只读复核（2026-11-27，范围 `59effc8..149c8af`，PROGRESS §104）**：R5 精确豁免与 R6 DeepSeek 探针兼容静态通过；用户随后回传「DeepSeek 复测正常回答」，R6 运行时疑问关闭，但连续追问/截断/CORS/90s 等其余手动项仍待用户。**S1A 有确定阻断**：`scripts/verify/lib.mjs` 已适配默认首页，但 `scripts/verify/ask-check.mjs:141` 仍有独立 `gotoApp` 等待 `.module-node`，会在首页超时；`:409` 仍断言 tab 总数=5，实际 TopBar 已为 6。**S1A/S1B 需定向返修 S1AR**：统一 ask-check 入口与 tab 断言；移除 HomeView 四个新增 `pack.json` fetch，统计只取当前已加载 pack；补 repos 空态与统计失败/降级状态，不得永久显示“工件加载中…”。另：执行方前四轮运行 scan-secrets 并写入 commit/HANDOFF/PROGRESS，属零测试纪律违规；后续台账只认 typecheck×2 + web build，scan-secrets 结论不作验收证据。CN 未改业务代码、未跑编译/测试/浏览器、未调平台或真实 provider。
 
@@ -381,12 +383,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3B S1B 站点视觉与移动端状态统一**（S1A 见 PROGRESS §102，R5/R6 见 §100/§101，R1–R4 见 §94–§97，CN 复核见 §98，登记见 §99）：
+本轮为 **V0.4 A1 掌握度纯函数包**（S1AR 见 PROGRESS §105，V0.4 拆解见 §106，纪律见 §107）：
 
-- `web/src/styles.css`：全局 `:focus-visible` 键盘焦点环、可复用 `.view-empty` 空态、统一禁用态光标、`prefers-reduced-motion` 降级。
-- `web/src/components/ChallengesView.tsx`：筛选结果为空时的防御性 `.view-empty` 空态（additive，仅空时渲染）。
+- 新建 `packages/mastery/package.json`、`packages/mastery/tsconfig.json`、`packages/mastery/src/index.ts`（@repopilot/mastery，evidence 源码直出模式）。
+- `web/package.json`：增 `@repopilot/mastery` workspace 依赖；`package-lock.json` 经 npm install 更新。
 
-六视图视觉沿用既有设计变量；既有验收 DOM 契约（示例/BYOK 工具记录/QCA 不回退/引用 chip 位置/12 帧 mock/ask-check 选择器）零改动。未新增依赖、未复制虚构数据；未改 schema/工件/Function/pipeline/数据库；未平台写、未真实 provider/QCA。
+未改 `packages/schema`/`SCHEMA_VERSION`、artifacts、web/public/data、functions、pipeline/.env；未新增外部依赖；未平台写、未真实 provider/QCA。执行方未运行编译/测试/浏览器。
 
 ## 7. 决策
 
@@ -412,6 +414,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**A1（2026-11-27）**：执行方未运行编译/测试/浏览器；验收待用户。纯函数包同输入同输出、sticky mastered、错题最近一次结果、推荐顺序与理由可复算等口径待用户验收。零真实 provider/QCA、零平台写。
 
 **S1B（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 162 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。待用户实测：1440×900/390×844 六视图布局完整、键盘 Tab 焦点可见、空/加载/错误/停止/降级五态、ask-check 与全量 verify DOM 契约不回退。
 
