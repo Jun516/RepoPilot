@@ -1758,3 +1758,25 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`docs/HANDOFF.md`（顶部快照、§7 方案 A 决策、§9 `.tsx/.jsx` 缺口）、`docs/PROGRESS.md`（本节）。本轮零业务代码、零依赖变更、零构建配置改动、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续不纳入提交。
 
 **仍待用户裁定**：① `docs/ARCHITECTURE.md` 的 C-R ZIP 表述是否按实测修订；② 本地 ZIP／本地文件夹导入入口是否保留；③ `.tsx/.jsx` 是否扩入解析范围（等第一批 2 结果）。
+
+## 123. V0.5C · 第一批 2「Worker/WASM 解析」用户浏览器实测通过（2026-11-28，Qoder CN，纯验证判读与台账轮）
+
+**方法**：用户在 `http://127.0.0.1:5173` DevTools 控制台分四段脚本实测并回传截图，CN 只做判读。数据源全部是本地 `web/public/data/<repo>/pack.json`（零网络、零 GitHub、零 QCA、零 provider），WASM 经 dev server 的 `/@fs/<root>/node_modules/...` 加载，**仓库零改动、零依赖新增**。四段分别是：规模与确定性 → 错误现场定位 → 符号一致性 → Worker 装载/取消。
+
+**第 1 段（规模，主线程）**：167 文件 / 29,800 行 / 906KB，`mismatch=0`——浏览器算出的 `src.replace(/\n$/,'').split('\n').length` 与 Node pipeline 写入 `pack.files[].lineCount` 的值逐一对齐。堆 37→44MB，`parseMsΣ=515ms`。但同一段里 preact 报 11 个文件含 `ERROR`、耗时 37ms/千行（其他三仓库 7–9ms/千行）。
+
+**第 2 段（错误现场）判定为 CN 脚本缺陷**：第 1 段按仓库整体指定 grammar，把整个 preact 包用 `tree-sitter-javascript` 解析，而 preact 的 pack 里有 11 个 `.d.ts`（`compat/src/index.d.ts` 439 错误 / `src/jsx.d.ts` 447 / `src/index.d.ts` 257 …），`import type`、`export declare` 在 JS grammar 眼里全是非法。**按 `pipeline/src/parse.ts` 的 `EXT_LANG` 逐文件重测后 preact 归零**，preact 的 37ms/千行同时作废。同一段还证明四个 pack 里**没有 `.tsx/.jsx`**（`UNMAPPED` 为空）——§122 的语言映射缺口只影响用户动态导入，不是既有工件缺陷。
+
+**残留的 12 处 `ERROR` 是 grammar 的真实缺陷**：全部集中在 zustand 的 `react.ts`(4) / `traditional.ts`(4) / `vanilla.ts`(2) / `middleware/subscribeWithSelector.ts`(2)，现场一律是「跨行泛型参数列表 + 嵌套泛型实参 + 无函数体重载签名」的返回值标注（`): Mutate<StoreApi<T>, Mos>`、`): UseBoundStore<Mutate<StoreApi<T>, Mos>>`、`): () => void`）。`missing` 全表为 0，即没有插入占位节点。
+
+**第 3 段（符号一致性）是本轮最关键的一测**：对这 4 个文件比对 `kind name @line` 整串，结果 17/17、12/12、12/12、24/24，`miss=0 extra=0`——由于比对串含行号，零差值同时证明行号未偏移。**结论：`ERROR` 只啃类型标注子树，不影响声明节点与行号；既有四仓库工件无需重生成，不消耗 QCA credits。** 由此定案 C-B1 的门禁形态：按文件记录 `errors`/`missing` 计数并可见，而不是要求 `hasError === false`（否则第一个演示仓库就通不过）。
+
+**第 4 段（Web Worker）拿到权威数字**：Worker 内 `totalMs=491`、`parseMsΣ=234`（typescript 62 / javascript 96 / python 76）、`nodes=226,251`、`errors=12`、`missing=0`；主线程侧 `wallMs=545`、`frames=91`、**`worstGapMs=6`**；906KB 源码结构化克隆 **`cloneMs=1`**；`terminate()` 在 150ms 中断时已发 **27/167** 条进度消息，取消后新建 Worker 跑 8 文件 `58ms ok=true`；主线程堆 `43→42MB`。最慢单文件 `preact/src/dom.d.ts`（3,210 行）解析 27ms。跨语言一致约 **8ms/千行**（9.3 / 7.2 / 7.7），50,000 行外推解析约 400ms、Worker 内总耗时约 825ms——**50,000 行硬上限在解析层可行**。
+
+**本轮两处 CN 脚本缺陷（记 §2 与 §6 更正）**：① 按仓库整体指定 grammar 制造上千假错误；② `blob:` URL 创建的 Worker 解析不了 `/@fs/` 绝对路径 specifier（`Failed to resolve module specifier`），改 `location.origin` 完整 URL 后通过——后者属验证脚手架限制，方案 A 的 `web/public/wasm/` 同源相对路径不受影响，**不据此改动打包决策**。教训统一为：验证脚本自身的缺陷会被读成被测系统的缺陷，凡是异常整齐地落在某一类文件或某一个环境上的结果，先排除脚本。
+
+**两项实测缺口（不得当成已通过）**：① **Worker 侧堆内存无数据**——`performance.memory` 在 Worker 内为 `undefined`，实测 `heapMB: null`；C-B1 若要兑现「堆/内存观测」必须先换指标（WASM 线性内存长度，或跨源隔离下的 `performance.measureUserAgentSpecificMemory()`）。② **50,000 行是外推而非实测**，本轮只测到 29,800 行。另有一项归属未拆清：`totalMs - parseMsΣ ≈ 210ms` 落在「遍历 226,251 个含匿名节点的树 + 168 次 `postMessage` + 3 次 grammar 加载」上，进度上报粒度必须等这项拆分后再定。
+
+**变更文件**：`docs/HANDOFF.md`（顶部快照、§1 新增实测结论段、§2 新增 4 条坑、§5 无新增平台项、§6 覆盖为本轮并含更正记录、§7 新增 7 条 C-B1 实测口径决策、§8 新增 §8.50 证据表与未验证项更新、§9 新增 4 条发现、§10 第 1 条改写 + 新增四项待裁定表、§11 追加 9 条记忆）、`docs/PROGRESS.md`（本节）、`TASKS.md`（顶部阶段行、C-B1 功能要求新增 5 条实测口径、第一批 2 验证条目改为已通过）。本轮零业务代码、零依赖变更、零构建配置改动、零平台写、零 QCA、零 credits；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续不纳入提交。
+
+**下一步**：第一批 3 — 统一数据适配（预置 pack 与导入结构工件映射为同一 `LearningRepositoryView`，capability 与 provenance 不混淆）。四项待用户裁定见 HANDOFF §10 表格：(a) 架构文档 ZIP 表述、(b) 本地导入入口取舍、(c) `.tsx/.jsx` 是否扩入浏览器侧映射、(d) 是否升级 `tree-sitter-wasms`。

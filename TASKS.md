@@ -2,7 +2,7 @@
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
 > **当前状态（2026-11-27）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 已提升为正式功能，四阶段/八任务规划及五项最终细节已收口；**V0.5C 尚未修改业务代码**。
-> **当前阶段 = V0.5C 第一批 1「GitHub 源码获取」已通过，下一步第一批 2 Worker/WASM**。2026-11-27 用户浏览器实测 7 项（HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。V0.5C 规划停止扩展，技术验证顺序为第一批 GitHub 获取（已完成）→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。
+> **当前阶段 = V0.5C 第一批 1、第一批 2 均已通过，下一步第一批 3 统一数据适配**。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。V0.5C 规划停止扩展，技术验证顺序为第一批 GitHub 获取（已完成）→Worker/WASM（已完成）→统一适配，第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 
 ## 历史派发 — V0.3A 示例 + BYOK Agent（已交付，保留审计）
@@ -848,6 +848,11 @@ Commit 顺序与标题：
   - 文件路径统一正斜杠；行号与 source 一致；依赖边只表示 import/reexport；跨目录但落在选定 scope 内的边正常解析，指向 scope 外的目标保留 out-of-scope 标记，不虚构目标节点。
 - **功能要求**：
   - Worker 内初始化 web-tree-sitter，按语言加载 WASM，分批解析并回报真实文件进度；Worker 有墙钟时间、堆/内存观测和取消阈值，超限明确失败或要求缩小范围，不静默截断。
+  - **grammar 必须按扩展名逐文件分派**（实测口径）：`.ts/.d.ts → typescript`、`.js/.mjs/.cjs → javascript`、`.py → python`。整仓库统一指定 grammar 会把 preact 的 11 个 `.d.ts` 判成上千处假 `ERROR`，并把耗时虚高约 5 倍。
+  - **Worker 内所有模块与 wasm 路径必须是同源相对路径或带 origin 的完整 URL**，不得依赖 `/@fs/` 这类 dev-server 专有前缀——`blob:` Worker 里绝对路径 specifier 解析不出来。Worker 内的异常必须 `postMessage` 回主线程，不能只挂 `onerror`，否则表现为「Promise 挂了但界面什么都没打」。
+  - **内存观测指标要换**：`performance.memory` 只在 window 存在，Worker 内实测为 `undefined`。C-B1 需改用 WASM 线性内存长度或 `performance.measureUserAgentSpecificMemory()`（要跨源隔离），并在交付里写明用的是哪个指标。
+  - **每个新 Worker 约 50ms 固定成本**（grammar 在 Worker 内无缓存，每次重建都要 `Language.load`）。反复导入的场景应复用同一 Worker，而不是每次导入新建。
+  - **解析质量以计数落库为准，不以 `hasError === false` 为门禁**：`errors`/`missing` 必须按文件记进结构工件并在 UI 可见。zustand 4 个重载签名文件恒有 12 处 `ERROR`（`MISSING` 为 0），实测符号与行号仍与冻结工件逐条一致，故 `hasError` 为真不等于结构不可用。
   - 复用现有符号/依赖遍历逻辑的可移植部分；Node `fs/path/Buffer/require.resolve` 替换为浏览器输入与 URL。
   - 50,000 行硬上限；超限要求缩小范围，不静默截断；不执行安装、构建、测试、hook 或仓库代码。
   - 评估导入仓库的浏览器函数调用图适配；若可用，仍走独立 `CallGraphArtifact` 与准确性门禁；未通过则仅文件级并显式提示。AI 生成的调用/机制描述不得写入静态 callgraph。
@@ -923,7 +928,7 @@ Commit 顺序与标题：
 - **陌生仓库泛化验收**：另选未参与开发调优的公开 JavaScript、TypeScript、Python 仓库逐语言导入验收，记录来源、commit/license、scope 与真实覆盖；不得为验收仓库硬编码模块、路径、依赖、答案或演示，也不得把四预置仓库特判复制到分析器。覆盖大型仓库局部导入、网络中断、预算耗尽、异常目录与 git 树条目负例（symlink `120000`、gitlink `160000`、超单文件上限、非 blob；2026-11-27 实测后 ZIP 负例作废，且四预置仓库 symlink 均为 0，负例须另找含符号链接的仓库）；失败按真实能力状态降级，不修改测试输入换取通过。
 - **关键技术验证（按用户指定顺序，均归入现有任务，不另增阶段）**：
   - 第一批 1 — GitHub 源码获取（R1/R2）：浏览器 CORS/302、筛选、匿名速率、commit 锁定与 archive 错误。**已通过（2026-11-27 用户浏览器实测，HANDOFF §8 / PROGRESS §121）**：metadata/search/tags→commit/trees/raw 全通，archive 与 ZIP 确认不可跨域；获取路线定案为「1 次树 + N 次 raw」，Function 代理与 `fflate` 均不需要。
-  - 第一批 2 — Worker/WASM 解析（B1）：Vite Worker 装载、多语言、真实文件进度、内存/时间限制与取消。
+  - 第一批 2 — Worker/WASM 解析（B1）：Vite Worker 装载、多语言、真实文件进度、内存/时间限制与取消。**已通过（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）**：零新增依赖，`web-tree-sitter@0.25.10` + `tree-sitter-wasms@0.1.13` 按 `EXT_LANG` 逐文件分派 grammar，167 文件 / 29,800 行解析后浏览器行结构与冻结 pack `lineCount` **mismatch=0**；zustand 4 个重载签名文件共 12 处 `ERROR`、`MISSING` 全表 0，且这 4 文件符号 65/65 与工件逐条含行号一致。Worker 内总耗时 491ms（解析 234ms）、主线程最大帧间隔 6ms、906KB 结构化克隆 1ms、`terminate()` 于 150ms 中途取消后新 Worker 58ms 正常完成。**实测缺口：Worker 侧堆内存不可测（`performance.memory` 仅 window 有）**，50,000 行外推约 825ms，尚未真实测到。
   - 第一批 3 — 统一数据适配（B2）：预置 pack 与结构/语义工件同视图，能力状态和 provenance 不混淆。
   - 第二批 4 — 结构化演示生成（G1/G2）：`DemoScene` 契约、动作/面板/证据门禁、缺证据降级与功能级解锁；在第一批关键路径成立后开展。
   - 第二批 5 — 调用图浏览器适配（B1/B2）：Node 离线分析器与浏览器解析边界、准确性门禁、未通过时文件级降级。
