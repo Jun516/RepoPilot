@@ -1648,3 +1648,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改业务代码、冻结 schema、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
 
 **验证边界**：执行方未运行编译/测试/浏览器/provider/平台操作，未消耗 QCA credits；验收待用户。下一步按上述顺序技术验证，再分批派发，不继续扩展规划。
+
+## 117. V0.5A · C1 CLI 用户验收阻断与定向返修登记（2026-11-27，Qoder CN，纯文档轮）
+
+**用户实测**：在仓库根执行 `npm run callgraph --workspace=@repopilot/pipeline -- --repo zustand`，npm 生命周期退出码 1，CLI 输出 `pack.repo.id (undefined) 与请求仓库 (zustand) 不一致`。参数 `--repo zustand` 已正确传入，失败发生在读取 pack 后的仓库身份校验，未进入骨架写出步骤；本次日志不构成骨架生成或其他验收通过证据。
+
+**根因证据**：冻结 `packages/schema/src/index.ts:129-137` 的 `RepoMetaSchema` 只有 `owner/name/url/commit/version/tag`，没有 `id`；实际 `artifacts/zustand/9fed2eb/pack.json:3-10` 也以 `name: "zustand"` 和完整 `commit` 标识仓库。`pipeline/src/callgraph.ts:61-63` 校验 `pack.repo.id !== repo`，`:116` 又将 `pack.repo.id` 写入调用图 `repo.id`，两处均读取不存在的字段。因此这是 C1 CLI 实现与冻结 pack 契约不一致，不是 zustand 工件损坏，也不是用户命令写法错误；四个预置仓库会同样失败。
+
+**影响与状态**：C1 `52c418c` 已交付独立契约与 CLI 代码，但用户 CLI 验收未通过，C1 尚不能签字；not-run 骨架无法按当前命令生成。该问题不改变 C1“无 analyzer/真实 edges/准确性门禁”的事实边界，也不授权提前进入 C2。V0.5C 四阶段/八任务与两批技术验证顺序不变，但下一步先完成 C1 定向返修和用户复验。
+
+**定向返修范围**：只改 C1 CLI 的仓库身份适配——以现有 `pack.repo.name` 作为仓库 id 并与请求仓库比较，以 `pack.repo.commit` 作为版本；身份校验失败时保留明确失败。同步修正两处 `call-graph.json` 的 `repo.id` 赋值，不能只改错误文案。不得修改冻结 `packages/schema`/`SCHEMA_VERSION`、既有 pack/artifacts 或目录结构，不得为四个仓库硬编码分析结果，不新增依赖，不实现分析器或真实调用边。执行方只实现、更新 HANDOFF/PROGRESS 并独立 commit，不运行 CLI/编译/测试/浏览器。
+
+**复验口径（待用户执行，不是通过结果）**：对 zustand/httpie/fastify/preact 重跑同一 CLI；确认各自身份校验通过，`artifacts/<repo>/<short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json` 的 `repo.id` 等于仓库名、`repo.commit` 等于对应 pack 完整 commit；继续复核 status=not-run、gate=not-evaluated、零 edges、节点 ID 确定性、configHash 排除 generatedAt，以及非 not-run 输出不覆盖保护。
+
+**变更文件**：`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。CN 本轮只读截图、schema、pack 与 CLI 源码后更新文档；未改业务代码、schema、pack、artifacts、functions、`pipeline/.env` 或依赖，未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 保持既有未跟踪状态，不纳入提交。
+
+**下一步**：派发 C1 上述定向返修；用户对四仓库复跑并验收后，C1 才可关闭，之后另行派发 C2。未通过前不把 C1 记为已完成或真实调用图可用。

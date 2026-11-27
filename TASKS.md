@@ -1,8 +1,8 @@
 # TASKS — RepoPilot 当前任务与验收目录
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
-> **当前状态（2026-11-27）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器）。V0.5C 已提升为正式功能，四阶段/八任务规划及五项最终细节已收口；**尚未修改业务代码**。
-> **当前阶段 = V0.5C 规划完成且停止扩展，等待用户按指定顺序技术验证与分批派发**。第一批 GitHub 获取→Worker/WASM→统一适配；第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；函数级调用图仍以 V0.5A C2+ 为前置。
+> **当前状态（2026-11-27）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），但用户 CLI 验收未通过：CLI 读取冻结 pack 中不存在的 `pack.repo.id`，需先定向返修。V0.5C 已提升为正式功能，四阶段/八任务规划及五项最终细节已收口；**V0.5C 尚未修改业务代码**。
+> **当前阶段 = 先修复并复验 C1 的 pack 仓库身份字段，再继续 V0.5C**。V0.5C 规划停止扩展，技术验证顺序仍为第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；函数级调用图仍以 V0.5A C2+ 为前置。
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 
 ## 历史派发 — V0.3A 示例 + BYOK Agent（已交付，保留审计）
@@ -714,7 +714,7 @@ Commit 顺序与标题：
 - **验收**：推荐可解释、可拒绝、可重算；全完成时给明确完成态；不诱导跳过证据查看。
 - **明确不做**：不做云端个性化、不做跨仓库混合排名。
 
-### C1 · 独立调用图契约与工件
+### C1 · 独立调用图契约与工件（`52c418c` 已交付；用户 CLI 验收阻断，待定向返修）
 
 - **落点**：新建 `packages/callgraph/`；独立 `call-graph.json`；pipeline 新增独立命令；前端只读加载。
 - **契约最低字段**：
@@ -723,7 +723,9 @@ Commit 顺序与标题：
   - 边 callerId/calleeId 或 calleeCandidates、callSite、resolution、basis、unresolvedReason。
   - 统计 resolved/possible/unresolved、分析耗时。
 - **验收**：schema 独立可校验；确定性重跑输出除时间戳/版本元数据外一致；不改 `packages/schema`/`SCHEMA_VERSION`；不把文件 import 边冒充函数调用边。
-- **明确不做**：不触碰 QCA、不改冻结 pack、不硬编码仓库关系。
+- **2026-11-27 用户 CLI 验收**：执行 `npm run callgraph --workspace=@repopilot/pipeline -- --repo zustand` 退出码 1，报 `pack.repo.id (undefined) 与请求仓库 (zustand) 不一致`。根因是冻结 `RepoMetaSchema` 只有 `owner/name/url/commit/version/tag`，没有 `id`；CLI 的 `pack.repo.id` 校验与工件 `repo.id` 赋值均读取了不存在的字段。该问题会阻断四个预置仓库的 CLI 骨架生成，C1 尚不能签字。
+- **定向返修验收**：只从现有 pack 读取 `repo.name` 作为仓库 id、`repo.commit` 作为版本，身份不一致时明确失败；不得为绕过报错修改冻结 schema、既有 pack 或工件目录。返修后由用户对 zustand/httpie/fastify/preact 重跑 CLI，确认身份校验通过、两处 not-run 骨架的 `repo.id` 与 `repo.commit` 正确，并复核原有零 edges、门禁与不覆盖保护。执行方不运行 CLI/编译/测试。
+- **明确不做**：不触碰 QCA、不改冻结 pack、不硬编码仓库关系；C2 分析器与 C1 返修分开，不借本次返修提前实现真实调用边。
 
 ### C2 · TS/JS 与 Python 分语言分析器
 
