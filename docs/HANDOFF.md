@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.5A C1 已关闭**：C1R2 经用户 CLI 复验，httpie/zustand/fastify/preact 四仓库全部成功；8 个 `call-graph.json` not-run 骨架与关闭台账随本轮提交。冻结 schema、既有 pack 与 analyzer 边界未改变）。当前阶段为 **V0.5C 第一批技术验证**：GitHub 获取 → Worker/WASM → 统一适配；第二批为结构化演示 → 浏览器函数调用图。C2+ 未派发。本轮 CN 未运行 CLI/编译/测试/浏览器，只做用户结果核对、骨架入库与台账收口。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.5C 第一批 1「GitHub 源码获取」实测通过，PROGRESS §121**：用户浏览器实测 7 项，`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连；**ZIP 归档下载实测被 CORS 拒绝**，改走「1 次 `git/trees?recursive=1` + N 次 raw」，51 文件 5.9 秒零失败且 raw 不计 API 限速。`fflate` 批准事项随 ZIP 主路径作废而取消，Function 代理不需要。C1 已关闭、8 个骨架已入库）。当前阶段为 **V0.5C 第一批技术验证**：① GitHub 获取（已通过）→ ② Worker/WASM → ③ 统一适配；第二批为结构化演示 → 浏览器函数调用图。C2+ 未派发。本轮 CN 未运行 CLI/编译/测试/浏览器，只做用户实测判读与台账收口。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -12,6 +12,8 @@
 ## 1. 此刻状态
 
 **V0.5C 规划及五项最终细节收口完成（2026-11-27，纯计划轮，业务代码未改）**：自定义仓库搜索与导入为正式功能，保留 zustand/httpie/fastify/preact 四个预置仓库。四阶段 C-R（获取与预检）、C-B（基础解析与免费体验）、C-G（BYOK 完整生成）、C-M（导入管理与回归验收）及八项任务不变。此前已补齐筛选去重、局部分析、生成预算、结构化演示、真实进度恢复、六态完成面板、双 BYOK 链路、安全版本约束、浏览器调用图与三轴验收。该规划轮最后补入：① 整仓库/模块/当前模块的知识卡、2.5D 演示、挑战题可独立按需生成；② 静态缓存与 AI 缓存分离，AI provenance 记录 model/generationConfigHash/promptVersion/artifactVersion/功能粒度；③ 指定模块/功能重新生成采用候选→校验→原子替换，失败保留旧工件；④ 功能级独立 ready，任一功能失败不阻塞其他 ready 功能，源码+索引+本地工具+BYOK 齐备即可真实 Agent 问答；⑤ 未参与调优的公开 JS/TS/Python 仓库泛化验收，覆盖大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全，禁止硬编码验收结果。规划扩展停止；C1 定向返修并复验后，后续由用户按指定顺序技术验证。免费模式仍为真实源码、文件/符号索引、文件级依赖地图、确定性 2.5D 结构演示与文件级反向依赖影响；BYOK 完整模式补语义卡、机制演示、学习路径与挑战。独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact` + `LearningRepositoryView` 继续生效，冻结 schema 不动。C-R/B 可与 V0.5A 并行，函数级调用图仍依赖 C2+ 准确性门禁。**执行方未运行编译/测试/浏览器，未调用平台/provider/QCA。**
+
+**V0.5C 第一批 1「GitHub 源码获取」实测通过，ZIP 主路径作废（2026-11-27，纯验证轮，业务代码未改，PROGRESS §121）**：用户在本地 dev 页面控制台执行 7 项脚本并回传截图，CN 只做判读与本地工件 SHA 核对。通过项：仓库元数据（200，MIT，`ACAO=*`，限速头可暴露）、关键词搜索（200，`total_count=20331`）、tag→commit（`v5.1.0` → `9fed2eb2f3af672da9f7bf694b996df3831fc207`，与冻结 pack 逐字一致）、四仓库递归文件树（全 200、`truncated=false`）、raw 与 `git/blobs` 内容双通道逐字节一致、zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB）。失败项：**`codeload.github.com` ZIP 下载被 CORS 拒绝**（重定向至 `render.githubusercontent.com`，其 `ACAO` 只等于自身域名）。据此定案 C-R 获取路线为「1 次 `git/trees?recursive=1` + N 次 `raw.githubusercontent.com`」，全浏览器完成、无需 Function 代理/GitHub Token/新依赖；实测 `/rate_limit` 为 `limit=60 remaining=57 used=3`，证明 **raw 不计入 API 限速**。安全口径随之改写：路径穿越/绝对路径/NUL/解压炸弹在 git 树中不可能出现，改为条目级过滤——`mode=120000` 拒绝（symlink）、`mode=160000`/`type=commit` 跳过（submodule，实测 preact `benchmarks` 且 `size=undefined`）、按体积与扩展名确定性过滤。`fflate` 版本批准事项取消。性能外推：四仓库源码文件 51/133/305/249，单仓库约 6–35 秒、合计约 85 秒，故导入必须带真实进度、IndexedDB 复用与 `ETag`/304。**执行方与 CN 均未运行编译/测试/浏览器/平台。**
 
 **V0.5A C1 已关闭（2026-11-27）**：C1 原提交 `52c418c` 误读冻结 pack 不存在的 `pack.repo.id`；C1R 改用 `pack.repo.name` 后 httpie 暴露应用 repoId 与 GitHub repo name 不恒等。C1R2 复用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与注册表 `spec.github`，并以规范 `spec.id` 写出调用图。用户复跑 httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；CN 核对四处 artifact 与四处 web 数据均具有正确身份、完整 commit、`status=not-run`、`gate=not-evaluated`、零 edges。8 个骨架随本轮提交，C1 正式关闭。该关闭仅覆盖独立契约、身份映射与 not-run 骨架，不表示 analyzer、真实调用边或准确性门禁完成；C2 仍未派发，下一步进入 V0.5C 第一批技术验证。
 
@@ -165,6 +167,11 @@
 **关于 L17**：用户 2026-11-22 问「L13 之后是否直接进 L17」——**不是**。L17（判分逻辑服务端化预备）在 TASKS.md 属「储备（未派发）」段，前置条件是 **V0.3 联调通过 + Function 骨架定型**，两者都在 Qoder 平台侧（阶段 4）之后；现在派发动作等于让接手方自创接口，违反 HANDOFF §4「接口在我、实现在他」。
 
 ## 2. 坑清单（都是真踩过的，别重复踩）
+
+- **跨域响应里 `Access-Control-Allow-Origin` 读不到，别拿它当 CORS 判据**（2026-11-27 GitHub 实测）：`raw.githubusercontent.com` 明明放行（`fetch` 解析成功、`status=200`、body 可读），但 `response.headers.get("access-control-allow-origin")` 恒为 `null`——该头不在 CORS 安全响应头清单里，也没被 `Expose-Headers` 列出。判据只能是「请求有没有被拦截 + body 能不能读到」，不是这个头。写验证脚本时不要把它列成断言项。
+- **GitHub ZIP 归档在浏览器里下不来**（2026-11-27 实测）：`codeload.github.com/{o}/{r}/zip/…` 会 302 到 `render.githubusercontent.com`，后者 `ACAO` 只等于自身域名，浏览器直接 `net::ERR_FAILED`；`github.com/{o}/{r}/archive/….zip` 走同一链路，结果相同。**不要再按「下载 ZIP + 解压」设计 C-R**，也不要用 curl 或服务端 PAT 掩盖这个事实。
+- **源码文件正则必须整体锚定**（2026-11-27 实测）：`/\.[jt]sx?|\.py$/` 里 `\.[jt]sx?` 没有 `^$` 约束，任何路径中含 `.js`/`.ts` 子串的都命中——`package.json` 因此被算成源码（zustand 56 个 vs 正确 51 个）。正确写法是 `/\.(ts|tsx|js|jsx|mjs|cjs|py)$/i`。留进实现会把配置文件喂给解析器。
+- **`git/trees` 的 gitlink 条目没有 `size`**（2026-11-27 实测，preact `benchmarks`）：`type="commit"`、`mode="160000"`、`size=undefined`。任何按大小限额、求和或 `raw` 取内容的逻辑必须先按 `type === "blob"` 过滤，否则 `NaN` 会污染统计，且该文件必然 404。
 
 - **国际版不能接本项目平台事项**：用户交接的只读探针结论为本实例 `region=global`、站点 API `openapi.qoder.sh`、名下 0 站点，与本项目 CN 平台账户（`productId=qoder-cn` / `region=cn` / `api.qoder.com.cn`）不同，故平台侧操作永不可交给国际版；判据是只读探针输出，不是工具是否可用。本轮未重跑平台探针，当前上下文无原始输出，不冒称本轮实测；§5 的「Qoder」「Qoder + 用户」均指 CN 会话。
 
@@ -380,6 +387,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [ ] **平台事项 1 — V0.3B 平台收尾**：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布与可选真实 QCA，**不阻塞 V0.3A BYOK、V0.4 或 V0.5C 本地技术验证/开发**。DB 已完成；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。用户操作：选择是否继续发布，并逐步批准部署、发布及可选 QCA；QCA 默认关闭，启用时才填 `CLOUD_AGENTS_ORIGIN` 并确认模型。Secret/PAT 只在 Site Settings 录入。
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
 - [x] ~~**平台事项 2 — httpie/fastify 真实 open 挑战题及契约扩展**~~ — **已接受延期，不阻塞当前阶段**。2026-11-22 用户接受 fixture 演示；2026-11-27 进一步确定 V0.4 只做本机学习闭环，开放题继续参考答案对照 + 用户自评。冻结 schema 只有 choice/judge；只有未来恢复真实 open 题时，才需批准 `ChallengeType`/answerKey 形状，并另行授权 QCA 重生成与 credits。用户当前操作：无；维持延期即可。
+- [x] ~~**C-R 是否需要 Sites Function 代理下载 GitHub 归档**~~ — **2026-11-27 实测后判定：不需要，已关闭**。ZIP 归档确实无法浏览器直连（`codeload`/`render` 无跨域），但逐文件路线完全可用：`api.github.com` 取 `git/trees?recursive=1` + `raw.githubusercontent.com` 取内容，zustand 51 文件并发 8 全成功（5.9 秒），`/rate_limit` 显示 raw 不计 API 配额。因此不开后端、不部署 Function、不建 Secret/PAT、不要 GitHub Token。见 §8 与 PROGRESS §121。
 - [x] ~~**平台事项 3 — 两个 Qoder 账号的进度隔离验证**~~ — **已关闭/不适用，阻塞范围为空**。学习档案只存本机 localStorage，无账号、云同步或跨账号进度；按 `repoId + repoVersion` 隔离。用户操作：无。
 - [ ] **平台事项 4 — 真实运行追踪（C 类面板数据）**：需要 Qoder 产品裁定，当前不属于静态事实产品范围。它只阻塞调用次数、耗时、命中率、队列深度等运行时遥测，**不阻塞结构计数、源码状态迁移、V0.5C 或 V0.5A/B 既定静态路线**。用户操作：维持当前范围则无需操作；若恢复该范围，再单独批准平台沙箱执行方案与 credits，且仍不得把运行时数据冒充静态事实。
 - [x] ~~**第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**~~ — **2026-11-26 CN 已执行关闭**：选定 `preactjs/preact @ 11.2.0`（commit `c95929d`，MIT，四个源码根），生成成功；结构同构性与差异见 §8.35。花费：首跑 schema 失败 4.82 + 重跑 18.39 = **23.21 credits**（高于历史 5.7–9.1 估算，原因是 52.7k 上下文 + challenges 一次返修）。**副作用**：manifest 从 3 仓库变 4，mock `CITATIONS` 仍只覆盖前三仓库（preact 问答应为空引用），J7 不变；新增 preact 的引用表与专项覆盖留待后续/平台真实问答轮。
@@ -392,14 +400,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5A C1 用户复验关闭**，按用户确认把四仓库 CLI 产出的 not-run 骨架与关闭台账入库：
+本轮为 **V0.5C 第一批 1「GitHub 源码获取」用户实测收口**，纯验证与台账轮，业务代码零改动：
 
-- 8 个 `call-graph.json`：`artifacts/{zustand,httpie,fastify,preact}/{commit-short}/call-graph.json` 与对应 `web/public/data/{repo}/call-graph.json`；四组均核对为规范 repoId、完整 commit、not-run、gate not-evaluated、零 edges。
-- `TASKS.md`：C1 标记为已关闭，当前阶段切换至 V0.5C 第一批技术验证。
-- `docs/HANDOFF.md`：更新当前状态、变更、验证证据、顺手发现、下一步与记忆条目。
-- `docs/PROGRESS.md`：追加 §120 记录 C1 关闭，§113/§117/§118/§119 与历史台账不重写。
+- `docs/HANDOFF.md`：顶部快照改为第一批 1 已通过；§1 新增实测结论段；§2 新增 4 条坑（ACAO 不可读、ZIP 无跨域、正则未锚定、gitlink 无 size）；§5 关闭「Function 代理」议题；§6/§7/§8/§9/§10/§11 同步本轮。
+- `docs/PROGRESS.md`：追加 §121，记录 7 项实测的逐项数据、五条关键结论、三个坑、范围变化与下一步；§120 及历史台账不重写。
+- `TASKS.md`：顶部当前阶段更新为「第一批 1 已通过、下一步第一批 2」；R1 的技术验证条目标为已完成并给出实测数值；R2 的 ZIP 解压/依赖门控改为「主路径作废、安全口径转 git 树条目过滤」；C-M2 的关键技术验证清单标注第一批 1 通过。
 
-本轮未修改业务代码、`packages/callgraph`、`packages/schema`/`SCHEMA_VERSION`、既有 pack、functions、`pipeline/.env` 或依赖；未实现 C2 analyzer、未生成真实 edges、未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
+本轮未修改业务代码、`packages/*`、`packages/schema`/`SCHEMA_VERSION`、既有 pack、`call-graph.json`、functions、`pipeline/.env`；未新增或升级任何依赖（`fflate` 批准事项随 ZIP 主路径作废而取消）；未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
 
 ## 7. 决策
 
@@ -409,7 +416,9 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **独立工件**：`RepoAnalysisArtifact` 保存静态结构，`SemanticLayerArtifact` 保存 BYOK 语义；`CallGraphArtifact` 继续独立。冻结 `packages/schema` 不修改。
 - **版本与存储**：导入源码和工件入 IndexedDB；学习档案继续 localStorage，按 `repoId + repoVersion` 隔离；ZIP 无 commit 时使用内容哈希。
 - **获取顺序**：MVP 仅公共 GitHub 仓库，浏览器直连优先；Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均需另行批准。
-- **安全边界**：不执行导入仓库代码；ZIP 防路径穿越/符号链接/解压炸弹；Key 仅内存；失败不自动回退 QCA。
+- **C-R 获取路线（2026-11-27 实测定案，取代「下载 ZIP 并解压」）**：源码获取 = `api.github.com/repos/{o}/{r}/git/trees/{完整 commit sha}?recursive=1` 取清单 + `raw.githubusercontent.com/{o}/{r}/{sha}/{path}` 取内容；不下载归档、不解压、不引入 ZIP 库。理由与数值见 §8。`github.com/…/archive` 与 `codeload` 已实测无法浏览器跨域读取，因此**不再评估 Function 代理**，也不需要 GitHub Token。本地 ZIP 备用入口是否保留待用户裁定；若保留，其解压依赖仍须单独批准。
+- **导入性能与缓存口径（2026-11-27）**：并发上限取 8（实测约 8.6 文件/秒），单仓库导入 6–35 秒、四仓库合计约 85 秒，因此进度反馈与 IndexedDB 结果复用是 C-R2 的必需项而非优化项；重复导入同一 commit 必须用 `ETag`/`If-None-Match` 走 304。API 配额只被元数据与树请求消耗（匿名 60/小时），raw 不计入，故请求预算应按「API 次数」而非「文件数」设限。
+- **安全边界（2026-11-27 改写）**：不执行导入仓库代码；Key 仅内存；失败不自动回退 QCA。**逐文件路线下的过滤规则**：`mode === "120000"` 拒绝（symlink）、`mode === "160000"` 或 `type === "commit"` 跳过（submodule，无 `size` 且不可 raw 取内容）、`type !== "blob"` 一律排除在体积统计之外；路径穿越/绝对路径/NUL/解压炸弹在 git 树中结构性不可能，不再作为断言项，但仍须按体积与扩展名确定性过滤并记录跳过原因与计数。
 - **实施顺序**：先验证并实现 C-R 获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 预留。用户指定两批验证：第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-R/B 可与 V0.5A 并行。
 - **C1 pack 仓库身份**：冻结 `RepoMetaSchema` 只有 `repo.owner/repo.name/repo.commit`，没有 `repo.id`；应用 repoId 的权威来源是 `pipeline/src/repos.ts` 的注册表 `id`，它与 GitHub `owner/name` 并非恒等（httpie 对应 `httpie/cli`）。CLI 复用 `repoById` 校验 pack 身份，并以注册表 `spec.id` 写调用图，不从 `pack.repo.name` 推导 id，也不新增仓库硬编码。四仓库 CLI 已复验通过，C1 关闭；这不改变 C2 analyzer、真实 edges 与准确性门禁仍未完成的事实。
 - **筛选与去重**：GitHub 搜索支持 language/Stars/size；结果展示描述、许可证和兼容性。静态复用键为 repoKey + repoVersion + scopeHash + parserConfigHash；AI 复用键另含 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度，两套缓存独立。
@@ -421,7 +430,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **缓存隔离**：静态分析只按 repo/version/scope/parserConfig 复用；AI 另按 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度复用。换模型或重生成不重复下载/解析。
 - **重新生成**：候选产物通过该功能门禁后才原子替换；失败保留上一次有效工件；成功记录旧/新版本与模型/配置/提示词来源。
 - **功能级解锁与 Agent**：generated 不等于 ready；每个功能独立门禁、发布和失败恢复。源码、索引、本地工具和 BYOK 模型齐备即可真实问答，不等待全部知识生成。
-- **陌生仓库验收**：另选未参与调优的公开 JS/TS/Python 仓库，记录来源/commit/license/scope/覆盖；覆盖大型局部导入、网络中断、预算耗尽、异常目录和 ZIP 安全，禁止硬编码。
+- **陌生仓库验收**：另选未参与调优的公开 JS/TS/Python 仓库，记录来源/commit/license/scope/覆盖；覆盖大型局部导入、网络中断、预算耗尽、异常目录和 git 树条目过滤安全（symlink `120000`、gitlink `160000`、超大文件、非 blob），禁止硬编码。
 - **完成度与恢复**：每仓库/版本/scope 独立显示 ready/generating/partial/not-generated/unsupported/failed；检查点不含 Key，关闭后无后台续跑，重开由用户确认恢复，未知请求重试提示可能重复计费。
 - **三轴验收**：静态分析覆盖、AI 生成质量、实际功能可用性分别签字；配置 Key 只证明连接，不证明完整。
 
@@ -447,6 +456,23 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**V0.5C 第一批 1「GitHub 源码获取」用户浏览器实测（2026-11-27，PROGRESS §121）**：全部由用户在 `http://127.0.0.1:5173` 的 DevTools 控制台执行脚本并回传截图，CN 只做判读；CN 未运行浏览器、CLI、typecheck、build、verify。本地仅用 `node -e` 读取四个 `pack.json` 的 `repo.commit` 以核对 SHA（只读，不属验收）。
+
+| # | 项目 | 端点 | 实测值 | 判定 |
+|---|---|---|---|---|
+| 1 | 仓库元数据 | `api.github.com/repos/pmndrs/zustand` | 200，`full_name=pmndrs/zustand`，`default_branch=main`，`size=8251KB`，`license=MIT`；`ACAO=*`，`Expose-Headers` 含 `X-RateLimit-*` | 通过 |
+| 2 | 关键词搜索 | `api.github.com/search/repositories?q=zustand+language:typescript&per_page=3` | 200，`total_count=20331`，3 条含 language/stars/size/license | 通过 |
+| 3 | tag → 完整 commit | `…/tags` → `…/git/commits/{url}` | 200，`v5.1.0` → `9fed2eb2f3af672da9f7bf694b996df3831fc207` | 通过，与冻结 pack 逐字一致 |
+| 4 | ZIP 归档下载 | `codeload.github.com/pmndrs/zustand/zip/refs/tags/v5.1.0` | `net::ERR_FAILED`；CORS 报错：`ACAO` 值为 `https://render.githubusercontent.com`，不等于来源 | **失败（路线作废）** |
+| 5 | 递归文件树（四仓库） | `api.github.com/repos/{o}/{r}/git/trees/{sha}?recursive=1` | 全 200、`truncated=false`；entries/blobs = zustand 176/144、httpie 314/265、fastify 429/399、preact 359/309；symlink 全 0；over1MB 全 0；maxKB = 219/1019/94/154 | 通过 |
+| 6 | 内容双通道一致性 | `raw.githubusercontent.com` vs `git/blobs` base64 | 3/3 `status=200`、`rawLen===apiLen`、`same=true`；`mode=100644`；`filesOver1MB=[]` | 通过（raw 可用且与 API 逐字节相同） |
+| 7 | 全量拉取 + 额度 | zustand 51 源码文件，并发 8；随后 `/rate_limit` | `ok=51 fail=0`，5.9 秒，0.32MB；`limit=60 remaining=57 used=3` | 通过，**raw 不计入 API 限速** |
+| 7b | gitlink 证据 | preact 树内 `type==="commit"` | `{path:'benchmarks', mode:'160000', size:undefined}` | 必须跳过，不可 raw 取内容 |
+
+**据此定案的 C-R 获取形态**：1 次树请求 + N 次 raw 请求；四仓库源码文件 51/133/305/249（合计 738），按 8.6 文件/秒外推单仓库 6–35 秒、四仓库约 85 秒；API 消耗仅约 1 次/仓库（树）+ 少量元数据/tag 解析，匿名 60/小时足够。Function 代理、GitHub Token、`fflate` 均不需要。
+
+**未验证项（不得当成已通过）**：`tree.truncated=true` 的大仓库降级路径；`mode=120000` symlink 的真实拒绝分支（四预置仓库实测为 0，需另找含符号链接的仓库做负例）；`raw` 的 `ETag`/304 复用；取消/超时/重试与断网恢复；非 ASCII 与含空格路径的 URL 编码；认证态（GitHub Token）下的配额差异；以及第一批 2 的 Worker/WASM 装载与 50,000 行规模内存。
 
 **V0.5C 五项最终细节收口（2026-11-27，纯文档）**：执行方未运行编译/测试/浏览器/provider/平台操作；验收待用户。五项验证顺序已写入 ARCHITECTURE §6A.9：第一批 GitHub 源码获取 → Worker/WASM 解析 → 统一数据适配；第二批结构化演示生成 → 调用图浏览器适配。缓存隔离、单功能生成、失败保留旧工件、独立解锁与陌生仓库验收均只有规划判据，没有运行时通过结论。
 
@@ -1125,7 +1151,12 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 9. 顺手发现
 
-- **V0.5C 当前仅完成规划**：GitHub 浏览器 CORS/重定向/匿名速率、WASM Worker 装载、50,000 行内存/IndexedDB 配额、`DemoScene` 生成契约与调用图浏览器适配均未实测；不得把架构可行性当成运行时通过。
+- **C-M2 的验收范围里「一个 ZIP 导入仓库」已失去技术前提**（2026-11-27）：`TASKS.md:920` 仍写「四预置仓库 + 至少一个 TS/JS 导入仓库 + 一个 Python 导入仓库 + 一个 ZIP 导入仓库」。ZIP 主路径实测作废后，这一项要么改成本地文件夹上传，要么删除。属产品裁定，本轮只标注不改。
+- **`ARCHITECTURE.md` 的 C-R 表述与新实测冲突**（2026-11-27，本轮未改）：架构文档仍按「archive/ZIP 获取 + 解压防护」描述 C-R，且把 Function 代理列为「浏览器直连失败后」的备选。实测结论是「归档失败但逐文件成功，代理不需要」。是否修订架构文档等用户批准后再动。
+- **httpie 最大文件 1019KB，距 1MB 阈值仅 29KB**（2026-11-27 实测）：若把「单文件上限」定成 1MB，httpie 会在阈值边缘通过，而任何同类大文件仓库会随机失败。上限应显式写成可配置项并记录跳过原因，不要依赖刚好没超。
+- **fastify 的源码体量是 zustand 的 6.8 倍**（2256KB vs 330KB，305 vs 51 文件）：免费结构模式若默认全量拉取，fastify/preact 的首次导入体验会明显慢于演示仓库。建议 C-R2 把「先拉 scope 内、scope 外按需」作为默认，而不是先做完缓存再说。
+- **`git/blobs` 的 base64 体积约为原文 1.33 倍**（2026-11-27 由 `rawLen===apiLen` 与两种传输形态推得）：即便 raw 不受 CORS 限制，也不该退回 blobs 通道做全量导入，否则同一份源码多消耗约 1/3 流量和一次解码。
+- **V0.5C 剩余未实测项（2026-11-27 更新）**：GitHub 浏览器 CORS/重定向/匿名速率**已实测**（§8，结论见 PROGRESS §121）；仍未经运行时验证的是 WASM Worker 装载、50,000 行内存/IndexedDB 配额、`DemoScene` 生成契约与调用图浏览器适配。不得把架构可行性当成运行时通过。
 - **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
 - **`ask-check.mjs` 仍是已接受的已知失败**：V0.4 用户全量 verify 为 12/13，发布前仍需收口；本轮未修复。
@@ -1161,9 +1192,9 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **进入 V0.5C 第一批技术验证**：按顺序验证 ① GitHub 搜索/tag/commit/archive 与 ZIP 获取，覆盖 CORS、重定向、匿名速率、路径穿越、符号链接和解压炸弹；② Web Worker + web-tree-sitter/WASM 加载及约 50,000 行规模的内存、耗时和确定性结构输出；③ 预置 pack 与导入结构工件统一映射为 `LearningRepositoryView`，验证 capability 状态、文件级地图/演示/源码/工具与 not-run 调用图不解锁函数级能力。三项关键路径成立后再进入第二批结构化演示与浏览器调用图适配，并据此派发 C-R1/R2。
+1. **第一批 1「GitHub 源码获取」已完成（2026-11-27，§8 / PROGRESS §121）**，下一步是**第一批 2 — Web Worker + web-tree-sitter/WASM**：验证 Vite 下 Worker 与 `.wasm` 装载、多语言 grammar 并行、真实文件级进度、约 50,000 行规模的内存/耗时上限与取消/终止；判据必须能拿到确定性结构输出，不能只证明「能加载」。随后第一批 3 — 预置 pack 与导入结构工件统一映射为 `LearningRepositoryView`，验证 capability 状态、文件级地图/演示/源码/工具与 not-run 调用图不解锁函数级能力。三项关键路径成立后再进入第二批结构化演示与浏览器调用图适配，并据此派发 C-R1/R2。
 2. **随后进入 V0.5C 第一批技术验证**：依次验证 GitHub 源码获取（C-R1/R2）、Worker/WASM 解析（C-B1）、统一数据适配（C-B2）；关键路径成立后，第二批验证结构化演示生成（C-G1/G2）与调用图浏览器适配（C-B1/B2）。
-3. **验证后首批派发 C-R1/R2**：实现筛选搜索/链接/ZIP、元数据与兼容性预检、版本/scope/配置判重、安全获取、确定性过滤、真实进度、有限重试与检查点。ZIP 依赖 `fflate` 的具体版本须先批准；浏览器获取不可用时停下提出 Function 代理方案，不静默加服务端。
+3. **首批派发 C-R1/R2（口径已按实测改写）**：C-R1 = 筛选搜索/仓库链接导入、元数据与兼容性预检、tag/branch → 完整 commit 解析、版本/scope/配置判重；C-R2 = `git/trees?recursive=1` + `raw` 逐文件获取、条目级过滤（`120000` 拒绝、`160000`/非 blob 跳过、体积与扩展名规则）、并发 8、真实进度、`ETag`/304 与 IndexedDB 复用、有限重试与检查点。**不再需要 `fflate` 批准，也不再评估 Function 代理**；若将来出现无法浏览器直连的语言/仓库形态，停下报备，不静默加服务端。本地 ZIP 备用入口是否保留需用户裁定。
 4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
@@ -1172,6 +1203,10 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
+- **2026-11-27 C-R 获取路线定案：不下载 ZIP（PROGRESS §121）**：GitHub 归档（`codeload.github.com/…/zip/…`、`github.com/…/archive/….zip`）经重定向到 `render.githubusercontent.com` 后不提供跨域读取，浏览器 `fetch` 必然失败；正确形态是 `api.github.com/repos/{o}/{r}/git/trees/{完整 sha}?recursive=1` 取清单 + `raw.githubusercontent.com/{o}/{r}/{sha}/{path}` 取内容。raw **不计入** API 限速（实测 51 次 raw 后 `/rate_limit` 仍为 `remaining=57 used=3`），因此匿名 60/小时只约束元数据与树请求。Function 代理、GitHub Token、`fflate` 均不需要；`fflate` 的版本批准事项随 ZIP 主路径作废而取消。
+- **ZIP 安全清单已被 git 树条目过滤取代**：路径穿越、绝对路径、NUL、解压炸弹在 `git/trees` 输出里结构性不可能。现行判据是 `mode === "120000"` 拒绝（symlink）、`mode === "160000"` 或 `type === "commit"` 跳过（gitlink/submodule，实测 preact `benchmarks`，`size=undefined`，不可 raw 取内容）、`type !== "blob"` 排除在体积统计之外。写验证脚本时不要再断言 `Access-Control-Allow-Origin`——跨域响应里该头被浏览器过滤，`headers.get()` 恒为 `null`，放行与否要看请求是否成功解析并读到 body。
+- **源码文件正则必须整体锚定**：`/\.[jt]sx?|\.py$/` 会把 `package.json` 误判成源码（未锚定的 `\.[jt]sx?` 命中 `.json` 前缀）；正确写法 `/\.(ts|tsx|js|jsx|mjs|cjs|py)$/i`。此类误判会把配置文件喂给解析器。
+- **V0.5C 验证进度口径**：第一批 1（GitHub 源码获取）已由用户浏览器实测通过并关闭；第一批 2（Worker/WASM 装载与 50,000 行规模）、第一批 3（统一数据适配）、第二批（结构化演示生成、调用图浏览器适配）仍未实测。不得把「API 可用」当成「解析可用」或「导入体验可用」。
 - **2026-11-27 C1 CLI 身份返修链关闭（PROGRESS §117–§120）**：原 CLI 误读冻结 pack 不存在的 `repo.id`；C1R 以 `repo.name` 修复三个同名仓库但 httpie 失败，证明 app repoId 与 GitHub repo name 不恒等。C1R2 改用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`，并写 `CallGraphArtifact.repo.id=spec.id`。用户复跑四仓库全部通过，8 个 not-run 骨架已提交，C1 关闭。
 - **预置仓库身份口径**：应用 repoId、GitHub `owner/name`、冻结 pack 的 `repo.commit` 是三个不同概念；权威映射来自 `REPOS` 注册表。禁止以 `repo.name` 恒等推断 app id，禁止修改冻结 schema/pack 或为四仓库新增硬编码。C1 关闭仅覆盖契约/身份/not-run 骨架，不覆盖 analyzer、真实 edges 或准确性门禁。
 

@@ -1706,3 +1706,39 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：8 个 `call-graph.json`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。本轮未修改业务代码、既有 pack、schema、functions、`pipeline/.env` 或依赖；未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 继续不纳入提交。
 
 **下一步**：进入 V0.5C 第一批技术验证：GitHub 获取与 ZIP 安全 → Worker/WASM 解析规模 → 预置/导入工件统一适配。三项关键路径成立后开展第二批结构化演示与浏览器调用图适配；C2 继续另行派发。
+
+## 121. V0.5C · 第一批 1「GitHub 源码获取」实测通过，ZIP 主路径实测作废（2026-11-27，Qoder CN，纯验证与台账轮）
+
+**验证方式**：用户在本地 dev 页面（`http://127.0.0.1:5173`）按 CN 给出的脚本在浏览器控制台逐项执行并回传截图；CN 只做结果判读与本地工件 SHA 核对。CN 未运行浏览器/CLI/typecheck/build/verify，未调用平台、provider 或 QCA，未修改业务代码。
+
+**七项实测结果**：
+
+| # | 项目 | 请求 | 结果 |
+|---|---|---|---|
+| 1 | 仓库元数据 | `api.github.com/repos/pmndrs/zustand` | 200，`default_branch=main`，`size=8251KB`，`license=MIT`；`ACAO=*`，限速头在 `Expose-Headers` 内 |
+| 2 | 关键词搜索 | `api.github.com/search/repositories?q=zustand+language:typescript` | 200，`total_count=20331`，返回 3 条含 language/stars/size/license |
+| 3 | tag → commit | `…/tags` + `…/git/commits/{url}` | 200，`v5.1.0` → `9fed2eb2f3af672da9f7bf694b996df3831fc207`，与冻结 pack 逐字一致 |
+| 4 | **ZIP 直连下载** | `codeload.github.com/…/zip/refs/tags/v5.1.0` | **失败**：`net::ERR_FAILED`，重定向到 `render.githubusercontent.com`，其 `ACAO` 只等于自身域名，浏览器拒绝跨域读取 |
+| 5 | 递归文件树 | `api.github.com/repos/{o}/{r}/git/trees/{sha}?recursive=1` | 四仓库全 200、`truncated=false`；zustand 176/144、httpie 314/265、fastify 429/399、preact 359/309 |
+| 6 | 文件内容双通道 | `raw.githubusercontent.com` vs `git/blobs` base64 | 3/3 文件 `status=200`、长度一致、内容逐字节相同；`mode=100644`，无 >1MB 文件 |
+| 7 | 全量拉取与额度 | zustand 51 个源码文件，并发 8 | `ok=51 fail=0`，5.9 秒，0.32MB；随后 `/rate_limit` 为 `limit=60 remaining=57 used=3` |
+
+**关键结论**：
+
+1. **ZIP 主路径不成立**：GitHub 归档下载（`codeload`/`render.githubusercontent.com`）不提供跨域读取，浏览器无法直接取得 ZIP 字节流；`github.com/…/archive/….zip` 走同一链路，结果相同。
+2. **逐文件路径成立且更优**：`git/trees?recursive=1` 一次取全清单 + `raw.githubusercontent.com` 按 commit 取内容，全链路浏览器直连、无需 Function 代理、无需 GitHub Token、无需新依赖。
+3. **raw 不计入 API 限速**：51 次 raw 下载后当前窗口只消耗 3 次 API 配额，即「1 次 API + N 次 raw」。匿名 60 次/小时的限制只约束元数据与树请求。
+4. **性能可接受但必须加缓存**：并发 8 下约 8.6 文件/秒；按四仓库源码文件 51/133/305/249 外推，单仓库导入约 6–35 秒，四仓库合计约 85 秒。导入必须有真实进度与 IndexedDB 结果复用，并用 `ETag`/`If-None-Match` 走 304。
+5. **安全规则由「ZIP 防护」转为「git 树条目过滤」**：路径由 Git 规范化，`..`、绝对路径、NUL、解压炸弹在树里不可能出现；实测 preact 有 1 个 gitlink `{path: 'benchmarks', mode: '160000', size: undefined}`，四仓库 `mode=120000` 符号链接均为 0。规则改为：`mode=120000` 拒绝（symlink）、`mode=160000`/`type=commit` 跳过（submodule，不可 raw 取内容且无 size）、按体积与扩展名确定性过滤并记录原因。
+
+**本轮发现的坑**：
+
+- 跨域响应里 `Access-Control-Allow-Origin` **读不到**（`headers.get()` 恒为 `null`），因为该头不在 CORS 安全响应头清单且未被 `Expose-Headers` 列出。判定 CORS 是否放行要看请求是否成功解析并读到 body，不能看这个头。
+- 源码文件正则必须整体锚定：`/\.[jt]sx?|\.py$/` 因 `\.[jt]sx?` 未锚定结尾，把 `package.json` 等 `.json` 误判为源码（zustand 56 vs 正确的 51）。正确写法 `/\.(ts|tsx|js|jsx|mjs|cjs|py)$/i`。若留进实现，配置文件会被当源码喂给解析器。
+- `git/trees` 的 blob 条目里 `size` 对 gitlink 是 `undefined`，任何按大小限额或求和的逻辑必须先排除 `type!=="blob"`。
+
+**范围变化**：`fflate` 依赖批准事项随 ZIP 主路径作废而取消（本地 ZIP 备用入口是否保留待用户裁定）；Function 代理在当前证据下不需要，仍保持「仅在浏览器直连实测失败后评估」的原口径。
+
+**变更文件**：`docs/PROGRESS.md`、`docs/HANDOFF.md`、`TASKS.md`。本轮零业务代码、零依赖、零 schema、零平台写、零 QCA。`.RepoPilot.qoder.site` 继续不纳入提交。
+
+**下一步**：第一批 2 — Web Worker + WASM（web-tree-sitter）装载与约 50,000 行规模的内存/耗时/确定性输出实测；随后第一批 3 统一数据适配。`docs/ARCHITECTURE.md` 中 C-R 的 ZIP 表述需用户批准后再改。
