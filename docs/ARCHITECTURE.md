@@ -425,10 +425,12 @@ RepoAnalysisArtifact              # 免费结构模式，必需
 SemanticLayerArtifact             # BYOK 完整模式，可选
 - schemaVersion: 1
 - repoId / repoVersion / scopeHash / analysisHash
-- provenance: { kind: 'byok', providerHost, model, generatedAt }
-- modules / graph / learningPath / challenges / answerKey
+- provenance: { kind: 'byok', providerHost, model, generationConfigHash,
+               promptVersion, artifactVersion, granularity, generatedAt }
+- features: { knowledgeCard?, mechanismDemo?, challenges? }
+- modules / graph / learningPath / challenges? / answerKey?
 - demoScenes: DemoSceneContract[]  # 适配现有 web DemoScene，独立于冻结 pack
-- generation: { status, moduleStates, completedModuleIds, failedModuleIds, batches,
+- generation: { status, featureStates, completedFeatures, failedFeatures, batches,
                 budget, usage, stopReason }
 - gate: { structure, citations, dependencies, challenges, demo }
 
@@ -444,7 +446,8 @@ CallGraphArtifact                 # V0.5A，可选
 ### 6A.2A 分析范围、版本与复用键
 
 - GitHub 仓库身份使用规范化 `owner/repo`；移动分支/tag 在预检后解析为完整 commit，下载与 `RepoAnalysisArtifact.repo.commit` 一致。ZIP 无 commit 时按确定性文件清单与内容计算 `contentHash`。
-- 分析复用键为 `repoKey + repoVersion + scopeHash + parserConfigHash`。同仓库不同 commit、ZIP 不同内容或不同子目录均不覆盖旧工件；相同键已有成功工件时提示打开/继续，不重复下载或解析。
+- 静态复用键为 `repoKey + repoVersion + scopeHash + parserConfigHash`。同仓库不同 commit、ZIP 不同内容或不同子目录均不覆盖旧工件；相同键已有成功工件时提示打开/继续，不重复下载或解析。
+- AI 工件复用键为 `analysisHash + model + generationConfigHash + promptVersion + artifactVersion + 功能粒度`。模型、提示词、生成配置或工件版本变化只使对应 AI 缓存失效，不触发源码下载、Worker 解析或 analysisHash 重算。
 - `scopeHash` 由 scopeRoot、纳入/排除规则和确定性文件过滤结果计算；`filterHash` 单独记录规则版本。目录选择、过滤规则或 parserConfig 变化都必须生成新结构工件并重新计算 analysisHash。
 - scope 外 import/reexport 保留 `{ targetPath, outOfScope: true }` 标记，不补造 scope 外文件、符号或依赖节点。影响分析报告区分“已覆盖 scope 内影响”和“scope 外未知”。
 - 子目录范围在所有相关界面显示“局部分析”；`ready` 只表示当前 scope 的适用能力完成，不表示全仓库完成。
@@ -487,24 +490,26 @@ LearningRepositoryView
 - provenance: { analysis, semantic?, callgraph? }
 
 CapabilityStatus = ready | generating | partial | not-generated | unsupported | failed
-ModuleGenerationState = pending | running | generated | gate-failed | ready | failed
+FeatureKind = knowledge-card | mechanism-demo | challenges
+FeatureGenerationState = pending | running | generated | gate-failed | ready | failed
+FeatureGenerationKey = { repoId, repoVersion, scopeHash, moduleId?, feature, artifactVersion }
 ```
 
 约束：
 
 - 现有页面只消费 `LearningRepositoryView`，不直接判断数据来自预置 pack 还是导入工件。
 - 免费模式的结构分组名来自真实目录/文件路径，`summary/details` 不存在时不编造。
-- `get_module_card` 与 `get_architecture` 在无语义层时返回稳定的 `semantic_unavailable`，不把结构分组包装成语义模块卡。
+- `get_module_card` 与 `get_architecture` 按对应语义工件是否 ready 独立返回结果或 `semantic_unavailable`，不把结构分组包装成语义模块卡。源码、索引、依赖和本地 Agent 工具不依赖语义生成；源码、索引、本地工具和用户 BYOK 模型齐备时即可开始真实问答，不等待知识卡、演示、挑战或全仓库完成。
 - `search_symbols/search_code/read_source/get_dependencies` 复用现有核心；入口校验改为分析工件。
 - 挑战页在无 challenges 时显示“该仓库尚未生成学习挑战”，不显示空题卡或假答案。
 - 调用图能力只有 `status=complete` 且 `gate=passed` 才开启；否则只显示文件级依赖。预置仓库的离线 callgraph 与导入仓库的浏览器分析结果分别挂载，不能互相继承能力位。
 - `ready` 是能力事实，不是任务成功口号；`generated` 仅表示模型产物已写入，必须再通过门禁才变为 `ready`。`unsupported` 与 `failed` 有不同原因和恢复入口。
 
-### 6A.3A 逐模块解锁与完成度
+### 6A.3A 功能级解锁与完成度
 
-- 结构 ready 后开放源码、结构地图、结构演示和文件级影响；语义能力按模块门禁通过情况逐步开放，不等待全仓库生成。
-- 模块发布单元包含模块卡、关联 demo steps、learningPath 步骤和 challenges；任何必需门禁失败时该模块保持 gate-failed，已完成其他模块不回锁。
-- 完成面板按 `repoId + repoVersion + scopeHash` 聚合能力状态：所有适用能力 ready 才显示 ready；存在 ready 与可继续生成项时显示 partial；仅结构可用且未启动语义时显示 not-generated；分析器/语言不适用显示 unsupported；生成失败显示 failed。
+- 结构 ready 后开放源码、结构地图、结构演示、文件级影响和可用的本地 Agent 工具；真实问答只额外要求用户提供可用 BYOK 模型。
+- 发布单元是“模块 + 功能”：知识卡、机制演示、挑战题分别生成和过门禁。某功能失败只保持该功能 gate-failed/failed，不阻塞同模块其他 ready 功能，也不阻塞 Agent 或其他模块。
+- 完成面板按 `repoId + repoVersion + scopeHash` 聚合功能状态：所有适用功能 ready 才显示 ready；存在 ready 与可继续生成项时显示 partial；仅结构可用且未启动生成时显示 not-generated；分析器/语言不适用显示 unsupported；生成失败显示 failed。
 - 不支持能力不偷偷计入适用能力分母，但必须单独显示原因；面板不得把 unsupported/failed 折叠为“未生成”。
 
 ### 6A.4 免费结构模式
@@ -538,12 +543,22 @@ ModuleGenerationState = pending | running | generated | gate-failed | ready | fa
 
 1. 复用已有 `RepoAnalysisArtifact`，不重新下载/解析。
 2. 由目录、符号和依赖生成候选模块清单。
-3. 用户选择全部模块或部分模块增量生成。
-4. 按模块分批生成模块卡、机制讲解、关键符号和结构化 `demoScenes`。
-5. 由模块卡和依赖确定性派生学习路径。
-6. 按模块分批生成 choice/judge 挑战、答案、解析和证据。
-7. 每批通过结构、引用、依赖、挑战和演示门禁后写入检查点；该模块才转为 ready。
-8. 基础结构就绪后立即可学习；已 ready 模块立即可学，失败模块可单独重试，不等待其他模块。
+3. 用户选择整仓库、选定模块或学习中的当前模块，并选择知识卡、机制演示、挑战题或其组合；单功能任务不重跑其他已 ready 功能。
+4. 按所选功能分批生成候选模块卡/机制讲解、关键符号和结构化 `demoScenes`；语义学习路径只引用 ready 功能。
+5. 挑战、答案、解析和证据按功能单独生成。
+6. 每个功能先通过自身结构/引用/依赖/挑战或演示门禁，再原子发布并转 ready；引用校验只证明位置，不证明语义正确，内容质量另做抽检。
+7. 基础结构 ready 后立即可学习；每个 ready 功能独立开放，失败功能可单独重试，不等待其他功能或全仓库。
+
+重新生成采用候选版本，不覆盖当前版本：
+
+```text
+select module/feature → generate candidate → validate → atomic commit
+                                  └→ fail: keep last valid artifact
+```
+
+- 候选和当前有效版本分别持有 artifactVersion；校验覆盖契约、引用、依赖/ID 和该功能门禁。
+- 原子提交记录 oldArtifactVersion/newArtifactVersion、model、generationConfigHash、promptVersion；保留有限历史用于追溯和恢复，不无限堆积。
+- 页面显示候选进度，只有提交成功后才替换正式视图；失败显示原因并保留旧工件。
 
 ### 6A.5A 生成预算与实际用量
 
@@ -593,7 +608,7 @@ ImportJob
 ```
 
 - 下载有可靠总字节时显示真实百分比；否则显示不定进度。
-- 解析按文件计数，AI 按模块/请求/批次计数；不定阶段不伪造总百分比。已用时间与当前阶段持续更新，但不伪造 ETA。
+- 解析按文件计数，AI 按模块/功能/请求/批次计数；不定阶段不伪造总百分比。已用时间与当前阶段持续更新，但不伪造 ETA。
 - 取消同时中断 fetch、终止 Worker、AbortController 停止当前模型请求；问答运行与学习会话不受生成取消影响。
 - 每阶段独立超时；自动重试只处理可恢复错误，次数/退避有上限，认证、预算和安全错误立即停止。重试计入请求与 usage 预算。
 - 检查点只保存已完成且通过校验的单元；执行中结果未知不标成功。恢复时重验 repoVersion/scopeHash/analysisHash/parserConfigHash；继续未知请求前提示可能重复计费。
@@ -602,9 +617,9 @@ ImportJob
 
 ### 6A.7 我的仓库与版本管理
 
-- IndexedDB 保存仓库元数据、源码快照、结构工件、语义工件、调用图和导入检查点；学习档案仍按 `repoId + repoVersion` 存 localStorage。
-- 导入仓库的 `repoVersion` 优先使用 commit，无 commit 的 ZIP 使用内容哈希；结构/语义读取再校验 scopeHash、analysisHash 与 parserConfigHash。
-- 支持继续学习、免费升级完整、重新生成失败模块、切换版本/scope、删除和导出恢复；每个仓库/版本/scope 有独立完成面板与恢复入口。
+- IndexedDB 保存仓库元数据、源码快照、结构工件、AI 功能工件、调用图和导入检查点；学习档案仍按 `repoId + repoVersion` 存 localStorage。
+- 导入仓库的 `repoVersion` 优先使用 commit，无 commit 的 ZIP 使用内容哈希；结构读取校验 scopeHash/parserConfigHash，AI 读取另校验 analysisHash、模型/生成配置/提示词/工件版本与功能粒度。
+- 支持继续学习、免费升级完整、重新生成指定模块/功能、切换版本/scope、删除和导出恢复；每个仓库/版本/scope 有独立功能完成面板与恢复入口。重新生成失败不删除当前有效语义工件。
 - IndexedDB 使用事务或临时版本原子切换；配额/事务失败不把部分数据标为成功。损坏、未来 schemaVersion 或哈希不匹配时拒绝挂载并保留旧版本。
 - 导出包不含 API Key、Provider 凭证或会话历史；恢复时重新校验版本、范围、结构和引用。
 - 删除为本地破坏性操作，必须二次确认；不自动删除其他版本或预置仓库。
@@ -623,13 +638,15 @@ ImportJob
 
 以下五项为用户明确指定的验证项，归入现有任务，不另增阶段；其余支撑验证一并列出。全部由用户执行：
 
-| 验证项 | 归属 | 通过证据 |
-|---|---|---|
-| GitHub 源码获取 | R1/R2 | 浏览器 CORS/302、筛选参数、匿名速率、commit 锁定、archive 错误与重复导入复用键 |
-| Worker/WASM 解析 | B1 | Vite Worker WASM 装载、多语言、文件进度、取消、内存/时间超限与确定失败 |
-| 统一数据适配 | B2 | 预置 pack 与结构/语义工件同视图，四工具/两语义工具降级、能力状态和 provenance 不混淆 |
-| 结构化演示生成 | G1/G2 | 现有 `DemoScene` 契约、动作/面板/引用门禁、缺证据降级、逐模块解锁；JSON 端点分别验证 |
-| 调用图浏览器适配 | B1/B2 | 离线分析器可移植性、浏览器准确性/性能门禁、未通过时明确文件级降级，零 AI 静态边 |
+| 批次 | 验证项 | 归属 | 通过证据 |
+|---|---|---|---|
+| 第一批 1 | GitHub 源码获取 | R1/R2 | 浏览器 CORS/302、筛选参数、匿名速率、commit 锁定、archive 错误与重复导入复用键 |
+| 第一批 2 | Worker/WASM 解析 | B1 | Vite Worker WASM 装载、多语言、文件进度、取消、内存/时间超限与确定失败 |
+| 第一批 3 | 统一数据适配 | B2 | 预置 pack 与结构/AI 功能工件同视图，本地/语义工具独立降级、能力状态和 provenance 不混淆 |
+| 第二批 4 | 结构化演示生成 | G1/G2 | 现有 `DemoScene` 契约、动作/面板/引用门禁、缺证据降级、功能级解锁；JSON 端点分别验证 |
+| 第二批 5 | 调用图浏览器适配 | B1/B2 | 离线分析器可移植性、浏览器准确性/性能门禁、未通过时明确文件级降级，零 AI 静态边 |
+
+第一批关键路径成立后才开展第二批。陌生仓库验收另选未参与开发调优的公开 JS/TS/Python 仓库，记录来源、commit/license、scope 与真实覆盖；不得为验收仓库硬编码模块、路径、依赖、答案或演示。大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全负例按真实能力状态验收，不修改测试输入换取通过。
 
 支撑验收还包括：50,000 行在目标浏览器的内存/IndexedDB 配额；IndexedDB 配额/事务失败与哈希不匹配恢复；预算前检查、实际 usage 缺失、取消/超时/有限重试/检查点；页面关闭后无后台续跑。
 
@@ -707,11 +724,13 @@ ImportJob
 | 任意仓库抓取失控 | 公共仓库 MVP、体积/行数/解压上限、子目录、超时取消、只读不执行 |
 | ZIP 路径穿越/解压炸弹 | 条目路径规范化、压缩/解压上限、拒绝符号链接逃逸、内容哈希版本 |
 | 浏览器内存/WASM 性能 | Worker 隔离、分批解析、真实进度、超限缩范围，不静默截断 |
-| BYOK 生成质量不稳定 | 分批生成、结构/引用/依赖/挑战/演示门禁、失败模块重试、质量单独验收 |
+| BYOK 生成质量不稳定 | 功能级分批生成与门禁、失败保留旧工件、原子替换、人工抽检；引用有效不证明语义正确 |
+| AI 重生成重复静态成本 | 静态与 AI 缓存键分离；模型/配置/提示词变化只失效对应 AI 工件 |
+| 单功能失败拖垮学习 | 功能级独立状态与发布；本地 Agent 工具和真实问答不依赖全部语义生成 |
 | 免费模式语义冒充 | 独立 provenance 与能力位；无语义层时禁用模块卡/挑战/机制讲解 |
 | 预算超支/usage 不明 | 请求前估算检查、token/请求/时长硬上限、预算暂停；实际与估算分开，缺失标未知 |
 | 局部分析冒充全仓库 | scopeHash + 覆盖分母 + 跳过原因 + scope 外依赖标记；所有界面显示局部分析 |
-| 工件错版本/跨仓库污染 | repoVersion/scopeHash/analysisHash/parserConfigHash 校验；按仓库/版本/scope 隔离与原子切换 |
+| 工件错版本/跨仓库污染 | repoVersion/scopeHash/analysisHash/parserConfigHash 与 AI provenance 校验；按仓库/版本/scope 隔离与原子切换 |
 
 ---
 

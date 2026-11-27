@@ -1,17 +1,17 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.5C 规划及 11 项补充验收完成**：四阶段/八任务不变，已补齐筛选去重、局部分析、生成预算、结构化演示、逐模块解锁、真实进度恢复、独立完成面板、双 BYOK 链路、安全版本约束、浏览器调用图与三轴验收；本轮未改业务代码）。当前阶段为 **V0.5C 等待技术验证与分批派发**；推荐先做 C-R，再做 C-B，C-G 待结构工件稳定后实施。V0.5A C1 已交付但只有 not-run 骨架，C2+ 未派发。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.5C 规划及五项最终细节收口完成**：四阶段/八任务不变，新增按需单功能生成、静态/AI 缓存隔离、校验后重新生成并保留旧工件、功能级独立解锁与提前 Agent 问答、陌生 JS/TS/Python 仓库泛化验收；规划扩展到此停止）。当前阶段为 **V0.5C 等待用户按指定顺序执行技术验证，再分批派发**；第一批为 GitHub 获取 → Worker/WASM → 统一适配，第二批为结构化演示 → 浏览器函数调用图。V0.5A C1 只有 not-run 骨架，C2+ 未派发。执行方零编译、零测试、零浏览器、零真实 provider、零平台写。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
-> **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。**平台未结 4 条不阻塞 V0.3A 本地开发**；本轮零业务代码、零平台写、零 QCA、零发布。
+> **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。四条历史平台主题均不阻塞 V0.5C 本地验证/开发，真实待选择的是 V0.3B 发布与运行时遥测范围；本轮零业务代码、零平台写、零 QCA、零发布。
 
 ---
 
 ## 1. 此刻状态
 
-**V0.5C 规划及补充验收完成（2026-11-27，纯计划轮，业务代码未改）**：自定义仓库搜索与导入已从可选扩展提升为正式功能，保留 zustand/httpie/fastify/preact 四个预置仓库，新增 GitHub 筛选搜索、链接导入与本地 ZIP 备用入口。四阶段 C-R（获取与预检）、C-B（基础解析与免费体验）、C-G（BYOK 完整生成）、C-M（导入管理与回归验收）及八项任务不变。本轮在原任务内补齐：语言/Stars/体积筛选与描述/许可证/兼容性；commit/contentHash 判重与按版本/scope/配置复用；子目录局部分析与覆盖分母/scope 外依赖；token/请求/超时/取消/有限重试/预算暂停和实际 usage；适配 `DemoScene` 的结构化机制演示与缺证据降级；逐模块门禁通过后解锁；真实阶段/文件/模块/请求/批次、已用时间和关闭后无后台续跑；每仓库六态完成面板；问答/生成共享配置但独立模型与控制；固定版本、ZIP 过滤、Worker 上限、IndexedDB 配额/哈希/隔离和无凭证导出；导入调用图浏览器验证与文件级降级；静态覆盖、AI 质量、实际可用性三轴验收。免费模式交付真实源码、文件/符号索引、文件级依赖地图、确定性 2.5D 结构演示与文件级反向依赖影响；BYOK 完整模式补语义卡、结构化机制演示、学习路径与挑战。独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact` + `LearningRepositoryView` 继续生效，冻结 schema 不动。C-R/B 可与 V0.5A 并行，函数级调用图仍依赖 C2+ 准确性门禁。**执行方未运行编译/测试/浏览器，未调用平台/provider/QCA。**
+**V0.5C 规划及五项最终细节收口完成（2026-11-27，纯计划轮，业务代码未改）**：自定义仓库搜索与导入为正式功能，保留 zustand/httpie/fastify/preact 四个预置仓库。四阶段 C-R（获取与预检）、C-B（基础解析与免费体验）、C-G（BYOK 完整生成）、C-M（导入管理与回归验收）及八项任务不变。此前已补齐筛选去重、局部分析、生成预算、结构化演示、真实进度恢复、六态完成面板、双 BYOK 链路、安全版本约束、浏览器调用图与三轴验收。本轮最后补入：① 整仓库/模块/当前模块的知识卡、2.5D 演示、挑战题可独立按需生成；② 静态缓存与 AI 缓存分离，AI provenance 记录 model/generationConfigHash/promptVersion/artifactVersion/功能粒度；③ 指定模块/功能重新生成采用候选→校验→原子替换，失败保留旧工件；④ 功能级独立 ready，任一功能失败不阻塞其他 ready 功能，源码+索引+本地工具+BYOK 齐备即可真实 Agent 问答；⑤ 未参与调优的公开 JS/TS/Python 仓库泛化验收，覆盖大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全，禁止硬编码验收结果。规划扩展停止；下一步由用户按指定顺序技术验证。免费模式仍为真实源码、文件/符号索引、文件级依赖地图、确定性 2.5D 结构演示与文件级反向依赖影响；BYOK 完整模式补语义卡、机制演示、学习路径与挑战。独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact` + `LearningRepositoryView` 继续生效，冻结 schema 不动。C-R/B 可与 V0.5A 并行，函数级调用图仍依赖 C2+ 准确性门禁。**执行方未运行编译/测试/浏览器，未调用平台/provider/QCA。**
 
 **V0.5A C1 完成（2026-11-27，独立调用图契约与离线 CLI）**：新增 `packages/callgraph/`（@repopilot/callgraph，evidence 源码直出模式，独立 zod 校验，**不 import/不修改 packages/schema**，仅依赖既有 zod）。契约 `CallGraphArtifact`（schemaVersion 1/repo/generator/status not-run|complete|failed/nodes/edges/unresolved/stats/gate）+ `CallGraphNode`/`CallGraphEdge`/`UnresolvedCall`/`CallSite`；resolved 必有 calleeId、possible 必有 calleeCandidates、unresolved 必有 reason（superRefine）；callSite/节点行号正整数且 startLine<=endLine；basis 枚举 ts-symbol/jelly-flow/pycg/pyright；稳定函数 ID `functionNodeId(path,kind,name,startLine)`。新增 `pipeline/src/callgraph.ts` 离线 CLI（`npm run callgraph --workspace=@repopilot/pipeline -- --repo <id>`）：只读 `artifacts/<repo>/<short>/pack.json`，从 pack.symbols 确定性派生 function/class 节点（校验路径/行号存在于 files/source），**不生成任何 edges**、status=not-run、gate=not-evaluated、analyzers=[]、stats 全 0；configHash 用 node:crypto 对确定性配置计算（不含 generatedAt）；输出 `artifacts/<repo>/<short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`；写前校验 pack.repo.id 一致/commit 完整，**已存在非 not-run 输出则停止不覆盖**。不联网/不 clone/不读 .env/不 import QCA/不触发 QCA。pipeline 增 callgraph 脚本与 @repopilot/callgraph 依赖，npm install 更新锁文件。**本项只交付契约与 not-run 骨架 CLI，不实现分析器；执行方未运行 CLI/编译/测试/浏览器，骨架由用户验收时生成。** 未改 schema/SCHEMA_VERSION/既有 pack/functions/.env。
 
@@ -63,7 +63,7 @@
 - **Key 边界**：仅 `web/src/lib/agent/session.ts` 模块内存，刷新清除、一键清除；只发往用户填写的 Base URL（仅 http(s)）；不进 localStorage/URL/日志/提交记录；两级连接测试（聊天 + 无副作用探针工具）。
 - **预算**：工具轮数上限 6（stepCountIs）、单请求 30s（timeout.stepMs）、总运行 90s（独立 AbortController）；达上限返回部分结论并标注。
 - **Provider 限制**：需浏览器 CORS 允许 POST/OPTIONS + Authorization、OpenAI 风格工具调用、流式、AbortSignal；不满足给稳定错误文案（cors/auth/rate_limit/tools_unsupported/context_overflow/timeout 等），不崩溃不回退。
-- **待用户验证**：B5 harness（§8.47，条数以实际输出为准）、全量 `npm run verify`、mobile-overflow 390×844、四仓库示例引用走查、真实 provider 手动清单（CORS 允许/限制、连续追问、大源码截断、90s 总时长、不可信源码 fixture）。平台未结 4 条不阻塞本地验收。
+- **待用户验证**：B5 harness（§8.47，条数以实际输出为准）、全量 `npm run verify`、mobile-overflow 390×844、四仓库示例引用走查、真实 provider 手动清单（CORS 允许/限制、连续追问、大源码截断、90s 总时长、不可信源码 fixture）。平台四主题均不阻塞本地验收，当前状态见 §5。
 
 **V0.3A B5 完成（2026-11-27，浏览器 Agent 兼容性验证 harness，连续执行第 5/6 条）**：新增 `scripts/verify/agent-browser-check.mjs` + `scripts/verify/fixtures/agent-provider.mjs`（本地 OpenAI 兼容 mock provider，按 model 名路由场景，含 CORS 预检）。自管生命周期：build（默认非 mock）→ preview 4173 → provider 8788，Edge 页面跨端口直连真实触发 CORS。覆盖：CORS 预检/聊天流/单工具/多轮工具/非法工具参数/停止 Abort/单请求超时/401/429/不支持工具/上下文超限/Key 仅内存（localStorage/URL/console）/刷新清除/清除按钮/切仓库隔离/全程零 QCA 回退/pageerror 与应用 console error 为 0。判据全部可判伪（无 assert(true)）。测试假 Key 按 scan-secrets 防自匹配约定拆分构造。**执行方未运行脚本**，仅 `node --check` 语法检查 + typecheck×2 + web build（scan-secrets 160 文件 0 命中）。run-all.mjs 未挂载（按任务仅用户要求时挂载）。用户验收命令+预期+红旗见 §8.47。下一条 = B6。
 
@@ -81,7 +81,7 @@
 
 **F1–F4 已交付（2026-11-26，历史状态）**：Function 可部署骨架、auth/DB/coordinator/静态 pack、QCA transport/SSE/dispatch/evidence、AskView 真实模式。详见 §8.43–§8.46 与 PROGRESS §81–§84。其默认真实 Function/QCA 路径将由 B3 调整为可选模式，不得据此认定 BYOK 已完成。
 
-**已签字与平台基线**：L10/L11 已签字，L11 = 8588；preact 11.2.0 工件已生成，用户实测 13/13 脚本 PASS、ask-check 60/60。站点 `repopilot` 仍 private/未发布，backend ready，六表已 apply；平台未结 4 条，不阻塞 V0.3A。历史证据继续保留在 §8 与 PROGRESS。
+**已签字与平台基线**：L10/L11 已签字，L11 = 8588；preact 11.2.0 工件已生成，用户实测 13/13 脚本 PASS、ask-check 60/60。站点 `repopilot` 仍 private/未发布，backend ready，六表已 apply；平台四主题均不阻塞 V0.3A，当前状态见 §5。历史证据继续保留在 §8 与 PROGRESS。
 
 ---
 
@@ -377,31 +377,30 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
 - [x] ~~V0.3 平台四步 — 第一步：建站草稿 + 开 Sites 后端 + 平台 PAT~~ — **2026-11-26 完成（§8.40）**：站点 `repopilot`（host `repopilot-z5tgpx7srge.qoder.zone`，private，未发布）、backend `ready`（database/functions/qoder/storage）、`function_backend`、DB 0 表、`QODER_PAT` 平台托管、credits 0。首跑失败与重试见 §8.39/§8.40。
 - [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
-- [ ] V0.3B 平台收尾：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布，**不阻塞 V0.3A BYOK 本地开发**。DB 已完成（§8.42）；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。QCA 默认关闭；只有用户明确要求启用时才需填 `CLOUD_AGENTS_ORIGIN` 并确认 `qfmodel`。
+- [ ] **平台事项 1 — V0.3B 平台收尾**：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布与可选真实 QCA，**不阻塞 V0.3A BYOK、V0.4 或 V0.5C 本地技术验证/开发**。DB 已完成；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。用户操作：选择是否继续发布，并逐步批准部署、发布及可选 QCA；QCA 默认关闭，启用时才填 `CLOUD_AGENTS_ORIGIN` 并确认模型。Secret/PAT 只在 Site Settings 录入。
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
-- [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **当前 V0.4 不纳入**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」）。2026-11-27 方案进一步收敛为：V0.4 只做本机学习闭环，开放题继续 fixture 参考答案对照 + 用户自评，不做 AI 判分；真实 open 题仍需改冻结 schema 的 `ChallengeType` 与答案键形状并重跑 QCA，继续推迟，不在本轮授权范围。**L3 UI 与 `gradeOpen` 接口已就绪**。
-- [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
-- [x] ~~两个 Qoder 账号的进度隔离验证~~ — **当前 V0.4 不适用**：学习档案只存本机 localStorage，无账号、无云同步、无跨账号进度；隔离口径改为 `repoId + 完整 commit`。
-- [ ] **真实运行追踪（C 类面板数据）需要平台侧插桩**：要像参考站那样显示调用次数、耗时、命中率、队列深度，必须在 Sites Function 沙箱里 clone 仓库后真的跑一遍测试/入口并采集遥测——涉及网络、执行他人代码、credits，属红线 1/4/6 的交叉区。离线包内**没有任何运行时事实来源**，所以 L2.7 只做 A（结构计数）+ B（源码可读的状态迁移），C 层先留桩不渲染。要推进需 Qoder 决定：是否在 V0.3+ 用 Function 跑受限采样，或干脆以「本产品只呈现可溯源的静态事实」作为定位 — Qoder — 阻塞 C 层，**不阻塞 L2.7/L2.8**
+- [x] ~~**平台事项 2 — httpie/fastify 真实 open 挑战题及契约扩展**~~ — **已接受延期，不阻塞当前阶段**。2026-11-22 用户接受 fixture 演示；2026-11-27 进一步确定 V0.4 只做本机学习闭环，开放题继续参考答案对照 + 用户自评。冻结 schema 只有 choice/judge；只有未来恢复真实 open 题时，才需批准 `ChallengeType`/answerKey 形状，并另行授权 QCA 重生成与 credits。用户当前操作：无；维持延期即可。
+- [x] ~~**平台事项 3 — 两个 Qoder 账号的进度隔离验证**~~ — **已关闭/不适用，阻塞范围为空**。学习档案只存本机 localStorage，无账号、云同步或跨账号进度；按 `repoId + repoVersion` 隔离。用户操作：无。
+- [ ] **平台事项 4 — 真实运行追踪（C 类面板数据）**：需要 Qoder 产品裁定，当前不属于静态事实产品范围。它只阻塞调用次数、耗时、命中率、队列深度等运行时遥测，**不阻塞结构计数、源码状态迁移、V0.5C 或 V0.5A/B 既定静态路线**。用户操作：维持当前范围则无需操作；若恢复该范围，再单独批准平台沙箱执行方案与 credits，且仍不得把运行时数据冒充静态事实。
 - [x] ~~**第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**~~ — **2026-11-26 CN 已执行关闭**：选定 `preactjs/preact @ 11.2.0`（commit `c95929d`，MIT，四个源码根），生成成功；结构同构性与差异见 §8.35。花费：首跑 schema 失败 4.82 + 重跑 18.39 = **23.21 credits**（高于历史 5.7–9.1 估算，原因是 52.7k 上下文 + challenges 一次返修）。**副作用**：manifest 从 3 仓库变 4，mock `CITATIONS` 仍只覆盖前三仓库（preact 问答应为空引用），J7 不变；新增 preact 的引用表与专项覆盖留待后续/平台真实问答轮。
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**平台未结 4 条**：① V0.3B Function 草稿/部署 + 发布 + 可选真实 QCA ② open 题契约 ③两账号隔离验证 ④C 层插桩。BYOK 主路径不依赖其中任何一条；Token Plan Lite 只覆盖订阅模型 token，不等于 QCA credits 或平台资源。真实 QCA 即使启用也仍走站点所有者账户与平台托管 `QODER_PAT`。
+**四条历史平台主题的现状**：① V0.3B 收尾仍开放，只阻塞发布/可选 QCA；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测超出当前范围。真正尚待用户选择的是 ① 是否继续发布和 ④ 是否改变产品范围；②③ 无需操作。四条均不阻塞 V0.5C 本地技术验证与开发。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。
 
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
 
-本轮为 **V0.5C 自定义仓库搜索与导入规划及 11 项补充验收**，只修改五份规划/台账文档：
+本轮为 **V0.5C 五项最终细节收口**，只修改五份规划/台账文档：
 
-- `docs/ROADMAP.md`：保留四阶段产品流，补齐筛选/去重、局部分析边界、生成预算与双链路、结构化演示、逐模块解锁、六态完成面板、真实进度恢复、五项关键技术验证和三轴验收。
-- `docs/ARCHITECTURE.md`：扩展 §6A 的范围/复用键、`DemoScene` 适配契约、能力状态、逐模块发布、生成预算/usage、双控制器、导入状态机、IndexedDB 版本/哈希/配额与浏览器调用图边界。
-- `TASKS.md`：在 C-R1/R2、C-B1/B2、C-G1/G2、C-M1/M2 原八项内补齐要求与可判伪验收；未新增阶段或任务编号。
-- `docs/HANDOFF.md`：更新当前阶段、变更、决策、验证证据、下一步与记忆条目。
-- `docs/PROGRESS.md`：追加 §115 纯计划补充轮，§114 及历史台账不重写。
+- `docs/ROADMAP.md`：补当前模块单功能生成、静态/AI 缓存隔离、校验后重新生成、功能级独立解锁、陌生仓库泛化验收和两批验证顺序。
+- `docs/ARCHITECTURE.md`：AI provenance 增加配置/提示词/工件版本与功能粒度；定义独立缓存键、功能状态和候选→校验→原子替换；明确 Agent 不依赖语义生成完成。
+- `TASKS.md`：在 C-R1、C-B1/B2、C-G1/G2、C-M1/M2 原八项内归入五项要求与验收，不新增阶段或任务编号。
+- `docs/HANDOFF.md`：更新当前状态、平台四主题的实际状态/阻塞/用户操作、决策、下一步与记忆条目，纠正“平台未结 4 条”的旧计数。
+- `docs/PROGRESS.md`：追加 §116 最终收口轮，§114/§115 与历史台账不重写。
 
-未改业务代码、`packages/schema`/`SCHEMA_VERSION`、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未新增 ZIP 库；未执行导入仓库代码；未触发 QCA、真实 provider 或平台写。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
+未改业务代码、`packages/schema`/`SCHEMA_VERSION`、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未执行导入仓库代码；未触发 QCA、真实 provider 或平台写。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
 
 ## 7. 决策
 
@@ -412,13 +411,17 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **版本与存储**：导入源码和工件入 IndexedDB；学习档案继续 localStorage，按 `repoId + repoVersion` 隔离；ZIP 无 commit 时使用内容哈希。
 - **获取顺序**：MVP 仅公共 GitHub 仓库，浏览器直连优先；Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均需另行批准。
 - **安全边界**：不执行导入仓库代码；ZIP 防路径穿越/符号链接/解压炸弹；Key 仅内存；失败不自动回退 QCA。
-- **实施顺序**：先 C-R 技术验证与获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 开始预留。C-R/B 可与 V0.5A 并行。
-- **筛选与去重**：GitHub 搜索支持 language/Stars/size；结果展示描述、许可证和兼容性。复用键为 repoKey + repoVersion + scopeHash + parserConfigHash，只有全匹配才复用，版本或子目录不同不得静默合并。
+- **实施顺序**：先验证并实现 C-R 获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 预留。用户指定两批验证：第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-R/B 可与 V0.5A 并行。
+- **筛选与去重**：GitHub 搜索支持 language/Stars/size；结果展示描述、许可证和兼容性。静态复用键为 repoKey + repoVersion + scopeHash + parserConfigHash；AI 复用键另含 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度，两套缓存独立。
 - **局部分析**：scopeRoot/included/excluded/filterHash/scopeHash 与候选/纳入/跳过分母持久化；scope 外依赖显式标记，所有界面标注“局部分析”，ready 仅指当前 scope。
 - **生成控制**：token/请求数/请求与总超时/有限重试独立设限；请求前按估算检查预算，超限暂停；实际 usage 仅采用 provider 回报，缺失标未知。停止不保证供应商零计费。
 - **双 BYOK 链路**：复用 session 的 Base URL/Key/基础模型；Agent 与 Generation 各有模型覆盖、预算、AbortController、重试、错误和 usage，互不改动。Agent 原 6 轮/30s/90s 默认不被隐式修改。
 - **结构化演示**：BYOK 中间结构适配现有 `DemoScene/DemoStep/DemoAction/PanelRow/DemoEvidence`；动作与引用先过门禁，证据不足降级 structural/narration，禁止运行时指标。
-- **逐模块解锁**：generated 不等于 ready；模块卡、演示、路径和挑战门禁通过后原子发布。基础结构可先学，其他模块失败不回锁已完成模块。
+- **按需生成粒度**：整仓库、选定模块、当前模块均能选择知识卡、机制演示、挑战题；单功能任务只生成和计费所选功能，不重跑其他已 ready 功能。
+- **缓存隔离**：静态分析只按 repo/version/scope/parserConfig 复用；AI 另按 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度复用。换模型或重生成不重复下载/解析。
+- **重新生成**：候选产物通过该功能门禁后才原子替换；失败保留上一次有效工件；成功记录旧/新版本与模型/配置/提示词来源。
+- **功能级解锁与 Agent**：generated 不等于 ready；每个功能独立门禁、发布和失败恢复。源码、索引、本地工具和 BYOK 模型齐备即可真实问答，不等待全部知识生成。
+- **陌生仓库验收**：另选未参与调优的公开 JS/TS/Python 仓库，记录来源/commit/license/scope/覆盖；覆盖大型局部导入、网络中断、预算耗尽、异常目录和 ZIP 安全，禁止硬编码。
 - **完成度与恢复**：每仓库/版本/scope 独立显示 ready/generating/partial/not-generated/unsupported/failed；检查点不含 Key，关闭后无后台续跑，重开由用户确认恢复，未知请求重试提示可能重复计费。
 - **三轴验收**：静态分析覆盖、AI 生成质量、实际功能可用性分别签字；配置 Key 只证明连接，不证明完整。
 
@@ -445,7 +448,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 8. 验证证据
 
-**V0.5C 规划及补充轮（2026-11-27，纯文档）**：执行方未运行编译/测试/浏览器；验收待用户。五项关键技术验证已写入 ARCHITECTURE §6A.9：GitHub 源码获取、Worker/WASM 解析、统一数据适配、结构化演示生成、调用图浏览器适配。另有 IndexedDB 配额/哈希恢复、预算/usage、取消/超时/有限重试/检查点和关闭后无后台续跑待用户验证。本轮没有产品功能或运行时通过结论。
+**V0.5C 五项最终细节收口（2026-11-27，纯文档）**：执行方未运行编译/测试/浏览器/provider/平台操作；验收待用户。五项验证顺序已写入 ARCHITECTURE §6A.9：第一批 GitHub 源码获取 → Worker/WASM 解析 → 统一数据适配；第二批结构化演示生成 → 调用图浏览器适配。缓存隔离、单功能生成、失败保留旧工件、独立解锁与陌生仓库验收均只有规划判据，没有运行时通过结论。
 
 **C1（2026-11-27）**：执行方未运行 CLI/编译/测试/浏览器；验收待用户。CLI 用法：`npm run callgraph --workspace=@repopilot/pipeline -- --repo <zustand|httpie|fastify|preact>`，产 not-run 骨架到 `artifacts/<repo>/<short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`。待用户验收：契约 zod 校验、resolved/possible/unresolved 约束、节点 ID 确定性、configHash 排除 generatedAt、不覆盖非 not-run 输出、零 edges/零网络/零 QCA。零真实 provider/QCA、零平台写。
 
@@ -1123,6 +1126,7 @@ node scripts\verify\mobile-overflow-check.mjs
 ## 9. 顺手发现
 
 - **V0.5C 当前仅完成规划**：GitHub 浏览器 CORS/重定向/匿名速率、WASM Worker 装载、50,000 行内存/IndexedDB 配额、`DemoScene` 生成契约与调用图浏览器适配均未实测；不得把架构可行性当成运行时通过。
+- **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
 - **`ask-check.mjs` 仍是已接受的已知失败**：V0.4 用户全量 verify 为 12/13，发布前仍需收口；本轮未修复。
 - **V0.5A C1 不是真实调用图**：没有 analyzer、真实 edges 或准确性门禁结果；导入仓库的函数级能力必须等 C2+，不能用 not-run 骨架冒充。
@@ -1156,13 +1160,13 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **当前 = V0.5C 规划及 11 项补充完成、业务代码未改**：先由用户执行 ARCHITECTURE §6A.9 的五项关键技术验证，重点是 GitHub 浏览器获取、Vite Worker/WASM、统一适配、结构化演示与调用图浏览器适配。
-2. **推荐首批派发 C-R1/R2**：实现筛选搜索/链接/ZIP、元数据与兼容性预检、版本/scope/配置判重、安全获取、确定性过滤、真实进度、有限重试与检查点。ZIP 依赖 `fflate` 的具体版本须先批准；浏览器获取不可用时停下提出 Function 代理方案，不静默加服务端。
-3. **第二批 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。
-4. **随后 C-G1/G2**：C-B 工件稳定后，用 BYOK 生成语义卡、结构化机制演示、学习路径与挑战；独立模型/预算/取消/usage，全部或按模块增量、请求前预算检查、逐模块门禁解锁、检查点与提前学习。
-5. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；三轴验收与用户回归。
+1. **规划已停止扩展，下一步 = 用户技术验证**：第一批依次验证 GitHub 源码获取（C-R1/R2）、Worker/WASM 解析（C-B1）、统一数据适配（C-B2）；关键路径成立后，第二批验证结构化演示生成（C-G1/G2）与调用图浏览器适配（C-B1/B2）。
+2. **验证后首批派发 C-R1/R2**：实现筛选搜索/链接/ZIP、元数据与兼容性预检、版本/scope/配置判重、安全获取、确定性过滤、真实进度、有限重试与检查点。ZIP 依赖 `fflate` 的具体版本须先批准；浏览器获取不可用时停下提出 Function 代理方案，不静默加服务端。
+3. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。
+4. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
+5. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 6. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
-7. **平台未结 4 条**不阻塞本地规划与技术验证；Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布仍逐项确认。
+7. **平台四主题均不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
 
 ## 11. 给 Qoder 的记忆更新
 
@@ -1171,9 +1175,12 @@ node scripts\verify\mobile-overflow-check.mjs
 - **V0.5C 数据契约**：冻结 `packages/schema` 不动；新增独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact`，由 `LearningRepositoryView` 统一适配预置 pack 与导入工件。`CallGraphArtifact` 继续独立，只有 complete + gate passed 才开放函数级能力。
 - **V0.5C 导入与存储**：MVP 仅公共 GitHub 仓库；浏览器直连需先验证 CORS/重定向/匿名速率。源码/工件/检查点入 IndexedDB，学习档案继续 localStorage 按 `repoId + repoVersion` 隔离；ZIP 用内容哈希。支持真实进度、取消、超时、重试、检查点与提前学习。
 - **V0.5C 门控**：ZIP 建议 `fflate` 但具体版本未批准；Function 代理、GitHub Token、云同步/DB、冻结 schema 变更均需另行批准。Key 仅内存，失败不回退 QCA；导入仓库代码不得执行。
-- **2026-11-27 V0.5C 11 项补充（PROGRESS §115）**：不改变四阶段/八任务。R1 负责筛选、兼容性、commit/contentHash 判重；R2 负责安全过滤、真实进度、有限重试、检查点和关闭后无后台续跑；B1 负责 scope/覆盖分母/Worker 上限/调用图适配；B2 负责统一视图与能力六态；G1 负责 token/请求/超时/预算/usage、双链路和 `DemoScene` 生成；G2 负责逐模块门禁解锁与独立恢复；M1 负责六态面板、IndexedDB 配额/哈希/隔离/无凭证导出；M2 负责五项技术验证与三轴验收。
-- **V0.5C 预算与解锁口径**：本地 token/费用仅估算，provider 实际 usage 缺失必须标未知；预计超预算在请求前暂停。模块 generated 不等于 ready，必须门禁通过后原子发布。问答与生成共享配置但独立模型、请求、预算、取消、错误和 usage。
+- **2026-11-27 V0.5C 11 项补充（PROGRESS §115）**：不改变四阶段/八任务。R1 负责筛选、兼容性、commit/contentHash 判重；R2 负责安全过滤、真实进度、有限重试、检查点和关闭后无后台续跑；B1 负责 scope/覆盖分母/Worker 上限/调用图适配；B2 负责统一视图与能力六态；G1 负责 token/请求/超时/预算/usage、双链路和 `DemoScene` 生成；G2 负责功能级门禁解锁与独立恢复；M1 负责六态面板、IndexedDB 配额/哈希/隔离/无凭证导出；M2 负责五项技术验证与三轴验收。
+- **V0.5C 预算与解锁口径**：本地 token/费用仅估算，provider 实际 usage 缺失必须标未知；预计超预算在请求前暂停。功能 generated 不等于 ready，必须各自门禁通过后原子发布。问答与生成共享配置但独立模型、请求、预算、取消、错误和 usage。
 - **V0.5C 范围与完成度口径**：子目录是局部分析，必须显示 scope、覆盖分母、跳过原因与 scope 外依赖。完成面板按仓库/版本/scope 独立区分 ready/generating/partial/not-generated/unsupported/failed；AI Key 配置成功不是完整或质量证明。
+- **2026-11-27 V0.5C 五项最终收口（PROGRESS §116，规划到此停止）**：① G1/G2 支持整仓库/模块/当前模块的知识卡、机制演示、挑战题独立生成；② R1/B1/G1 分离静态与 AI 缓存，AI 记录 model/generationConfigHash/promptVersion/artifactVersion/功能粒度；③ G2/M1 指定功能重新生成先校验再原子替换，失败保留旧工件；④ B2/G2 功能独立 ready，单功能失败不阻塞其他功能，源码+索引+本地工具+BYOK 齐备即可真实问答；⑤ M2 用未参与调优的公开 JS/TS/Python 仓库做泛化与异常验收，禁止硬编码。
+- **V0.5C 验证顺序**：第一批 GitHub 获取→Worker/WASM→统一适配；第二批结构化演示→浏览器函数调用图。技术验证由用户执行；通过后再分批派发，未经确认不改业务代码、不消耗 QCA。
+- **平台四主题状态（2026-11-27 纠正）**：V0.3B 收尾仍开放但只阻塞发布/可选 QCA；真实 open 题已接受延期；两账号隔离已关闭/不适用；运行时遥测不在当前范围。四主题均不阻塞 V0.5C；继续当前路线只需用户执行本地技术验证，无需平台操作。
 
 - **2026-11-27 R5/R6 登记并开放 V0.3B 本地连续执行**：V0.3A 实测两处遗留不是产品功能缺失。R5 仅豁免 ask-check 的精确占位 URL；R6 是 DeepSeek 官方支持 Tool Calls、连接探针的强制 `tool_choice` 与默认思考模式冲突，需仅对 `api.deepseek.com` 探针关闭思考并区分 `tool_probe_conflict` 与 `tools_unsupported`，真实问答默认思考/auto 工具不改。用户授权 S1A/S1B 本地实现，但 V0.3A 签字、平台写、发布与 QCA 仍分别门控。
 - **2026-11-27 R5/R6/S1A/S1B CN 复核结论（PROGRESS §104）**：R5/R6 静态通过，用户回传 DeepSeek 复测正常回答；S1A 因 ask-check 独立 gotoApp/J6 tab=5 未同步而阻断，S1B 首页统计失败态缺口需 S1AR 一并补。执行方前四轮跑 scan-secrets 属流程违规；**用户 2026-11-27 再收紧为执行方零编译、零测试，后续不认任何执行方自跑结果**。用户随后明确授权 CN 直接修复，S1AR 已完成并通过编译门槛、待用户测试（PROGRESS §105）；平台门控仍不放行。

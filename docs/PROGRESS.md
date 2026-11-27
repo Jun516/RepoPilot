@@ -1632,3 +1632,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改业务代码、冻结 schema、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
 
 **验证边界**：执行方未运行编译/测试/浏览器，未调用平台、真实 provider 或 QCA；验收待用户。下一步先完成五项技术验证，再派发 C-R1/R2；浏览器获取不可用、ZIP 依赖、Function 代理或核心能力降级仍需逐项批准。
+
+## 116. V0.5C · 五项最终细节收口与平台状态澄清（2026-11-27，Qoder CN，纯文档轮）
+
+**范围裁定**：用户认可 `a31c275` 与既有四阶段/八任务，不再扩大整体功能范围。本轮只把五项细节归入现有 C-R/C-B/C-G/C-M，规划扩展到此停止；业务代码未改。
+
+**五项要求与归属**：① 按需生成粒度归 C-G1/G2——整仓库、选定模块、当前模块可独立生成知识卡、机制演示或挑战题，单功能只请求和计费所选范围；② 缓存隔离归 C-R1/C-B1/C-G1——静态键为 repo/version/scope/parserConfig，AI 键另含 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度，换模型或重生成不重复下载/解析；③ 质量与重新生成归 C-G2/C-M1——候选产物先过功能门禁再原子替换，失败保留旧有效工件，成功记录版本与来源，引用位置有效不证明语义正确；④ 功能独立解锁归 C-B2/C-G2——每个功能独立状态/门禁/发布，单个失败不阻塞其他 ready 功能，源码+索引+本地工具+BYOK 齐备即可真实 Agent 问答；⑤ 陌生仓库泛化归 C-M2——另选未参与调优的公开 JS/TS/Python 仓库，覆盖大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全，禁止硬编码验收结果。
+
+**契约修正**：`SemanticLayerArtifact` 从模块级状态扩展为功能级状态和 provenance；`LearningRepositoryView` 可暴露部分 ready 功能；新增静态/AI 独立缓存键与“候选→校验→原子提交/失败保留旧件”流程。预置 pack、导入结构工件和 AI 功能工件仍由统一适配层消费，冻结 `packages/schema`/`SCHEMA_VERSION` 不动。
+
+**用户指定验证顺序**：第一批 GitHub 源码获取（R1/R2）→ Worker/WASM 解析（B1）→ 统一数据适配（B2）；第一批关键路径成立后开展第二批结构化演示生成（G1/G2）→ 调用图浏览器适配（B1/B2）。均归入现有任务，由用户执行。
+
+**平台四主题澄清**：① V0.3B Function/部署/发布/可选 QCA 仍开放，只阻塞发布与可选 QCA；② 真实 open 题已接受延期，当前无需操作；③ 两账号进度隔离已关闭/不适用，因为学习档案仅本机 localStorage；④ 真实运行时遥测超出当前静态事实范围，只阻塞该可选能力。四主题均不阻塞 V0.5C 本地验证/开发；真正待用户选择的是是否继续发布、是否改变运行时遥测范围。纠正 HANDOFF 旧“平台未结 4 条”计数。
+
+**变更文件**：`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改业务代码、冻结 schema、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
+
+**验证边界**：执行方未运行编译/测试/浏览器/provider/平台操作，未消耗 QCA credits；验收待用户。下一步按上述顺序技术验证，再分批派发，不继续扩展规划。
