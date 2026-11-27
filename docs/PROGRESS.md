@@ -1586,3 +1586,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **用户复测**：`node scripts\verify\layout-overlap-check.mjs` 18/18 PASS（zustand/httpie/fastify 标签压节点均为 0，httpie 移动端 390/390 无溢出）；`npm run typecheck --workspace=@repopilot/web` 与 `npm run build --workspace=@repopilot/web` 成功，build 附带 scan-secrets 166 文件 0 命中；全量 `npm run verify` 12/13，唯一失败为已接受的 `ask-check.mjs`。用户据此授权提交 A3R 并进入 V0.5。
 
 **下一步**：提交 A3R 与台账，然后进入 V0.5A/B 规划。V0.4 功能走查未单独回传，不据此标记完整签字；`ask-check.mjs` 保留为发布前必须收口的已知问题。
+
+## 113. V0.5A · C1 独立调用图契约与离线 CLI（2026-11-27，订阅模型执行）
+
+**做了什么**：新增 `packages/callgraph/`（@repopilot/callgraph，evidence 源码直出，独立 zod 契约，不 import/不修改 schema，仅依赖既有 zod）：CallGraphArtifact/CallGraphNode/CallGraphEdge/UnresolvedCall/CallSite + stats/gate/generator/status，resolved 必有 calleeId、possible 必有 calleeCandidates、unresolved 必有 reason（superRefine），行号正整数且 startLine<=endLine，basis 枚举，稳定 `functionNodeId(path,kind,name,startLine)`。新增 `pipeline/src/callgraph.ts` 离线 CLI（`npm run callgraph --workspace=@repopilot/pipeline -- --repo <id>`）：只读 artifacts pack.json，从 pack.symbols 派生 function/class 节点（校验 files/source 路径行号），零 edges、status not-run、gate not-evaluated、analyzers []、stats 全 0；configHash 用 node:crypto 对确定性配置（不含 generatedAt）；输出 artifacts 与 web/public/data 两处 call-graph.json；写前校验 repo.id/commit，已存在非 not-run 输出停止不覆盖。pipeline 增脚本/依赖/tsconfig include，npm install 更新锁文件。
+
+**关键证据**：不联网/不 clone/不读 .env/不 import QCA/不触发 QCA；不实现分析器、不生成真实调用边；禁止把文件 import/reexport 边转函数调用边（契约层无此路径）。未改 schema/SCHEMA_VERSION/既有 pack/functions/.env，未新增外部依赖。
+
+**验证边界**：执行方未运行 CLI/编译/测试/浏览器；验收待用户。not-run 骨架由用户运行 CLI 生成；契约约束/ID 确定性/configHash/不覆盖保护待用户验收。
+
+**下一步**：C1 已独立 commit，停下待用户验收。C2（分语言分析器）未派发，不继续。

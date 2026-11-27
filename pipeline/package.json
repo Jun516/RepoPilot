@@ -6,9 +6,11 @@
   "scripts": {
     "index": "tsx src/index.ts",
     "validate": "tsx src/validate.ts",
+    "callgraph": "tsx src/callgraph.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@repopilot/callgraph": "*",
     "@repopilot/evidence": "*",
     "@repopilot/schema": "*",
     "jsdom": "^29.1.1",

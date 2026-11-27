@@ -6,5 +6,5 @@
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "../packages/schema/src", "../packages/evidence/src"]
+  "include": ["src", "../packages/schema/src", "../packages/evidence/src", "../packages/callgraph/src"]
 }

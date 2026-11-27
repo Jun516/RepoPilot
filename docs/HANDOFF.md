@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.4 A1–A4 已交付，A3R 地图标签重叠已由 CN 按用户一次性授权修复并通过用户复测**：mastery 纯函数包 + 本机档案存储 + 地图掌握度/错题复习 + 首页档案推荐/导出/清空）。当前阶段为 **V0.5A/B 规划**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.5A C1 完成**：独立 @repopilot/callgraph 契约 + pipeline 离线 callgraph CLI，只产 not-run 骨架，不实现分析器/不生成真实调用边）。当前阶段为 **V0.5A 调用图地基（C1 已交付，C2+ 未派发）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.5A C1 完成（2026-11-27，独立调用图契约与离线 CLI）**：新增 `packages/callgraph/`（@repopilot/callgraph，evidence 源码直出模式，独立 zod 校验，**不 import/不修改 packages/schema**，仅依赖既有 zod）。契约 `CallGraphArtifact`（schemaVersion 1/repo/generator/status not-run|complete|failed/nodes/edges/unresolved/stats/gate）+ `CallGraphNode`/`CallGraphEdge`/`UnresolvedCall`/`CallSite`；resolved 必有 calleeId、possible 必有 calleeCandidates、unresolved 必有 reason（superRefine）；callSite/节点行号正整数且 startLine<=endLine；basis 枚举 ts-symbol/jelly-flow/pycg/pyright；稳定函数 ID `functionNodeId(path,kind,name,startLine)`。新增 `pipeline/src/callgraph.ts` 离线 CLI（`npm run callgraph --workspace=@repopilot/pipeline -- --repo <id>`）：只读 `artifacts/<repo>/<short>/pack.json`，从 pack.symbols 确定性派生 function/class 节点（校验路径/行号存在于 files/source），**不生成任何 edges**、status=not-run、gate=not-evaluated、analyzers=[]、stats 全 0；configHash 用 node:crypto 对确定性配置计算（不含 generatedAt）；输出 `artifacts/<repo>/<short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`；写前校验 pack.repo.id 一致/commit 完整，**已存在非 not-run 输出则停止不覆盖**。不联网/不 clone/不读 .env/不 import QCA/不触发 QCA。pipeline 增 callgraph 脚本与 @repopilot/callgraph 依赖，npm install 更新锁文件。**本项只交付契约与 not-run 骨架 CLI，不实现分析器；执行方未运行 CLI/编译/测试/浏览器，骨架由用户验收时生成。** 未改 schema/SCHEMA_VERSION/既有 pack/functions/.env。
 
 **V0.4 A4 完成（2026-11-27，学习档案推荐导出清空，A1–A4 全部关闭）**：`HomeView.tsx` 增本机学习档案面板——当前 `repoId@commit`、unseen/learning/mastered 数量（unseen 按 pack 模块总数减已学习/已掌握复算）、待复习错题数、薄弱模块（learning 或有 pending）、下一步推荐（recommendNextModule，理由「有 N 道待复习错题/已学习但未达到掌握门槛/学习路径下一步」随档案重算）；推荐与薄弱按钮复用 `selectModule + setView('map')`。导出当前仓库档案 JSON（format/version/repoId/完整 repoVersion/exportedAt/modules/attempts），Blob 下载不发网络、不含 Key，文件名含 repoId+commit 前 7 位。清空二次确认（inline 确认/取消），只清当前仓库版本。状态齐备：无数据空态、仅本次页面有效（memory）、持久化已停用（disabled，保护原值）、全部掌握完成态。styles 增档案面板样式 + 移动端 2 列统计。未新增 ProfileView/顶级 tab；开放题自评不改 mastery；无学习进度云端请求。**执行方未运行编译/测试/浏览器；验收待用户。**
 
@@ -389,14 +391,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.4 A4 学习档案推荐导出清空 + A3R 地图标签重叠定向修复**（A1/A2/A3 见 PROGRESS §108/§109/§110，S1AR 见 §105，V0.4 拆解见 §106，纪律见 §107，A3R 见 §112）：
+本轮为 **V0.5A C1 独立调用图契约与离线 CLI**（V0.4 A1–A4/A3R 见 PROGRESS §108–§112）：
 
-- `web/src/components/HomeView.tsx`：本机学习档案面板（统计/薄弱/推荐/导出/清空 + 无数据/仅内存/停用/全掌握状态）。
-- `web/src/styles.css`：档案面板样式 + 移动端 2 列统计。
-- `web/src/components/MapView.tsx`：A3R 将 `.node-mastery` 从独立纵向行移入既有 `.module-node-head`，保留状态圆点与文字，无档案仍显示「暂无学习数据」；作答次数改为 `title` 提示，不再增加节点高度。
-- `web/src/styles.css`：A3R 将掌握度徽标改为紧凑 `inline-flex`，节点头部保持单行并缩小 gap；删除 `.node-mastery-count`，错题复习样式不变。
+- 新建 `packages/callgraph/package.json`、`tsconfig.json`、`src/index.ts`（@repopilot/callgraph，独立 zod 契约 + functionNodeId；不 import schema）。
+- 新建 `pipeline/src/callgraph.ts`（离线 CLI，只读 pack.json 产 not-run 骨架，无 edges/无网络/无 QCA）。
+- `pipeline/package.json`：增 `callgraph` 脚本与 `@repopilot/callgraph` 依赖；`pipeline/tsconfig.json` include 增 callgraph/src；`package-lock.json` 经 npm install 更新。
 
-复用既有 selectModule/setView/clearLearningProfile（A2）；未新增 ProfileView/顶级 tab；未改 schema/SCHEMA_VERSION/artifacts/functions/.env；未新增外部依赖；导出 Blob 不发网络、不含 Key；无学习进度云端请求；未平台写、未真实 provider/QCA。执行方未运行编译/测试/浏览器。
+未改 `packages/schema`/`SCHEMA_VERSION`、artifacts 既有 pack、web/public/data 既有 pack、functions、pipeline/.env；未新增外部依赖（仅既有 zod + 本地 workspace 包）；未实现分析器、未生成真实调用边；未联网/clone/QCA/平台写/真实 provider。执行方未运行 CLI/编译/测试/浏览器。
 
 ## 7. 决策
 
@@ -422,6 +423,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**C1（2026-11-27）**：执行方未运行 CLI/编译/测试/浏览器；验收待用户。CLI 用法：`npm run callgraph --workspace=@repopilot/pipeline -- --repo <zustand|httpie|fastify|preact>`，产 not-run 骨架到 `artifacts/<repo>/<short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`。待用户验收：契约 zod 校验、resolved/possible/unresolved 约束、节点 ID 确定性、configHash 排除 generatedAt、不覆盖非 not-run 输出、零 edges/零网络/零 QCA。零真实 provider/QCA、零平台写。
 
 **A4（2026-11-27）**：执行方未运行编译/测试/浏览器；验收待用户。推荐可解释且随档案重算、导出不含 Key、清空不影响其他仓库、开放题自评不改 mastery、无学习进度云端请求、1440×900/390×844 完整与键盘焦点、无数据/仅内存/停用/全掌握状态等口径待用户验收。零真实 provider/QCA、零平台写。
 
