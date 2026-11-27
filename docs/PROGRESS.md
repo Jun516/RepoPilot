@@ -1596,3 +1596,23 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行 CLI/编译/测试/浏览器；验收待用户。not-run 骨架由用户运行 CLI 生成；契约约束/ID 确定性/configHash/不覆盖保护待用户验收。
 
 **下一步**：C1 已独立 commit，停下待用户验收。C2（分语言分析器）未派发，不继续。
+
+## 114. V0.5C · 自定义仓库搜索与导入规划与任务交接（2026-11-27，Qoder CN，纯文档轮）
+
+**产品决定**：V0.5C 从可选扩展提升为正式功能。保留 zustand、httpie、fastify、preact 四个预置仓库，新增 GitHub 关键词搜索、仓库链接导入与本地 ZIP 备用入口。导入前展示版本、语言、规模、许可证、分析范围与双模式差异；大型仓库允许子目录分析。
+
+**四阶段拆解**：C-R 仓库获取与预检（R1 搜索/链接/ZIP 与预检，R2 安全获取/进度/检查点）；C-B 基础解析与免费体验（B1 Worker/WASM 与独立结构工件，B2 统一适配层与结构地图/演示/源码/Agent/文件级影响）；C-G BYOK 完整生成（G1 语义层生成器，G2 增量批次/检查点/质量门禁）；C-M 导入管理与回归（M1 我的仓库/版本/导出恢复，M2 统一验收矩阵）。C-R/B 可与 V0.5A 并行；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 开始预留。
+
+**模式边界**：免费结构模式提供真实源码、文件/符号索引、文件级 import/reexport 依赖地图、确定性 2.5D 结构演示和文件级反向依赖影响。BYOK 完整模式补充语义模块卡、机制讲解、学习路径、choice/judge 挑战与答案解析；功能覆盖与内容质量分别验收。基础结构就绪后可提前学习，语义分批到达，失败模块可单独重试。
+
+**架构结论**：不修改冻结 `packages/schema`/`SCHEMA_VERSION`。新增独立 `RepoAnalysisArtifact` 与 `SemanticLayerArtifact`，由 `@repopilot/repository` 的 `LearningRepositoryView` 统一适配预置 pack 和导入工件；`CallGraphArtifact` 继续独立。导入源码、工件和检查点使用 IndexedDB，学习档案继续 localStorage 按 `repoId + repoVersion` 隔离；ZIP 无 commit 时使用内容哈希。
+
+**源码复用评估**：现有 CodePane/CitationChip、六个确定性工具核心、BYOK provider/session/tool-loop、完整 pack 视图与学习档案可复用。需要技术改造的是浏览器仓库获取、安全 ZIP、Web Worker/WASM、结构工件与工具入口、结构地图/演示、IndexedDB 和 BYOK 语义生成。`pipeline/src/parse.ts` 的 AST 遍历思路可移植，但 Node `fs/path/Buffer/require.resolve` 必须浏览器化；`buildScene.ts` 当前依赖 `learningPath.steps`，免费模式需新增确定性结构步骤；`SourceView.tsx` 的 `src/vanilla.ts` 默认路径需移除。
+
+**待技术验证**：GitHub 搜索/archive 的浏览器 CORS、302 重定向、匿名速率与错误响应；web-tree-sitter 在 Vite Worker 中的 WASM 装载与多语言解析；50,000 行源码在目标浏览器的内存、解析耗时和 IndexedDB 配额；纯结构工件上的工具降级；结构分组驱动 MapView/DemoEngine；BYOK 结构化输出与批次恢复。以上均未在本轮实测。
+
+**依赖与批准边界**：ZIP 建议 `fflate`，具体版本须用户批准；IndexedDB 优先原生 API。Function 代理、GitHub Token、云同步/DB、冻结 schema 变更均需另行批准。MVP 仅公共 GitHub 仓库；Key 仅页面内存；不执行导入仓库代码；不消耗站点所有者 QCA；模型失败不自动回退 QCA。
+
+**变更文件**：`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改业务代码、冻结 schema、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
+
+**验证边界**：执行方未运行编译/测试/浏览器，未调用平台、真实 provider 或 QCA；验收待用户。下一步先完成技术验证，再派发 C-R1/R2，不直接进入 C-G。

@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.5A C1 完成**：独立 @repopilot/callgraph 契约 + pipeline 离线 callgraph CLI，只产 not-run 骨架，不实现分析器/不生成真实调用边）。当前阶段为 **V0.5A 调用图地基（C1 已交付，C2+ 未派发）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.5C 规划完成**：自定义仓库搜索与导入已提升为正式产品功能，完成四阶段路线图、技术架构与任务拆解；本轮未改业务代码）。当前阶段为 **V0.5C 等待技术验证与分批派发**；推荐先做 C-R，再做 C-B，C-G 待结构工件稳定后实施。V0.5A C1 已交付但只有 not-run 骨架，C2+ 未派发。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.5C 规划完成（2026-11-27，纯计划轮，业务代码未改）**：自定义仓库搜索与导入已从可选扩展提升为正式功能，保留 zustand/httpie/fastify/preact 四个预置仓库，新增 GitHub 搜索、链接导入与本地 ZIP 备用入口。拆为 C-R（获取与预检）、C-B（基础解析与免费体验）、C-G（BYOK 完整生成）、C-M（导入管理与回归验收）四阶段。免费模式交付真实源码、文件/符号索引、文件级依赖地图、确定性 2.5D 结构演示与文件级反向依赖影响；BYOK 完整模式补充语义模块卡、机制讲解、学习路径与挑战，功能覆盖和内容质量分开验收。已确定独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact` + `LearningRepositoryView` 统一适配层，避免修改冻结 schema 或把 BYOK 冒充 QCA。导入任务采用真实阶段进度、取消、超时、重试与检查点；源码/结构工件入 IndexedDB，学习档案继续 localStorage。C-R/B 可与 V0.5A 并行，函数级调用图仍依赖 C2+ 准确性门禁。**执行方未运行编译/测试/浏览器，未调用平台/provider/QCA。**
 
 **V0.5A C1 完成（2026-11-27，独立调用图契约与离线 CLI）**：新增 `packages/callgraph/`（@repopilot/callgraph，evidence 源码直出模式，独立 zod 校验，**不 import/不修改 packages/schema**，仅依赖既有 zod）。契约 `CallGraphArtifact`（schemaVersion 1/repo/generator/status not-run|complete|failed/nodes/edges/unresolved/stats/gate）+ `CallGraphNode`/`CallGraphEdge`/`UnresolvedCall`/`CallSite`；resolved 必有 calleeId、possible 必有 calleeCandidates、unresolved 必有 reason（superRefine）；callSite/节点行号正整数且 startLine<=endLine；basis 枚举 ts-symbol/jelly-flow/pycg/pyright；稳定函数 ID `functionNodeId(path,kind,name,startLine)`。新增 `pipeline/src/callgraph.ts` 离线 CLI（`npm run callgraph --workspace=@repopilot/pipeline -- --repo <id>`）：只读 `artifacts/<repo>/<short>/pack.json`，从 pack.symbols 确定性派生 function/class 节点（校验路径/行号存在于 files/source），**不生成任何 edges**、status=not-run、gate=not-evaluated、analyzers=[]、stats 全 0；configHash 用 node:crypto 对确定性配置计算（不含 generatedAt）；输出 `artifacts/<repo>/<short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`；写前校验 pack.repo.id 一致/commit 完整，**已存在非 not-run 输出则停止不覆盖**。不联网/不 clone/不读 .env/不 import QCA/不触发 QCA。pipeline 增 callgraph 脚本与 @repopilot/callgraph 依赖，npm install 更新锁文件。**本项只交付契约与 not-run 骨架 CLI，不实现分析器；执行方未运行 CLI/编译/测试/浏览器，骨架由用户验收时生成。** 未改 schema/SCHEMA_VERSION/既有 pack/functions/.env。
 
@@ -391,15 +393,26 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5A C1 独立调用图契约与离线 CLI**（V0.4 A1–A4/A3R 见 PROGRESS §108–§112）：
+本轮为 **V0.5C 自定义仓库搜索与导入规划与任务交接**，只修改五份规划/台账文档：
 
-- 新建 `packages/callgraph/package.json`、`tsconfig.json`、`src/index.ts`（@repopilot/callgraph，独立 zod 契约 + functionNodeId；不 import schema）。
-- 新建 `pipeline/src/callgraph.ts`（离线 CLI，只读 pack.json 产 not-run 骨架，无 edges/无网络/无 QCA）。
-- `pipeline/package.json`：增 `callgraph` 脚本与 `@repopilot/callgraph` 依赖；`pipeline/tsconfig.json` include 增 callgraph/src；`package-lock.json` 经 npm install 更新。
+- `docs/ROADMAP.md`：V0.5C 提升为正式产品功能；明确产品流程、四个子阶段、免费/BYOK 能力矩阵、预检、进度恢复、验收与部署限制。
+- `docs/ARCHITECTURE.md`：新增 §6A，记录源码复用边界、独立结构/语义工件、统一 `LearningRepositoryView`、导入状态机、IndexedDB、获取安全、技术验证前置与实施顺序。
+- `TASKS.md`：新增 C-R1/R2、C-B1/B2、C-G1/G2、C-M1/M2 八项任务及验收口径；J1 暂缓；顶部和底部明确执行方零编译、零测试、零浏览器。
+- `docs/HANDOFF.md`：更新当前阶段、变更、决策、验证证据、下一步与记忆条目。
+- `docs/PROGRESS.md`：追加 §114 纯计划轮，保留历史台账不重写。
 
-未改 `packages/schema`/`SCHEMA_VERSION`、artifacts 既有 pack、web/public/data 既有 pack、functions、pipeline/.env；未新增外部依赖（仅既有 zod + 本地 workspace 包）；未实现分析器、未生成真实调用边；未联网/clone/QCA/平台写/真实 provider。执行方未运行 CLI/编译/测试/浏览器。
+未改业务代码、`packages/schema`/`SCHEMA_VERSION`、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未新增 ZIP 库；未执行导入仓库代码；未触发 QCA、真实 provider 或平台写。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
 
 ## 7. 决策
+
+- **V0.5C 正式化**：自定义仓库导入与四个预置仓库并列，属于正式产品功能，不再是可选扩展。
+- **双模式**：免费结构模式默认可用；BYOK 完整模式可选。免费模式明确标注 structure-only，不伪造语义卡、挑战或运行时数据。
+- **统一适配层**：新增 `@repopilot/repository`，预置 pack 与导入工件都映射为 `LearningRepositoryView`，页面按 capabilities 渲染，避免两套前端。
+- **独立工件**：`RepoAnalysisArtifact` 保存静态结构，`SemanticLayerArtifact` 保存 BYOK 语义；`CallGraphArtifact` 继续独立。冻结 `packages/schema` 不修改。
+- **版本与存储**：导入源码和工件入 IndexedDB；学习档案继续 localStorage，按 `repoId + repoVersion` 隔离；ZIP 无 commit 时使用内容哈希。
+- **获取顺序**：MVP 仅公共 GitHub 仓库，浏览器直连优先；Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均需另行批准。
+- **安全边界**：不执行导入仓库代码；ZIP 防路径穿越/符号链接/解压炸弹；Key 仅内存；失败不自动回退 QCA。
+- **实施顺序**：先 C-R 技术验证与获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 开始预留。C-R/B 可与 V0.5A 并行。
 
 - **问答三模式**：示例默认；BYOK 为主真实路径；QCA 保留但默认关闭。BYOK 失败不得自动回退 QCA 或消耗 credits。
 - **Agent 框架**：Vercel AI SDK 7 + `@ai-sdk/openai-compatible` 首选，Pi 仅备选；浏览器直连用户填写的 OpenAI 兼容 Base URL。
@@ -423,6 +436,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**V0.5C 规划轮（2026-11-27，纯文档）**：执行方未运行编译/测试/浏览器；验收待用户。技术验证前置已写入 ARCHITECTURE §6A.9：GitHub CORS/重定向/匿名速率、Vite Worker/WASM、50,000 行内存与 IndexedDB 配额、结构工具降级、结构场景夹具、BYOK 结构化输出与批次恢复。本轮没有产品功能验收结论。
 
 **C1（2026-11-27）**：执行方未运行 CLI/编译/测试/浏览器；验收待用户。CLI 用法：`npm run callgraph --workspace=@repopilot/pipeline -- --repo <zustand|httpie|fastify|preact>`，产 not-run 骨架到 `artifacts/<repo>/<short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`。待用户验收：契约 zod 校验、resolved/possible/unresolved 约束、节点 ID 确定性、configHash 排除 generatedAt、不覆盖非 not-run 输出、零 edges/零网络/零 QCA。零真实 provider/QCA、零平台写。
 
@@ -1099,6 +1114,12 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 9. 顺手发现
 
+- **V0.5C 当前仅完成规划**：GitHub 浏览器 CORS/重定向/匿名速率、WASM Worker 装载、50,000 行内存/IndexedDB 配额均未实测；不得把架构可行性当成运行时通过。
+- **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
+- **`ask-check.mjs` 仍是已接受的已知失败**：V0.4 用户全量 verify 为 12/13，发布前仍需收口；本轮未修复。
+- **V0.5A C1 不是真实调用图**：没有 analyzer、真实 edges 或准确性门禁结果；导入仓库的函数级能力必须等 C2+，不能用 not-run 骨架冒充。
+
+
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
 - **repo-switch 96→72 可能截断长仓库名**（保留，待用户人工走查，不自行改）：≤640 切换器 max-width 96→72，较长仓库名（如 pmndrs/zustand）可能被截断。repo-switch.mjs 只判 display!==none 不判宽度，脚本不覆盖此观感。
 - **mock 写入数 ≠ 页面派发数**：J2 旧实例 `firstConnLastSentId` 快照可能小于页面实收 K（内核缓冲 + 读取时机），等式必须用页面派发数反推，不能用服务端写入数。已按裁定改基准。
@@ -1127,13 +1148,21 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **当前 = V0.4 A1–A4 已交付，A3R 已通过用户复测并提交本轮**：S1AR `7759ea2`；A1 `f4fd35c` / A2 `dfd196c` / A3 `4197e29` / A4 `beb5dc2`；A3R 见本轮 commit。用户实测 `layout-overlap-check.mjs` 18/18 PASS、web typecheck/build 成功（scan-secrets 166 文件 0 命中）、全量 verify 12/13（唯一失败为已接受的 `ask-check.mjs`）。用户据此授权进入 V0.5；V0.4 功能走查未单独回传，不标记完整签字。
-2. **验收证据回传**：R6 已回传「DeepSeek 复测正常回答」；仍需 R4 原清单、R5/R6/S1AR 后全量 verify、mobile-overflow、连续追问/截断/CORS/90s、不可信 fixture、V0.3B 首页/快速路径/390 走查完整输出。CN 只读复核，不代跑、不猜条数。
-3. **门控**：R5/R6 + S1A/S1B 已提交、S1AR 已修复不等于 V0.3A/V0.3B 签字；用户动态验收通过且 CN 复核无阻断后，才能进入平台发布专项。Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布逐项确认。
-4. **后续 = V0.5A/B**：V0.4 A1–A4 本地已交付（纯函数掌握度、本机档案、地图/错题、档案/推荐/导出清空），待用户验收。之后是独立调用图、准确性门禁、临时降级、caller/callee 下钻；AI 修改意图、影响预测挑战、回归建议、2.5D 调用流。
-5. **平台未结 4 条**不阻塞本地验收；B1–B6、R1–R6、S1A/S1B/S1AR、V0.4 A1–A4 已各自提交 commit，零平台写、零 QCA、零发布。
+1. **当前 = V0.5C 规划完成、业务代码未改**：先由用户执行 ARCHITECTURE §6A.9 的技术验证，重点是 GitHub 浏览器获取与 Vite Worker/WASM；验证结果决定浏览器直连是否成立。
+2. **推荐首批派发 C-R1/R2**：实现搜索/链接/ZIP 入口、导入前预检、安全获取与真实进度状态机。ZIP 依赖 `fflate` 的具体版本须先批准；浏览器获取不可用时停下提出 Function 代理方案，不静默加服务端。
+3. **第二批 C-B1/B2**：建立独立结构工件、Worker/WASM 解析、统一适配层、免费结构地图/演示/源码/Agent/文件级影响；四个预置仓库行为不得回退。
+4. **随后 C-G1/G2**：C-B 工件稳定后，用 BYOK 生成语义模块卡、机制讲解、学习路径与挑战，支持全部/按模块增量、批次检查点、局部重试与提前学习。
+5. **最后 C-M1/M2**：IndexedDB「我的仓库」、版本管理、删除、导出恢复与统一回归；数据模型从 C-R 开始预留。
+6. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
+7. **平台未结 4 条**不阻塞本地规划与技术验证；Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布仍逐项确认。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-27 V0.5C 已提升为正式功能（PROGRESS §114）**：保留四个预置仓库，新增 GitHub 搜索/链接/ZIP 导入。四阶段为 C-R 获取预检、C-B 免费结构体验、C-G BYOK 完整生成、C-M 导入管理。当前只完成规划，业务代码未改；先做用户技术验证，再派 C-R1/R2。
+- **V0.5C 双模式边界**：免费模式 = 真实源码 + 文件/符号索引 + 文件级依赖地图 + 确定性结构演示 + 文件级反向依赖影响；不得伪造语义模块卡、挑战、函数调用或运行时数据。BYOK 完整模式补语义卡、机制讲解、学习路径和挑战；功能覆盖与内容质量分开验收。
+- **V0.5C 数据契约**：冻结 `packages/schema` 不动；新增独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact`，由 `LearningRepositoryView` 统一适配预置 pack 与导入工件。`CallGraphArtifact` 继续独立，只有 complete + gate passed 才开放函数级能力。
+- **V0.5C 导入与存储**：MVP 仅公共 GitHub 仓库；浏览器直连需先验证 CORS/重定向/匿名速率。源码/工件/检查点入 IndexedDB，学习档案继续 localStorage 按 `repoId + repoVersion` 隔离；ZIP 用内容哈希。支持真实进度、取消、超时、重试、检查点与提前学习。
+- **V0.5C 门控**：ZIP 建议 `fflate` 但具体版本未批准；Function 代理、GitHub Token、云同步/DB、冻结 schema 变更均需另行批准。Key 仅内存，失败不回退 QCA；导入仓库代码不得执行。
 
 - **2026-11-27 R5/R6 登记并开放 V0.3B 本地连续执行**：V0.3A 实测两处遗留不是产品功能缺失。R5 仅豁免 ask-check 的精确占位 URL；R6 是 DeepSeek 官方支持 Tool Calls、连接探针的强制 `tool_choice` 与默认思考模式冲突，需仅对 `api.deepseek.com` 探针关闭思考并区分 `tool_probe_conflict` 与 `tools_unsupported`，真实问答默认思考/auto 工具不改。用户授权 S1A/S1B 本地实现，但 V0.3A 签字、平台写、发布与 QCA 仍分别门控。
 - **2026-11-27 R5/R6/S1A/S1B CN 复核结论（PROGRESS §104）**：R5/R6 静态通过，用户回传 DeepSeek 复测正常回答；S1A 因 ask-check 独立 gotoApp/J6 tab=5 未同步而阻断，S1B 首页统计失败态缺口需 S1AR 一并补。执行方前四轮跑 scan-secrets 属流程违规；**用户 2026-11-27 再收紧为执行方零编译、零测试，后续不认任何执行方自跑结果**。用户随后明确授权 CN 直接修复，S1AR 已完成并通过编译门槛、待用户测试（PROGRESS §105）；平台门控仍不放行。
@@ -1156,7 +1185,7 @@ node scripts\verify\mobile-overflow-check.mjs
 - **保留功能**：AI 修改意图、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速入口、六张参考图核心视觉与交互标准。
 - **额度口径**：Token Plan Lite 只覆盖订阅模型 token，不等于 QCA credits/平台资源；BYOK provider 费用由用户承担。
 - **测试与审查纪律不变（2026-11-27 再收紧）**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；**不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock**。CN 不代跑，用户负责编译、浏览器兼容性与调用图准确性验收。
-- **本轮边界**：纯文档；零业务代码、零平台写、零 QCA、零发布、未提交 commit。
+- **本轮边界（V0.5C 规划轮）**：纯文档；零业务代码、零平台写、零 QCA、零发布；未运行编译/测试/浏览器。提交范围仅 ROADMAP、ARCHITECTURE、TASKS、HANDOFF、PROGRESS 五份文档。
 
 - **L10 问答面板已落地**：第 5 tab「问答」，AskView 会话/消息状态局部模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属；常驻「mock · 非真实模型」badge。View union 加 'ask'，TABS 末尾追加，既有 4 项顺序不动。
 - **mock SSE 契约冻结**：12 帧固定脚本、id 从 1 递增、event: token、120ms、末尾 done；重连带 Last-Event-ID 从 N+1 回放不计 prompt；CORS 三白名单、只绑 127.0.0.1:8787；零联网零 credits。/stats 观测字段 firstConnLastSentId/firstReconnectLastEventId 仅只读扩展，不改帧序/帧数/间隔/事件名。

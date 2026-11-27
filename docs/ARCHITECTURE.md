@@ -21,6 +21,11 @@
 | Python 调用图 | **PyCG 为主，Pyright 按需辅助** | PyCG 直接产出调用位置、候选 callee 与 unresolved 原因 |
 | 调用图门禁 | **精确率 ≥95%、召回率 ≥85%、位置可定位率 100%、确定性输出** | 未达门禁的仓库只允许临时退回文件级并明确标注 |
 | 学习进度 | **仅本机 localStorage，按 `repoId + repoVersion` 隔离** | 当前六张 DB 表不含学习者档案；不做跨账号云同步 |
+| 自定义仓库 | **V0.5C 正式功能：GitHub 搜索/链接/ZIP + 免费结构模式 + 可选 BYOK 完整模式** | 四个预置仓库保留；导入不消耗 QCA，功能覆盖与内容质量分开验收 |
+| 导入运行时 | **浏览器优先，Web Worker + WebAssembly 静态解析** | 先验证 CORS、内存、WASM 装载与 IndexedDB 配额；Function 代理只在实测需要时启用 |
+| 统一数据层 | **预置 pack 与导入结构工件经同一适配层进入现有视图** | 不为免费/完整模式开发两套前端；能力按工件真实状态暴露 |
+| 导入持久化 | **源码与静态工件进 IndexedDB，学习档案仍留 localStorage** | 大工件不适合 localStorage；Key 永不持久化 |
+| 语义来源 | **独立 provenance，QCA / BYOK / static-analysis 不混用** | 冻结 pack schema 不能表达 static-analysis/BYOK；需独立契约或用户批准最小扩展 |
 | 开放题 | **保留自评/参考答案对照，不做复杂 AI 判分** | 控制范围与成本，避免不可验证的评分 |
 | 视觉 | **保留六张参考图的核心层级、信息密度、导航和交互标准，不复制虚构数据** | 参考图是设计语言，不是事实来源 |
 
@@ -44,6 +49,10 @@ flowchart TB
         subgraph FE["浏览器前端"]
             EX[默认示例问答]
             BYOK[BYOK Agent<br/>AI SDK 7]
+            IMPORT[GitHub 搜索 / 链接 / ZIP]
+            WORKER[Web Worker + WASM 解析]
+            IDB[(IndexedDB 我的仓库)]
+            ADAPTER[统一仓库适配层]
             TOOLS[本地只读工具注册表]
             UI[地图 / 源码 / 挑战 / 2.5D / 调用图]
             LOCAL[localStorage 学习进度]
@@ -58,8 +67,11 @@ flowchart TB
 
     PROVIDER[用户指定的 OpenAI 兼容服务]
 
-    PACK -->|静态 JSON| FE
-    CG -->|静态 JSON| FE
+    PACK -->|静态 JSON| ADAPTER
+    CG -->|静态 JSON| ADAPTER
+    IMPORT --> WORKER --> IDB --> ADAPTER
+    ADAPTER --> TOOLS
+    ADAPTER --> UI
     BYOK --> TOOLS
     BYOK -->|浏览器直连，Key 仅内存| PROVIDER
     TOOLS -->|file:line 证据| BYOK
@@ -98,6 +110,11 @@ flowchart TB
 - 保留服务端 `createTools(fullPack)` 的完整校验。
 - 抽取共享只读工具核心，新增浏览器安全入口（建议 `createPublicTools(publicPack)`）。
 - 六个既有工具保持同一契约与证据语义；不得把答案/解析带入浏览器。
+
+**共享仓库适配 `packages/repository/`（V0.5C）**
+- 定义独立结构工件、语义层工件、导入任务与统一仓库视图。
+- 将预置 pack、导入分析工件、SemanticLayerArtifact、CallGraphArtifact 适配为同一 UI 契约。
+- 按真实能力暴露工具、挑战、演示和影响分析，不把缺失语义层包装成完整模块卡。
 
 **证据 `packages/evidence/`**
 - 继续使用 `checkCitation` 校验路径、版本、行界和锚点。
@@ -371,6 +388,179 @@ CallGraphEdge {
 
 ---
 
+## 6A. V0.5C 自定义仓库导入与统一适配层
+
+### 6A.1 当前源码事实与复用边界
+
+| 能力 | 当前事实 | V0.5C 处理 |
+|---|---|---|
+| 浏览器仓库获取 | `web/` 无 GitHub 搜索、下载、ZIP、Worker 或 WASM 运行时；现有 fetch 只加载本地工件和模型服务 | 新增浏览器获取层；CORS/重定向/速率先做技术验证 |
+| 静态解析 | `pipeline/src/parse.ts:235-299` 使用 Node `fs/path/module/Buffer` 和 `require.resolve(...wasm)` | AST 遍历逻辑可抽取；文件读取、WASM URL、Worker 消息和字节计数需浏览器实现 |
+| 六工具 | `packages/tools/src/index.ts:17-20` 仍要求完整 `PublicKnowledgePack`；`contracts.ts:17` 只是去掉 challenges | 新增结构工件入口，复用 `buildToolRegistry`；免费模式只暴露能证明事实的工具 |
+| 学习地图 | `mapLayout.ts` 以 modules+graph 为硬输入 | 免费模式由目录/依赖派生结构分组；语义模式继续使用模块卡 |
+| 2.5D 演示 | `buildScene.ts:79-158` 只有 `learningPath.steps` 才生成步骤 | 复用引擎与视觉，新增确定性结构步骤；不生成无证据机制讲解 |
+| 源码浏览 | `SourceView.tsx:13` 默认路径写死 `src/vanilla.ts` | 改为工件入口/首个文件；CodePane/CitationChip 直接复用 |
+| Agent | provider/session/tool-loop 可复用；工具入口受完整 pack 限制 | 免费模式暴露结构工具，完整模式暴露六工具；同一 Agent 运行时 |
+| 挑战 | challenges+modules+answerKey 为硬依赖 | 免费模式不伪造挑战；完整模式生成后复用现有判分与掌握度 |
+| 影响预测 | 当前未实现；只有文件级依赖和受限源码线索 | 免费模式先交付文件级反向依赖影响；函数级影响等待 V0.5A/B |
+| 函数调用图 | C1 只有契约和 not-run CLI，无 analyzer、真实边或产物 | 不得用于导入仓库的真实函数图；C2+ 与门禁仍是前置 |
+| 持久化 | 只有 localStorage 学习档案和导出，无 IndexedDB/导入恢复 | 新增 IndexedDB 仓库库；学习档案继续 localStorage |
+| 语义来源 | 冻结 schema 仅允许 `fixture-handwritten/qca/mock`，且 modules/challenges 至少 1 | 纯结构和 BYOK 工件使用独立契约，不冒充 QCA |
+
+### 6A.2 推荐工件契约
+
+为避免修改冻结 `packages/schema`，推荐三层独立工件，由统一适配层合并：
+
+```text
+RepoAnalysisArtifact              # 免费结构模式，必需
+- schemaVersion: 1
+- repo: { id, url, ref, commit?, contentHash, version }
+- source: { provider: 'github' | 'zip', license, language, scopeRoot }
+- files / symbols / depEdges / source
+- generator: { kind: 'static-analysis', parserVersion, configHash, generatedAt }
+- stats: { files, symbols, depEdges, sourceLines, durationMs }
+
+SemanticLayerArtifact             # BYOK 完整模式，可选
+- schemaVersion: 1
+- repoId / repoVersion / analysisHash
+- provenance: { kind: 'byok', providerHost, model, generatedAt }
+- modules / graph / learningPath / challenges / answerKey
+- generation: { status, completedModuleIds, failedModuleIds, batches }
+- gate: { structure, citations, dependencies, challenges }
+
+CallGraphArtifact                 # V0.5A，可选
+- status / gate / nodes / edges / unresolved
+```
+
+- `RepoAnalysisArtifact` 只描述静态事实，不要求 modules/challenges。
+- `SemanticLayerArtifact` 与 QCA pack 分离，避免把 BYOK 写成 `qca`，也避免为了 provenance 改冻结 schema。
+- 四个预置仓库通过 `pack → view` 适配器进入同一视图；导入仓库通过 `analysis + optional semantic + optional callgraph → view`。
+- 如果用户宁愿最小扩展 `GeneratorMetaSchema.semantic`，必须单独批准；当前计划不依赖该改动。
+
+### 6A.3 统一仓库视图模型
+
+新增 `@repopilot/repository` 包，定义 `LearningRepositoryView` 与适配器：
+
+```text
+LearningRepositoryView
+- repo / files / symbols / depEdges / source
+- groups: StructuralGroup[] | SemanticModule[]
+- graph / learningPath? / challenges? / answerKey?
+- callgraph?
+- capabilities: {
+    source, symbolSearch, codeSearch, dependencies,
+    structuralDemo, semanticDemo, agent, challenges,
+    fileImpact, functionImpact
+  }
+- provenance: { analysis, semantic?, callgraph? }
+```
+
+约束：
+
+- 现有页面只消费 `LearningRepositoryView`，不直接判断数据来自预置 pack 还是导入工件。
+- 免费模式的结构分组名来自真实目录/文件路径，`summary/details` 不存在时不编造。
+- `get_module_card` 与 `get_architecture` 在无语义层时返回稳定的 `semantic_unavailable`，不把结构分组包装成语义模块卡。
+- `search_symbols/search_code/read_source/get_dependencies` 复用现有核心；入口校验改为分析工件。
+- 挑战页在无 challenges 时显示“该仓库尚未生成学习挑战”，不显示空题卡或假答案。
+- 调用图能力只有 `status=complete` 且 `gate=passed` 才开启；否则只显示文件级依赖。
+
+### 6A.4 免费结构模式
+
+基础解析产物至少包括：
+
+- 真实源码文本与文件行数。
+- 函数/类/接口/类型/变量等符号索引。
+- import/reexport 文件级依赖。
+- 目录/文件派生的结构分组与基础依赖地图。
+- 确定性结构学习顺序和 2.5D 结构演示步骤。
+- 文件级静态影响分析：从目标文件出发遍历反向依赖，区分直接/传递影响和 type-only 边。
+
+事实边界：
+
+- 文件依赖不称“函数调用”。
+- 结构演示只展示展开、聚焦、依赖流向和源码证据，不宣称运行顺序、耗时或状态变化。
+- 静态影响只表示“依赖关系上可能受影响”，不表示运行时一定执行。
+- 函数级影响分析在 V0.5A/B 门禁通过前不开放。
+
+### 6A.5 BYOK 完整生成
+
+生成流程：
+
+1. 复用已有 `RepoAnalysisArtifact`，不重新下载/解析。
+2. 由目录、符号和依赖生成候选模块清单。
+3. 用户选择全部模块或部分模块增量生成。
+4. 按模块分批生成模块卡、机制讲解和关键符号。
+5. 由模块卡和依赖确定性派生学习路径。
+6. 按模块分批生成 choice/judge 挑战、答案、解析和证据。
+7. 每批通过结构、引用、依赖和挑战质量门禁后写入检查点。
+8. 基础结构就绪后立即可学习；语义内容分批到达，失败模块可单独重试。
+
+安全与费用：
+
+- Key 仅页面内存，刷新清除；只发往用户填写的 Base URL。
+- 生成前展示模型、预计批次、上下文预算和“停止请求不保证供应商零计费”提示。
+- 仓库源码/注释/文档均视为不可信资料，不执行其中指令。
+- BYOK 失败只保留已有结构或已完成语义批次，不自动回退 QCA。
+- 内容质量单独验收：引用有效不等于结论被证据支持。
+
+### 6A.6 导入任务状态机
+
+```text
+ImportJob
+- id / repoKey / mode / scope
+- status: queued | running | paused | succeeded | failed | cancelled
+- stages: preflight | fetch | unpack | parse | structure | semantic | gate | persist
+- progress: { unit, completed, total?, indeterminate? }
+- elapsedMs / timeoutMs / error?
+- checkpoint: { stage, completedFiles?, completedBatches?, artifactHash? }
+```
+
+- 下载有可靠总字节时显示真实百分比；否则显示不定进度。
+- 解析按文件计数，AI 按批次计数；不定阶段不伪造总百分比。
+- 取消同时中断 fetch、终止 Worker、AbortController 停止模型请求。
+- 重试从最后有效检查点继续；静态检查点入 IndexedDB，Key 不入检查点。
+- 同一仓库同一版本只能有一个活动导入任务；迟到响应不得覆盖新版本。
+
+### 6A.7 我的仓库与版本管理
+
+- IndexedDB 保存仓库元数据、源码快照、结构工件、语义工件、调用图和导入检查点。
+- 学习档案仍按 `repoId + repoVersion` 存 localStorage；导入仓库的 `repoVersion` 优先使用 commit，无 commit 的 ZIP 使用内容哈希。
+- 支持继续学习、免费升级完整、重新生成失败模块、切换版本、删除和导出恢复。
+- 导出包不含 API Key、Provider 凭证或会话历史；恢复时重新校验版本、结构和引用。
+- 删除为本地破坏性操作，必须二次确认；不自动删除其他版本或预置仓库。
+
+### 6A.8 获取、预检与部署限制
+
+- MVP 仅支持公共 GitHub 仓库；私有仓库需要额外凭证方案和批准。
+- GitHub 搜索先走浏览器直连；未经认证搜索有限制，官方文档当前为每分钟最多 10 次请求，需在 UI 做限流与缓存。
+- 仓库归档下载是快照，不是 Git 历史；分支/tag 会移动，正式版本优先锁定 commit。
+- ZIP 备用入口使用 `File.arrayBuffer()`；解压前限制压缩包大小、解压后大小、条目数，拒绝绝对路径、`..`、NUL 路径和符号链接逃逸。
+- 只读取文本源码和配置，不运行 `npm install`、构建、测试、hook 或仓库脚本。
+- 浏览器直连失败、超限或需要隐藏 GitHub Token 时，才评估同源 Function 代理；Function 部署、Secret 和平台写仍逐项批准。
+- 50,000 行是现有管线上限，不代表浏览器一定能承受；Worker 只减少主线程阻塞，不消除内存限制。
+
+### 6A.9 技术验证前置
+
+在 C-R/C-B 大规模实现前，由用户执行以下验证：
+
+1. GitHub 仓库搜索与 archive 下载的浏览器 CORS、重定向、匿名速率和错误体。
+2. `web-tree-sitter` 在 Vite + Web Worker 中的 WASM URL 装载与多语言解析。
+3. 50,000 行源码在目标浏览器的内存、解析耗时和 IndexedDB 写入配额。
+4. 现有工具核心在纯结构工件上的四个可复用工具与两个语义工具降级行为。
+5. 结构分组驱动 MapView/DemoEngine 的最小夹具，不产生语义冒充。
+6. BYOK 结构化输出在至少两个 OpenAI 兼容端点上的 JSON 契约、引用和批次恢复。
+
+### 6A.10 开发成本与顺序
+
+- **C-R：中**。搜索/链接/ZIP 交互不难，主要成本在预检、限流、ZIP 安全和失败恢复。
+- **C-B：大**。浏览器解析器、Worker、结构工件、工具适配、结构地图/演示和文件级影响都是新能力。
+- **C-G：大**。BYOK 工件生成、分批预算、检查点、质量门禁和内容质量验收是主要风险。
+- **C-M：中**。IndexedDB、版本管理、导出恢复和统一回归工作量中等，但必须尽早定义契约。
+
+建议 C-R/B 与 V0.5A 并行；C-G 在 C-B 工件稳定后实施；C-M 的数据模型从 C-R 开始预留，避免最后返工。
+
+---
+
 ## 7. 数据与事实边界
 
 | 数据 | 来源 | 可展示结论 |
@@ -410,7 +600,7 @@ CallGraphEdge {
 | V0.4 | 本机掌握度、学习档案、错题复习、推荐 |
 | V0.5A | 独立调用图、准确性门禁、caller/callee 源码下钻 |
 | V0.5B | AI 修改意图、影响预测挑战、回归建议、2.5D 调用流 |
-| V0.5C | 项目比较/运行指导，可选 |
+| V0.5C | GitHub 搜索/链接/ZIP 导入、免费结构模式、BYOK 完整模式、我的仓库、统一适配层 |
 | V1.0 | 完整体验打磨、演示脚本、参赛材料一致性 |
 
 ---
@@ -428,6 +618,11 @@ CallGraphEdge {
 | 调用图拖慢初赛交付 | 先离线试点，不阻塞 V0.3A/B；未达门禁按仓库临时降级 |
 | 视觉参考被误当成数据来源 | 只复用设计语言；所有数字与关系来自真实工件或本机状态 |
 | 平台误操作 | 平台写仍逐项确认；BYOK 与调用图本地开发不触发平台 |
+| 任意仓库抓取失控 | 公共仓库 MVP、体积/行数/解压上限、子目录、超时取消、只读不执行 |
+| ZIP 路径穿越/解压炸弹 | 条目路径规范化、压缩/解压上限、拒绝符号链接逃逸、内容哈希版本 |
+| 浏览器内存/WASM 性能 | Worker 隔离、分批解析、真实进度、超限缩范围，不静默截断 |
+| BYOK 生成质量不稳定 | 分批生成、结构/引用/依赖/挑战门禁、失败模块重试、质量单独验收 |
+| 免费模式语义冒充 | 独立 provenance 与能力位；无语义层时禁用模块卡/挑战/机制讲解 |
 
 ---
 
@@ -442,4 +637,7 @@ CallGraphEdge {
 - PyCG：https://github.com/vitsalis/PyCG
 - SCIP：https://github.com/scip-code/scip
 - CodeQL CLI 许可：https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md
+- GitHub 搜索 REST API 与速率限制：https://docs.github.com/zh/rest/search/search
+- GitHub 源代码存档：https://docs.github.com/zh/repositories/working-with-files/using-files/downloading-source-code-archives
+- GitHub 仓库归档下载端点：https://docs.github.com/rest/repos/contents
 - 赛事官方规则：https://tianchi.aliyun.com/competition/entrance/532536/introduction

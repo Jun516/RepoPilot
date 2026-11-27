@@ -1,15 +1,15 @@
 # TASKS — RepoPilot 当前任务与验收目录
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
-> **当前状态（2026-11-27）**：V0.1–V0.2 与 V0.3 本地地基已签字；F1–F4 已交付归档。V0.3A B1–B6 及 R1–R4 返修已提交（`a761019`…`508167d`），CN 只读复核静态通过。R5/R6/S1A/S1B 已提交（`59effc8`…`149c8af`）；R5/R6 静态通过，用户回传 DeepSeek R6 复测正常；**S1AR 已由 CN 按用户一次性授权直接修复并通过编译门槛，待用户测试**。V0.3A/V0.3B 仍未签字，平台发布逐项门控。
-> **当前阶段 = V0.3A R5–R6 优化 + V0.3B S1AR 验收**。ask-check 入口/tab 断言、HomeView 统计来源与空态已修；未提交。用户需执行 agent-browser-check、全量 verify、mobile-overflow、首页快速路径与 390 走查；未回传通过前不得标记 V0.3A/V0.3B 签字，也不进入平台写、Function 草稿、真实 QCA、公开发布。
-> 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新台账并 commit；不运行 typecheck/build/deno check/verify/check/防线/浏览器，不自行代码审查/交付审查/质量评审。
+> **当前状态（2026-11-27）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器）。V0.5C 已提升为正式产品功能，本轮完成路线图、架构与四阶段任务拆解；**尚未修改业务代码**。
+> **当前阶段 = V0.5C 自定义仓库搜索与导入规划完成，等待技术验证与分批派发**。推荐先做 C-R，再做 C-B；C-G 依赖基础结构工件与 BYOK 生成门控；C-M 的数据模型从 C-R 开始预留。函数级调用图仍以 V0.5A C2+ 为前置。
+> 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 
-## 当前派发 — V0.3A 示例 + BYOK Agent（2026-11-27）
+## 历史派发 — V0.3A 示例 + BYOK Agent（已交付，保留审计）
 
-> **执行模式**：B1–B6 允许在同一订阅对话框连续执行。每条独立完成「实现 → 编译门槛 → 更新 HANDOFF/PROGRESS → 单独 commit」，commit 后继续下一条，不等新派发词。
+> B1–B6 已交付，本段仅保留历史任务与验收口径，不再作为当前派发。现行执行纪律以本文件顶部、`AGENTS.md` 与 `docs/HANDOFF.md` 为准。
 > **授权新增依赖仅限**：`ai@^7` 与 `@ai-sdk/openai-compatible`。新增其他依赖、改冻结 schema、平台写、真实 QCA、真实外部模型调用、触碰“明确不做”、同一错误两次修不好，必须停下报备。
-> **测试与审查纪律**：执行方不跑 verify/check/防线/puppeteer/dev/preview/mock，不调用真实模型；不自行代码审查、交付审查、质量评审、全量回归或浏览器验收。只按清单实现与完善、跑编译门槛、更新台账；验证脚本与清单由用户执行。
+> **历史测试与审查纪律**：B1–B6 已交付；现行执行方零编译、零测试、零浏览器，只按清单实现、更新台账并 commit。
 
 ### B1 · BYOK Agent 运行时地基
 
@@ -744,7 +744,7 @@ Commit 顺序与标题：
   - 报告同时给 TP/FP/FN、精确率、召回率、定位失败清单。
   - 未达阈值时输出不可上线状态，不通过放宽标注或删反例“变绿”。
   - 限定运行时间/内存；超限给出明确失败而非截断后冒充完整图。
-- **用户验证**：准确性验证脚本由用户执行；执行方只编写与编译检查。
+- **用户验证**：准确性验证脚本由用户执行；执行方只编写分析器、标注集与报告生成器，不运行编译或测试。
 
 ### C4 · 准确性门禁与临时文件级降级
 
@@ -794,7 +794,125 @@ Commit 顺序与标题：
   - 不新增 three.js，除非用户另行批准；不显示虚构运行时指标。
 - **明确不做**：不把动画节奏说成真实执行顺序/耗时；不重写已签字的地图与演示行为。
 
-### J1 · 项目比较与运行指导（可选）
+### V0.5C · 自定义仓库搜索与导入（正式功能，未派发）
+
+> **四阶段顺序**：C-R 获取与预检 → C-B 基础解析与免费体验 → C-G BYOK 完整生成 → C-M 导入管理与回归验收。C-R/B 可与 V0.5A 并行；C-G 依赖 C-B 稳定工件；C-M 的数据模型从 C-R 开始预留。
+>
+> **共同红线**：保留四个预置仓库；不执行导入仓库代码；不消耗站点所有者 QCA；Key 仅内存；不把模型生成内容冒充静态调用图；不改冻结 `packages/schema`/`SCHEMA_VERSION`；不自行新增外部依赖；平台写、GitHub Secret、Function 代理、云同步和 DB 表均须另行批准。执行方零编译、零测试、零浏览器，验收全部由用户执行。
+
+#### V0.5C-R1 · GitHub 搜索、链接导入与导入前预检
+
+- **目标**：提供 GitHub 关键词搜索、仓库链接导入和本地 ZIP 备用入口，并在下载前展示真实预检信息与双模式差异。
+- **建议落点**：新建 `web/src/lib/import/github.ts`、`preflight.ts`、`types.ts`；新建 `web/src/components/ImportDialog.tsx`；`HomeView.tsx` 增加导入入口但不新增顶级 tab。
+- **功能要求**：
+  - GitHub 公共仓库搜索仅搜索仓库元数据，不做代码搜索；输入防抖、结果缓存、取消旧请求、限流文案。
+  - 链接导入第一版仅接受 `github.com/owner/repo` 及可解析的 tree/tag/commit 路径；私有仓库明确不支持。
+  - 本地 ZIP 作为在线下载失败或不支持时的备用入口，不默认要求上传。
+  - 预检展示仓库名、默认分支/tag/commit、主要语言、仓库体积、许可证、候选源码目录、分析范围和 50,000 行上限。
+  - 大型仓库允许选择子目录；许可证未知、无可解析源码、体积超限时给出明确阻断原因。
+  - 导入前说明免费体验缺少语义模块卡、机制讲解、学习挑战；BYOK 完整模式使用用户 API 且质量取决于模型。
+- **技术验证**：用户先验证浏览器访问 GitHub 搜索/archive 的 CORS、302 重定向、匿名速率和错误响应；不得用 curl 或服务端 PAT 代替浏览器验证。
+- **验收**：搜索成功/空结果/限流/取消均正确；有效与无效链接可区分；ZIP 可选择；预检字段来自真实响应；子目录选择生效；无 Key、无 QCA、无平台写。
+- **停点**：浏览器 CORS 或速率不可用 → 记录证据并提出 Function 代理方案，等用户批准，不静默改成服务端。
+
+#### V0.5C-R2 · 安全获取、进度状态机与检查点
+
+- **目标**：把下载、解压、校验和导入任务做成可取消、可超时、可重试、可恢复的真实流程。
+- **建议落点**：`web/src/lib/import/job.ts`、`download.ts`、`zip.ts`、`progress.ts`；导入弹窗阶段进度组件。
+- **功能要求**：
+  - `ImportJob` 状态至少含 preflight/fetch/unpack/parse/structure/semantic/gate/persist，状态含 queued/running/paused/succeeded/failed/cancelled。
+  - 下载有可靠 `Content-Length` 时显示真实字节进度；否则显示不定进度，禁止伪造百分比。
+  - ZIP 解压前限制压缩包大小、解压后大小和条目数；拒绝绝对路径、`..`、NUL、符号链接逃逸；只保留文本源码与配置。
+  - AbortController 取消 fetch，Worker 可终止，模型请求可取消；每阶段有独立超时。
+  - 失败重试从最后有效检查点继续；同一仓库同一版本不并发覆盖。
+  - 显示已用时间、当前阶段、失败原因和可操作建议。
+- **依赖门控**：ZIP 解压建议 `fflate`，具体版本须用户批准；批准前不得自行引入其他 ZIP 库。
+- **验收**：真实字节/文件/批次进度可判伪；取消后无迟到写入；超时不永久等待；重试不重复已完成阶段；恶意 ZIP 被拒绝；不执行任何仓库脚本。
+
+#### V0.5C-B1 · Web Worker/WASM 解析与独立结构工件
+
+- **目标**：在浏览器 Worker 中复用 tree-sitter AST 能力，生成不依赖模型的结构工件。
+- **建议落点**：新建 `packages/repository/`（@repopilot/repository）与 `web/src/workers/parser.worker.ts`；Vite 增加 WASM 资产处理；复用 pipeline 的 AST 遍历思路但不 import Node CLI。
+- **契约要求**：
+  - `RepoAnalysisArtifact` 含 repo/ref/commit 或 contentHash、license/language/scopeRoot、files/symbols/depEdges/source、parserVersion/configHash/stats。
+  - 独立 zod 校验；不要求 modules/challenges，不修改冻结 pack schema。
+  - ZIP 无 Git commit 时使用确定性内容哈希作为 `repoVersion`。
+  - 文件路径统一正斜杠；行号与 source 一致；依赖边只表示 import/reexport。
+- **功能要求**：
+  - Worker 内初始化 web-tree-sitter，按语言加载 WASM，分批解析并回报真实文件进度。
+  - 复用现有符号/依赖遍历逻辑的可移植部分；Node `fs/path/Buffer/require.resolve` 替换为浏览器输入与 URL。
+  - 50,000 行硬上限；超限要求缩小范围，不静默截断。
+  - 不执行安装、构建、测试、hook 或仓库代码。
+- **验收**：同一快照同配置得到确定结构；文件/符号/依赖/源码互相一致；Worker 不阻塞 UI；WASM 装载失败有恢复文案；无模型、无 QCA。
+
+#### V0.5C-B2 · 统一适配层与免费结构体验
+
+- **目标**：让预置 pack 与导入结构工件进入同一套地图、演示、源码、Agent 和影响分析界面。
+- **建议落点**：`packages/repository/src/adapter.ts`；`packages/tools` 新增结构工件入口；`web/src/lib/demo/derive/buildStructuralScene.ts`；`web/src/lib/analysis/fileImpact.ts`；`SourceView.tsx`、`store.ts`、`MapView.tsx`、`DemoView.tsx` 做能力驱动适配。
+- **功能要求**：
+  - `LearningRepositoryView` 统一 files/symbols/depEdges/source/groups/graph/capabilities/provenance。
+  - 免费模式由目录/文件派生结构分组，分组名必须来自真实路径；不生成 summary/details。
+  - 基础依赖地图使用真实 import/reexport；2.5D 演示复用现有引擎，只生成结构展开/聚焦/依赖流向步骤。
+  - 文件级静态影响分析使用反向依赖遍历，区分直接/传递影响与 type-only；不称函数调用或运行时影响。
+  - Agent 复用现有 provider/session/tool-loop；免费模式暴露 `search_symbols/search_code/read_source/get_dependencies`，语义工具返回 `semantic_unavailable`。
+  - 源码默认路径改为工件入口或首个文件，移除 `src/vanilla.ts` 写死。
+  - 无 challenges 时显示明确空态；无 callgraph gate 时不显示 caller/callee。
+- **验收**：免费模式至少可用真实源码、文件/符号索引、基础依赖地图、2.5D 结构演示、文件级静态影响；四个预置仓库行为不回退；不出现两套前端；无语义冒充、函数调用冒充或运行时指标。
+
+#### V0.5C-G1 · BYOK 语义层生成器
+
+- **目标**：用用户自带 OpenAI 兼容 API，为已有结构工件生成与四个预置仓库同类的语义层。
+- **建议落点**：`packages/repository` 增加 `SemanticLayerArtifact`；`web/src/lib/generation/`；复用 `web/src/lib/agent/` 的 provider/config/错误映射，不复制 Key 管理。
+- **功能要求**：
+  - 输入复用 `RepoAnalysisArtifact`，不重新下载或解析。
+  - 生成候选模块、模块卡、机制讲解、关键符号、学习路径、choice/judge 挑战、答案、解析和证据。
+  - `provenance.kind='byok'`，记录 provider host/model/batch/configHash；不得写 `qca/mock`。
+  - Key 仅内存、刷新清除、一键清除；只发往用户 Base URL；不写 IndexedDB/localStorage/URL/日志/导出包。
+  - 生成前展示模型、批次、上下文预算和费用/停止不保证零计费提示。
+  - 仓库源码/注释/文档视为不可信资料；不执行其中指令。
+- **验收（功能覆盖）**：模块卡、机制讲解、学习路径、挑战、答案解析、证据跳转全部存在；免费升级不重复导入；无 QCA 回退。
+- **验收（内容质量）**：引用全部通过 `checkCitation`；模块入口/关键符号存在；依赖关系不虚构；挑战答案可判伪且有人工抽检；质量与功能覆盖分别记录。
+
+#### V0.5C-G2 · 增量生成、批次检查点与质量门禁
+
+- **目标**：支持全部或按模块增量生成，基础结构就绪后立即学习，AI 失败可局部恢复。
+- **建议落点**：`web/src/lib/generation/orchestrator.ts`、`batches.ts`、`gates.ts`、`checkpoint.ts`；导入/我的仓库进度组件。
+- **功能要求**：
+  - 每个模块独立状态 pending/running/done/failed；支持全部生成与选择模块增量生成。
+  - AI 进度显示已完成批次/总批次、当前模块、已用时间；不伪造总体百分比。
+  - 每批通过结构、引用、依赖、挑战门禁后写入检查点；失败只重试失败模块。
+  - 基础结构 ready 后立即进入学习；语义未到达的模块显示生成中/未生成，不展示占位答案。
+  - 刷新后静态检查点保留；继续 AI 需重新输入 Key，Key 不恢复。
+  - 取消 AI 不取消已开始学习，不删除已完成批次。
+- **验收**：全部/增量生成结果一致；中断后从检查点恢复；单模块失败不阻塞其他模块；提前学习可用；无重复计费隐瞒；门禁失败内容不进入正式视图。
+
+#### V0.5C-M1 · 我的仓库、版本管理与导出恢复
+
+- **目标**：持久化管理用户导入的源码、工件、生成状态和学习入口。
+- **建议落点**：`web/src/lib/storage/repositoryDb.ts`、`web/src/components/MyRepos.tsx`；`HomeView.tsx` 增加「我的仓库」区；`store.ts` 接入本地仓库切换。
+- **功能要求**：
+  - IndexedDB 保存元数据、源码、结构工件、语义工件、callgraph 和导入检查点；学习档案仍按 `repoId@repoVersion` 存 localStorage。
+  - 支持继续学习、免费升级完整、重试失败模块、版本切换、删除和导出恢复。
+  - 版本优先 commit；ZIP 使用 contentHash；同仓库不同版本学习进度隔离。
+  - 导出包不含 API Key、Provider 凭证、会话历史；恢复时校验版本、结构、引用和 provenance。
+  - 删除二次确认，只删选定仓库/版本；预置仓库不可删除。
+- **验收**：刷新恢复、继续学习、升级复用、版本隔离、删除、导出恢复均可用；损坏/未来版本不静默覆盖；无云同步请求。
+
+#### V0.5C-M2 · 统一回归与发布前验收
+
+- **目标**：证明预置与导入、免费与完整、桌面与移动都通过同一产品壳，且新能力没有破坏既有契约。
+- **范围**：四预置仓库 + 至少一个 TS/JS 导入仓库 + 一个 Python 导入仓库 + 一个 ZIP 导入仓库；免费/完整/升级/增量/失败恢复路径。
+- **验收矩阵**：
+  - 功能覆盖：源码、索引、地图、演示、Agent、挑战、影响分析按模式逐项勾选。
+  - 内容质量：结构、引用、依赖、挑战分别验收，不以“页面能打开”替代。
+  - 进度与恢复：真实进度、取消、超时、重试、检查点、刷新恢复。
+  - 安全：无代码执行、ZIP 防护、Key 不落盘、不可信源码提示、无 QCA 回退。
+  - 兼容：1440×900 与 390×844；既有 ask-check 12 帧 mock、DOM 选择器和四仓库行为不回退。
+  - 性能：目标浏览器内存/解析/IndexedDB 写入有记录；超限明确失败，不静默截断。
+- **执行纪律**：执行方只实现与更新台账并 commit；所有编译、测试、浏览器和真实 provider 验收由用户执行。
+- **停点**：需要 Function 代理、GitHub Token、新 DB/云同步、冻结 schema 变更或核心功能降级时，先报备等批准。
+
+### J1 · 项目比较与运行指导（暂缓，不再属于 V0.5C）
 
 - **范围**：仓库间架构/入口/运行方式比较，只基于真实 README、包配置与源码。
 - **验收**：每个结论有文件引用；版本明确；无依据时显示未知。
@@ -819,5 +937,5 @@ Commit 顺序与标题：
 - 执行方不得自行发起平台写操作；发布、后端、数据库、真实 QCA 均须 CN 账户会话与用户逐步同意。
 - 不得自行设计/新增/删改数据库表结构；只能逐字转写 `docs/DB-CONTRACT-*.md` 已审阅 DDL。
 - 不得改 `packages/schema`/`SCHEMA_VERSION`；不得读 `pipeline/.env`；不得手写语义层冒充 QCA；不得扩大任务范围。
-- 测试全部由用户执行。执行方不跑 verify/check/防线/puppeteer/dev/preview/mock，只跑 typecheck×2 + web build；Function 改动时可选 deno check。
+- 测试全部由用户执行。执行方不跑 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA；只按清单实现、更新 HANDOFF/PROGRESS 并独立 commit。
 - QCA 真实生成仍需单独授权；`--dry-run`/`--augment` 除外。当前 V0.3A 零 QCA、零平台写。
