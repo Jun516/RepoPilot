@@ -1,0 +1,1386 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "id": "preact",
+    "commit": "c95929dd5bac761906626d27b484d9e82e2ba273"
+  },
+  "generator": {
+    "analyzers": [],
+    "configHash": "3e18ea1424ce5da046be183249f012bb84ffd05d7a5f6ae8efba5f11811b6a3c",
+    "generatedAt": "2026-11-27T15:00:25.272Z"
+  },
+  "status": "not-run",
+  "nodes": [
+    {
+      "id": "compat/src/forwardRef.js#function:forwardRef@12",
+      "name": "forwardRef",
+      "kind": "function",
+      "path": "compat/src/forwardRef.js",
+      "startLine": 12,
+      "endLine": 31
+    },
+    {
+      "id": "compat/src/forwardRef.js#function:Forwarded@13",
+      "name": "Forwarded",
+      "kind": "function",
+      "path": "compat/src/forwardRef.js",
+      "startLine": 13,
+      "endLine": 17
+    },
+    {
+      "id": "compat/src/hooks.js#function:startTransition@3",
+      "name": "startTransition",
+      "kind": "function",
+      "path": "compat/src/hooks.js",
+      "startLine": 3,
+      "endLine": 5
+    },
+    {
+      "id": "compat/src/hooks.js#function:useDeferredValue@7",
+      "name": "useDeferredValue",
+      "kind": "function",
+      "path": "compat/src/hooks.js",
+      "startLine": 7,
+      "endLine": 9
+    },
+    {
+      "id": "compat/src/hooks.js#function:useTransition@11",
+      "name": "useTransition",
+      "kind": "function",
+      "path": "compat/src/hooks.js",
+      "startLine": 11,
+      "endLine": 13
+    },
+    {
+      "id": "compat/src/hooks.js#function:useEffectEvent@24",
+      "name": "useEffectEvent",
+      "kind": "function",
+      "path": "compat/src/hooks.js",
+      "startLine": 24,
+      "endLine": 33
+    },
+    {
+      "id": "compat/src/index.d.ts#function:useTransition@127",
+      "name": "useTransition",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 127,
+      "endLine": 127
+    },
+    {
+      "id": "compat/src/index.d.ts#function:useDeferredValue@128",
+      "name": "useDeferredValue",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 128,
+      "endLine": 128
+    },
+    {
+      "id": "compat/src/index.d.ts#function:useSyncExternalStore@129",
+      "name": "useSyncExternalStore",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 129,
+      "endLine": 133
+    },
+    {
+      "id": "compat/src/index.d.ts#function:useEffectEvent@134",
+      "name": "useEffectEvent",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 134,
+      "endLine": 134
+    },
+    {
+      "id": "compat/src/index.d.ts#function:use@136",
+      "name": "use",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 136,
+      "endLine": 136
+    },
+    {
+      "id": "compat/src/index.d.ts#function:startTransition@167",
+      "name": "startTransition",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 167,
+      "endLine": 167
+    },
+    {
+      "id": "compat/src/index.d.ts#function:createPortal@281",
+      "name": "createPortal",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 281,
+      "endLine": 284
+    },
+    {
+      "id": "compat/src/index.d.ts#function:render@286",
+      "name": "render",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 286,
+      "endLine": 290
+    },
+    {
+      "id": "compat/src/index.d.ts#function:hydrate@292",
+      "name": "hydrate",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 292,
+      "endLine": 296
+    },
+    {
+      "id": "compat/src/index.d.ts#function:unmountComponentAtNode@298",
+      "name": "unmountComponentAtNode",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 298,
+      "endLine": 300
+    },
+    {
+      "id": "compat/src/index.d.ts#function:createFactory@302",
+      "name": "createFactory",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 302,
+      "endLine": 307
+    },
+    {
+      "id": "compat/src/index.d.ts#function:isValidElement@308",
+      "name": "isValidElement",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 308,
+      "endLine": 308
+    },
+    {
+      "id": "compat/src/index.d.ts#function:isFragment@309",
+      "name": "isFragment",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 309,
+      "endLine": 309
+    },
+    {
+      "id": "compat/src/index.d.ts#function:isMemo@310",
+      "name": "isMemo",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 310,
+      "endLine": 310
+    },
+    {
+      "id": "compat/src/index.d.ts#function:findDOMNode@311",
+      "name": "findDOMNode",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 311,
+      "endLine": 313
+    },
+    {
+      "id": "compat/src/index.d.ts#function:memo@328",
+      "name": "memo",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 328,
+      "endLine": 331
+    },
+    {
+      "id": "compat/src/index.d.ts#function:memo@332",
+      "name": "memo",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 332,
+      "endLine": 338
+    },
+    {
+      "id": "compat/src/index.d.ts#function:forwardRef@355",
+      "name": "forwardRef",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 355,
+      "endLine": 357
+    },
+    {
+      "id": "compat/src/index.d.ts#function:flushSync@401",
+      "name": "flushSync",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 401,
+      "endLine": 401
+    },
+    {
+      "id": "compat/src/index.d.ts#function:flushSync@402",
+      "name": "flushSync",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 402,
+      "endLine": 402
+    },
+    {
+      "id": "compat/src/index.d.ts#function:unstable_batchedUpdates@404",
+      "name": "unstable_batchedUpdates",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 404,
+      "endLine": 404
+    },
+    {
+      "id": "compat/src/index.d.ts#function:unstable_batchedUpdates@405",
+      "name": "unstable_batchedUpdates",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 405,
+      "endLine": 405
+    },
+    {
+      "id": "compat/src/index.d.ts#function:unstable_runWithPriority@433",
+      "name": "unstable_runWithPriority",
+      "kind": "function",
+      "path": "compat/src/index.d.ts",
+      "startLine": 433,
+      "endLine": 436
+    },
+    {
+      "id": "compat/src/index.js#function:createFactory@52",
+      "name": "createFactory",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 52,
+      "endLine": 54
+    },
+    {
+      "id": "compat/src/index.js#function:isValidElement@61",
+      "name": "isValidElement",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 61,
+      "endLine": 63
+    },
+    {
+      "id": "compat/src/index.js#function:isFragment@70",
+      "name": "isFragment",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 70,
+      "endLine": 72
+    },
+    {
+      "id": "compat/src/index.js#function:isMemo@79",
+      "name": "isMemo",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 79,
+      "endLine": 85
+    },
+    {
+      "id": "compat/src/index.js#function:cloneElement@94",
+      "name": "cloneElement",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 94,
+      "endLine": 97
+    },
+    {
+      "id": "compat/src/index.js#function:unmountComponentAtNode@104",
+      "name": "unmountComponentAtNode",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 104,
+      "endLine": 110
+    },
+    {
+      "id": "compat/src/index.js#function:findDOMNode@117",
+      "name": "findDOMNode",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 117,
+      "endLine": 124
+    },
+    {
+      "id": "compat/src/index.js#function:unstable_batchedUpdates@162",
+      "name": "unstable_batchedUpdates",
+      "kind": "function",
+      "path": "compat/src/index.js",
+      "startLine": 162,
+      "endLine": 164
+    },
+    {
+      "id": "compat/src/memo.js#function:memo@11",
+      "name": "memo",
+      "kind": "function",
+      "path": "compat/src/memo.js",
+      "startLine": 11,
+      "endLine": 31
+    },
+    {
+      "id": "compat/src/memo.js#function:shouldUpdate@12",
+      "name": "shouldUpdate",
+      "kind": "function",
+      "path": "compat/src/memo.js",
+      "startLine": 12,
+      "endLine": 21
+    },
+    {
+      "id": "compat/src/memo.js#function:Memoed@23",
+      "name": "Memoed",
+      "kind": "function",
+      "path": "compat/src/memo.js",
+      "startLine": 23,
+      "endLine": 26
+    },
+    {
+      "id": "compat/src/portals.js#function:createPortal@8",
+      "name": "createPortal",
+      "kind": "function",
+      "path": "compat/src/portals.js",
+      "startLine": 8,
+      "endLine": 12
+    },
+    {
+      "id": "compat/src/PureComponent.js#function:createPureComponent@5",
+      "name": "createPureComponent",
+      "kind": "function",
+      "path": "compat/src/PureComponent.js",
+      "startLine": 5,
+      "endLine": 22
+    },
+    {
+      "id": "compat/src/PureComponent.js#function:PureComponent@9",
+      "name": "PureComponent",
+      "kind": "function",
+      "path": "compat/src/PureComponent.js",
+      "startLine": 9,
+      "endLine": 12
+    },
+    {
+      "id": "compat/src/render.js#function:didSnapshotChange@80",
+      "name": "didSnapshotChange",
+      "kind": "function",
+      "path": "compat/src/render.js",
+      "startLine": 80,
+      "endLine": 86
+    },
+    {
+      "id": "compat/src/render.js#function:render@128",
+      "name": "render",
+      "kind": "function",
+      "path": "compat/src/render.js",
+      "startLine": 128,
+      "endLine": 139
+    },
+    {
+      "id": "compat/src/render.js#function:hydrate@141",
+      "name": "hydrate",
+      "kind": "function",
+      "path": "compat/src/render.js",
+      "startLine": 141,
+      "endLine": 146
+    },
+    {
+      "id": "compat/src/render.js#function:handleDomVNode@169",
+      "name": "handleDomVNode",
+      "kind": "function",
+      "path": "compat/src/render.js",
+      "startLine": 169,
+      "endLine": 277
+    },
+    {
+      "id": "compat/src/render.js#function:initRenderTracking@319",
+      "name": "initRenderTracking",
+      "kind": "function",
+      "path": "compat/src/render.js",
+      "startLine": 319,
+      "endLine": 339
+    },
+    {
+      "id": "compat/src/suspense.d.ts#function:lazy@6",
+      "name": "lazy",
+      "kind": "function",
+      "path": "compat/src/suspense.d.ts",
+      "startLine": 6,
+      "endLine": 8
+    },
+    {
+      "id": "compat/src/suspense.d.ts#class:Suspense@15",
+      "name": "Suspense",
+      "kind": "class",
+      "path": "compat/src/suspense.d.ts",
+      "startLine": 15,
+      "endLine": 17
+    },
+    {
+      "id": "compat/src/suspense.js#function:initSuspenseHooks@11",
+      "name": "initSuspenseHooks",
+      "kind": "function",
+      "path": "compat/src/suspense.js",
+      "startLine": 11,
+      "endLine": 43
+    },
+    {
+      "id": "compat/src/suspense.js#function:detachedClone@45",
+      "name": "detachedClone",
+      "kind": "function",
+      "path": "compat/src/suspense.js",
+      "startLine": 45,
+      "endLine": 87
+    },
+    {
+      "id": "compat/src/suspense.js#function:removeOriginal@89",
+      "name": "removeOriginal",
+      "kind": "function",
+      "path": "compat/src/suspense.js",
+      "startLine": 89,
+      "endLine": 110
+    },
+    {
+      "id": "compat/src/suspense.js#function:createSuspense@113",
+      "name": "createSuspense",
+      "kind": "function",
+      "path": "compat/src/suspense.js",
+      "startLine": 113,
+      "endLine": 235
+    },
+    {
+      "id": "compat/src/suspense.js#function:Suspense@116",
+      "name": "Suspense",
+      "kind": "function",
+      "path": "compat/src/suspense.js",
+      "startLine": 116,
+      "endLine": 121
+    },
+    {
+      "id": "compat/src/suspense.js#function:lazy@239",
+      "name": "lazy",
+      "kind": "function",
+      "path": "compat/src/suspense.js",
+      "startLine": 239,
+      "endLine": 275
+    },
+    {
+      "id": "compat/src/suspense.js#function:Lazy@245",
+      "name": "Lazy",
+      "kind": "function",
+      "path": "compat/src/suspense.js",
+      "startLine": 245,
+      "endLine": 271
+    },
+    {
+      "id": "compat/src/util.js#function:shallowDiffers@9",
+      "name": "shallowDiffers",
+      "kind": "function",
+      "path": "compat/src/util.js",
+      "startLine": 9,
+      "endLine": 13
+    },
+    {
+      "id": "debug/src/check-props.js#function:resetPropWarnings@8",
+      "name": "resetPropWarnings",
+      "kind": "function",
+      "path": "debug/src/check-props.js",
+      "startLine": 8,
+      "endLine": 10
+    },
+    {
+      "id": "debug/src/check-props.js#function:checkPropTypes@24",
+      "name": "checkPropTypes",
+      "kind": "function",
+      "path": "debug/src/check-props.js",
+      "startLine": 24,
+      "endLine": 50
+    },
+    {
+      "id": "debug/src/component-stack.js#function:getDisplayName@9",
+      "name": "getDisplayName",
+      "kind": "function",
+      "path": "debug/src/component-stack.js",
+      "startLine": 9,
+      "endLine": 19
+    },
+    {
+      "id": "debug/src/component-stack.js#function:getCurrentVNode@61",
+      "name": "getCurrentVNode",
+      "kind": "function",
+      "path": "debug/src/component-stack.js",
+      "startLine": 61,
+      "endLine": 63
+    },
+    {
+      "id": "debug/src/component-stack.js#function:isPossibleOwner@77",
+      "name": "isPossibleOwner",
+      "kind": "function",
+      "path": "debug/src/component-stack.js",
+      "startLine": 77,
+      "endLine": 79
+    },
+    {
+      "id": "debug/src/component-stack.js#function:getOwnerStack@86",
+      "name": "getOwnerStack",
+      "kind": "function",
+      "path": "debug/src/component-stack.js",
+      "startLine": 86,
+      "endLine": 108
+    },
+    {
+      "id": "debug/src/component-stack.js#function:setupComponentStack@115",
+      "name": "setupComponentStack",
+      "kind": "function",
+      "path": "debug/src/component-stack.js",
+      "startLine": 115,
+      "endLine": 188
+    },
+    {
+      "id": "debug/src/component-stack.js#function:captureOwnerStack@194",
+      "name": "captureOwnerStack",
+      "kind": "function",
+      "path": "debug/src/component-stack.js",
+      "startLine": 194,
+      "endLine": 197
+    },
+    {
+      "id": "debug/src/debug.js#function:getDomChildren@22",
+      "name": "getDomChildren",
+      "kind": "function",
+      "path": "debug/src/debug.js",
+      "startLine": 22,
+      "endLine": 39
+    },
+    {
+      "id": "debug/src/debug.js#function:getClosestDomNodeParentName@45",
+      "name": "getClosestDomNodeParentName",
+      "kind": "function",
+      "path": "debug/src/debug.js",
+      "startLine": 45,
+      "endLine": 62
+    },
+    {
+      "id": "debug/src/debug.js#function:getOwningComponent@70",
+      "name": "getOwningComponent",
+      "kind": "function",
+      "path": "debug/src/debug.js",
+      "startLine": 70,
+      "endLine": 76
+    },
+    {
+      "id": "debug/src/debug.js#function:initDebug@78",
+      "name": "initDebug",
+      "kind": "function",
+      "path": "debug/src/debug.js",
+      "startLine": 78,
+      "endLine": 540
+    },
+    {
+      "id": "debug/src/debug.js#function:isTableElement@561",
+      "name": "isTableElement",
+      "kind": "function",
+      "path": "debug/src/debug.js",
+      "startLine": 561,
+      "endLine": 571
+    },
+    {
+      "id": "debug/src/debug.js#function:serializeVNode@601",
+      "name": "serializeVNode",
+      "kind": "function",
+      "path": "debug/src/debug.js",
+      "startLine": 601,
+      "endLine": 628
+    },
+    {
+      "id": "debug/src/index.d.ts#function:captureOwnerStack@6",
+      "name": "captureOwnerStack",
+      "kind": "function",
+      "path": "debug/src/index.d.ts",
+      "startLine": 6,
+      "endLine": 6
+    },
+    {
+      "id": "debug/src/index.d.ts#function:getCurrentVNode@11",
+      "name": "getCurrentVNode",
+      "kind": "function",
+      "path": "debug/src/index.d.ts",
+      "startLine": 11,
+      "endLine": 11
+    },
+    {
+      "id": "debug/src/index.d.ts#function:getDisplayName@16",
+      "name": "getDisplayName",
+      "kind": "function",
+      "path": "debug/src/index.d.ts",
+      "startLine": 16,
+      "endLine": 16
+    },
+    {
+      "id": "debug/src/index.d.ts#function:getOwnerStack@21",
+      "name": "getOwnerStack",
+      "kind": "function",
+      "path": "debug/src/index.d.ts",
+      "startLine": 21,
+      "endLine": 21
+    },
+    {
+      "id": "debug/src/index.d.ts#function:setupComponentStack@28",
+      "name": "setupComponentStack",
+      "kind": "function",
+      "path": "debug/src/index.d.ts",
+      "startLine": 28,
+      "endLine": 28
+    },
+    {
+      "id": "debug/src/index.d.ts#function:resetPropWarnings@33",
+      "name": "resetPropWarnings",
+      "kind": "function",
+      "path": "debug/src/index.d.ts",
+      "startLine": 33,
+      "endLine": 33
+    },
+    {
+      "id": "debug/src/util.js#function:isNaN@3",
+      "name": "isNaN",
+      "kind": "function",
+      "path": "debug/src/util.js",
+      "startLine": 3,
+      "endLine": 5
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useState@12",
+      "name": "useState",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 12,
+      "endLine": 14
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useState@16",
+      "name": "useState",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 16,
+      "endLine": 19
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useReducer@32",
+      "name": "useReducer",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 32,
+      "endLine": 35
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useReducer@47",
+      "name": "useReducer",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 47,
+      "endLine": 51
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useRef@62",
+      "name": "useRef",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 62,
+      "endLine": 62
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useRef@63",
+      "name": "useRef",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 63,
+      "endLine": 63
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useRef@64",
+      "name": "useRef",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 64,
+      "endLine": 66
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useEffect@76",
+      "name": "useEffect",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 76,
+      "endLine": 76
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useImperativeHandle@86",
+      "name": "useImperativeHandle",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 86,
+      "endLine": 90
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useLayoutEffect@101",
+      "name": "useLayoutEffect",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 101,
+      "endLine": 101
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useCallback@107",
+      "name": "useCallback",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 107,
+      "endLine": 107
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useMemo@116",
+      "name": "useMemo",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 116,
+      "endLine": 116
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useContext@124",
+      "name": "useContext",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 124,
+      "endLine": 124
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useDebugValue@132",
+      "name": "useDebugValue",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 132,
+      "endLine": 132
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useErrorBoundary@134",
+      "name": "useErrorBoundary",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 134,
+      "endLine": 136
+    },
+    {
+      "id": "hooks/src/index.d.ts#function:useId@138",
+      "name": "useId",
+      "kind": "function",
+      "path": "hooks/src/index.d.ts",
+      "startLine": 138,
+      "endLine": 138
+    },
+    {
+      "id": "hooks/src/index.js#function:getHookState@172",
+      "name": "getHookState",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 172,
+      "endLine": 195
+    },
+    {
+      "id": "hooks/src/index.js#function:useState@202",
+      "name": "useState",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 202,
+      "endLine": 205
+    },
+    {
+      "id": "hooks/src/index.js#function:useReducer@215",
+      "name": "useReducer",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 215,
+      "endLine": 274
+    },
+    {
+      "id": "hooks/src/index.js#function:useEffect@281",
+      "name": "useEffect",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 281,
+      "endLine": 291
+    },
+    {
+      "id": "hooks/src/index.js#function:useLayoutEffect@298",
+      "name": "useLayoutEffect",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 298,
+      "endLine": 308
+    },
+    {
+      "id": "hooks/src/index.js#function:useRef@311",
+      "name": "useRef",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 311,
+      "endLine": 314
+    },
+    {
+      "id": "hooks/src/index.js#function:useImperativeHandle@322",
+      "name": "useImperativeHandle",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 322,
+      "endLine": 339
+    },
+    {
+      "id": "hooks/src/index.js#function:useMemo@347",
+      "name": "useMemo",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 347,
+      "endLine": 356
+    },
+    {
+      "id": "hooks/src/index.js#function:useCallback@363",
+      "name": "useCallback",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 363,
+      "endLine": 366
+    },
+    {
+      "id": "hooks/src/index.js#function:useContext@371",
+      "name": "useContext",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 371,
+      "endLine": 389
+    },
+    {
+      "id": "hooks/src/index.js#function:useDebugValue@395",
+      "name": "useDebugValue",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 395,
+      "endLine": 401
+    },
+    {
+      "id": "hooks/src/index.js#function:useErrorBoundary@407",
+      "name": "useErrorBoundary",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 407,
+      "endLine": 419
+    },
+    {
+      "id": "hooks/src/index.js#function:useId@422",
+      "name": "useId",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 422,
+      "endLine": 438
+    },
+    {
+      "id": "hooks/src/index.js#function:flushAfterPaintEffects@443",
+      "name": "flushAfterPaintEffects",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 443,
+      "endLine": 472
+    },
+    {
+      "id": "hooks/src/index.js#function:afterNextFrame@486",
+      "name": "afterNextFrame",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 486,
+      "endLine": 498
+    },
+    {
+      "id": "hooks/src/index.js#function:afterPaint@508",
+      "name": "afterPaint",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 508,
+      "endLine": 513
+    },
+    {
+      "id": "hooks/src/index.js#function:invokeCleanup@519",
+      "name": "invokeCleanup",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 519,
+      "endLine": 530
+    },
+    {
+      "id": "hooks/src/index.js#function:invokeEffect@537",
+      "name": "invokeEffect",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 537,
+      "endLine": 543
+    },
+    {
+      "id": "hooks/src/index.js#function:argsChanged@550",
+      "name": "argsChanged",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 550,
+      "endLine": 556
+    },
+    {
+      "id": "hooks/src/index.js#function:invokeOrReturn@564",
+      "name": "invokeOrReturn",
+      "kind": "function",
+      "path": "hooks/src/index.js",
+      "startLine": 564,
+      "endLine": 566
+    },
+    {
+      "id": "src/component.js#function:BaseComponent@20",
+      "name": "BaseComponent",
+      "kind": "function",
+      "path": "src/component.js",
+      "startLine": 20,
+      "endLine": 24
+    },
+    {
+      "id": "src/component.js#function:getDomSibling@95",
+      "name": "getDomSibling",
+      "kind": "function",
+      "path": "src/component.js",
+      "startLine": 95,
+      "endLine": 121
+    },
+    {
+      "id": "src/component.js#function:renderComponent@127",
+      "name": "renderComponent",
+      "kind": "function",
+      "path": "src/component.js",
+      "startLine": 127,
+      "endLine": 161
+    },
+    {
+      "id": "src/component.js#function:updateParentDomPointers@166",
+      "name": "updateParentDomPointers",
+      "kind": "function",
+      "path": "src/component.js",
+      "startLine": 166,
+      "endLine": 176
+    },
+    {
+      "id": "src/component.js#function:resetRenderCount@196",
+      "name": "resetRenderCount",
+      "kind": "function",
+      "path": "src/component.js",
+      "startLine": 196,
+      "endLine": 198
+    },
+    {
+      "id": "src/component.js#function:enqueueRender@204",
+      "name": "enqueueRender",
+      "kind": "function",
+      "path": "src/component.js",
+      "startLine": 204,
+      "endLine": 215
+    },
+    {
+      "id": "src/component.js#function:process@224",
+      "name": "process",
+      "kind": "function",
+      "path": "src/component.js",
+      "startLine": 224,
+      "endLine": 254
+    },
+    {
+      "id": "src/create-context.js#function:createContext@6",
+      "name": "createContext",
+      "kind": "function",
+      "path": "src/create-context.js",
+      "startLine": 6,
+      "endLine": 50
+    },
+    {
+      "id": "src/create-context.js#function:Context@7",
+      "name": "Context",
+      "kind": "function",
+      "path": "src/create-context.js",
+      "startLine": 7,
+      "endLine": 37
+    },
+    {
+      "id": "src/create-element.js#function:createElement@16",
+      "name": "createElement",
+      "kind": "function",
+      "path": "src/create-element.js",
+      "startLine": 16,
+      "endLine": 33
+    },
+    {
+      "id": "src/create-element.js#function:cloneElement@44",
+      "name": "cloneElement",
+      "kind": "function",
+      "path": "src/create-element.js",
+      "startLine": 44,
+      "endLine": 68
+    },
+    {
+      "id": "src/create-element.js#function:createVNode@82",
+      "name": "createVNode",
+      "kind": "function",
+      "path": "src/create-element.js",
+      "startLine": 82,
+      "endLine": 106
+    },
+    {
+      "id": "src/create-element.js#function:createRef@108",
+      "name": "createRef",
+      "kind": "function",
+      "path": "src/create-element.js",
+      "startLine": 108,
+      "endLine": 110
+    },
+    {
+      "id": "src/create-element.js#function:Fragment@112",
+      "name": "Fragment",
+      "kind": "function",
+      "path": "src/create-element.js",
+      "startLine": 112,
+      "endLine": 114
+    },
+    {
+      "id": "src/create-portal.js#function:Portal@9",
+      "name": "Portal",
+      "kind": "function",
+      "path": "src/create-portal.js",
+      "startLine": 9,
+      "endLine": 11
+    },
+    {
+      "id": "src/create-portal.js#function:createPortal@18",
+      "name": "createPortal",
+      "kind": "function",
+      "path": "src/create-portal.js",
+      "startLine": 18,
+      "endLine": 20
+    },
+    {
+      "id": "src/diff/catch-error.js#function:_catchError@18",
+      "name": "_catchError",
+      "kind": "function",
+      "path": "src/diff/catch-error.js",
+      "startLine": 18,
+      "endLine": 61
+    },
+    {
+      "id": "src/diff/children.js#function:diffChildren@47",
+      "name": "diffChildren",
+      "kind": "function",
+      "path": "src/diff/children.js",
+      "startLine": 47,
+      "endLine": 154
+    },
+    {
+      "id": "src/diff/children.js#function:constructNewChildrenArray@161",
+      "name": "constructNewChildrenArray",
+      "kind": "function",
+      "path": "src/diff/children.js",
+      "startLine": 161,
+      "endLine": 373
+    },
+    {
+      "id": "src/diff/children.js#function:insert@382",
+      "name": "insert",
+      "kind": "function",
+      "path": "src/diff/children.js",
+      "startLine": 382,
+      "endLine": 436
+    },
+    {
+      "id": "src/diff/children.js#function:toChildArray@444",
+      "name": "toChildArray",
+      "kind": "function",
+      "path": "src/diff/children.js",
+      "startLine": 444,
+      "endLine": 456
+    },
+    {
+      "id": "src/diff/children.js#function:findMatchingIndex@465",
+      "name": "findMatchingIndex",
+      "kind": "function",
+      "path": "src/diff/children.js",
+      "startLine": 465,
+      "endLine": 523
+    },
+    {
+      "id": "src/diff/index.js#function:diff@57",
+      "name": "diff",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 57,
+      "endLine": 443
+    },
+    {
+      "id": "src/diff/index.js#function:rangeEnd@452",
+      "name": "rangeEnd",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 452,
+      "endLine": 462
+    },
+    {
+      "id": "src/diff/index.js#function:markAsForce@464",
+      "name": "markAsForce",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 464,
+      "endLine": 469
+    },
+    {
+      "id": "src/diff/index.js#function:commitRoot@476",
+      "name": "commitRoot",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 476,
+      "endLine": 496
+    },
+    {
+      "id": "src/diff/index.js#function:diffElementNodes@516",
+      "name": "diffElementNodes",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 516,
+      "endLine": 726
+    },
+    {
+      "id": "src/diff/index.js#function:applyRef@735",
+      "name": "applyRef",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 735,
+      "endLine": 755
+    },
+    {
+      "id": "src/diff/index.js#function:unmount@764",
+      "name": "unmount",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 764,
+      "endLine": 816
+    },
+    {
+      "id": "src/diff/index.js#function:doRender@819",
+      "name": "doRender",
+      "kind": "function",
+      "path": "src/diff/index.js",
+      "startLine": 819,
+      "endLine": 821
+    },
+    {
+      "id": "src/diff/props.js#function:setStyle@9",
+      "name": "setStyle",
+      "kind": "function",
+      "path": "src/diff/props.js",
+      "startLine": 9,
+      "endLine": 16
+    },
+    {
+      "id": "src/diff/props.js#function:setProperty@41",
+      "name": "setProperty",
+      "kind": "function",
+      "path": "src/diff/props.js",
+      "startLine": 41,
+      "endLine": 143
+    },
+    {
+      "id": "src/diff/props.js#function:createEventProxy@150",
+      "name": "createEventProxy",
+      "kind": "function",
+      "path": "src/diff/props.js",
+      "startLine": 150,
+      "endLine": 172
+    },
+    {
+      "id": "src/index.d.ts#function:createElement@192",
+      "name": "createElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 192,
+      "endLine": 198
+    },
+    {
+      "id": "src/index.d.ts#function:createElement@199",
+      "name": "createElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 199,
+      "endLine": 206
+    },
+    {
+      "id": "src/index.d.ts#function:createElement@207",
+      "name": "createElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 207,
+      "endLine": 214
+    },
+    {
+      "id": "src/index.d.ts#function:createElement@215",
+      "name": "createElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 215,
+      "endLine": 219
+    },
+    {
+      "id": "src/index.d.ts#function:createElement@220",
+      "name": "createElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 220,
+      "endLine": 224
+    },
+    {
+      "id": "src/index.d.ts#function:h@229",
+      "name": "h",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 229,
+      "endLine": 235
+    },
+    {
+      "id": "src/index.d.ts#function:h@236",
+      "name": "h",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 236,
+      "endLine": 240
+    },
+    {
+      "id": "src/index.d.ts#function:h@241",
+      "name": "h",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 241,
+      "endLine": 245
+    },
+    {
+      "id": "src/index.d.ts#function:h@246",
+      "name": "h",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 246,
+      "endLine": 250
+    },
+    {
+      "id": "src/index.d.ts#function:h@251",
+      "name": "h",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 251,
+      "endLine": 255
+    },
+    {
+      "id": "src/index.d.ts#function:render@274",
+      "name": "render",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 274,
+      "endLine": 274
+    },
+    {
+      "id": "src/index.d.ts#function:hydrate@275",
+      "name": "hydrate",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 275,
+      "endLine": 275
+    },
+    {
+      "id": "src/index.d.ts#function:createPortal@276",
+      "name": "createPortal",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 276,
+      "endLine": 279
+    },
+    {
+      "id": "src/index.d.ts#function:cloneElement@280",
+      "name": "cloneElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 280,
+      "endLine": 284
+    },
+    {
+      "id": "src/index.d.ts#function:cloneElement@285",
+      "name": "cloneElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 285,
+      "endLine": 289
+    },
+    {
+      "id": "src/index.d.ts#function:createRef@332",
+      "name": "createRef",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 332,
+      "endLine": 332
+    },
+    {
+      "id": "src/index.d.ts#function:toChildArray@333",
+      "name": "toChildArray",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 333,
+      "endLine": 335
+    },
+    {
+      "id": "src/index.d.ts#function:isValidElement@336",
+      "name": "isValidElement",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 336,
+      "endLine": 336
+    },
+    {
+      "id": "src/index.d.ts#function:createContext@362",
+      "name": "createContext",
+      "kind": "function",
+      "path": "src/index.d.ts",
+      "startLine": 362,
+      "endLine": 362
+    },
+    {
+      "id": "src/render.js#function:render@12",
+      "name": "render",
+      "kind": "function",
+      "path": "src/render.js",
+      "startLine": 12,
+      "endLine": 62
+    },
+    {
+      "id": "src/render.js#function:hydrate@69",
+      "name": "hydrate",
+      "kind": "function",
+      "path": "src/render.js",
+      "startLine": 69,
+      "endLine": 77
+    },
+    {
+      "id": "src/util.js#function:removeNode@11",
+      "name": "removeNode",
+      "kind": "function",
+      "path": "src/util.js",
+      "startLine": 11,
+      "endLine": 13
+    }
+  ],
+  "edges": [],
+  "unresolved": [],
+  "stats": {
+    "resolved": 0,
+    "possible": 0,
+    "unresolved": 0,
+    "durationMs": 0
+  },
+  "gate": {
+    "status": "not-evaluated"
+  }
+}

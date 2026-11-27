@@ -1,8 +1,8 @@
 # TASKS — RepoPilot 当前任务与验收目录
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
-> **当前状态（2026-11-27）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），用户 CLI 验收发现 `pack.repo.id` 不存在；C1R 改用 `pack.repo.name` 后，zustand/fastify/preact 复验通过但 httpie 因注册表 `id=httpie` 对应 GitHub `httpie/cli` 而失败。C1R2 已改为经 `pipeline/src/repos.ts` 注册表校验 `owner/name → github`，并以规范注册表 `id` 写出调用图，待用户复验四仓库。V0.5C 已提升为正式功能，四阶段/八任务规划及五项最终细节已收口；**V0.5C 尚未修改业务代码**。
-> **当前阶段 = 等待用户复验 C1R2；通过后 C1 签字并继续 V0.5C**。V0.5C 规划停止扩展，技术验证顺序仍为第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；函数级调用图仍以 V0.5A C2+ 为前置。
+> **当前状态（2026-11-27）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 已提升为正式功能，四阶段/八任务规划及五项最终细节已收口；**V0.5C 尚未修改业务代码**。
+> **当前阶段 = C1 已关闭，进入 V0.5C 第一批技术验证**。V0.5C 规划停止扩展，技术验证顺序为第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 
 ## 历史派发 — V0.3A 示例 + BYOK Agent（已交付，保留审计）
@@ -714,7 +714,7 @@ Commit 顺序与标题：
 - **验收**：推荐可解释、可拒绝、可重算；全完成时给明确完成态；不诱导跳过证据查看。
 - **明确不做**：不做云端个性化、不做跨仓库混合排名。
 
-### C1 · 独立调用图契约与工件（C1R2 已返修，待用户 CLI 复验）
+### C1 · 独立调用图契约与工件（已关闭）
 
 - **落点**：新建 `packages/callgraph/`；独立 `call-graph.json`；pipeline 新增独立命令；前端只读加载。
 - **契约最低字段**：
@@ -725,7 +725,8 @@ Commit 顺序与标题：
 - **验收**：schema 独立可校验；确定性重跑输出除时间戳/版本元数据外一致；不改 `packages/schema`/`SCHEMA_VERSION`；不把文件 import 边冒充函数调用边。
 - **2026-11-27 用户 CLI 验收**：执行 `npm run callgraph --workspace=@repopilot/pipeline -- --repo zustand` 退出码 1，报 `pack.repo.id (undefined) 与请求仓库 (zustand) 不一致`。根因是冻结 `RepoMetaSchema` 只有 `owner/name/url/commit/version/tag`，没有 `id`；CLI 的 `pack.repo.id` 校验与工件 `repo.id` 赋值均读取了不存在的字段。该问题会阻断四个预置仓库的 CLI 骨架生成，C1 尚不能签字。
 - **2026-11-27 用户 C1R 复验**：zustand/fastify/preact 已成功生成两处 `status=not-run`、`gate=not-evaluated`、零 edges 的骨架（日志节点数分别 14/202/170，静态文件亦核对到对应身份与零边）；httpie 退出码 1，报 `pack.repo.name (cli) 与请求仓库 (httpie) 不一致`。根因不是 httpie pack 损坏，而是 C1R 把应用 repoId 与 GitHub 仓库名当作恒等值；`pipeline/src/repos.ts` 的权威关系是 `id=httpie → github=httpie/cli`，所以 pack 的 `name=cli` 正确而 CLI 校验错误。
-- **C1R2 定向返修（代码已落地，待用户验收）**：CLI 复用既有 `repoById(repo)`，先确认请求 id 属于预置注册表，再比较 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`；调用图 `repo.id` 改用 `spec.id`，版本继续读取 `pack.repo.commit`。未新增仓库硬编码，未修改冻结 `packages/schema`/`SCHEMA_VERSION`、callgraph 契约、既有 pack/artifacts 或依赖。待用户至少复跑 httpie，并建议四仓库复核两处骨架身份、not-run、零 edges、configHash 与非 not-run 不覆盖保护。CN 本轮未运行 CLI/编译/测试。
+- **C1R2 定向返修（代码已落地）**：CLI 复用既有 `repoById(repo)`，先确认请求 id 属于预置注册表，再比较 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`；调用图 `repo.id` 改用 `spec.id`，版本继续读取 `pack.repo.commit`。未新增仓库硬编码，未修改冻结 `packages/schema`/`SCHEMA_VERSION`、callgraph 契约、既有 pack/artifacts 或依赖。
+- **2026-11-27 C1R2 用户 CLI 复验与 C1 关闭**：httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；四处 artifact 与四处 web 数据均核对为规范 `repo.id`、完整 `repo.commit`、`status=not-run`、`gate=not-evaluated`、`edges=[]`。8 个骨架随本轮提交，C1 正式关闭。该结论只证明独立契约、身份映射和 not-run 骨架可用，不表示 analyzer、真实调用边或准确性门禁已经完成；下一步进入 V0.5C 第一批技术验证，C2 另行派发。
 - **明确不做**：不触碰 QCA、不改冻结 pack、不硬编码仓库关系；C2 分析器与 C1 返修分开，不借本次返修提前实现真实调用边。
 
 ### C2 · TS/JS 与 Python 分语言分析器

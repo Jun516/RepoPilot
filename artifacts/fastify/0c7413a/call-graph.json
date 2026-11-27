@@ -1,0 +1,1642 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "id": "fastify",
+    "commit": "0c7413a8332a7892e12dcc351c27a190fefc0053"
+  },
+  "generator": {
+    "analyzers": [],
+    "configHash": "3e18ea1424ce5da046be183249f012bb84ffd05d7a5f6ae8efba5f11811b6a3c",
+    "generatedAt": "2026-11-27T15:00:20.994Z"
+  },
+  "status": "not-run",
+  "nodes": [
+    {
+      "id": "lib/config-validator.js#function:validate10@10",
+      "name": "validate10",
+      "kind": "function",
+      "path": "lib/config-validator.js",
+      "startLine": 10,
+      "endLine": 1291
+    },
+    {
+      "id": "lib/content-type-parser.js#function:ContentTypeParser@33",
+      "name": "ContentTypeParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 33,
+      "endLine": 42
+    },
+    {
+      "id": "lib/content-type-parser.js#function:done@210",
+      "name": "done",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 210,
+      "endLine": 212
+    },
+    {
+      "id": "lib/content-type-parser.js#function:onDone@236",
+      "name": "onDone",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 236,
+      "endLine": 248
+    },
+    {
+      "id": "lib/content-type-parser.js#function:rawBody@251",
+      "name": "rawBody",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 251,
+      "endLine": 337
+    },
+    {
+      "id": "lib/content-type-parser.js#function:onData@274",
+      "name": "onData",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 274,
+      "endLine": 293
+    },
+    {
+      "id": "lib/content-type-parser.js#function:onEnd@295",
+      "name": "onEnd",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 295,
+      "endLine": 336
+    },
+    {
+      "id": "lib/content-type-parser.js#function:getDefaultJsonParser@339",
+      "name": "getDefaultJsonParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 339,
+      "endLine": 355
+    },
+    {
+      "id": "lib/content-type-parser.js#function:defaultJsonParser@344",
+      "name": "defaultJsonParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 344,
+      "endLine": 354
+    },
+    {
+      "id": "lib/content-type-parser.js#function:defaultPlainTextParser@357",
+      "name": "defaultPlainTextParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 357,
+      "endLine": 359
+    },
+    {
+      "id": "lib/content-type-parser.js#function:Parser@361",
+      "name": "Parser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 361,
+      "endLine": 366
+    },
+    {
+      "id": "lib/content-type-parser.js#function:buildContentTypeParser@368",
+      "name": "buildContentTypeParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 368,
+      "endLine": 375
+    },
+    {
+      "id": "lib/content-type-parser.js#function:addContentTypeParser@377",
+      "name": "addContentTypeParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 377,
+      "endLine": 397
+    },
+    {
+      "id": "lib/content-type-parser.js#function:hasContentTypeParser@399",
+      "name": "hasContentTypeParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 399,
+      "endLine": 401
+    },
+    {
+      "id": "lib/content-type-parser.js#function:removeContentTypeParser@403",
+      "name": "removeContentTypeParser",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 403,
+      "endLine": 415
+    },
+    {
+      "id": "lib/content-type-parser.js#function:removeAllContentTypeParsers@417",
+      "name": "removeAllContentTypeParsers",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 417,
+      "endLine": 423
+    },
+    {
+      "id": "lib/content-type-parser.js#function:validateRegExp@425",
+      "name": "validateRegExp",
+      "kind": "function",
+      "path": "lib/content-type-parser.js",
+      "startLine": 425,
+      "endLine": 432
+    },
+    {
+      "id": "lib/content-type.js#class:ContentType@74",
+      "name": "ContentType",
+      "kind": "class",
+      "path": "lib/content-type.js",
+      "startLine": 74,
+      "endLine": 212
+    },
+    {
+      "id": "lib/context.js#function:Context@22",
+      "name": "Context",
+      "kind": "function",
+      "path": "lib/context.js",
+      "startLine": 22,
+      "endLine": 82
+    },
+    {
+      "id": "lib/context.js#function:defaultSchemaErrorFormatter@84",
+      "name": "defaultSchemaErrorFormatter",
+      "kind": "function",
+      "path": "lib/context.js",
+      "startLine": 84,
+      "endLine": 93
+    },
+    {
+      "id": "lib/decorate.js#function:decorate@19",
+      "name": "decorate",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 19,
+      "endLine": 34
+    },
+    {
+      "id": "lib/decorate.js#function:getInstanceDecorator@36",
+      "name": "getInstanceDecorator",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 36,
+      "endLine": 47
+    },
+    {
+      "id": "lib/decorate.js#function:decorateConstructor@49",
+      "name": "decorateConstructor",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 49,
+      "endLine": 68
+    },
+    {
+      "id": "lib/decorate.js#function:checkReferenceType@70",
+      "name": "checkReferenceType",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 70,
+      "endLine": 74
+    },
+    {
+      "id": "lib/decorate.js#function:decorateFastify@76",
+      "name": "decorateFastify",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 76,
+      "endLine": 80
+    },
+    {
+      "id": "lib/decorate.js#function:checkExistence@82",
+      "name": "checkExistence",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 82,
+      "endLine": 88
+    },
+    {
+      "id": "lib/decorate.js#function:hasKey@90",
+      "name": "hasKey",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 90,
+      "endLine": 92
+    },
+    {
+      "id": "lib/decorate.js#function:hasInstanceProperty@94",
+      "name": "hasInstanceProperty",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 94,
+      "endLine": 101
+    },
+    {
+      "id": "lib/decorate.js#function:checkRequestExistence@103",
+      "name": "checkRequestExistence",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 103,
+      "endLine": 107
+    },
+    {
+      "id": "lib/decorate.js#function:checkReplyExistence@109",
+      "name": "checkReplyExistence",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 109,
+      "endLine": 113
+    },
+    {
+      "id": "lib/decorate.js#function:checkDependencies@115",
+      "name": "checkDependencies",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 115,
+      "endLine": 129
+    },
+    {
+      "id": "lib/decorate.js#function:decorateReply@131",
+      "name": "decorateReply",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 131,
+      "endLine": 136
+    },
+    {
+      "id": "lib/decorate.js#function:decorateRequest@138",
+      "name": "decorateRequest",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 138,
+      "endLine": 143
+    },
+    {
+      "id": "lib/decorate.js#function:assertNotStarted@145",
+      "name": "assertNotStarted",
+      "kind": "function",
+      "path": "lib/decorate.js",
+      "startLine": 145,
+      "endLine": 149
+    },
+    {
+      "id": "lib/error-handler.js#function:handleError@30",
+      "name": "handleError",
+      "kind": "function",
+      "path": "lib/error-handler.js",
+      "startLine": 30,
+      "endLine": 93
+    },
+    {
+      "id": "lib/error-handler.js#function:defaultErrorHandler@95",
+      "name": "defaultErrorHandler",
+      "kind": "function",
+      "path": "lib/error-handler.js",
+      "startLine": 95,
+      "endLine": 100
+    },
+    {
+      "id": "lib/error-handler.js#function:fallbackErrorHandler@102",
+      "name": "fallbackErrorHandler",
+      "kind": "function",
+      "path": "lib/error-handler.js",
+      "startLine": 102,
+      "endLine": 139
+    },
+    {
+      "id": "lib/error-handler.js#function:buildErrorHandler@141",
+      "name": "buildErrorHandler",
+      "kind": "function",
+      "path": "lib/error-handler.js",
+      "startLine": 141,
+      "endLine": 149
+    },
+    {
+      "id": "lib/error-handler.js#function:setErrorHeaders@151",
+      "name": "setErrorHeaders",
+      "kind": "function",
+      "path": "lib/error-handler.js",
+      "startLine": 151,
+      "endLine": 167
+    },
+    {
+      "id": "lib/error-serializer.js#function:anonymous0@44",
+      "name": "anonymous0",
+      "kind": "function",
+      "path": "lib/error-serializer.js",
+      "startLine": 44,
+      "endLine": 128
+    },
+    {
+      "id": "lib/error-status.js#function:setErrorStatusCode@7",
+      "name": "setErrorStatusCode",
+      "kind": "function",
+      "path": "lib/error-status.js",
+      "startLine": 7,
+      "endLine": 14
+    },
+    {
+      "id": "lib/errors.js#function:appendStackTrace@534",
+      "name": "appendStackTrace",
+      "kind": "function",
+      "path": "lib/errors.js",
+      "startLine": 534,
+      "endLine": 538
+    },
+    {
+      "id": "lib/four-oh-four.js#function:fourOhFour@32",
+      "name": "fourOhFour",
+      "kind": "function",
+      "path": "lib/four-oh-four.js",
+      "startLine": 32,
+      "endLine": 179
+    },
+    {
+      "id": "lib/four-oh-four.js#function:arrange404@44",
+      "name": "arrange404",
+      "kind": "function",
+      "path": "lib/four-oh-four.js",
+      "startLine": 44,
+      "endLine": 50
+    },
+    {
+      "id": "lib/four-oh-four.js#function:basic404@52",
+      "name": "basic404",
+      "kind": "function",
+      "path": "lib/four-oh-four.js",
+      "startLine": 52,
+      "endLine": 60
+    },
+    {
+      "id": "lib/four-oh-four.js#function:setContext@62",
+      "name": "setContext",
+      "kind": "function",
+      "path": "lib/four-oh-four.js",
+      "startLine": 62,
+      "endLine": 73
+    },
+    {
+      "id": "lib/four-oh-four.js#function:setNotFoundHandler@75",
+      "name": "setNotFoundHandler",
+      "kind": "function",
+      "path": "lib/four-oh-four.js",
+      "startLine": 75,
+      "endLine": 126
+    },
+    {
+      "id": "lib/four-oh-four.js#function:_setNotFoundHandler@128",
+      "name": "_setNotFoundHandler",
+      "kind": "function",
+      "path": "lib/four-oh-four.js",
+      "startLine": 128,
+      "endLine": 158
+    },
+    {
+      "id": "lib/four-oh-four.js#function:fourOhFourFallBack@160",
+      "name": "fourOhFourFallBack",
+      "kind": "function",
+      "path": "lib/four-oh-four.js",
+      "startLine": 160,
+      "endLine": 178
+    },
+    {
+      "id": "lib/handle-request.js#function:handleRequest@24",
+      "name": "handleRequest",
+      "kind": "function",
+      "path": "lib/handle-request.js",
+      "startLine": 24,
+      "endLine": 87
+    },
+    {
+      "id": "lib/handle-request.js#function:handler@89",
+      "name": "handler",
+      "kind": "function",
+      "path": "lib/handle-request.js",
+      "startLine": 89,
+      "endLine": 104
+    },
+    {
+      "id": "lib/handle-request.js#function:preValidationCallback@106",
+      "name": "preValidationCallback",
+      "kind": "function",
+      "path": "lib/handle-request.js",
+      "startLine": 106,
+      "endLine": 124
+    },
+    {
+      "id": "lib/handle-request.js#function:validationCompleted@126",
+      "name": "validationCompleted",
+      "kind": "function",
+      "path": "lib/handle-request.js",
+      "startLine": 126,
+      "endLine": 147
+    },
+    {
+      "id": "lib/handle-request.js#function:preHandlerCallback@149",
+      "name": "preHandlerCallback",
+      "kind": "function",
+      "path": "lib/handle-request.js",
+      "startLine": 149,
+      "endLine": 169
+    },
+    {
+      "id": "lib/handle-request.js#function:preHandlerCallbackInner@171",
+      "name": "preHandlerCallbackInner",
+      "kind": "function",
+      "path": "lib/handle-request.js",
+      "startLine": 171,
+      "endLine": 214
+    },
+    {
+      "id": "lib/head-route.js#function:headRouteOnSendHandler@2",
+      "name": "headRouteOnSendHandler",
+      "kind": "function",
+      "path": "lib/head-route.js",
+      "startLine": 2,
+      "endLine": 34
+    },
+    {
+      "id": "lib/head-route.js#function:parseHeadOnSendHandlers@36",
+      "name": "parseHeadOnSendHandlers",
+      "kind": "function",
+      "path": "lib/head-route.js",
+      "startLine": 36,
+      "endLine": 41
+    },
+    {
+      "id": "lib/hooks.js#function:Hooks@40",
+      "name": "Hooks",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 40,
+      "endLine": 56
+    },
+    {
+      "id": "lib/hooks.js#function:buildHooks@73",
+      "name": "buildHooks",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 73,
+      "endLine": 91
+    },
+    {
+      "id": "lib/hooks.js#function:hookRunnerApplication@93",
+      "name": "hookRunnerApplication",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 93,
+      "endLine": 181
+    },
+    {
+      "id": "lib/hooks.js#function:exit@100",
+      "name": "exit",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 100,
+      "endLine": 117
+    },
+    {
+      "id": "lib/hooks.js#function:next@119",
+      "name": "next",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 119,
+      "endLine": 150
+    },
+    {
+      "id": "lib/hooks.js#function:wrap@152",
+      "name": "wrap",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 152,
+      "endLine": 180
+    },
+    {
+      "id": "lib/hooks.js#function:onListenHookRunner@183",
+      "name": "onListenHookRunner",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 183,
+      "endLine": 228
+    },
+    {
+      "id": "lib/hooks.js#function:next@192",
+      "name": "next",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 192,
+      "endLine": 206
+    },
+    {
+      "id": "lib/hooks.js#function:wrap@208",
+      "name": "wrap",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 208,
+      "endLine": 227
+    },
+    {
+      "id": "lib/hooks.js#function:hookRunnerGenerator@230",
+      "name": "hookRunnerGenerator",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 230,
+      "endLine": 266
+    },
+    {
+      "id": "lib/hooks.js#function:next@234",
+      "name": "next",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 234,
+      "endLine": 250
+    },
+    {
+      "id": "lib/hooks.js#function:handleResolve@252",
+      "name": "handleResolve",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 252,
+      "endLine": 254
+    },
+    {
+      "id": "lib/hooks.js#function:handleReject@256",
+      "name": "handleReject",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 256,
+      "endLine": 262
+    },
+    {
+      "id": "lib/hooks.js#function:onResponseHookIterator@268",
+      "name": "onResponseHookIterator",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 268,
+      "endLine": 270
+    },
+    {
+      "id": "lib/hooks.js#function:onSendHookRunner@278",
+      "name": "onSendHookRunner",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 278,
+      "endLine": 325
+    },
+    {
+      "id": "lib/hooks.js#function:next@281",
+      "name": "next",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 281,
+      "endLine": 306
+    },
+    {
+      "id": "lib/hooks.js#function:handleResolve@308",
+      "name": "handleResolve",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 308,
+      "endLine": 314
+    },
+    {
+      "id": "lib/hooks.js#function:handleReject@316",
+      "name": "handleReject",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 316,
+      "endLine": 322
+    },
+    {
+      "id": "lib/hooks.js#function:preParsingHookRunner@329",
+      "name": "preParsingHookRunner",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 329,
+      "endLine": 372
+    },
+    {
+      "id": "lib/hooks.js#function:next@332",
+      "name": "next",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 332,
+      "endLine": 357
+    },
+    {
+      "id": "lib/hooks.js#function:handleResolve@359",
+      "name": "handleResolve",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 359,
+      "endLine": 361
+    },
+    {
+      "id": "lib/hooks.js#function:handleReject@363",
+      "name": "handleReject",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 363,
+      "endLine": 369
+    },
+    {
+      "id": "lib/hooks.js#function:onRequestAbortHookRunner@374",
+      "name": "onRequestAbortHookRunner",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 374,
+      "endLine": 408
+    },
+    {
+      "id": "lib/hooks.js#function:next@377",
+      "name": "next",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 377,
+      "endLine": 393
+    },
+    {
+      "id": "lib/hooks.js#function:handleResolve@395",
+      "name": "handleResolve",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 395,
+      "endLine": 397
+    },
+    {
+      "id": "lib/hooks.js#function:handleReject@399",
+      "name": "handleReject",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 399,
+      "endLine": 405
+    },
+    {
+      "id": "lib/hooks.js#function:hookIterator@410",
+      "name": "hookIterator",
+      "kind": "function",
+      "path": "lib/hooks.js",
+      "startLine": 410,
+      "endLine": 413
+    },
+    {
+      "id": "lib/initial-config-validation.js#function:validateInitialConfig@7",
+      "name": "validateInitialConfig",
+      "kind": "function",
+      "path": "lib/initial-config-validation.js",
+      "startLine": 7,
+      "endLine": 17
+    },
+    {
+      "id": "lib/initial-config-validation.js#function:deepFreezeObject@19",
+      "name": "deepFreezeObject",
+      "kind": "function",
+      "path": "lib/initial-config-validation.js",
+      "startLine": 19,
+      "endLine": 33
+    },
+    {
+      "id": "lib/log-controller.js#class:LogController@12",
+      "name": "LogController",
+      "kind": "class",
+      "path": "lib/log-controller.js",
+      "startLine": 12,
+      "endLine": 167
+    },
+    {
+      "id": "lib/logger-factory.js#function:createChildLogger@29",
+      "name": "createChildLogger",
+      "kind": "function",
+      "path": "lib/logger-factory.js",
+      "startLine": 29,
+      "endLine": 41
+    },
+    {
+      "id": "lib/logger-factory.js#function:defaultChildLoggerFactory@51",
+      "name": "defaultChildLoggerFactory",
+      "kind": "function",
+      "path": "lib/logger-factory.js",
+      "startLine": 51,
+      "endLine": 53
+    },
+    {
+      "id": "lib/logger-factory.js#function:validateLogger@67",
+      "name": "validateLogger",
+      "kind": "function",
+      "path": "lib/logger-factory.js",
+      "startLine": 67,
+      "endLine": 80
+    },
+    {
+      "id": "lib/logger-factory.js#function:createLogger@82",
+      "name": "createLogger",
+      "kind": "function",
+      "path": "lib/logger-factory.js",
+      "startLine": 82,
+      "endLine": 130
+    },
+    {
+      "id": "lib/logger-factory.js#function:createLogController@132",
+      "name": "createLogController",
+      "kind": "function",
+      "path": "lib/logger-factory.js",
+      "startLine": 132,
+      "endLine": 143
+    },
+    {
+      "id": "lib/logger-factory.js#function:now@145",
+      "name": "now",
+      "kind": "function",
+      "path": "lib/logger-factory.js",
+      "startLine": 145,
+      "endLine": 147
+    },
+    {
+      "id": "lib/logger-pino.js#function:createPinoLogger@15",
+      "name": "createPinoLogger",
+      "kind": "function",
+      "path": "lib/logger-pino.js",
+      "startLine": 15,
+      "endLine": 44
+    },
+    {
+      "id": "lib/plugin-override.js#function:buildRoutePrefix@76",
+      "name": "buildRoutePrefix",
+      "kind": "function",
+      "path": "lib/plugin-override.js",
+      "startLine": 76,
+      "endLine": 91
+    },
+    {
+      "id": "lib/plugin-utils.js#function:getMeta@19",
+      "name": "getMeta",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 19,
+      "endLine": 21
+    },
+    {
+      "id": "lib/plugin-utils.js#function:getPluginName@23",
+      "name": "getPluginName",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 23,
+      "endLine": 50
+    },
+    {
+      "id": "lib/plugin-utils.js#function:getFuncPreview@52",
+      "name": "getFuncPreview",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 52,
+      "endLine": 55
+    },
+    {
+      "id": "lib/plugin-utils.js#function:getDisplayName@57",
+      "name": "getDisplayName",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 57,
+      "endLine": 59
+    },
+    {
+      "id": "lib/plugin-utils.js#function:shouldSkipOverride@61",
+      "name": "shouldSkipOverride",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 61,
+      "endLine": 63
+    },
+    {
+      "id": "lib/plugin-utils.js#function:checkDependencies@65",
+      "name": "checkDependencies",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 65,
+      "endLine": 78
+    },
+    {
+      "id": "lib/plugin-utils.js#function:checkDecorators@80",
+      "name": "checkDecorators",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 80,
+      "endLine": 90
+    },
+    {
+      "id": "lib/plugin-utils.js#function:_checkDecorators@98",
+      "name": "_checkDecorators",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 98,
+      "endLine": 107
+    },
+    {
+      "id": "lib/plugin-utils.js#function:checkVersion@109",
+      "name": "checkVersion",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 109,
+      "endLine": 129
+    },
+    {
+      "id": "lib/plugin-utils.js#function:registerPluginName@131",
+      "name": "registerPluginName",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 131,
+      "endLine": 139
+    },
+    {
+      "id": "lib/plugin-utils.js#function:checkPluginHealthiness@141",
+      "name": "checkPluginHealthiness",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 141,
+      "endLine": 145
+    },
+    {
+      "id": "lib/plugin-utils.js#function:registerPlugin@147",
+      "name": "registerPlugin",
+      "kind": "function",
+      "path": "lib/plugin-utils.js",
+      "startLine": 147,
+      "endLine": 154
+    },
+    {
+      "id": "lib/promise.js#function:withResolvers@5",
+      "name": "withResolvers",
+      "kind": "function",
+      "path": "lib/promise.js",
+      "startLine": 5,
+      "endLine": 12
+    },
+    {
+      "id": "lib/reply.js#function:Reply@66",
+      "name": "Reply",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 66,
+      "endLine": 78
+    },
+    {
+      "id": "lib/reply.js#function:preSerializationHook@524",
+      "name": "preSerializationHook",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 524,
+      "endLine": 536
+    },
+    {
+      "id": "lib/reply.js#function:preSerializationHookEnd@538",
+      "name": "preSerializationHookEnd",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 538,
+      "endLine": 559
+    },
+    {
+      "id": "lib/reply.js#function:wrapSerializationError@561",
+      "name": "wrapSerializationError",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 561,
+      "endLine": 563
+    },
+    {
+      "id": "lib/reply.js#function:onSendHook@565",
+      "name": "onSendHook",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 565,
+      "endLine": 577
+    },
+    {
+      "id": "lib/reply.js#function:wrapOnSendEnd@579",
+      "name": "wrapOnSendEnd",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 579,
+      "endLine": 585
+    },
+    {
+      "id": "lib/reply.js#function:safeWriteHead@587",
+      "name": "safeWriteHead",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 587,
+      "endLine": 597
+    },
+    {
+      "id": "lib/reply.js#function:onSendEnd@599",
+      "name": "onSendEnd",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 599,
+      "endLine": 712
+    },
+    {
+      "id": "lib/reply.js#function:isHttp2Reply@714",
+      "name": "isHttp2Reply",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 714,
+      "endLine": 716
+    },
+    {
+      "id": "lib/reply.js#function:writePayload@718",
+      "name": "writePayload",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 718,
+      "endLine": 736
+    },
+    {
+      "id": "lib/reply.js#function:writeHttp2Payload@738",
+      "name": "writeHttp2Payload",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 738,
+      "endLine": 763
+    },
+    {
+      "id": "lib/reply.js#function:writeChunk@742",
+      "name": "writeChunk",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 742,
+      "endLine": 760
+    },
+    {
+      "id": "lib/reply.js#function:logStreamError@765",
+      "name": "logStreamError",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 765,
+      "endLine": 767
+    },
+    {
+      "id": "lib/reply.js#function:sendWebStream@769",
+      "name": "sendWebStream",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 769,
+      "endLine": 840
+    },
+    {
+      "id": "lib/reply.js#function:onRead@797",
+      "name": "onRead",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 797,
+      "endLine": 816
+    },
+    {
+      "id": "lib/reply.js#function:onDrain@818",
+      "name": "onDrain",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 818,
+      "endLine": 824
+    },
+    {
+      "id": "lib/reply.js#function:onReadError@826",
+      "name": "onReadError",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 826,
+      "endLine": 837
+    },
+    {
+      "id": "lib/reply.js#function:sendStream@842",
+      "name": "sendStream",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 842,
+      "endLine": 901
+    },
+    {
+      "id": "lib/reply.js#function:sendTrailer@903",
+      "name": "sendTrailer",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 903,
+      "endLine": 958
+    },
+    {
+      "id": "lib/reply.js#function:send@914",
+      "name": "send",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 914,
+      "endLine": 924
+    },
+    {
+      "id": "lib/reply.js#function:cb@932",
+      "name": "cb",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 932,
+      "endLine": 947
+    },
+    {
+      "id": "lib/reply.js#function:onErrorHook@960",
+      "name": "onErrorHook",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 960,
+      "endLine": 973
+    },
+    {
+      "id": "lib/reply.js#function:setupResponseListeners@975",
+      "name": "setupResponseListeners",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 975,
+      "endLine": 1017
+    },
+    {
+      "id": "lib/reply.js#function:onResponseCallback@1019",
+      "name": "onResponseCallback",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 1019,
+      "endLine": 1021
+    },
+    {
+      "id": "lib/reply.js#function:buildReply@1023",
+      "name": "buildReply",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 1023,
+      "endLine": 1051
+    },
+    {
+      "id": "lib/reply.js#function:_Reply@1026",
+      "name": "_Reply",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 1026,
+      "endLine": 1045
+    },
+    {
+      "id": "lib/reply.js#function:notFound@1053",
+      "name": "notFound",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 1053,
+      "endLine": 1073
+    },
+    {
+      "id": "lib/reply.js#function:serialize@1086",
+      "name": "serialize",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 1086,
+      "endLine": 1092
+    },
+    {
+      "id": "lib/reply.js#function:noop@1094",
+      "name": "noop",
+      "kind": "function",
+      "path": "lib/reply.js",
+      "startLine": 1094,
+      "endLine": 1094
+    },
+    {
+      "id": "lib/req-id-gen-factory.js#function:reqIdGenFactory@16",
+      "name": "reqIdGenFactory",
+      "kind": "function",
+      "path": "lib/req-id-gen-factory.js",
+      "startLine": 16,
+      "endLine": 24
+    },
+    {
+      "id": "lib/req-id-gen-factory.js#function:getGenReqId@26",
+      "name": "getGenReqId",
+      "kind": "function",
+      "path": "lib/req-id-gen-factory.js",
+      "startLine": 26,
+      "endLine": 29
+    },
+    {
+      "id": "lib/req-id-gen-factory.js#function:buildDefaultGenReqId@31",
+      "name": "buildDefaultGenReqId",
+      "kind": "function",
+      "path": "lib/req-id-gen-factory.js",
+      "startLine": 31,
+      "endLine": 44
+    },
+    {
+      "id": "lib/req-id-gen-factory.js#function:buildOptionalHeaderReqId@46",
+      "name": "buildOptionalHeaderReqId",
+      "kind": "function",
+      "path": "lib/req-id-gen-factory.js",
+      "startLine": 46,
+      "endLine": 50
+    },
+    {
+      "id": "lib/request.js#function:Request@33",
+      "name": "Request",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 33,
+      "endLine": 41
+    },
+    {
+      "id": "lib/request.js#function:getTrustProxyFn@45",
+      "name": "getTrustProxyFn",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 45,
+      "endLine": 64
+    },
+    {
+      "id": "lib/request.js#function:buildRequest@66",
+      "name": "buildRequest",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 66,
+      "endLine": 72
+    },
+    {
+      "id": "lib/request.js#function:buildRegularRequest@74",
+      "name": "buildRegularRequest",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 74,
+      "endLine": 97
+    },
+    {
+      "id": "lib/request.js#function:_Request@76",
+      "name": "_Request",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 76,
+      "endLine": 90
+    },
+    {
+      "id": "lib/request.js#function:getLastEntryInMultiHeaderValue@99",
+      "name": "getLastEntryInMultiHeaderValue",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 99,
+      "endLine": 103
+    },
+    {
+      "id": "lib/request.js#function:buildRequestWithTrustProxy@105",
+      "name": "buildRequestWithTrustProxy",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 105,
+      "endLine": 153
+    },
+    {
+      "id": "lib/request.js#function:assertsRequestDecoration@155",
+      "name": "assertsRequestDecoration",
+      "kind": "function",
+      "path": "lib/request.js",
+      "startLine": 155,
+      "endLine": 159
+    },
+    {
+      "id": "lib/route.js#function:buildRouting@78",
+      "name": "buildRouting",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 78,
+      "endLine": 619
+    },
+    {
+      "id": "lib/route.js#function:addConstraintStrategy@131",
+      "name": "addConstraintStrategy",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 131,
+      "endLine": 134
+    },
+    {
+      "id": "lib/route.js#function:hasConstraintStrategy@136",
+      "name": "hasConstraintStrategy",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 136,
+      "endLine": 138
+    },
+    {
+      "id": "lib/route.js#function:isAsyncConstraint@140",
+      "name": "isAsyncConstraint",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 140,
+      "endLine": 142
+    },
+    {
+      "id": "lib/route.js#function:prepareRoute@145",
+      "name": "prepareRoute",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 145,
+      "endLine": 173
+    },
+    {
+      "id": "lib/route.js#function:hasRoute@175",
+      "name": "hasRoute",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 175,
+      "endLine": 182
+    },
+    {
+      "id": "lib/route.js#function:findRoute@184",
+      "name": "findRoute",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 184,
+      "endLine": 202
+    },
+    {
+      "id": "lib/route.js#function:route@208",
+      "name": "route",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 208,
+      "endLine": 462
+    },
+    {
+      "id": "lib/route.js#function:addNewRoute@279",
+      "name": "addNewRoute",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 279,
+      "endLine": 461
+    },
+    {
+      "id": "lib/route.js#function:routeHandler@465",
+      "name": "routeHandler",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 465,
+      "endLine": 618
+    },
+    {
+      "id": "lib/route.js#function:handleOnRequestAbortHooksErrors@621",
+      "name": "handleOnRequestAbortHooksErrors",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 621,
+      "endLine": 625
+    },
+    {
+      "id": "lib/route.js#function:handleTimeout@627",
+      "name": "handleTimeout",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 627,
+      "endLine": 635
+    },
+    {
+      "id": "lib/route.js#function:normalizeAndValidateMethod@637",
+      "name": "normalizeAndValidateMethod",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 637,
+      "endLine": 648
+    },
+    {
+      "id": "lib/route.js#function:validateSchemaBodyOption@650",
+      "name": "validateSchemaBodyOption",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 650,
+      "endLine": 654
+    },
+    {
+      "id": "lib/route.js#function:validateBodyLimitOption@656",
+      "name": "validateBodyLimitOption",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 656,
+      "endLine": 661
+    },
+    {
+      "id": "lib/route.js#function:validateHandlerTimeoutOption@663",
+      "name": "validateHandlerTimeoutOption",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 663,
+      "endLine": 668
+    },
+    {
+      "id": "lib/route.js#function:validateLogLevelOption@670",
+      "name": "validateLogLevelOption",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 670,
+      "endLine": 677
+    },
+    {
+      "id": "lib/route.js#function:runPreParsing@679",
+      "name": "runPreParsing",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 679,
+      "endLine": 694
+    },
+    {
+      "id": "lib/route.js#function:buildRouterOptions@696",
+      "name": "buildRouterOptions",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 696,
+      "endLine": 717
+    },
+    {
+      "id": "lib/route.js#function:removeTrackedSocket@724",
+      "name": "removeTrackedSocket",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 724,
+      "endLine": 726
+    },
+    {
+      "id": "lib/route.js#function:noop@728",
+      "name": "noop",
+      "kind": "function",
+      "path": "lib/route.js",
+      "startLine": 728,
+      "endLine": 728
+    },
+    {
+      "id": "lib/schema-controller.js#function:buildSchemaController@11",
+      "name": "buildSchemaController",
+      "kind": "function",
+      "path": "lib/schema-controller.js",
+      "startLine": 11,
+      "endLine": 38
+    },
+    {
+      "id": "lib/schema-controller.js#class:SchemaController@40",
+      "name": "SchemaController",
+      "kind": "class",
+      "path": "lib/schema-controller.js",
+      "startLine": 40,
+      "endLine": 161
+    },
+    {
+      "id": "lib/schemas.js#function:Schemas@17",
+      "name": "Schemas",
+      "kind": "function",
+      "path": "lib/schemas.js",
+      "startLine": 17,
+      "endLine": 19
+    },
+    {
+      "id": "lib/schemas.js#function:isCustomSchemaPrototype@54",
+      "name": "isCustomSchemaPrototype",
+      "kind": "function",
+      "path": "lib/schemas.js",
+      "startLine": 54,
+      "endLine": 56
+    },
+    {
+      "id": "lib/schemas.js#function:normalizeSchema@58",
+      "name": "normalizeSchema",
+      "kind": "function",
+      "path": "lib/schemas.js",
+      "startLine": 58,
+      "endLine": 118
+    },
+    {
+      "id": "lib/schemas.js#function:generateFluentSchema@120",
+      "name": "generateFluentSchema",
+      "kind": "function",
+      "path": "lib/schemas.js",
+      "startLine": 120,
+      "endLine": 135
+    },
+    {
+      "id": "lib/schemas.js#function:getSchemaSerializer@148",
+      "name": "getSchemaSerializer",
+      "kind": "function",
+      "path": "lib/schemas.js",
+      "startLine": 148,
+      "endLine": 211
+    },
+    {
+      "id": "lib/server.js#function:defaultResolveServerListeningText@23",
+      "name": "defaultResolveServerListeningText",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 23,
+      "endLine": 25
+    },
+    {
+      "id": "lib/server.js#function:createServer@27",
+      "name": "createServer",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 27,
+      "endLine": 149
+    },
+    {
+      "id": "lib/server.js#function:listen@31",
+      "name": "listen",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 31,
+      "endLine": 125
+    },
+    {
+      "id": "lib/server.js#function:multipleBindings@151",
+      "name": "multipleBindings",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 151,
+      "endLine": 230
+    },
+    {
+      "id": "lib/server.js#function:listenCallback@232",
+      "name": "listenCallback",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 232,
+      "endLine": 266
+    },
+    {
+      "id": "lib/server.js#function:listenPromise@268",
+      "name": "listenPromise",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 268,
+      "endLine": 307
+    },
+    {
+      "id": "lib/server.js#function:cleanup@296",
+      "name": "cleanup",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 296,
+      "endLine": 299
+    },
+    {
+      "id": "lib/server.js#function:getServerInstance@309",
+      "name": "getServerInstance",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 309,
+      "endLine": 348
+    },
+    {
+      "id": "lib/server.js#function:getAddresses@363",
+      "name": "getAddresses",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 363,
+      "endLine": 374
+    },
+    {
+      "id": "lib/server.js#function:logServerAddress@376",
+      "name": "logServerAddress",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 376,
+      "endLine": 397
+    },
+    {
+      "id": "lib/server.js#function:createCloseHttp2SessionsByHttp2Server@403",
+      "name": "createCloseHttp2SessionsByHttp2Server",
+      "kind": "function",
+      "path": "lib/server.js",
+      "startLine": 403,
+      "endLine": 441
+    },
+    {
+      "id": "lib/validation.js#function:compileSchemasForSerialization@18",
+      "name": "compileSchemasForSerialization",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 18,
+      "endLine": 55
+    },
+    {
+      "id": "lib/validation.js#function:lowerCaseHeadersSchema@78",
+      "name": "lowerCaseHeadersSchema",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 78,
+      "endLine": 211
+    },
+    {
+      "id": "lib/validation.js#function:findExternalHeaderRef@223",
+      "name": "findExternalHeaderRef",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 223,
+      "endLine": 242
+    },
+    {
+      "id": "lib/validation.js#function:findPropertyNamesRef@252",
+      "name": "findPropertyNamesRef",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 252,
+      "endLine": 271
+    },
+    {
+      "id": "lib/validation.js#function:compileSchemasForValidation@273",
+      "name": "compileSchemasForValidation",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 273,
+      "endLine": 341
+    },
+    {
+      "id": "lib/validation.js#function:validateParam@343",
+      "name": "validateParam",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 343,
+      "endLine": 385
+    },
+    {
+      "id": "lib/validation.js#function:answer@379",
+      "name": "answer",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 379,
+      "endLine": 384
+    },
+    {
+      "id": "lib/validation.js#function:validate@387",
+      "name": "validate",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 387,
+      "endLine": 451
+    },
+    {
+      "id": "lib/validation.js#function:validateAsyncParams@453",
+      "name": "validateAsyncParams",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 453,
+      "endLine": 462
+    },
+    {
+      "id": "lib/validation.js#function:validateAsyncBody@464",
+      "name": "validateAsyncBody",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 464,
+      "endLine": 473
+    },
+    {
+      "id": "lib/validation.js#function:validateAsyncQuery@475",
+      "name": "validateAsyncQuery",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 475,
+      "endLine": 484
+    },
+    {
+      "id": "lib/validation.js#function:validateAsyncHeaders@486",
+      "name": "validateAsyncHeaders",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 486,
+      "endLine": 495
+    },
+    {
+      "id": "lib/validation.js#function:wrapValidationError@497",
+      "name": "wrapValidationError",
+      "kind": "function",
+      "path": "lib/validation.js",
+      "startLine": 497,
+      "endLine": 511
+    },
+    {
+      "id": "lib/wrap-thenable.js#function:wrapThenable@12",
+      "name": "wrapThenable",
+      "kind": "function",
+      "path": "lib/wrap-thenable.js",
+      "startLine": 12,
+      "endLine": 82
+    }
+  ],
+  "edges": [],
+  "unresolved": [],
+  "stats": {
+    "resolved": 0,
+    "possible": 0,
+    "unresolved": 0,
+    "durationMs": 0
+  },
+  "gate": {
+    "status": "not-evaluated"
+  }
+}

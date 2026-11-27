@@ -1,11 +1,11 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.5A C1R2 定向返修已落地，待用户 CLI 复验**：C1R 的 `pack.repo.name` 恒等校验使 zustand/fastify/preact 通过、httpie 失败；CLI 现改为复用 `pipeline/src/repos.ts` 注册表，校验 `owner/name → github` 并以规范 `spec.id` 写出调用图，版本仍读 `pack.repo.commit`；冻结 schema、既有 pack 与 artifacts 未改）。当前阶段为 **等待用户复验 C1R2，再继续 V0.5C**；V0.5C 四阶段/八任务与五项最终细节不变，第一批验证为 GitHub 获取 → Worker/WASM → 统一适配，第二批为结构化演示 → 浏览器函数调用图。C2+ 未派发。CN 按用户本次明确授权直接完成定向返修；本轮未运行 CLI/编译/测试/浏览器。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.5A C1 已关闭**：C1R2 经用户 CLI 复验，httpie/zustand/fastify/preact 四仓库全部成功；8 个 `call-graph.json` not-run 骨架与关闭台账随本轮提交。冻结 schema、既有 pack 与 analyzer 边界未改变）。当前阶段为 **V0.5C 第一批技术验证**：GitHub 获取 → Worker/WASM → 统一适配；第二批为结构化演示 → 浏览器函数调用图。C2+ 未派发。本轮 CN 未运行 CLI/编译/测试/浏览器，只做用户结果核对、骨架入库与台账收口。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
-> **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。四条历史平台主题均不阻塞 V0.5C 本地验证/开发，真实待选择的是 V0.3B 发布与运行时遥测范围；本轮仅完成 C1R2 定向返修与台账，零平台写、零 QCA、零发布。
+> **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。四条历史平台主题均不阻塞 V0.5C 本地验证/开发，真实待选择的是 V0.3B 发布与运行时遥测范围；本轮仅完成 C1 用户复验收口、骨架入库与台账关闭，零平台写、零 QCA、零发布。
 
 ---
 
@@ -13,7 +13,7 @@
 
 **V0.5C 规划及五项最终细节收口完成（2026-11-27，纯计划轮，业务代码未改）**：自定义仓库搜索与导入为正式功能，保留 zustand/httpie/fastify/preact 四个预置仓库。四阶段 C-R（获取与预检）、C-B（基础解析与免费体验）、C-G（BYOK 完整生成）、C-M（导入管理与回归验收）及八项任务不变。此前已补齐筛选去重、局部分析、生成预算、结构化演示、真实进度恢复、六态完成面板、双 BYOK 链路、安全版本约束、浏览器调用图与三轴验收。该规划轮最后补入：① 整仓库/模块/当前模块的知识卡、2.5D 演示、挑战题可独立按需生成；② 静态缓存与 AI 缓存分离，AI provenance 记录 model/generationConfigHash/promptVersion/artifactVersion/功能粒度；③ 指定模块/功能重新生成采用候选→校验→原子替换，失败保留旧工件；④ 功能级独立 ready，任一功能失败不阻塞其他 ready 功能，源码+索引+本地工具+BYOK 齐备即可真实 Agent 问答；⑤ 未参与调优的公开 JS/TS/Python 仓库泛化验收，覆盖大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全，禁止硬编码验收结果。规划扩展停止；C1 定向返修并复验后，后续由用户按指定顺序技术验证。免费模式仍为真实源码、文件/符号索引、文件级依赖地图、确定性 2.5D 结构演示与文件级反向依赖影响；BYOK 完整模式补语义卡、机制演示、学习路径与挑战。独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact` + `LearningRepositoryView` 继续生效，冻结 schema 不动。C-R/B 可与 V0.5A 并行，函数级调用图仍依赖 C2+ 准确性门禁。**执行方未运行编译/测试/浏览器，未调用平台/provider/QCA。**
 
-**V0.5A C1R2 定向返修已落地，待用户 CLI 复验（2026-11-27）**：C1 原提交 `52c418c` 误读冻结 pack 不存在的 `pack.repo.id`。C1R 改用 `pack.repo.name` 后，用户复验 zustand/fastify/preact 成功，但 httpie 因应用 `id=httpie` 对应 GitHub `httpie/cli`、pack `repo.name=cli` 而失败。本轮按用户明确授权只改 `pipeline/src/callgraph.ts`：复用 `pipeline/src/repos.ts` 的 `repoById`，比较 `${pack.repo.owner}/${pack.repo.name}` 与注册表 `spec.github`，调用图 `repo.id` 使用规范 `spec.id`，版本继续读取 `pack.repo.commit`；错误提示改为展示真实 owner/name 与注册表映射。未新增四个仓库的特殊分支或外部依赖，也未修改 `packages/callgraph`、`packages/schema`/`SCHEMA_VERSION`、既有 pack、artifacts、functions、`pipeline/.env`；未实现 analyzer、未生成真实 edges、未触碰 C2。CLI 仍只读本地 pack、不联网/不 clone/不读 `.env`/不 import 或触发 QCA，并在写前检查非 not-run 输出以避免覆盖。**C1R2 代码返修完成不等于用户验收通过；待用户复跑 httpie（建议同时复跑四仓库）并复核身份、not-run 骨架、零 edges、契约、ID/configHash 与不覆盖保护后，C1 才可签字，之后才可派发 C2。**
+**V0.5A C1 已关闭（2026-11-27）**：C1 原提交 `52c418c` 误读冻结 pack 不存在的 `pack.repo.id`；C1R 改用 `pack.repo.name` 后 httpie 暴露应用 repoId 与 GitHub repo name 不恒等。C1R2 复用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与注册表 `spec.github`，并以规范 `spec.id` 写出调用图。用户复跑 httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；CN 核对四处 artifact 与四处 web 数据均具有正确身份、完整 commit、`status=not-run`、`gate=not-evaluated`、零 edges。8 个骨架随本轮提交，C1 正式关闭。该关闭仅覆盖独立契约、身份映射与 not-run 骨架，不表示 analyzer、真实调用边或准确性门禁完成；C2 仍未派发，下一步进入 V0.5C 第一批技术验证。
 
 **V0.4 A4 完成（2026-11-27，学习档案推荐导出清空，A1–A4 全部关闭）**：`HomeView.tsx` 增本机学习档案面板——当前 `repoId@commit`、unseen/learning/mastered 数量（unseen 按 pack 模块总数减已学习/已掌握复算）、待复习错题数、薄弱模块（learning 或有 pending）、下一步推荐（recommendNextModule，理由「有 N 道待复习错题/已学习但未达到掌握门槛/学习路径下一步」随档案重算）；推荐与薄弱按钮复用 `selectModule + setView('map')`。导出当前仓库档案 JSON（format/version/repoId/完整 repoVersion/exportedAt/modules/attempts），Blob 下载不发网络、不含 Key，文件名含 repoId+commit 前 7 位。清空二次确认（inline 确认/取消），只清当前仓库版本。状态齐备：无数据空态、仅本次页面有效（memory）、持久化已停用（disabled，保护原值）、全部掌握完成态。styles 增档案面板样式 + 移动端 2 列统计。未新增 ProfileView/顶级 tab；开放题自评不改 mastery；无学习进度云端请求。**执行方未运行编译/测试/浏览器；验收待用户。**
 
@@ -392,14 +392,14 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5A C1R2 定向返修**，按用户本次明确授权由 CN 直接修改一个 CLI 文件并同步台账：
+本轮为 **V0.5A C1 用户复验关闭**，按用户确认把四仓库 CLI 产出的 not-run 骨架与关闭台账入库：
 
-- `pipeline/src/callgraph.ts`：导入既有 `repoById`；身份校验从 `pack.repo.name === repo` 改为 `${pack.repo.owner}/${pack.repo.name} === spec.github`；错误提示同步改为注册表映射；调用图 `repo.id` 从 `pack.repo.name` 改为 `spec.id`，`repo.commit` 继续从 `pack.repo.commit` 读取。
-- `TASKS.md`：C1 状态更新为 C1R2 已返修、待用户四仓库 CLI 复验，并登记 C1R 的 3/4 部分通过结果。
-- `docs/HANDOFF.md`：更新当前状态、变更、决策、验证证据、顺手发现、下一步与记忆条目。
-- `docs/PROGRESS.md`：追加 §119 记录本次定向返修，§113/§117/§118 与历史台账不重写。
+- 8 个 `call-graph.json`：`artifacts/{zustand,httpie,fastify,preact}/{commit-short}/call-graph.json` 与对应 `web/public/data/{repo}/call-graph.json`；四组均核对为规范 repoId、完整 commit、not-run、gate not-evaluated、零 edges。
+- `TASKS.md`：C1 标记为已关闭，当前阶段切换至 V0.5C 第一批技术验证。
+- `docs/HANDOFF.md`：更新当前状态、变更、验证证据、顺手发现、下一步与记忆条目。
+- `docs/PROGRESS.md`：追加 §120 记录 C1 关闭，§113/§117/§118/§119 与历史台账不重写。
 
-用户 C1R 复验生成的六个 call-graph 文件当前保持未跟踪，待 httpie 补齐并由用户确认 C1 是否随骨架统一提交；本轮只提交代码与文档。未改 `packages/callgraph`、`packages/schema`/`SCHEMA_VERSION`、既有 artifacts/pack、functions、`pipeline/.env` 或依赖；未实现 C2 analyzer、未生成真实 edges、未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
+本轮未修改业务代码、`packages/callgraph`、`packages/schema`/`SCHEMA_VERSION`、既有 pack、functions、`pipeline/.env` 或依赖；未实现 C2 analyzer、未生成真实 edges、未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
 
 ## 7. 决策
 
@@ -411,7 +411,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **获取顺序**：MVP 仅公共 GitHub 仓库，浏览器直连优先；Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均需另行批准。
 - **安全边界**：不执行导入仓库代码；ZIP 防路径穿越/符号链接/解压炸弹；Key 仅内存；失败不自动回退 QCA。
 - **实施顺序**：先验证并实现 C-R 获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 预留。用户指定两批验证：第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-R/B 可与 V0.5A 并行。
-- **C1 pack 仓库身份**：冻结 `RepoMetaSchema` 只有 `repo.owner/repo.name/repo.commit`，没有 `repo.id`；应用 repoId 的权威来源是 `pipeline/src/repos.ts` 的注册表 `id`，它与 GitHub `owner/name` 并非恒等（httpie 对应 `httpie/cli`）。C1R2 已改为 CLI 复用 `repoById` 校验 pack 身份，并以注册表 `spec.id` 写调用图，不再从 `pack.repo.name` 推导 id；未修改冻结 schema/既有 pack，也未新增仓库硬编码。用户四仓库 CLI 复验通过前 C1 不签字、C2 不派发。
+- **C1 pack 仓库身份**：冻结 `RepoMetaSchema` 只有 `repo.owner/repo.name/repo.commit`，没有 `repo.id`；应用 repoId 的权威来源是 `pipeline/src/repos.ts` 的注册表 `id`，它与 GitHub `owner/name` 并非恒等（httpie 对应 `httpie/cli`）。CLI 复用 `repoById` 校验 pack 身份，并以注册表 `spec.id` 写调用图，不从 `pack.repo.name` 推导 id，也不新增仓库硬编码。四仓库 CLI 已复验通过，C1 关闭；这不改变 C2 analyzer、真实 edges 与准确性门禁仍未完成的事实。
 - **筛选与去重**：GitHub 搜索支持 language/Stars/size；结果展示描述、许可证和兼容性。静态复用键为 repoKey + repoVersion + scopeHash + parserConfigHash；AI 复用键另含 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度，两套缓存独立。
 - **局部分析**：scopeRoot/included/excluded/filterHash/scopeHash 与候选/纳入/跳过分母持久化；scope 外依赖显式标记，所有界面标注“局部分析”，ready 仅指当前 scope。
 - **生成控制**：token/请求数/请求与总超时/有限重试独立设限；请求前按估算检查预算，超限暂停；实际 usage 仅采用 provider 回报，缺失标未知。停止不保证供应商零计费。
@@ -450,7 +450,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 **V0.5C 五项最终细节收口（2026-11-27，纯文档）**：执行方未运行编译/测试/浏览器/provider/平台操作；验收待用户。五项验证顺序已写入 ARCHITECTURE §6A.9：第一批 GitHub 源码获取 → Worker/WASM 解析 → 统一数据适配；第二批结构化演示生成 → 调用图浏览器适配。缓存隔离、单功能生成、失败保留旧工件、独立解锁与陌生仓库验收均只有规划判据，没有运行时通过结论。
 
-**C1R/C1R2（2026-11-27，C1R 部分复验后定向返修，C1R2 验收待执行）**：C1 原实测因 `pack.repo.id` 不存在而退出码 1；C1R 改用 `pack.repo.name` 后，用户 CLI 复验 zustand/fastify/preact 成功，三个仓库的两处输出均为 `status=not-run`、`gate=not-evaluated`、`edges=[]`、stats resolved/possible/unresolved/duration 全 0，且 `repo.id` 与目录名一致；httpie 因 pack `owner=httpie,name=cli`、应用注册表 `id=httpie,github=httpie/cli` 而退出码 1。CN 按用户本次明确授权修改 [callgraph.ts:62](file:///C:/Users/28894/Desktop/qoder/pipeline/src/callgraph.ts#L62) 的注册表身份校验，并把 [callgraph.ts:119](file:///C:/Users/28894/Desktop/qoder/pipeline/src/callgraph.ts#L119) 改为 `repo: { id: spec.id, commit }`；版本仍读取 `pack.repo.commit`。静态核对确认 CLI 不再读取 `pack.repo.id` 或直接用 `pack.repo.name` 作为调用图 id。这不是 C1R2 运行时通过证据；CN 未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。待用户复跑 httpie（建议四仓库）并验收身份、status/gate、零 edges、ID/configHash 与不覆盖保护。
+**C1R/C1R2 用户复验关闭（2026-11-27）**：C1R 的 `pack.repo.name` 恒等校验曾使 zustand/fastify/preact 通过、httpie 失败。C1R2 改用注册表后，用户 CLI 复跑 httpie/zustand/fastify/preact，输出节点数分别 567/14/202/170，均显示两处路径成功。CN 静态核对 8 个文件：`repo.id` 分别为 httpie/zustand/fastify/preact，commit 分别对应 `2105caa.../9fed2eb.../0c7413a.../c95929d...`，且全部 `status=not-run`、`gate=not-evaluated`、`edges=[]`。用户确认 C1R2 通过并授权提交 8 个骨架，C1 关闭。该证据只覆盖 CLI 身份映射与骨架写出；analyzer、真实调用边、准确性门禁仍待 C2/C3，V0.5C 函数级能力不得提前开放。
 
 **A4（2026-11-27）**：执行方未运行编译/测试/浏览器；验收待用户。推荐可解释且随档案重算、导出不含 Key、清空不影响其他仓库、开放题自评不改 mastery、无学习进度云端请求、1440×900/390×844 完整与键盘焦点、无数据/仅内存/停用/全掌握状态等口径待用户验收。零真实 provider/QCA、零平台写。
 
@@ -1129,7 +1129,7 @@ node scripts\verify\mobile-overflow-check.mjs
 - **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
 - **`ask-check.mjs` 仍是已接受的已知失败**：V0.4 用户全量 verify 为 12/13，发布前仍需收口；本轮未修复。
-- **V0.5A C1R2 已改用注册表映射仓库身份（2026-11-27，待用户复验）**：C1R 的 `pack.repo.name === repo` 对 httpie 不成立，因为注册表 `id=httpie` 对应 GitHub `httpie/cli`。现校验 `owner/name → spec.github` 并使用 `spec.id`；修复只覆盖 CLI 身份适配，不证明 httpie 骨架已成功生成。C1 仍待四仓库 CLI 验收，C2 不派发。
+- **V0.5A C1 已关闭但能力边界不变（2026-11-27）**：注册表身份映射与四仓库 not-run 骨架已验收入库；这不代表 analyzer、真实调用边或准确性门禁完成。导入仓库函数级能力仍必须等 C2/C3。
 - **V0.5A C1 不是真实调用图**：没有 analyzer、真实 edges 或准确性门禁结果；导入仓库的函数级能力必须等 C2+，不能用 not-run 骨架冒充。
 
 
@@ -1161,7 +1161,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **用户复验 C1R2 CLI**：先重跑 httpie；建议同时对 zustand/fastify/preact 复跑 `npm run callgraph --workspace=@repopilot/pipeline -- --repo <id>`，确认注册表身份校验通过、两处骨架的 `repo.id=注册表 id`、`repo.commit=完整 pack commit`，并复核 status=not-run、gate=not-evaluated、零 edges、ID/configHash 与非 not-run 不覆盖保护。通过后 C1 才签字，之后才可派发 C2。
+1. **进入 V0.5C 第一批技术验证**：按顺序验证 ① GitHub 搜索/tag/commit/archive 与 ZIP 获取，覆盖 CORS、重定向、匿名速率、路径穿越、符号链接和解压炸弹；② Web Worker + web-tree-sitter/WASM 加载及约 50,000 行规模的内存、耗时和确定性结构输出；③ 预置 pack 与导入结构工件统一映射为 `LearningRepositoryView`，验证 capability 状态、文件级地图/演示/源码/工具与 not-run 调用图不解锁函数级能力。三项关键路径成立后再进入第二批结构化演示与浏览器调用图适配，并据此派发 C-R1/R2。
 2. **随后进入 V0.5C 第一批技术验证**：依次验证 GitHub 源码获取（C-R1/R2）、Worker/WASM 解析（C-B1）、统一数据适配（C-B2）；关键路径成立后，第二批验证结构化演示生成（C-G1/G2）与调用图浏览器适配（C-B1/B2）。
 3. **验证后首批派发 C-R1/R2**：实现筛选搜索/链接/ZIP、元数据与兼容性预检、版本/scope/配置判重、安全获取、确定性过滤、真实进度、有限重试与检查点。ZIP 依赖 `fflate` 的具体版本须先批准；浏览器获取不可用时停下提出 Function 代理方案，不静默加服务端。
 4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。
@@ -1172,9 +1172,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
-- **2026-11-27 C1 CLI 用户验收阻断（PROGRESS §117）**：`52c418c` 的 CLI 误读冻结 pack 的 `repo.id`；实际 `RepoMetaSchema` 只有 `owner/name/url/commit/version/tag`。首次 C1R 改用 `repo.name` 修复了三个 name 与 repoId 相同的预置仓库，但 httpie 复验暴露其不充分：冻结 pack 的 `name=cli` 与预置仓库 app `id=httpie` 不同。C1 未签字，C2 不派发。
-- **2026-11-27 C1R 定向返修部分通过（PROGRESS §118）**：用户 CLI 复验 zustand/fastify/preact 成功，httpie 因 `id=httpie → github=httpie/cli` 而失败。该轮把 `pack.repo.name` 当调用图 id 的口径已被 C1R2 supersede，不得继续作为当前规则。
-- **2026-11-27 C1R2 定向返修已落地（PROGRESS §119）**：预置仓库调用图身份必须经 `pipeline/src/repos.ts` 的 `REPOS` 注册表校验，比较 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`，并写 `CallGraphArtifact.repo.id=spec.id`。应用 repoId、GitHub owner/name 是三个不同概念；不能以 `repo.name` 恒等推断 app id，也不能修改冻结 schema/pack 或硬编码四仓库结果。待用户复跑 httpie（建议四仓库）后才能关闭 C1。
+- **2026-11-27 C1 CLI 身份返修链关闭（PROGRESS §117–§120）**：原 CLI 误读冻结 pack 不存在的 `repo.id`；C1R 以 `repo.name` 修复三个同名仓库但 httpie 失败，证明 app repoId 与 GitHub repo name 不恒等。C1R2 改用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`，并写 `CallGraphArtifact.repo.id=spec.id`。用户复跑四仓库全部通过，8 个 not-run 骨架已提交，C1 关闭。
+- **预置仓库身份口径**：应用 repoId、GitHub `owner/name`、冻结 pack 的 `repo.commit` 是三个不同概念；权威映射来自 `REPOS` 注册表。禁止以 `repo.name` 恒等推断 app id，禁止修改冻结 schema/pack 或为四仓库新增硬编码。C1 关闭仅覆盖契约/身份/not-run 骨架，不覆盖 analyzer、真实 edges 或准确性门禁。
 
 - **2026-11-27 V0.5C 已提升为正式功能（PROGRESS §114）**：保留四个预置仓库，新增 GitHub 搜索/链接/ZIP 导入。四阶段为 C-R 获取预检、C-B 免费结构体验、C-G BYOK 完整生成、C-M 导入管理。当前只完成规划，业务代码未改；先做用户技术验证，再派 C-R1/R2。
 - **V0.5C 双模式边界**：免费模式 = 真实源码 + 文件/符号索引 + 文件级依赖地图 + 确定性结构演示 + 文件级反向依赖影响；不得伪造语义模块卡、挑战、函数调用或运行时数据。BYOK 完整模式补语义卡、机制讲解、学习路径和挑战；功能覆盖与内容质量分开验收。

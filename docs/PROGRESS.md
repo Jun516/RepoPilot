@@ -1694,3 +1694,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`pipeline/src/callgraph.ts`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。既有未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
 
 **下一步**：用户复跑 httpie，建议同时复跑 zustand/fastify/preact；通过后关闭 C1，再按既定路线进入 V0.5C 技术验证或另行派发 C2。
+
+## 120. V0.5A · C1 四仓库复验通过、not-run 骨架入库与任务关闭（2026-11-27，Qoder CN）
+
+**用户验收**：C1R2 CLI 对 httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；每仓库均写出 `artifacts/<repo>/<commit-short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`，输出 status not-run、gate not-evaluated、零边。用户确认全部通过并授权提交骨架、关闭 C1。
+
+**静态核对**：CN 读取并核对 8 个 JSON，确认 `repo.id` 分别为 httpie/zustand/fastify/preact，commit 分别对应 `2105caa49bae87c5809c274e407619a0de2639d1`、`9fed2eb2f3af672da9f7bf694b996df3831fc207`、`0c7413a8332a7892e12dcc351c27a190fefc0053`、`c95929dd5bac761906626d27b484d9e82e2ba273`；全部 `status=not-run`、`gate.status=not-evaluated`、`edges=[]`。httpie 特别验证了注册表 `id=httpie → github=httpie/cli → pack.name=cli` 的三层身份映射。
+
+**关闭范围**：C1 交付物为独立 `packages/callgraph` 契约、离线 not-run 骨架 CLI、四仓库身份映射和 8 个基线工件。该关闭不表示 C2 analyzer 已完成，不产生 resolved/possible 函数调用边，也不满足 C3 准确性门禁；导入仓库函数级能力仍必须保持关闭。
+
+**变更文件**：8 个 `call-graph.json`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。本轮未修改业务代码、既有 pack、schema、functions、`pipeline/.env` 或依赖；未运行 CLI/编译/测试/浏览器，未调用平台/provider/QCA。`.RepoPilot.qoder.site` 继续不纳入提交。
+
+**下一步**：进入 V0.5C 第一批技术验证：GitHub 获取与 ZIP 安全 → Worker/WASM 解析规模 → 预置/导入工件统一适配。三项关键路径成立后开展第二批结构化演示与浏览器调用图适配；C2 继续另行派发。

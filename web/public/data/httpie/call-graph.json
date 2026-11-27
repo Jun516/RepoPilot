@@ -1,0 +1,4562 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "id": "httpie",
+    "commit": "2105caa49bae87c5809c274e407619a0de2639d1"
+  },
+  "generator": {
+    "analyzers": [],
+    "configHash": "3e18ea1424ce5da046be183249f012bb84ffd05d7a5f6ae8efba5f11811b6a3c",
+    "generatedAt": "2026-11-27T15:00:08.958Z"
+  },
+  "status": "not-run",
+  "nodes": [
+    {
+      "id": "httpie/__main__.py#function:main@6",
+      "name": "main",
+      "kind": "function",
+      "path": "httpie/__main__.py",
+      "startLine": 6,
+      "endLine": 14
+    },
+    {
+      "id": "httpie/adapters.py#class:HTTPieHTTPAdapter@5",
+      "name": "HTTPieHTTPAdapter",
+      "kind": "class",
+      "path": "httpie/adapters.py",
+      "startLine": 5,
+      "endLine": 13
+    },
+    {
+      "id": "httpie/adapters.py#function:build_response@7",
+      "name": "build_response",
+      "kind": "function",
+      "path": "httpie/adapters.py",
+      "startLine": 7,
+      "endLine": 13
+    },
+    {
+      "id": "httpie/cli/argparser.py#class:HTTPieHelpFormatter@32",
+      "name": "HTTPieHelpFormatter",
+      "kind": "class",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 32,
+      "endLine": 76
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:__init__@42",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 42,
+      "endLine": 45
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_split_lines@47",
+      "name": "_split_lines",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 47,
+      "endLine": 49
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:add_usage@51",
+      "name": "add_usage",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 51,
+      "endLine": 76
+    },
+    {
+      "id": "httpie/cli/argparser.py#class:BaseHTTPieArgumentParser@81",
+      "name": "BaseHTTPieArgumentParser",
+      "kind": "class",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 81,
+      "endLine": 125
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:__init__@82",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 82,
+      "endLine": 87
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:parse_args@90",
+      "name": "parse_args",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 90,
+      "endLine": 106
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_print_message@109",
+      "name": "_print_message",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 109,
+      "endLine": 125
+    },
+    {
+      "id": "httpie/cli/argparser.py#class:HTTPieManagerArgumentParser@128",
+      "name": "HTTPieManagerArgumentParser",
+      "kind": "class",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 128,
+      "endLine": 135
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:parse_known_args@129",
+      "name": "parse_known_args",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 129,
+      "endLine": 135
+    },
+    {
+      "id": "httpie/cli/argparser.py#class:HTTPieArgumentParser@138",
+      "name": "HTTPieArgumentParser",
+      "kind": "class",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 138,
+      "endLine": 613
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:__init__@146",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 146,
+      "endLine": 148
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:parse_args@151",
+      "name": "parse_args",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 151,
+      "endLine": 194
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_request_type@196",
+      "name": "_process_request_type",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 196,
+      "endLine": 203
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_url@205",
+      "name": "_process_url",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 205,
+      "endLine": 225
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_setup_standard_streams@227",
+      "name": "_setup_standard_streams",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 227,
+      "endLine": 267
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_ssl_cert@269",
+      "name": "_process_ssl_cert",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 269,
+      "endLine": 280
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_auth@282",
+      "name": "_process_auth",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 282,
+      "endLine": 355
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_apply_no_options@357",
+      "name": "_apply_no_options",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 357,
+      "endLine": 380
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_body_from_file@382",
+      "name": "_body_from_file",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 382,
+      "endLine": 389
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_body_from_input@391",
+      "name": "_body_from_input",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 391,
+      "endLine": 397
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_ensure_one_data_source@399",
+      "name": "_ensure_one_data_source",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 399,
+      "endLine": 407
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_guess_method@409",
+      "name": "_guess_method",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 409,
+      "endLine": 446
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_parse_items@448",
+      "name": "_parse_items",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 448,
+      "endLine": 490
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_output_options@492",
+      "name": "_process_output_options",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 492,
+      "endLine": 529
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:check_options@499",
+      "name": "check_options",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 499,
+      "endLine": 502
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_pretty_options@531",
+      "name": "_process_pretty_options",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 531,
+      "endLine": 540
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_download_options@542",
+      "name": "_process_download_options",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 542,
+      "endLine": 552
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:_process_format_options@554",
+      "name": "_process_format_options",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 554,
+      "endLine": 559
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:print_manual@561",
+      "name": "print_manual",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 561,
+      "endLine": 573
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:print_usage@575",
+      "name": "print_usage",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 575,
+      "endLine": 596
+    },
+    {
+      "id": "httpie/cli/argparser.py#function:error@598",
+      "name": "error",
+      "kind": "function",
+      "path": "httpie/cli/argparser.py",
+      "startLine": 598,
+      "endLine": 613
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:KeyValueArg@12",
+      "name": "KeyValueArg",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 12,
+      "endLine": 25
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__init__@15",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 15,
+      "endLine": 19
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__eq__@21",
+      "name": "__eq__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 21,
+      "endLine": 22
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__repr__@24",
+      "name": "__repr__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 24,
+      "endLine": 25
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:SessionNameValidator@28",
+      "name": "SessionNameValidator",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 28,
+      "endLine": 38
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__init__@30",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 30,
+      "endLine": 31
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__call__@33",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 33,
+      "endLine": 38
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:Escaped@41",
+      "name": "Escaped",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 41,
+      "endLine": 45
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__repr__@44",
+      "name": "__repr__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 44,
+      "endLine": 45
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:KeyValueArgType@48",
+      "name": "KeyValueArgType",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 48,
+      "endLine": 130
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__init__@58",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 58,
+      "endLine": 62
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__call__@64",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 64,
+      "endLine": 108
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:tokenize@110",
+      "name": "tokenize",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 110,
+      "endLine": 130
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:PromptMixin@133",
+      "name": "PromptMixin",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 133,
+      "endLine": 145
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:_prompt_password@134",
+      "name": "_prompt_password",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 134,
+      "endLine": 140
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:_getpass@143",
+      "name": "_getpass",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 143,
+      "endLine": 145
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:SSLCredentials@148",
+      "name": "SSLCredentials",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 148,
+      "endLine": 155
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__init__@151",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 151,
+      "endLine": 152
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:prompt_password@154",
+      "name": "prompt_password",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 154,
+      "endLine": 155
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:AuthCredentials@158",
+      "name": "AuthCredentials",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 158,
+      "endLine": 165
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:has_password@161",
+      "name": "has_password",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 161,
+      "endLine": 162
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:prompt_password@164",
+      "name": "prompt_password",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 164,
+      "endLine": 165
+    },
+    {
+      "id": "httpie/cli/argtypes.py#class:AuthCredentialsArgType@168",
+      "name": "AuthCredentialsArgType",
+      "kind": "class",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 168,
+      "endLine": 188
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:__call__@173",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 173,
+      "endLine": 188
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:readable_file_arg@194",
+      "name": "readable_file_arg",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 194,
+      "endLine": 199
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:parse_format_options@202",
+      "name": "parse_format_options",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 202,
+      "endLine": 253
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:response_charset_type@262",
+      "name": "response_charset_type",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 262,
+      "endLine": 268
+    },
+    {
+      "id": "httpie/cli/argtypes.py#function:response_mime_type@271",
+      "name": "response_mime_type",
+      "kind": "function",
+      "path": "httpie/cli/argtypes.py",
+      "startLine": 271,
+      "endLine": 275
+    },
+    {
+      "id": "httpie/cli/constants.py#class:PrettyOptions@96",
+      "name": "PrettyOptions",
+      "kind": "class",
+      "path": "httpie/cli/constants.py",
+      "startLine": 96,
+      "endLine": 97
+    },
+    {
+      "id": "httpie/cli/constants.py#class:RequestType@131",
+      "name": "RequestType",
+      "kind": "class",
+      "path": "httpie/cli/constants.py",
+      "startLine": 131,
+      "endLine": 134
+    },
+    {
+      "id": "httpie/cli/definition.py#function:format_style_help@249",
+      "name": "format_style_help",
+      "kind": "function",
+      "path": "httpie/cli/definition.py",
+      "startLine": 249,
+      "endLine": 277
+    },
+    {
+      "id": "httpie/cli/definition.py#function:format_auth_help@626",
+      "name": "format_auth_help",
+      "kind": "function",
+      "path": "httpie/cli/definition.py",
+      "startLine": 626,
+      "endLine": 666
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:BaseMultiDict@6",
+      "name": "BaseMultiDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 6,
+      "endLine": 9
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:HTTPHeadersDict@12",
+      "name": "HTTPHeadersDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 12,
+      "endLine": 46
+    },
+    {
+      "id": "httpie/cli/dicts.py#function:add@18",
+      "name": "add",
+      "kind": "function",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 18,
+      "endLine": 36
+    },
+    {
+      "id": "httpie/cli/dicts.py#function:remove_item@38",
+      "name": "remove_item",
+      "kind": "function",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 38,
+      "endLine": 46
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:RequestJSONDataDict@49",
+      "name": "RequestJSONDataDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 49,
+      "endLine": 50
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:MultiValueOrderedDict@53",
+      "name": "MultiValueOrderedDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 53,
+      "endLine": 78
+    },
+    {
+      "id": "httpie/cli/dicts.py#function:__setitem__@56",
+      "name": "__setitem__",
+      "kind": "function",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 56,
+      "endLine": 71
+    },
+    {
+      "id": "httpie/cli/dicts.py#function:items@73",
+      "name": "items",
+      "kind": "function",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 73,
+      "endLine": 78
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:RequestQueryParamsDict@81",
+      "name": "RequestQueryParamsDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 81,
+      "endLine": 82
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:RequestDataDict@85",
+      "name": "RequestDataDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 85,
+      "endLine": 86
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:MultipartRequestDataDict@89",
+      "name": "MultipartRequestDataDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 89,
+      "endLine": 90
+    },
+    {
+      "id": "httpie/cli/dicts.py#class:RequestFilesDict@93",
+      "name": "RequestFilesDict",
+      "kind": "class",
+      "path": "httpie/cli/dicts.py",
+      "startLine": 93,
+      "endLine": 94
+    },
+    {
+      "id": "httpie/cli/exceptions.py#class:ParseError@1",
+      "name": "ParseError",
+      "kind": "class",
+      "path": "httpie/cli/exceptions.py",
+      "startLine": 1,
+      "endLine": 2
+    },
+    {
+      "id": "httpie/cli/nested_json/errors.py#class:NestedJSONSyntaxError@6",
+      "name": "NestedJSONSyntaxError",
+      "kind": "class",
+      "path": "httpie/cli/nested_json/errors.py",
+      "startLine": 6,
+      "endLine": 27
+    },
+    {
+      "id": "httpie/cli/nested_json/errors.py#function:__init__@7",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/errors.py",
+      "startLine": 7,
+      "endLine": 17
+    },
+    {
+      "id": "httpie/cli/nested_json/errors.py#function:__str__@19",
+      "name": "__str__",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/errors.py",
+      "startLine": 19,
+      "endLine": 27
+    },
+    {
+      "id": "httpie/cli/nested_json/interpret.py#function:interpret_nested_json@23",
+      "name": "interpret_nested_json",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/interpret.py",
+      "startLine": 23,
+      "endLine": 27
+    },
+    {
+      "id": "httpie/cli/nested_json/interpret.py#function:interpret@30",
+      "name": "interpret",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/interpret.py",
+      "startLine": 30,
+      "endLine": 104
+    },
+    {
+      "id": "httpie/cli/nested_json/interpret.py#function:type_check@36",
+      "name": "type_check",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/interpret.py",
+      "startLine": 36,
+      "endLine": 58
+    },
+    {
+      "id": "httpie/cli/nested_json/interpret.py#function:object_for@60",
+      "name": "object_for",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/interpret.py",
+      "startLine": 60,
+      "endLine": 66
+    },
+    {
+      "id": "httpie/cli/nested_json/interpret.py#function:wrap_with_dict@107",
+      "name": "wrap_with_dict",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/interpret.py",
+      "startLine": 107,
+      "endLine": 116
+    },
+    {
+      "id": "httpie/cli/nested_json/interpret.py#function:unwrap_top_level_list_if_needed@119",
+      "name": "unwrap_top_level_list_if_needed",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/interpret.py",
+      "startLine": 119,
+      "endLine": 129
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:parse@23",
+      "name": "parse",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 23,
+      "endLine": 124
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:can_advance@42",
+      "name": "can_advance",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 42,
+      "endLine": 43
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:expect@46",
+      "name": "expect",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 46,
+      "endLine": 67
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:parse_root@70",
+      "name": "parse_root",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 70,
+      "endLine": 104
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:tokenize@127",
+      "name": "tokenize",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 127,
+      "endLine": 178
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:send_buffer@132",
+      "name": "send_buffer",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 132,
+      "endLine": 157
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:can_advance@159",
+      "name": "can_advance",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 159,
+      "endLine": 160
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:check_escaped_int@181",
+      "name": "check_escaped_int",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 181,
+      "endLine": 189
+    },
+    {
+      "id": "httpie/cli/nested_json/parse.py#function:assert_cant_happen@192",
+      "name": "assert_cant_happen",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/parse.py",
+      "startLine": 192,
+      "endLine": 193
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#class:TokenKind@11",
+      "name": "TokenKind",
+      "kind": "class",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 11,
+      "endLine": 23
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#function:to_name@18",
+      "name": "to_name",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 18,
+      "endLine": 23
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#class:Token@37",
+      "name": "Token",
+      "kind": "class",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 37,
+      "endLine": 41
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#class:PathAction@44",
+      "name": "PathAction",
+      "kind": "class",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 44,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#function:to_string@51",
+      "name": "to_string",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 51,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#class:Path@55",
+      "name": "Path",
+      "kind": "class",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 55,
+      "endLine": 76
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#function:__init__@56",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 56,
+      "endLine": 66
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#function:reconstruct@68",
+      "name": "reconstruct",
+      "kind": "function",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 68,
+      "endLine": 76
+    },
+    {
+      "id": "httpie/cli/nested_json/tokens.py#class:NestedJSONArray@79",
+      "name": "NestedJSONArray",
+      "kind": "class",
+      "path": "httpie/cli/nested_json/tokens.py",
+      "startLine": 79,
+      "endLine": 80
+    },
+    {
+      "id": "httpie/cli/options.py#class:Qualifiers@12",
+      "name": "Qualifiers",
+      "kind": "class",
+      "path": "httpie/cli/options.py",
+      "startLine": 12,
+      "endLine": 16
+    },
+    {
+      "id": "httpie/cli/options.py#function:map_qualifiers@19",
+      "name": "map_qualifiers",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 19,
+      "endLine": 25
+    },
+    {
+      "id": "httpie/cli/options.py#function:drop_keys@28",
+      "name": "drop_keys",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 28,
+      "endLine": 35
+    },
+    {
+      "id": "httpie/cli/options.py#class:ParserSpec@42",
+      "name": "ParserSpec",
+      "kind": "class",
+      "path": "httpie/cli/options.py",
+      "startLine": 42,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/cli/options.py#function:finalize@50",
+      "name": "finalize",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 50,
+      "endLine": 57
+    },
+    {
+      "id": "httpie/cli/options.py#function:add_group@59",
+      "name": "add_group",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 59,
+      "endLine": 62
+    },
+    {
+      "id": "httpie/cli/options.py#function:serialize@64",
+      "name": "serialize",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 64,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/cli/options.py#class:Group@73",
+      "name": "Group",
+      "kind": "class",
+      "path": "httpie/cli/options.py",
+      "startLine": 73,
+      "endLine": 95
+    },
+    {
+      "id": "httpie/cli/options.py#function:finalize@79",
+      "name": "finalize",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 79,
+      "endLine": 81
+    },
+    {
+      "id": "httpie/cli/options.py#function:add_argument@83",
+      "name": "add_argument",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 83,
+      "endLine": 87
+    },
+    {
+      "id": "httpie/cli/options.py#function:serialize@89",
+      "name": "serialize",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 89,
+      "endLine": 95
+    },
+    {
+      "id": "httpie/cli/options.py#class:Argument@98",
+      "name": "Argument",
+      "kind": "class",
+      "path": "httpie/cli/options.py",
+      "startLine": 98,
+      "endLine": 179
+    },
+    {
+      "id": "httpie/cli/options.py#function:post_init@102",
+      "name": "post_init",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 102,
+      "endLine": 111
+    },
+    {
+      "id": "httpie/cli/options.py#function:serialize@113",
+      "name": "serialize",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 113,
+      "endLine": 165
+    },
+    {
+      "id": "httpie/cli/options.py#function:is_positional@168",
+      "name": "is_positional",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 168,
+      "endLine": 169
+    },
+    {
+      "id": "httpie/cli/options.py#function:is_hidden@172",
+      "name": "is_hidden",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 172,
+      "endLine": 173
+    },
+    {
+      "id": "httpie/cli/options.py#function:__getattr__@175",
+      "name": "__getattr__",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 175,
+      "endLine": 179
+    },
+    {
+      "id": "httpie/cli/options.py#function:to_argparse@193",
+      "name": "to_argparse",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 193,
+      "endLine": 221
+    },
+    {
+      "id": "httpie/cli/options.py#function:to_data@238",
+      "name": "to_data",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 238,
+      "endLine": 239
+    },
+    {
+      "id": "httpie/cli/options.py#function:parser_to_parser_spec@242",
+      "name": "parser_to_parser_spec",
+      "kind": "function",
+      "path": "httpie/cli/options.py",
+      "startLine": 242,
+      "endLine": 249
+    },
+    {
+      "id": "httpie/cli/requestitems.py#class:RequestItems@24",
+      "name": "RequestItems",
+      "kind": "class",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 24,
+      "endLine": 120
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:__init__@26",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 26,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:from_args@37",
+      "name": "from_args",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 37,
+      "endLine": 120
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_header_arg@126",
+      "name": "process_header_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 126,
+      "endLine": 127
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_embed_header_arg@130",
+      "name": "process_embed_header_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 130,
+      "endLine": 131
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_empty_header_arg@134",
+      "name": "process_empty_header_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 134,
+      "endLine": 139
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_query_param_arg@142",
+      "name": "process_query_param_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 142,
+      "endLine": 143
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_embed_query_param_arg@146",
+      "name": "process_embed_query_param_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 146,
+      "endLine": 147
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_file_upload_arg@150",
+      "name": "process_file_upload_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 150,
+      "endLine": 162
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:convert_json_value_to_form_if_needed@165",
+      "name": "convert_json_value_to_form_if_needed",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 165,
+      "endLine": 186
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:wrapper@176",
+      "name": "wrapper",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 176,
+      "endLine": 184
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_data_item_arg@189",
+      "name": "process_data_item_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 189,
+      "endLine": 190
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_data_embed_file_contents_arg@193",
+      "name": "process_data_embed_file_contents_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 193,
+      "endLine": 194
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_data_embed_raw_json_file_arg@197",
+      "name": "process_data_embed_raw_json_file_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 197,
+      "endLine": 200
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_data_raw_json_embed_arg@203",
+      "name": "process_data_raw_json_embed_arg",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 203,
+      "endLine": 205
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:process_data_nested_json_embed_args@208",
+      "name": "process_data_nested_json_embed_args",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 208,
+      "endLine": 209
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:load_text_file@212",
+      "name": "load_text_file",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 212,
+      "endLine": 223
+    },
+    {
+      "id": "httpie/cli/requestitems.py#function:load_json@226",
+      "name": "load_json",
+      "kind": "function",
+      "path": "httpie/cli/requestitems.py",
+      "startLine": 226,
+      "endLine": 230
+    },
+    {
+      "id": "httpie/cli/utils.py#class:Manual@7",
+      "name": "Manual",
+      "kind": "class",
+      "path": "httpie/cli/utils.py",
+      "startLine": 7,
+      "endLine": 25
+    },
+    {
+      "id": "httpie/cli/utils.py#function:__init__@8",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 8,
+      "endLine": 21
+    },
+    {
+      "id": "httpie/cli/utils.py#function:__call__@23",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 23,
+      "endLine": 25
+    },
+    {
+      "id": "httpie/cli/utils.py#class:LazyChoices@28",
+      "name": "LazyChoices",
+      "kind": "class",
+      "path": "httpie/cli/utils.py",
+      "startLine": 28,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/cli/utils.py#function:__init__@29",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 29,
+      "endLine": 47
+    },
+    {
+      "id": "httpie/cli/utils.py#function:load@49",
+      "name": "load",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 49,
+      "endLine": 54
+    },
+    {
+      "id": "httpie/cli/utils.py#function:help@57",
+      "name": "help",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 57,
+      "endLine": 63
+    },
+    {
+      "id": "httpie/cli/utils.py#function:help@66",
+      "name": "help",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 66,
+      "endLine": 67
+    },
+    {
+      "id": "httpie/cli/utils.py#function:__contains__@69",
+      "name": "__contains__",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 69,
+      "endLine": 70
+    },
+    {
+      "id": "httpie/cli/utils.py#function:__iter__@72",
+      "name": "__iter__",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 72,
+      "endLine": 76
+    },
+    {
+      "id": "httpie/cli/utils.py#function:__call__@78",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/cli/utils.py",
+      "startLine": 78,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/client.py#function:collect_messages@43",
+      "name": "collect_messages",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 43,
+      "endLine": 140
+    },
+    {
+      "id": "httpie/client.py#function:max_headers@145",
+      "name": "max_headers",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 145,
+      "endLine": 153
+    },
+    {
+      "id": "httpie/client.py#function:build_requests_session@156",
+      "name": "build_requests_session",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 156,
+      "endLine": 184
+    },
+    {
+      "id": "httpie/client.py#function:dump_request@187",
+      "name": "dump_request",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 187,
+      "endLine": 189
+    },
+    {
+      "id": "httpie/client.py#function:finalize_headers@192",
+      "name": "finalize_headers",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 192,
+      "endLine": 209
+    },
+    {
+      "id": "httpie/client.py#function:transform_headers@212",
+      "name": "transform_headers",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 212,
+      "endLine": 230
+    },
+    {
+      "id": "httpie/client.py#function:apply_missing_repeated_headers@233",
+      "name": "apply_missing_repeated_headers",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 233,
+      "endLine": 260
+    },
+    {
+      "id": "httpie/client.py#function:make_default_headers@263",
+      "name": "make_default_headers",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 263,
+      "endLine": 278
+    },
+    {
+      "id": "httpie/client.py#function:make_send_kwargs@281",
+      "name": "make_send_kwargs",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 281,
+      "endLine": 285
+    },
+    {
+      "id": "httpie/client.py#function:make_send_kwargs_mergeable_from_env@288",
+      "name": "make_send_kwargs_mergeable_from_env",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 288,
+      "endLine": 311
+    },
+    {
+      "id": "httpie/client.py#function:json_dict_to_request_body@314",
+      "name": "json_dict_to_request_body",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 314,
+      "endLine": 322
+    },
+    {
+      "id": "httpie/client.py#function:make_request_kwargs@325",
+      "name": "make_request_kwargs",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 325,
+      "endLine": 374
+    },
+    {
+      "id": "httpie/client.py#function:ensure_path_as_is@377",
+      "name": "ensure_path_as_is",
+      "kind": "function",
+      "path": "httpie/client.py",
+      "startLine": 377,
+      "endLine": 400
+    },
+    {
+      "id": "httpie/compat.py#class:cached_property@25",
+      "name": "cached_property",
+      "kind": "class",
+      "path": "httpie/compat.py",
+      "startLine": 25,
+      "endLine": 67
+    },
+    {
+      "id": "httpie/compat.py#function:func@38",
+      "name": "func",
+      "kind": "function",
+      "path": "httpie/compat.py",
+      "startLine": 38,
+      "endLine": 42
+    },
+    {
+      "id": "httpie/compat.py#function:__init__@44",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/compat.py",
+      "startLine": 44,
+      "endLine": 46
+    },
+    {
+      "id": "httpie/compat.py#function:__set_name__@48",
+      "name": "__set_name__",
+      "kind": "function",
+      "path": "httpie/compat.py",
+      "startLine": 48,
+      "endLine": 56
+    },
+    {
+      "id": "httpie/compat.py#function:__get__@58",
+      "name": "__get__",
+      "kind": "function",
+      "path": "httpie/compat.py",
+      "startLine": 58,
+      "endLine": 67
+    },
+    {
+      "id": "httpie/compat.py#function:find_entry_points@79",
+      "name": "find_entry_points",
+      "kind": "function",
+      "path": "httpie/compat.py",
+      "startLine": 79,
+      "endLine": 83
+    },
+    {
+      "id": "httpie/compat.py#function:get_dist_name@86",
+      "name": "get_dist_name",
+      "kind": "function",
+      "path": "httpie/compat.py",
+      "startLine": 86,
+      "endLine": 101
+    },
+    {
+      "id": "httpie/compat.py#function:ensure_default_certs_loaded@104",
+      "name": "ensure_default_certs_loaded",
+      "kind": "function",
+      "path": "httpie/compat.py",
+      "startLine": 104,
+      "endLine": 113
+    },
+    {
+      "id": "httpie/config.py#function:get_default_config_dir@20",
+      "name": "get_default_config_dir",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 20,
+      "endLine": 55
+    },
+    {
+      "id": "httpie/config.py#class:ConfigFileError@61",
+      "name": "ConfigFileError",
+      "kind": "class",
+      "path": "httpie/config.py",
+      "startLine": 61,
+      "endLine": 62
+    },
+    {
+      "id": "httpie/config.py#function:read_raw_config@65",
+      "name": "read_raw_config",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 65,
+      "endLine": 77
+    },
+    {
+      "id": "httpie/config.py#class:BaseConfigDict@80",
+      "name": "BaseConfigDict",
+      "kind": "class",
+      "path": "httpie/config.py",
+      "startLine": 80,
+      "endLine": 134
+    },
+    {
+      "id": "httpie/config.py#function:__init__@85",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 85,
+      "endLine": 87
+    },
+    {
+      "id": "httpie/config.py#function:ensure_directory@89",
+      "name": "ensure_directory",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 89,
+      "endLine": 90
+    },
+    {
+      "id": "httpie/config.py#function:is_new@92",
+      "name": "is_new",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 92,
+      "endLine": 93
+    },
+    {
+      "id": "httpie/config.py#function:pre_process_data@95",
+      "name": "pre_process_data",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 95,
+      "endLine": 97
+    },
+    {
+      "id": "httpie/config.py#function:post_process_data@99",
+      "name": "post_process_data",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 99,
+      "endLine": 101
+    },
+    {
+      "id": "httpie/config.py#function:load@103",
+      "name": "load",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 103,
+      "endLine": 108
+    },
+    {
+      "id": "httpie/config.py#function:save@110",
+      "name": "save",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 110,
+      "endLine": 128
+    },
+    {
+      "id": "httpie/config.py#function:version@131",
+      "name": "version",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 131,
+      "endLine": 134
+    },
+    {
+      "id": "httpie/config.py#class:Config@137",
+      "name": "Config",
+      "kind": "class",
+      "path": "httpie/config.py",
+      "startLine": 137,
+      "endLine": 172
+    },
+    {
+      "id": "httpie/config.py#function:__init__@143",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 143,
+      "endLine": 146
+    },
+    {
+      "id": "httpie/config.py#function:default_options@149",
+      "name": "default_options",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 149,
+      "endLine": 150
+    },
+    {
+      "id": "httpie/config.py#function:_configured_path@152",
+      "name": "_configured_path",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 152,
+      "endLine": 155
+    },
+    {
+      "id": "httpie/config.py#function:plugins_dir@158",
+      "name": "plugins_dir",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 158,
+      "endLine": 159
+    },
+    {
+      "id": "httpie/config.py#function:version_info_file@162",
+      "name": "version_info_file",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 162,
+      "endLine": 163
+    },
+    {
+      "id": "httpie/config.py#function:developer_mode@166",
+      "name": "developer_mode",
+      "kind": "function",
+      "path": "httpie/config.py",
+      "startLine": 166,
+      "endLine": 172
+    },
+    {
+      "id": "httpie/context.py#class:LogLevel@27",
+      "name": "LogLevel",
+      "kind": "class",
+      "path": "httpie/context.py",
+      "startLine": 27,
+      "endLine": 30
+    },
+    {
+      "id": "httpie/context.py#class:Environment@46",
+      "name": "Environment",
+      "kind": "class",
+      "path": "httpie/context.py",
+      "startLine": 46,
+      "endLine": 217
+    },
+    {
+      "id": "httpie/context.py#function:__init__@93",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 93,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/context.py#function:__str__@123",
+      "name": "__str__",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 123,
+      "endLine": 132
+    },
+    {
+      "id": "httpie/context.py#function:__repr__@134",
+      "name": "__repr__",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 134,
+      "endLine": 135
+    },
+    {
+      "id": "httpie/context.py#function:config@140",
+      "name": "config",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 140,
+      "endLine": 149
+    },
+    {
+      "id": "httpie/context.py#function:devnull@152",
+      "name": "devnull",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 152,
+      "endLine": 155
+    },
+    {
+      "id": "httpie/context.py#function:as_silent@158",
+      "name": "as_silent",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 158,
+      "endLine": 168
+    },
+    {
+      "id": "httpie/context.py#function:log_error@170",
+      "name": "log_error",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 170,
+      "endLine": 182
+    },
+    {
+      "id": "httpie/context.py#function:apply_warnings_filter@184",
+      "name": "apply_warnings_filter",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 184,
+      "endLine": 186
+    },
+    {
+      "id": "httpie/context.py#function:_make_rich_console@188",
+      "name": "_make_rich_console",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 188,
+      "endLine": 205
+    },
+    {
+      "id": "httpie/context.py#function:rich_console@212",
+      "name": "rich_console",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 212,
+      "endLine": 213
+    },
+    {
+      "id": "httpie/context.py#function:rich_error_console@216",
+      "name": "rich_error_console",
+      "kind": "function",
+      "path": "httpie/context.py",
+      "startLine": 216,
+      "endLine": 217
+    },
+    {
+      "id": "httpie/cookies.py#class:HTTPieCookiePolicy@8",
+      "name": "HTTPieCookiePolicy",
+      "kind": "class",
+      "path": "httpie/cookies.py",
+      "startLine": 8,
+      "endLine": 25
+    },
+    {
+      "id": "httpie/cookies.py#function:return_ok_secure@9",
+      "name": "return_ok_secure",
+      "kind": "function",
+      "path": "httpie/cookies.py",
+      "startLine": 9,
+      "endLine": 20
+    },
+    {
+      "id": "httpie/cookies.py#function:_is_local_host@22",
+      "name": "_is_local_host",
+      "kind": "function",
+      "path": "httpie/cookies.py",
+      "startLine": 22,
+      "endLine": 25
+    },
+    {
+      "id": "httpie/core.py#function:raw_main@32",
+      "name": "raw_main",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 32,
+      "endLine": 143
+    },
+    {
+      "id": "httpie/core.py#function:handle_generic_error@54",
+      "name": "handle_generic_error",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 54,
+      "endLine": 67
+    },
+    {
+      "id": "httpie/core.py#function:main@146",
+      "name": "main",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 146,
+      "endLine": 167
+    },
+    {
+      "id": "httpie/core.py#function:program@170",
+      "name": "program",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 170,
+      "endLine": 267
+    },
+    {
+      "id": "httpie/core.py#function:separate@182",
+      "name": "separate",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 182,
+      "endLine": 183
+    },
+    {
+      "id": "httpie/core.py#function:request_body_read_callback@185",
+      "name": "request_body_read_callback",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 185,
+      "endLine": 200
+    },
+    {
+      "id": "httpie/core.py#function:print_debug_info@270",
+      "name": "print_debug_info",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 270,
+      "endLine": 282
+    },
+    {
+      "id": "httpie/core.py#function:decode_raw_args@285",
+      "name": "decode_raw_args",
+      "kind": "function",
+      "path": "httpie/core.py",
+      "startLine": 285,
+      "endLine": 298
+    },
+    {
+      "id": "httpie/downloads.py#class:ContentRangeError@23",
+      "name": "ContentRangeError",
+      "kind": "class",
+      "path": "httpie/downloads.py",
+      "startLine": 23,
+      "endLine": 24
+    },
+    {
+      "id": "httpie/downloads.py#function:parse_content_range@27",
+      "name": "parse_content_range",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 27,
+      "endLine": 82
+    },
+    {
+      "id": "httpie/downloads.py#function:filename_from_content_disposition@85",
+      "name": "filename_from_content_disposition",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 85,
+      "endLine": 103
+    },
+    {
+      "id": "httpie/downloads.py#function:filename_from_url@106",
+      "name": "filename_from_url",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 106,
+      "endLine": 123
+    },
+    {
+      "id": "httpie/downloads.py#function:trim_filename@126",
+      "name": "trim_filename",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 126,
+      "endLine": 134
+    },
+    {
+      "id": "httpie/downloads.py#function:get_filename_max_length@137",
+      "name": "get_filename_max_length",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 137,
+      "endLine": 141
+    },
+    {
+      "id": "httpie/downloads.py#function:trim_filename_if_needed@144",
+      "name": "trim_filename_if_needed",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 144,
+      "endLine": 148
+    },
+    {
+      "id": "httpie/downloads.py#function:get_unique_filename@151",
+      "name": "get_unique_filename",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 151,
+      "endLine": 159
+    },
+    {
+      "id": "httpie/downloads.py#class:Downloader@162",
+      "name": "Downloader",
+      "kind": "class",
+      "path": "httpie/downloads.py",
+      "startLine": 162,
+      "endLine": 304
+    },
+    {
+      "id": "httpie/downloads.py#function:__init__@164",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 164,
+      "endLine": 184
+    },
+    {
+      "id": "httpie/downloads.py#function:pre_request@186",
+      "name": "pre_request",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 186,
+      "endLine": 200
+    },
+    {
+      "id": "httpie/downloads.py#function:start@202",
+      "name": "start",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 202,
+      "endLine": 260
+    },
+    {
+      "id": "httpie/downloads.py#function:finish@262",
+      "name": "finish",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 262,
+      "endLine": 265
+    },
+    {
+      "id": "httpie/downloads.py#function:failed@267",
+      "name": "failed",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 267,
+      "endLine": 268
+    },
+    {
+      "id": "httpie/downloads.py#function:interrupted@271",
+      "name": "interrupted",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 271,
+      "endLine": 276
+    },
+    {
+      "id": "httpie/downloads.py#function:chunk_downloaded@278",
+      "name": "chunk_downloaded",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 278,
+      "endLine": 286
+    },
+    {
+      "id": "httpie/downloads.py#function:_get_output_file_from_response@289",
+      "name": "_get_output_file_from_response",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 289,
+      "endLine": 304
+    },
+    {
+      "id": "httpie/downloads.py#class:DownloadStatus@307",
+      "name": "DownloadStatus",
+      "kind": "class",
+      "path": "httpie/downloads.py",
+      "startLine": 307,
+      "endLine": 377
+    },
+    {
+      "id": "httpie/downloads.py#function:__init__@310",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 310,
+      "endLine": 316
+    },
+    {
+      "id": "httpie/downloads.py#function:started@318",
+      "name": "started",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 318,
+      "endLine": 323
+    },
+    {
+      "id": "httpie/downloads.py#function:start_display@325",
+      "name": "start_display",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 325,
+      "endLine": 347
+    },
+    {
+      "id": "httpie/downloads.py#function:chunk_downloaded@349",
+      "name": "chunk_downloaded",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 349,
+      "endLine": 352
+    },
+    {
+      "id": "httpie/downloads.py#function:has_finished@355",
+      "name": "has_finished",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 355,
+      "endLine": 356
+    },
+    {
+      "id": "httpie/downloads.py#function:time_spent@359",
+      "name": "time_spent",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 359,
+      "endLine": 366
+    },
+    {
+      "id": "httpie/downloads.py#function:finished@368",
+      "name": "finished",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 368,
+      "endLine": 373
+    },
+    {
+      "id": "httpie/downloads.py#function:terminate@375",
+      "name": "terminate",
+      "kind": "function",
+      "path": "httpie/downloads.py",
+      "startLine": 375,
+      "endLine": 377
+    },
+    {
+      "id": "httpie/encoding.py#function:detect_encoding@11",
+      "name": "detect_encoding",
+      "kind": "function",
+      "path": "httpie/encoding.py",
+      "startLine": 11,
+      "endLine": 29
+    },
+    {
+      "id": "httpie/encoding.py#function:smart_decode@32",
+      "name": "smart_decode",
+      "kind": "function",
+      "path": "httpie/encoding.py",
+      "startLine": 32,
+      "endLine": 41
+    },
+    {
+      "id": "httpie/encoding.py#function:smart_encode@44",
+      "name": "smart_encode",
+      "kind": "function",
+      "path": "httpie/encoding.py",
+      "startLine": 44,
+      "endLine": 50
+    },
+    {
+      "id": "httpie/internal/daemon_runner.py#function:_check_status@12",
+      "name": "_check_status",
+      "kind": "function",
+      "path": "httpie/internal/daemon_runner.py",
+      "startLine": 12,
+      "endLine": 21
+    },
+    {
+      "id": "httpie/internal/daemon_runner.py#function:_parse_options@30",
+      "name": "_parse_options",
+      "kind": "function",
+      "path": "httpie/internal/daemon_runner.py",
+      "startLine": 30,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/internal/daemon_runner.py#function:is_daemon_mode@37",
+      "name": "is_daemon_mode",
+      "kind": "function",
+      "path": "httpie/internal/daemon_runner.py",
+      "startLine": 37,
+      "endLine": 38
+    },
+    {
+      "id": "httpie/internal/daemon_runner.py#function:run_daemon_task@41",
+      "name": "run_daemon_task",
+      "kind": "function",
+      "path": "httpie/internal/daemon_runner.py",
+      "startLine": 41,
+      "endLine": 50
+    },
+    {
+      "id": "httpie/internal/daemons.py#function:_start_process@22",
+      "name": "_start_process",
+      "kind": "function",
+      "path": "httpie/internal/daemons.py",
+      "startLine": 22,
+      "endLine": 29
+    },
+    {
+      "id": "httpie/internal/daemons.py#function:_spawn_windows@32",
+      "name": "_spawn_windows",
+      "kind": "function",
+      "path": "httpie/internal/daemons.py",
+      "startLine": 32,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/internal/daemons.py#function:_spawn_posix@55",
+      "name": "_spawn_posix",
+      "kind": "function",
+      "path": "httpie/internal/daemons.py",
+      "startLine": 55,
+      "endLine": 99
+    },
+    {
+      "id": "httpie/internal/daemons.py#function:_spawn@102",
+      "name": "_spawn",
+      "kind": "function",
+      "path": "httpie/internal/daemons.py",
+      "startLine": 102,
+      "endLine": 109
+    },
+    {
+      "id": "httpie/internal/daemons.py#function:spawn_daemon@112",
+      "name": "spawn_daemon",
+      "kind": "function",
+      "path": "httpie/internal/daemons.py",
+      "startLine": 112,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:_read_data_error_free@31",
+      "name": "_read_data_error_free",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 31,
+      "endLine": 37
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:_fetch_updates@40",
+      "name": "_fetch_updates",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 40,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:fetch_updates@55",
+      "name": "fetch_updates",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 55,
+      "endLine": 59
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:maybe_fetch_updates@62",
+      "name": "maybe_fetch_updates",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 62,
+      "endLine": 75
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:_get_suppress_context@78",
+      "name": "_get_suppress_context",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 78,
+      "endLine": 88
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:_update_checker@91",
+      "name": "_update_checker",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 91,
+      "endLine": 104
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:wrapper@97",
+      "name": "wrapper",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 97,
+      "endLine": 102
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:_get_update_status@107",
+      "name": "_get_update_status",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 107,
+      "endLine": 133
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:get_update_status@136",
+      "name": "get_update_status",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 136,
+      "endLine": 137
+    },
+    {
+      "id": "httpie/internal/update_warnings.py#function:check_updates@141",
+      "name": "check_updates",
+      "kind": "function",
+      "path": "httpie/internal/update_warnings.py",
+      "startLine": 141,
+      "endLine": 171
+    },
+    {
+      "id": "httpie/legacy/v3_1_0_session_cookie_format.py#function:pre_process@36",
+      "name": "pre_process",
+      "kind": "function",
+      "path": "httpie/legacy/v3_1_0_session_cookie_format.py",
+      "startLine": 36,
+      "endLine": 64
+    },
+    {
+      "id": "httpie/legacy/v3_1_0_session_cookie_format.py#function:post_process@67",
+      "name": "post_process",
+      "kind": "function",
+      "path": "httpie/legacy/v3_1_0_session_cookie_format.py",
+      "startLine": 67,
+      "endLine": 81
+    },
+    {
+      "id": "httpie/legacy/v3_1_0_session_cookie_format.py#function:fix_layout@84",
+      "name": "fix_layout",
+      "kind": "function",
+      "path": "httpie/legacy/v3_1_0_session_cookie_format.py",
+      "startLine": 84,
+      "endLine": 100
+    },
+    {
+      "id": "httpie/legacy/v3_2_0_session_header_format.py#function:pre_process@26",
+      "name": "pre_process",
+      "kind": "function",
+      "path": "httpie/legacy/v3_2_0_session_header_format.py",
+      "startLine": 26,
+      "endLine": 46
+    },
+    {
+      "id": "httpie/legacy/v3_2_0_session_header_format.py#function:post_process@49",
+      "name": "post_process",
+      "kind": "function",
+      "path": "httpie/legacy/v3_2_0_session_header_format.py",
+      "startLine": 49,
+      "endLine": 64
+    },
+    {
+      "id": "httpie/legacy/v3_2_0_session_header_format.py#function:fix_layout@67",
+      "name": "fix_layout",
+      "kind": "function",
+      "path": "httpie/legacy/v3_2_0_session_header_format.py",
+      "startLine": 67,
+      "endLine": 73
+    },
+    {
+      "id": "httpie/manager/__main__.py#function:is_http_command@12",
+      "name": "is_http_command",
+      "kind": "function",
+      "path": "httpie/manager/__main__.py",
+      "startLine": 12,
+      "endLine": 29
+    },
+    {
+      "id": "httpie/manager/__main__.py#function:main@32",
+      "name": "main",
+      "kind": "function",
+      "path": "httpie/manager/__main__.py",
+      "startLine": 32,
+      "endLine": 48
+    },
+    {
+      "id": "httpie/manager/__main__.py#function:program@51",
+      "name": "program",
+      "kind": "function",
+      "path": "httpie/manager/__main__.py",
+      "startLine": 51,
+      "endLine": 57
+    },
+    {
+      "id": "httpie/manager/cli.py#function:missing_subcommand@95",
+      "name": "missing_subcommand",
+      "kind": "function",
+      "path": "httpie/manager/cli.py",
+      "startLine": 95,
+      "endLine": 102
+    },
+    {
+      "id": "httpie/manager/cli.py#function:generate_subparsers@105",
+      "name": "generate_subparsers",
+      "kind": "function",
+      "path": "httpie/manager/cli.py",
+      "startLine": 105,
+      "endLine": 126
+    },
+    {
+      "id": "httpie/manager/compat.py#class:PipError@10",
+      "name": "PipError",
+      "kind": "class",
+      "path": "httpie/manager/compat.py",
+      "startLine": 10,
+      "endLine": 15
+    },
+    {
+      "id": "httpie/manager/compat.py#function:__init__@13",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/manager/compat.py",
+      "startLine": 13,
+      "endLine": 15
+    },
+    {
+      "id": "httpie/manager/compat.py#function:_discover_system_pip@18",
+      "name": "_discover_system_pip",
+      "kind": "function",
+      "path": "httpie/manager/compat.py",
+      "startLine": 18,
+      "endLine": 42
+    },
+    {
+      "id": "httpie/manager/compat.py#function:_check_pip_version@25",
+      "name": "_check_pip_version",
+      "kind": "function",
+      "path": "httpie/manager/compat.py",
+      "startLine": 25,
+      "endLine": 31
+    },
+    {
+      "id": "httpie/manager/compat.py#function:_run_pip_subprocess@45",
+      "name": "_run_pip_subprocess",
+      "kind": "function",
+      "path": "httpie/manager/compat.py",
+      "startLine": 45,
+      "endLine": 59
+    },
+    {
+      "id": "httpie/manager/compat.py#function:run_pip@62",
+      "name": "run_pip",
+      "kind": "function",
+      "path": "httpie/manager/compat.py",
+      "startLine": 62,
+      "endLine": 68
+    },
+    {
+      "id": "httpie/manager/core.py#function:dispatch_cli_task@26",
+      "name": "dispatch_cli_task",
+      "kind": "function",
+      "path": "httpie/manager/core.py",
+      "startLine": 26,
+      "endLine": 30
+    },
+    {
+      "id": "httpie/manager/core.py#function:program@33",
+      "name": "program",
+      "kind": "function",
+      "path": "httpie/manager/core.py",
+      "startLine": 33,
+      "endLine": 42
+    },
+    {
+      "id": "httpie/manager/tasks/check_updates.py#function:cli_check_updates@7",
+      "name": "cli_check_updates",
+      "kind": "function",
+      "path": "httpie/manager/tasks/check_updates.py",
+      "startLine": 7,
+      "endLine": 10
+    },
+    {
+      "id": "httpie/manager/tasks/export_args.py#function:cli_export_args@16",
+      "name": "cli_export_args",
+      "kind": "function",
+      "path": "httpie/manager/tasks/export_args.py",
+      "startLine": 16,
+      "endLine": 27
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#class:PluginInstaller@21",
+      "name": "PluginInstaller",
+      "kind": "class",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 21,
+      "endLine": 237
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:__init__@23",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 23,
+      "endLine": 28
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:setup_plugins_dir@30",
+      "name": "setup_plugins_dir",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 30,
+      "endLine": 43
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:fail@45",
+      "name": "fail",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 45,
+      "endLine": 58
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:_install@60",
+      "name": "_install",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 60,
+      "endLine": 103
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:install@105",
+      "name": "install",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 105,
+      "endLine": 109
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:_clear_metadata@111",
+      "name": "_clear_metadata",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 111,
+      "endLine": 130
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:upgrade@132",
+      "name": "upgrade",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 132,
+      "endLine": 146
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:_uninstall@148",
+      "name": "_uninstall",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 148,
+      "endLine": 182
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:uninstall@184",
+      "name": "uninstall",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 184,
+      "endLine": 194
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:list@196",
+      "name": "list",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 196,
+      "endLine": 215
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:run@217",
+      "name": "run",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 217,
+      "endLine": 237
+    },
+    {
+      "id": "httpie/manager/tasks/plugins.py#function:cli_plugins@240",
+      "name": "cli_plugins",
+      "kind": "function",
+      "path": "httpie/manager/tasks/plugins.py",
+      "startLine": 240,
+      "endLine": 248
+    },
+    {
+      "id": "httpie/manager/tasks/sessions.py#function:cli_sessions@17",
+      "name": "cli_sessions",
+      "kind": "function",
+      "path": "httpie/manager/tasks/sessions.py",
+      "startLine": 17,
+      "endLine": 27
+    },
+    {
+      "id": "httpie/manager/tasks/sessions.py#function:upgrade_session@30",
+      "name": "upgrade_session",
+      "kind": "function",
+      "path": "httpie/manager/tasks/sessions.py",
+      "startLine": 30,
+      "endLine": 60
+    },
+    {
+      "id": "httpie/manager/tasks/sessions.py#function:cli_upgrade_session@63",
+      "name": "cli_upgrade_session",
+      "kind": "function",
+      "path": "httpie/manager/tasks/sessions.py",
+      "startLine": 63,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/manager/tasks/sessions.py#function:cli_upgrade_all_sessions@72",
+      "name": "cli_upgrade_all_sessions",
+      "kind": "function",
+      "path": "httpie/manager/tasks/sessions.py",
+      "startLine": 72,
+      "endLine": 86
+    },
+    {
+      "id": "httpie/models.py#class:HTTPMessage@23",
+      "name": "HTTPMessage",
+      "kind": "class",
+      "path": "httpie/models.py",
+      "startLine": 23,
+      "endLine": 58
+    },
+    {
+      "id": "httpie/models.py#function:__init__@26",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 26,
+      "endLine": 27
+    },
+    {
+      "id": "httpie/models.py#function:iter_body@29",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 29,
+      "endLine": 31
+    },
+    {
+      "id": "httpie/models.py#function:iter_lines@33",
+      "name": "iter_lines",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 33,
+      "endLine": 35
+    },
+    {
+      "id": "httpie/models.py#function:headers@38",
+      "name": "headers",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 38,
+      "endLine": 40
+    },
+    {
+      "id": "httpie/models.py#function:metadata@43",
+      "name": "metadata",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 43,
+      "endLine": 45
+    },
+    {
+      "id": "httpie/models.py#function:encoding@48",
+      "name": "encoding",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 48,
+      "endLine": 50
+    },
+    {
+      "id": "httpie/models.py#function:content_type@53",
+      "name": "content_type",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 53,
+      "endLine": 58
+    },
+    {
+      "id": "httpie/models.py#class:HTTPResponse@61",
+      "name": "HTTPResponse",
+      "kind": "class",
+      "path": "httpie/models.py",
+      "startLine": 61,
+      "endLine": 127
+    },
+    {
+      "id": "httpie/models.py#function:iter_body@64",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 64,
+      "endLine": 65
+    },
+    {
+      "id": "httpie/models.py#function:iter_lines@67",
+      "name": "iter_lines",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 67,
+      "endLine": 68
+    },
+    {
+      "id": "httpie/models.py#function:headers@71",
+      "name": "headers",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 71,
+      "endLine": 86
+    },
+    {
+      "id": "httpie/models.py#function:metadata@89",
+      "name": "metadata",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 89,
+      "endLine": 101
+    },
+    {
+      "id": "httpie/models.py#function:version@104",
+      "name": "version",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 104,
+      "endLine": 127
+    },
+    {
+      "id": "httpie/models.py#class:HTTPRequest@130",
+      "name": "HTTPRequest",
+      "kind": "class",
+      "path": "httpie/models.py",
+      "startLine": 130,
+      "endLine": 169
+    },
+    {
+      "id": "httpie/models.py#function:iter_body@133",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 133,
+      "endLine": 134
+    },
+    {
+      "id": "httpie/models.py#function:iter_lines@136",
+      "name": "iter_lines",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 136,
+      "endLine": 137
+    },
+    {
+      "id": "httpie/models.py#function:headers@140",
+      "name": "headers",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 140,
+      "endLine": 161
+    },
+    {
+      "id": "httpie/models.py#function:body@164",
+      "name": "body",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 164,
+      "endLine": 169
+    },
+    {
+      "id": "httpie/models.py#class:RequestsMessageKind@175",
+      "name": "RequestsMessageKind",
+      "kind": "class",
+      "path": "httpie/models.py",
+      "startLine": 175,
+      "endLine": 177
+    },
+    {
+      "id": "httpie/models.py#function:infer_requests_message_kind@180",
+      "name": "infer_requests_message_kind",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 180,
+      "endLine": 186
+    },
+    {
+      "id": "httpie/models.py#class:OutputOptions@202",
+      "name": "OutputOptions",
+      "kind": "class",
+      "path": "httpie/models.py",
+      "startLine": 202,
+      "endLine": 233
+    },
+    {
+      "id": "httpie/models.py#function:any@208",
+      "name": "any",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 208,
+      "endLine": 213
+    },
+    {
+      "id": "httpie/models.py#function:from_message@216",
+      "name": "from_message",
+      "kind": "function",
+      "path": "httpie/models.py",
+      "startLine": 216,
+      "endLine": 233
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:get_available_styles@36",
+      "name": "get_available_styles",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 36,
+      "endLine": 37
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#class:ColorFormatter@40",
+      "name": "ColorFormatter",
+      "kind": "class",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 40,
+      "endLine": 139
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:__init__@51",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 51,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:format_headers@81",
+      "name": "format_headers",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 81,
+      "endLine": 86
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:format_body@88",
+      "name": "format_body",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 88,
+      "endLine": 96
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:format_metadata@98",
+      "name": "format_metadata",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 98,
+      "endLine": 103
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:get_lexer_for_body@105",
+      "name": "get_lexer_for_body",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 105,
+      "endLine": 113
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:get_formatters@115",
+      "name": "get_formatters",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 115,
+      "endLine": 132
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:get_style_class@135",
+      "name": "get_style_class",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 135,
+      "endLine": 139
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:get_lexer@142",
+      "name": "get_lexer",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 142,
+      "endLine": 194
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#class:Solarized256Style@197",
+      "name": "Solarized256Style",
+      "kind": "class",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 197,
+      "endLine": 266
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:make_style@354",
+      "name": "make_style",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 354,
+      "endLine": 368
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:format_value@355",
+      "name": "format_value",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 355,
+      "endLine": 359
+    },
+    {
+      "id": "httpie/output/formatters/colors.py#function:make_styles@371",
+      "name": "make_styles",
+      "kind": "function",
+      "path": "httpie/output/formatters/colors.py",
+      "startLine": 371,
+      "endLine": 383
+    },
+    {
+      "id": "httpie/output/formatters/headers.py#class:HeadersFormatter@4",
+      "name": "HeadersFormatter",
+      "kind": "class",
+      "path": "httpie/output/formatters/headers.py",
+      "startLine": 4,
+      "endLine": 18
+    },
+    {
+      "id": "httpie/output/formatters/headers.py#function:__init__@6",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/formatters/headers.py",
+      "startLine": 6,
+      "endLine": 8
+    },
+    {
+      "id": "httpie/output/formatters/headers.py#function:format_headers@10",
+      "name": "format_headers",
+      "kind": "function",
+      "path": "httpie/output/formatters/headers.py",
+      "startLine": 10,
+      "endLine": 18
+    },
+    {
+      "id": "httpie/output/formatters/json.py#class:JSONFormatter@6",
+      "name": "JSONFormatter",
+      "kind": "class",
+      "path": "httpie/output/formatters/json.py",
+      "startLine": 6,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/output/formatters/json.py#function:__init__@8",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/formatters/json.py",
+      "startLine": 8,
+      "endLine": 10
+    },
+    {
+      "id": "httpie/output/formatters/json.py#function:format_body@12",
+      "name": "format_body",
+      "kind": "function",
+      "path": "httpie/output/formatters/json.py",
+      "startLine": 12,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/output/formatters/xml.py#function:parse_xml@14",
+      "name": "parse_xml",
+      "kind": "function",
+      "path": "httpie/output/formatters/xml.py",
+      "startLine": 14,
+      "endLine": 17
+    },
+    {
+      "id": "httpie/output/formatters/xml.py#function:parse_declaration@20",
+      "name": "parse_declaration",
+      "kind": "function",
+      "path": "httpie/output/formatters/xml.py",
+      "startLine": 20,
+      "endLine": 26
+    },
+    {
+      "id": "httpie/output/formatters/xml.py#function:pretty_xml@29",
+      "name": "pretty_xml",
+      "kind": "function",
+      "path": "httpie/output/formatters/xml.py",
+      "startLine": 29,
+      "endLine": 50
+    },
+    {
+      "id": "httpie/output/formatters/xml.py#class:XMLFormatter@53",
+      "name": "XMLFormatter",
+      "kind": "class",
+      "path": "httpie/output/formatters/xml.py",
+      "startLine": 53,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/output/formatters/xml.py#function:__init__@55",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/formatters/xml.py",
+      "startLine": 55,
+      "endLine": 57
+    },
+    {
+      "id": "httpie/output/formatters/xml.py#function:format_body@59",
+      "name": "format_body",
+      "kind": "function",
+      "path": "httpie/output/formatters/xml.py",
+      "startLine": 59,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/output/lexers/common.py#function:precise@1",
+      "name": "precise",
+      "kind": "function",
+      "path": "httpie/output/lexers/common.py",
+      "startLine": 1,
+      "endLine": 12
+    },
+    {
+      "id": "httpie/output/lexers/http.py#function:http_response_type@25",
+      "name": "http_response_type",
+      "kind": "function",
+      "path": "httpie/output/lexers/http.py",
+      "startLine": 25,
+      "endLine": 42
+    },
+    {
+      "id": "httpie/output/lexers/http.py#function:request_method@45",
+      "name": "request_method",
+      "kind": "function",
+      "path": "httpie/output/lexers/http.py",
+      "startLine": 45,
+      "endLine": 51
+    },
+    {
+      "id": "httpie/output/lexers/http.py#class:SimplifiedHTTPLexer@54",
+      "name": "SimplifiedHTTPLexer",
+      "kind": "class",
+      "path": "httpie/output/lexers/http.py",
+      "startLine": 54,
+      "endLine": 97
+    },
+    {
+      "id": "httpie/output/lexers/json.py#class:EnhancedJsonLexer@11",
+      "name": "EnhancedJsonLexer",
+      "kind": "class",
+      "path": "httpie/output/lexers/json.py",
+      "startLine": 11,
+      "endLine": 31
+    },
+    {
+      "id": "httpie/output/lexers/metadata.py#function:speed_based_token@13",
+      "name": "speed_based_token",
+      "kind": "function",
+      "path": "httpie/output/lexers/metadata.py",
+      "startLine": 13,
+      "endLine": 30
+    },
+    {
+      "id": "httpie/output/lexers/metadata.py#class:MetadataLexer@33",
+      "name": "MetadataLexer",
+      "kind": "class",
+      "path": "httpie/output/lexers/metadata.py",
+      "startLine": 33,
+      "endLine": 59
+    },
+    {
+      "id": "httpie/output/models.py#class:ProcessingOptions@10",
+      "name": "ProcessingOptions",
+      "kind": "class",
+      "path": "httpie/output/models.py",
+      "startLine": 10,
+      "endLine": 44
+    },
+    {
+      "id": "httpie/output/models.py#function:get_prettify@28",
+      "name": "get_prettify",
+      "kind": "function",
+      "path": "httpie/output/models.py",
+      "startLine": 28,
+      "endLine": 32
+    },
+    {
+      "id": "httpie/output/models.py#function:from_raw_args@35",
+      "name": "from_raw_args",
+      "kind": "function",
+      "path": "httpie/output/models.py",
+      "startLine": 35,
+      "endLine": 40
+    },
+    {
+      "id": "httpie/output/models.py#function:show_traceback@43",
+      "name": "show_traceback",
+      "kind": "function",
+      "path": "httpie/output/models.py",
+      "startLine": 43,
+      "endLine": 44
+    },
+    {
+      "id": "httpie/output/processing.py#function:is_valid_mime@12",
+      "name": "is_valid_mime",
+      "kind": "function",
+      "path": "httpie/output/processing.py",
+      "startLine": 12,
+      "endLine": 13
+    },
+    {
+      "id": "httpie/output/processing.py#class:Conversion@16",
+      "name": "Conversion",
+      "kind": "class",
+      "path": "httpie/output/processing.py",
+      "startLine": 16,
+      "endLine": 23
+    },
+    {
+      "id": "httpie/output/processing.py#function:get_converter@19",
+      "name": "get_converter",
+      "kind": "function",
+      "path": "httpie/output/processing.py",
+      "startLine": 19,
+      "endLine": 23
+    },
+    {
+      "id": "httpie/output/processing.py#class:Formatting@26",
+      "name": "Formatting",
+      "kind": "class",
+      "path": "httpie/output/processing.py",
+      "startLine": 26,
+      "endLine": 58
+    },
+    {
+      "id": "httpie/output/processing.py#function:__init__@29",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/processing.py",
+      "startLine": 29,
+      "endLine": 42
+    },
+    {
+      "id": "httpie/output/processing.py#function:format_headers@44",
+      "name": "format_headers",
+      "kind": "function",
+      "path": "httpie/output/processing.py",
+      "startLine": 44,
+      "endLine": 47
+    },
+    {
+      "id": "httpie/output/processing.py#function:format_body@49",
+      "name": "format_body",
+      "kind": "function",
+      "path": "httpie/output/processing.py",
+      "startLine": 49,
+      "endLine": 53
+    },
+    {
+      "id": "httpie/output/processing.py#function:format_metadata@55",
+      "name": "format_metadata",
+      "kind": "function",
+      "path": "httpie/output/processing.py",
+      "startLine": 55,
+      "endLine": 58
+    },
+    {
+      "id": "httpie/output/streams.py#class:DataSuppressedError@20",
+      "name": "DataSuppressedError",
+      "kind": "class",
+      "path": "httpie/output/streams.py",
+      "startLine": 20,
+      "endLine": 21
+    },
+    {
+      "id": "httpie/output/streams.py#class:BinarySuppressedError@24",
+      "name": "BinarySuppressedError",
+      "kind": "class",
+      "path": "httpie/output/streams.py",
+      "startLine": 24,
+      "endLine": 27
+    },
+    {
+      "id": "httpie/output/streams.py#class:BaseStream@30",
+      "name": "BaseStream",
+      "kind": "class",
+      "path": "httpie/output/streams.py",
+      "startLine": 30,
+      "endLine": 85
+    },
+    {
+      "id": "httpie/output/streams.py#function:__init__@33",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 33,
+      "endLine": 49
+    },
+    {
+      "id": "httpie/output/streams.py#function:get_headers@51",
+      "name": "get_headers",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 51,
+      "endLine": 53
+    },
+    {
+      "id": "httpie/output/streams.py#function:get_metadata@55",
+      "name": "get_metadata",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 55,
+      "endLine": 57
+    },
+    {
+      "id": "httpie/output/streams.py#function:iter_body@60",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 60,
+      "endLine": 61
+    },
+    {
+      "id": "httpie/output/streams.py#function:__iter__@63",
+      "name": "__iter__",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 63,
+      "endLine": 85
+    },
+    {
+      "id": "httpie/output/streams.py#class:RawStream@88",
+      "name": "RawStream",
+      "kind": "class",
+      "path": "httpie/output/streams.py",
+      "startLine": 88,
+      "endLine": 99
+    },
+    {
+      "id": "httpie/output/streams.py#function:__init__@94",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 94,
+      "endLine": 96
+    },
+    {
+      "id": "httpie/output/streams.py#function:iter_body@98",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 98,
+      "endLine": 99
+    },
+    {
+      "id": "httpie/output/streams.py#class:EncodedStream@105",
+      "name": "EncodedStream",
+      "kind": "class",
+      "path": "httpie/output/streams.py",
+      "startLine": 105,
+      "endLine": 167
+    },
+    {
+      "id": "httpie/output/streams.py#function:__init__@115",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 115,
+      "endLine": 136
+    },
+    {
+      "id": "httpie/output/streams.py#function:iter_body@138",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 138,
+      "endLine": 143
+    },
+    {
+      "id": "httpie/output/streams.py#function:decode_chunk@145",
+      "name": "decode_chunk",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 145,
+      "endLine": 148
+    },
+    {
+      "id": "httpie/output/streams.py#function:encoding@151",
+      "name": "encoding",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 151,
+      "endLine": 163
+    },
+    {
+      "id": "httpie/output/streams.py#function:encoding@166",
+      "name": "encoding",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 166,
+      "endLine": 167
+    },
+    {
+      "id": "httpie/output/streams.py#class:PrettyStream@170",
+      "name": "PrettyStream",
+      "kind": "class",
+      "path": "httpie/output/streams.py",
+      "startLine": 170,
+      "endLine": 225
+    },
+    {
+      "id": "httpie/output/streams.py#function:__init__@181",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 181,
+      "endLine": 188
+    },
+    {
+      "id": "httpie/output/streams.py#function:get_headers@190",
+      "name": "get_headers",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 190,
+      "endLine": 192
+    },
+    {
+      "id": "httpie/output/streams.py#function:get_metadata@194",
+      "name": "get_metadata",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 194,
+      "endLine": 196
+    },
+    {
+      "id": "httpie/output/streams.py#function:iter_body@198",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 198,
+      "endLine": 217
+    },
+    {
+      "id": "httpie/output/streams.py#function:process_body@219",
+      "name": "process_body",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 219,
+      "endLine": 225
+    },
+    {
+      "id": "httpie/output/streams.py#class:BufferedPrettyStream@228",
+      "name": "BufferedPrettyStream",
+      "kind": "class",
+      "path": "httpie/output/streams.py",
+      "startLine": 228,
+      "endLine": 254
+    },
+    {
+      "id": "httpie/output/streams.py#function:iter_body@238",
+      "name": "iter_body",
+      "kind": "function",
+      "path": "httpie/output/streams.py",
+      "startLine": 238,
+      "endLine": 254
+    },
+    {
+      "id": "httpie/output/ui/man_pages.py#function:is_available@16",
+      "name": "is_available",
+      "kind": "function",
+      "path": "httpie/output/ui/man_pages.py",
+      "startLine": 16,
+      "endLine": 36
+    },
+    {
+      "id": "httpie/output/ui/man_pages.py#function:display_for@39",
+      "name": "display_for",
+      "kind": "function",
+      "path": "httpie/output/ui/man_pages.py",
+      "startLine": 39,
+      "endLine": 48
+    },
+    {
+      "id": "httpie/output/ui/palette.py#class:Styles@11",
+      "name": "Styles",
+      "kind": "class",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 11,
+      "endLine": 13
+    },
+    {
+      "id": "httpie/output/ui/palette.py#class:PieStyle@16",
+      "name": "PieStyle",
+      "kind": "class",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 16,
+      "endLine": 19
+    },
+    {
+      "id": "httpie/output/ui/palette.py#class:ColorString@32",
+      "name": "ColorString",
+      "kind": "class",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 32,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/output/ui/palette.py#function:__or__@33",
+      "name": "__or__",
+      "kind": "function",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 33,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/output/ui/palette.py#class:PieColor@55",
+      "name": "PieColor",
+      "kind": "class",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 55,
+      "endLine": 71
+    },
+    {
+      "id": "httpie/output/ui/palette.py#class:GenericColor@74",
+      "name": "GenericColor",
+      "kind": "class",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 74,
+      "endLine": 101
+    },
+    {
+      "id": "httpie/output/ui/palette.py#function:apply_style@91",
+      "name": "apply_style",
+      "kind": "function",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 91,
+      "endLine": 101
+    },
+    {
+      "id": "httpie/output/ui/palette.py#class:_StyledGenericColor@105",
+      "name": "_StyledGenericColor",
+      "kind": "class",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 105,
+      "endLine": 107
+    },
+    {
+      "id": "httpie/output/ui/palette.py#function:boldify@255",
+      "name": "boldify",
+      "kind": "function",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 255,
+      "endLine": 256
+    },
+    {
+      "id": "httpie/output/ui/palette.py#function:get_color@260",
+      "name": "get_color",
+      "kind": "function",
+      "path": "httpie/output/ui/palette.py",
+      "startLine": 260,
+      "endLine": 269
+    },
+    {
+      "id": "httpie/output/ui/rich_help.py#class:OptionsHighlighter@44",
+      "name": "OptionsHighlighter",
+      "kind": "class",
+      "path": "httpie/output/ui/rich_help.py",
+      "startLine": 44,
+      "endLine": 48
+    },
+    {
+      "id": "httpie/output/ui/rich_help.py#function:unpack_argument@54",
+      "name": "unpack_argument",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_help.py",
+      "startLine": 54,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/output/ui/rich_help.py#function:to_usage@72",
+      "name": "to_usage",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_help.py",
+      "startLine": 72,
+      "endLine": 123
+    },
+    {
+      "id": "httpie/output/ui/rich_help.py#function:to_help_message@128",
+      "name": "to_help_message",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_help.py",
+      "startLine": 128,
+      "endLine": 230
+    },
+    {
+      "id": "httpie/output/ui/rich_palette.py#class:_GenericColorCaster@26",
+      "name": "_GenericColorCaster",
+      "kind": "class",
+      "path": "httpie/output/ui/rich_palette.py",
+      "startLine": 26,
+      "endLine": 42
+    },
+    {
+      "id": "httpie/output/ui/rich_palette.py#function:_translate@32",
+      "name": "_translate",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_palette.py",
+      "startLine": 32,
+      "endLine": 36
+    },
+    {
+      "id": "httpie/output/ui/rich_palette.py#function:__getitem__@38",
+      "name": "__getitem__",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_palette.py",
+      "startLine": 38,
+      "endLine": 39
+    },
+    {
+      "id": "httpie/output/ui/rich_palette.py#function:get@41",
+      "name": "get",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_palette.py",
+      "startLine": 41,
+      "endLine": 42
+    },
+    {
+      "id": "httpie/output/ui/rich_palette.py#function:_make_rich_color_theme@45",
+      "name": "_make_rich_color_theme",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_palette.py",
+      "startLine": 45,
+      "endLine": 73
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#class:BaseDisplay@11",
+      "name": "BaseDisplay",
+      "kind": "class",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 11,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:start@14",
+      "name": "start",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 14,
+      "endLine": 17
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:update@19",
+      "name": "update",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 19,
+      "endLine": 20
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:stop@22",
+      "name": "stop",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 22,
+      "endLine": 23
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:console@26",
+      "name": "console",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 26,
+      "endLine": 28
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:_print_summary@30",
+      "name": "_print_summary",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 30,
+      "endLine": 52
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#class:DummyDisplay@55",
+      "name": "DummyDisplay",
+      "kind": "class",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 55,
+      "endLine": 59
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#class:StatusDisplay@62",
+      "name": "StatusDisplay",
+      "kind": "class",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 62,
+      "endLine": 94
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:start@63",
+      "name": "start",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 63,
+      "endLine": 72
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:update@74",
+      "name": "update",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 74,
+      "endLine": 84
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:stop@86",
+      "name": "stop",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 86,
+      "endLine": 94
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#class:ProgressDisplay@97",
+      "name": "ProgressDisplay",
+      "kind": "class",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 97,
+      "endLine": 141
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:start@98",
+      "name": "start",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 98,
+      "endLine": 127
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:update@129",
+      "name": "update",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 129,
+      "endLine": 130
+    },
+    {
+      "id": "httpie/output/ui/rich_progress.py#function:stop@132",
+      "name": "stop",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_progress.py",
+      "startLine": 132,
+      "endLine": 141
+    },
+    {
+      "id": "httpie/output/ui/rich_utils.py#function:render_as_string@12",
+      "name": "render_as_string",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_utils.py",
+      "startLine": 12,
+      "endLine": 19
+    },
+    {
+      "id": "httpie/output/ui/rich_utils.py#function:enable_highlighter@23",
+      "name": "enable_highlighter",
+      "kind": "function",
+      "path": "httpie/output/ui/rich_utils.py",
+      "startLine": 23,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/output/utils.py#function:load_prefixed_json@9",
+      "name": "load_prefixed_json",
+      "kind": "function",
+      "path": "httpie/output/utils.py",
+      "startLine": 9,
+      "endLine": 24
+    },
+    {
+      "id": "httpie/output/utils.py#function:parse_prefixed_json@27",
+      "name": "parse_prefixed_json",
+      "kind": "function",
+      "path": "httpie/output/utils.py",
+      "startLine": 27,
+      "endLine": 37
+    },
+    {
+      "id": "httpie/output/writer.py#function:write_message@27",
+      "name": "write_message",
+      "kind": "function",
+      "path": "httpie/output/writer.py",
+      "startLine": 27,
+      "endLine": 58
+    },
+    {
+      "id": "httpie/output/writer.py#function:write_stream@61",
+      "name": "write_stream",
+      "kind": "function",
+      "path": "httpie/output/writer.py",
+      "startLine": 61,
+      "endLine": 76
+    },
+    {
+      "id": "httpie/output/writer.py#function:write_stream_with_colors_win@79",
+      "name": "write_stream_with_colors_win",
+      "kind": "function",
+      "path": "httpie/output/writer.py",
+      "startLine": 79,
+      "endLine": 97
+    },
+    {
+      "id": "httpie/output/writer.py#function:write_raw_data@100",
+      "name": "write_raw_data",
+      "kind": "function",
+      "path": "httpie/output/writer.py",
+      "startLine": 100,
+      "endLine": 119
+    },
+    {
+      "id": "httpie/output/writer.py#function:build_output_stream_for_message@122",
+      "name": "build_output_stream_for_message",
+      "kind": "function",
+      "path": "httpie/output/writer.py",
+      "startLine": 122,
+      "endLine": 150
+    },
+    {
+      "id": "httpie/output/writer.py#function:get_stream_type_and_kwargs@153",
+      "name": "get_stream_type_and_kwargs",
+      "kind": "function",
+      "path": "httpie/output/writer.py",
+      "startLine": 153,
+      "endLine": 204
+    },
+    {
+      "id": "httpie/plugins/base.py#class:BasePlugin@4",
+      "name": "BasePlugin",
+      "kind": "class",
+      "path": "httpie/plugins/base.py",
+      "startLine": 4,
+      "endLine": 13
+    },
+    {
+      "id": "httpie/plugins/base.py#class:AuthPlugin@16",
+      "name": "AuthPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/base.py",
+      "startLine": 16,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/plugins/base.py#function:get_auth@58",
+      "name": "get_auth",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 58,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/plugins/base.py#class:TransportPlugin@72",
+      "name": "TransportPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/base.py",
+      "startLine": 72,
+      "endLine": 93
+    },
+    {
+      "id": "httpie/plugins/base.py#function:get_adapter@87",
+      "name": "get_adapter",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 87,
+      "endLine": 93
+    },
+    {
+      "id": "httpie/plugins/base.py#class:ConverterPlugin@96",
+      "name": "ConverterPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/base.py",
+      "startLine": 96,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/plugins/base.py#function:__init__@106",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 106,
+      "endLine": 107
+    },
+    {
+      "id": "httpie/plugins/base.py#function:convert@109",
+      "name": "convert",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 109,
+      "endLine": 117
+    },
+    {
+      "id": "httpie/plugins/base.py#function:supports@120",
+      "name": "supports",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 120,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/plugins/base.py#class:FormatterPlugin@124",
+      "name": "FormatterPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/base.py",
+      "startLine": 124,
+      "endLine": 165
+    },
+    {
+      "id": "httpie/plugins/base.py#function:__init__@131",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 131,
+      "endLine": 140
+    },
+    {
+      "id": "httpie/plugins/base.py#function:format_headers@142",
+      "name": "format_headers",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 142,
+      "endLine": 148
+    },
+    {
+      "id": "httpie/plugins/base.py#function:format_body@150",
+      "name": "format_body",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 150,
+      "endLine": 157
+    },
+    {
+      "id": "httpie/plugins/base.py#function:format_metadata@159",
+      "name": "format_metadata",
+      "kind": "function",
+      "path": "httpie/plugins/base.py",
+      "startLine": 159,
+      "endLine": 165
+    },
+    {
+      "id": "httpie/plugins/builtin.py#class:BuiltinAuthPlugin@9",
+      "name": "BuiltinAuthPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 9,
+      "endLine": 10
+    },
+    {
+      "id": "httpie/plugins/builtin.py#class:HTTPBasicAuth@13",
+      "name": "HTTPBasicAuth",
+      "kind": "class",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 13,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/plugins/builtin.py#function:__call__@15",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 15,
+      "endLine": 28
+    },
+    {
+      "id": "httpie/plugins/builtin.py#function:make_header@31",
+      "name": "make_header",
+      "kind": "function",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 31,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/plugins/builtin.py#class:HTTPBearerAuth@37",
+      "name": "HTTPBearerAuth",
+      "kind": "class",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 37,
+      "endLine": 44
+    },
+    {
+      "id": "httpie/plugins/builtin.py#function:__init__@39",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 39,
+      "endLine": 40
+    },
+    {
+      "id": "httpie/plugins/builtin.py#function:__call__@42",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 42,
+      "endLine": 44
+    },
+    {
+      "id": "httpie/plugins/builtin.py#class:BasicAuthPlugin@47",
+      "name": "BasicAuthPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 47,
+      "endLine": 54
+    },
+    {
+      "id": "httpie/plugins/builtin.py#function:get_auth@53",
+      "name": "get_auth",
+      "kind": "function",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 53,
+      "endLine": 54
+    },
+    {
+      "id": "httpie/plugins/builtin.py#class:DigestAuthPlugin@57",
+      "name": "DigestAuthPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 57,
+      "endLine": 68
+    },
+    {
+      "id": "httpie/plugins/builtin.py#function:get_auth@63",
+      "name": "get_auth",
+      "kind": "function",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 63,
+      "endLine": 68
+    },
+    {
+      "id": "httpie/plugins/builtin.py#class:BearerAuthPlugin@71",
+      "name": "BearerAuthPlugin",
+      "kind": "class",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 71,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/plugins/builtin.py#function:get_auth@78",
+      "name": "get_auth",
+      "kind": "function",
+      "path": "httpie/plugins/builtin.py",
+      "startLine": 78,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:_load_directories@28",
+      "name": "_load_directories",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 28,
+      "endLine": 38
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:enable_plugins@41",
+      "name": "enable_plugins",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 41,
+      "endLine": 45
+    },
+    {
+      "id": "httpie/plugins/manager.py#class:PluginManager@48",
+      "name": "PluginManager",
+      "kind": "class",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 48,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:register@49",
+      "name": "register",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 49,
+      "endLine": 51
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:unregister@53",
+      "name": "unregister",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 53,
+      "endLine": 54
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:filter@56",
+      "name": "filter",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 56,
+      "endLine": 57
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:iter_entry_points@59",
+      "name": "iter_entry_points",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 59,
+      "endLine": 64
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:load_installed_plugins@66",
+      "name": "load_installed_plugins",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 66,
+      "endLine": 80
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:get_auth_plugins@83",
+      "name": "get_auth_plugins",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 83,
+      "endLine": 84
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:get_auth_plugin_mapping@86",
+      "name": "get_auth_plugin_mapping",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 86,
+      "endLine": 89
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:get_auth_plugin@91",
+      "name": "get_auth_plugin",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 91,
+      "endLine": 92
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:get_formatters@95",
+      "name": "get_formatters",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 95,
+      "endLine": 96
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:get_formatters_grouped@98",
+      "name": "get_formatters_grouped",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 98,
+      "endLine": 103
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:get_converters@105",
+      "name": "get_converters",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 105,
+      "endLine": 106
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:get_transport_plugins@109",
+      "name": "get_transport_plugins",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 109,
+      "endLine": 110
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:__str__@112",
+      "name": "__str__",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 112,
+      "endLine": 118
+    },
+    {
+      "id": "httpie/plugins/manager.py#function:__repr__@120",
+      "name": "__repr__",
+      "kind": "function",
+      "path": "httpie/plugins/manager.py",
+      "startLine": 120,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/sessions.py#function:is_anonymous_session@42",
+      "name": "is_anonymous_session",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 42,
+      "endLine": 43
+    },
+    {
+      "id": "httpie/sessions.py#function:session_hostname_to_dirname@46",
+      "name": "session_hostname_to_dirname",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 46,
+      "endLine": 53
+    },
+    {
+      "id": "httpie/sessions.py#function:strip_port@56",
+      "name": "strip_port",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 56,
+      "endLine": 57
+    },
+    {
+      "id": "httpie/sessions.py#function:materialize_cookie@60",
+      "name": "materialize_cookie",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 60,
+      "endLine": 72
+    },
+    {
+      "id": "httpie/sessions.py#function:materialize_cookies@75",
+      "name": "materialize_cookies",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 75,
+      "endLine": 79
+    },
+    {
+      "id": "httpie/sessions.py#function:materialize_headers@82",
+      "name": "materialize_headers",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 82,
+      "endLine": 89
+    },
+    {
+      "id": "httpie/sessions.py#function:get_httpie_session@92",
+      "name": "get_httpie_session",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 92,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/sessions.py#class:Session@124",
+      "name": "Session",
+      "kind": "class",
+      "path": "httpie/sessions.py",
+      "startLine": 124,
+      "endLine": 322
+    },
+    {
+      "id": "httpie/sessions.py#function:__init__@128",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 128,
+      "endLine": 156
+    },
+    {
+      "id": "httpie/sessions.py#function:_add_cookies@158",
+      "name": "_add_cookies",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 158,
+      "endLine": 168
+    },
+    {
+      "id": "httpie/sessions.py#function:pre_process_data@170",
+      "name": "pre_process_data",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 170,
+      "endLine": 183
+    },
+    {
+      "id": "httpie/sessions.py#function:post_process_data@185",
+      "name": "post_process_data",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 185,
+      "endLine": 198
+    },
+    {
+      "id": "httpie/sessions.py#function:_compute_new_headers@200",
+      "name": "_compute_new_headers",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 200,
+      "endLine": 228
+    },
+    {
+      "id": "httpie/sessions.py#function:update_headers@230",
+      "name": "update_headers",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 230,
+      "endLine": 248
+    },
+    {
+      "id": "httpie/sessions.py#function:headers@251",
+      "name": "headers",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 251,
+      "endLine": 252
+    },
+    {
+      "id": "httpie/sessions.py#function:cookies@255",
+      "name": "cookies",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 255,
+      "endLine": 257
+    },
+    {
+      "id": "httpie/sessions.py#function:cookies@260",
+      "name": "cookies",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 260,
+      "endLine": 261
+    },
+    {
+      "id": "httpie/sessions.py#function:remove_cookies@263",
+      "name": "remove_cookies",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 263,
+      "endLine": 270
+    },
+    {
+      "id": "httpie/sessions.py#function:auth@273",
+      "name": "auth",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 273,
+      "endLine": 299
+    },
+    {
+      "id": "httpie/sessions.py#function:auth@302",
+      "name": "auth",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 302,
+      "endLine": 304
+    },
+    {
+      "id": "httpie/sessions.py#function:is_anonymous@307",
+      "name": "is_anonymous",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 307,
+      "endLine": 308
+    },
+    {
+      "id": "httpie/sessions.py#function:warn_legacy_usage@310",
+      "name": "warn_legacy_usage",
+      "kind": "function",
+      "path": "httpie/sessions.py",
+      "startLine": 310,
+      "endLine": 322
+    },
+    {
+      "id": "httpie/ssl_.py#class:HTTPieCertificate@29",
+      "name": "HTTPieCertificate",
+      "kind": "class",
+      "path": "httpie/ssl_.py",
+      "startLine": 29,
+      "endLine": 37
+    },
+    {
+      "id": "httpie/ssl_.py#function:to_raw_cert@34",
+      "name": "to_raw_cert",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 34,
+      "endLine": 37
+    },
+    {
+      "id": "httpie/ssl_.py#class:HTTPieHTTPSAdapter@40",
+      "name": "HTTPieHTTPSAdapter",
+      "kind": "class",
+      "path": "httpie/ssl_.py",
+      "startLine": 40,
+      "endLine": 89
+    },
+    {
+      "id": "httpie/ssl_.py#function:__init__@41",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 41,
+      "endLine": 53
+    },
+    {
+      "id": "httpie/ssl_.py#function:init_poolmanager@55",
+      "name": "init_poolmanager",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 55,
+      "endLine": 57
+    },
+    {
+      "id": "httpie/ssl_.py#function:proxy_manager_for@59",
+      "name": "proxy_manager_for",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 59,
+      "endLine": 61
+    },
+    {
+      "id": "httpie/ssl_.py#function:cert_verify@63",
+      "name": "cert_verify",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 63,
+      "endLine": 68
+    },
+    {
+      "id": "httpie/ssl_.py#function:_create_ssl_context@71",
+      "name": "_create_ssl_context",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 71,
+      "endLine": 85
+    },
+    {
+      "id": "httpie/ssl_.py#function:get_default_ciphers_names@88",
+      "name": "get_default_ciphers_names",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 88,
+      "endLine": 89
+    },
+    {
+      "id": "httpie/ssl_.py#function:_is_key_file_encrypted@92",
+      "name": "_is_key_file_encrypted",
+      "kind": "function",
+      "path": "httpie/ssl_.py",
+      "startLine": 92,
+      "endLine": 103
+    },
+    {
+      "id": "httpie/status.py#class:ExitStatus@5",
+      "name": "ExitStatus",
+      "kind": "class",
+      "path": "httpie/status.py",
+      "startLine": 5,
+      "endLine": 20
+    },
+    {
+      "id": "httpie/status.py#function:http_status_to_exit_status@23",
+      "name": "http_status_to_exit_status",
+      "kind": "function",
+      "path": "httpie/status.py",
+      "startLine": 23,
+      "endLine": 40
+    },
+    {
+      "id": "httpie/uploads.py#class:ChunkedStream@20",
+      "name": "ChunkedStream",
+      "kind": "class",
+      "path": "httpie/uploads.py",
+      "startLine": 20,
+      "endLine": 22
+    },
+    {
+      "id": "httpie/uploads.py#function:__iter__@21",
+      "name": "__iter__",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 21,
+      "endLine": 22
+    },
+    {
+      "id": "httpie/uploads.py#class:ChunkedUploadStream@25",
+      "name": "ChunkedUploadStream",
+      "kind": "class",
+      "path": "httpie/uploads.py",
+      "startLine": 25,
+      "endLine": 41
+    },
+    {
+      "id": "httpie/uploads.py#function:__init__@26",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 26,
+      "endLine": 34
+    },
+    {
+      "id": "httpie/uploads.py#function:__iter__@36",
+      "name": "__iter__",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 36,
+      "endLine": 41
+    },
+    {
+      "id": "httpie/uploads.py#class:ChunkedMultipartUploadStream@44",
+      "name": "ChunkedMultipartUploadStream",
+      "kind": "class",
+      "path": "httpie/uploads.py",
+      "startLine": 44,
+      "endLine": 62
+    },
+    {
+      "id": "httpie/uploads.py#function:__init__@47",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 47,
+      "endLine": 53
+    },
+    {
+      "id": "httpie/uploads.py#function:__iter__@55",
+      "name": "__iter__",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 55,
+      "endLine": 62
+    },
+    {
+      "id": "httpie/uploads.py#function:as_bytes@65",
+      "name": "as_bytes",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 65,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/uploads.py#function:_wrap_function_with_callback@75",
+      "name": "_wrap_function_with_callback",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 75,
+      "endLine": 84
+    },
+    {
+      "id": "httpie/uploads.py#function:wrapped@80",
+      "name": "wrapped",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 80,
+      "endLine": 83
+    },
+    {
+      "id": "httpie/uploads.py#function:is_stdin@87",
+      "name": "is_stdin",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 87,
+      "endLine": 93
+    },
+    {
+      "id": "httpie/uploads.py#function:observe_stdin_for_data_thread@99",
+      "name": "observe_stdin_for_data_thread",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 99,
+      "endLine": 127
+    },
+    {
+      "id": "httpie/uploads.py#function:worker@111",
+      "name": "worker",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 111,
+      "endLine": 117
+    },
+    {
+      "id": "httpie/uploads.py#function:_read_file_with_selectors@130",
+      "name": "_read_file_with_selectors",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 130,
+      "endLine": 143
+    },
+    {
+      "id": "httpie/uploads.py#function:_prepare_file_for_upload@146",
+      "name": "_prepare_file_for_upload",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 146,
+      "endLine": 188
+    },
+    {
+      "id": "httpie/uploads.py#function:prepare_request_body@191",
+      "name": "prepare_request_body",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 191,
+      "endLine": 227
+    },
+    {
+      "id": "httpie/uploads.py#function:get_multipart_data_and_content_type@230",
+      "name": "get_multipart_data_and_content_type",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 230,
+      "endLine": 249
+    },
+    {
+      "id": "httpie/uploads.py#function:compress_request@252",
+      "name": "compress_request",
+      "kind": "function",
+      "path": "httpie/uploads.py",
+      "startLine": 252,
+      "endLine": 269
+    },
+    {
+      "id": "httpie/utils.py#class:JsonDictPreservingDuplicateKeys@27",
+      "name": "JsonDictPreservingDuplicateKeys",
+      "kind": "class",
+      "path": "httpie/utils.py",
+      "startLine": 27,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/utils.py#function:__init__@36",
+      "name": "__init__",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 36,
+      "endLine": 38
+    },
+    {
+      "id": "httpie/utils.py#function:_ensure_items_used@40",
+      "name": "_ensure_items_used",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 40,
+      "endLine": 63
+    },
+    {
+      "id": "httpie/utils.py#function:items@65",
+      "name": "items",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 65,
+      "endLine": 69
+    },
+    {
+      "id": "httpie/utils.py#function:load_json_preserve_order_and_dupe_keys@72",
+      "name": "load_json_preserve_order_and_dupe_keys",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 72,
+      "endLine": 73
+    },
+    {
+      "id": "httpie/utils.py#function:repr_dict@76",
+      "name": "repr_dict",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 76,
+      "endLine": 77
+    },
+    {
+      "id": "httpie/utils.py#function:humanize_bytes@80",
+      "name": "humanize_bytes",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 80,
+      "endLine": 121
+    },
+    {
+      "id": "httpie/utils.py#class:ExplicitNullAuth@124",
+      "name": "ExplicitNullAuth",
+      "kind": "class",
+      "path": "httpie/utils.py",
+      "startLine": 124,
+      "endLine": 130
+    },
+    {
+      "id": "httpie/utils.py#function:__call__@129",
+      "name": "__call__",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 129,
+      "endLine": 130
+    },
+    {
+      "id": "httpie/utils.py#function:get_content_type@133",
+      "name": "get_content_type",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 133,
+      "endLine": 140
+    },
+    {
+      "id": "httpie/utils.py#function:split_cookies@143",
+      "name": "split_cookies",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 143,
+      "endLine": 153
+    },
+    {
+      "id": "httpie/utils.py#function:get_expired_cookies@156",
+      "name": "get_expired_cookies",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 156,
+      "endLine": 185
+    },
+    {
+      "id": "httpie/utils.py#function:is_expired@163",
+      "name": "is_expired",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 163,
+      "endLine": 164
+    },
+    {
+      "id": "httpie/utils.py#function:_max_age_to_expires@188",
+      "name": "_max_age_to_expires",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 188,
+      "endLine": 200
+    },
+    {
+      "id": "httpie/utils.py#function:parse_content_type_header@203",
+      "name": "parse_content_type_header",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 203,
+      "endLine": 218
+    },
+    {
+      "id": "httpie/utils.py#function:as_site@221",
+      "name": "as_site",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 221,
+      "endLine": 226
+    },
+    {
+      "id": "httpie/utils.py#function:get_site_paths@229",
+      "name": "get_site_paths",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 229,
+      "endLine": 245
+    },
+    {
+      "id": "httpie/utils.py#function:split_iterable@248",
+      "name": "split_iterable",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 248,
+      "endLine": 255
+    },
+    {
+      "id": "httpie/utils.py#function:unwrap_context@258",
+      "name": "unwrap_context",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 258,
+      "endLine": 263
+    },
+    {
+      "id": "httpie/utils.py#function:url_as_host@266",
+      "name": "url_as_host",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 266,
+      "endLine": 267
+    },
+    {
+      "id": "httpie/utils.py#class:LockFileError@270",
+      "name": "LockFileError",
+      "kind": "class",
+      "path": "httpie/utils.py",
+      "startLine": 270,
+      "endLine": 271
+    },
+    {
+      "id": "httpie/utils.py#function:open_with_lockfile@275",
+      "name": "open_with_lockfile",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 275,
+      "endLine": 290
+    },
+    {
+      "id": "httpie/utils.py#function:is_version_greater@293",
+      "name": "is_version_greater",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 293,
+      "endLine": 309
+    },
+    {
+      "id": "httpie/utils.py#function:split_version@300",
+      "name": "split_version",
+      "kind": "function",
+      "path": "httpie/utils.py",
+      "startLine": 300,
+      "endLine": 307
+    }
+  ],
+  "edges": [],
+  "unresolved": [],
+  "stats": {
+    "resolved": 0,
+    "possible": 0,
+    "unresolved": 0,
+    "durationMs": 0
+  },
+  "gate": {
+    "status": "not-evaluated"
+  }
+}

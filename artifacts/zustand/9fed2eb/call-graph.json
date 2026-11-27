@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "id": "zustand",
+    "commit": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+  },
+  "generator": {
+    "analyzers": [],
+    "configHash": "3e18ea1424ce5da046be183249f012bb84ffd05d7a5f6ae8efba5f11811b6a3c",
+    "generatedAt": "2026-11-27T15:00:15.701Z"
+  },
+  "status": "not-run",
+  "nodes": [
+    {
+      "id": "src/middleware/combine.ts#function:combine@5",
+      "name": "combine",
+      "kind": "function",
+      "path": "src/middleware/combine.ts",
+      "startLine": 5,
+      "endLine": 15
+    },
+    {
+      "id": "src/middleware/devtools.ts#function:findCallerName@223",
+      "name": "findCallerName",
+      "kind": "function",
+      "path": "src/middleware/devtools.ts",
+      "startLine": 223,
+      "endLine": 235
+    },
+    {
+      "id": "src/middleware/devtools.ts#function:maskToRegex@581",
+      "name": "maskToRegex",
+      "kind": "function",
+      "path": "src/middleware/devtools.ts",
+      "startLine": 581,
+      "endLine": 588
+    },
+    {
+      "id": "src/middleware/devtools.ts#function:getActionCreatorObjects@668",
+      "name": "getActionCreatorObjects",
+      "kind": "function",
+      "path": "src/middleware/devtools.ts",
+      "startLine": 668,
+      "endLine": 718
+    },
+    {
+      "id": "src/middleware/persist.ts#function:createJSONStorage@31",
+      "name": "createJSONStorage",
+      "kind": "function",
+      "path": "src/middleware/persist.ts",
+      "startLine": 31,
+      "endLine": 61
+    },
+    {
+      "id": "src/middleware/ssrSafe.ts#function:ssrSafe@6",
+      "name": "ssrSafe",
+      "kind": "function",
+      "path": "src/middleware/ssrSafe.ts",
+      "startLine": 6,
+      "endLine": 25
+    },
+    {
+      "id": "src/react.ts#function:useStore@17",
+      "name": "useStore",
+      "kind": "function",
+      "path": "src/react.ts",
+      "startLine": 17,
+      "endLine": 19
+    },
+    {
+      "id": "src/react.ts#function:useStore@21",
+      "name": "useStore",
+      "kind": "function",
+      "path": "src/react.ts",
+      "startLine": 21,
+      "endLine": 24
+    },
+    {
+      "id": "src/react.ts#function:useStore@26",
+      "name": "useStore",
+      "kind": "function",
+      "path": "src/react.ts",
+      "startLine": 26,
+      "endLine": 37
+    },
+    {
+      "id": "src/react/shallow.ts#function:useShallow@4",
+      "name": "useShallow",
+      "kind": "function",
+      "path": "src/react/shallow.ts",
+      "startLine": 4,
+      "endLine": 12
+    },
+    {
+      "id": "src/traditional.ts#function:useStoreWithEqualityFn@21",
+      "name": "useStoreWithEqualityFn",
+      "kind": "function",
+      "path": "src/traditional.ts",
+      "startLine": 21,
+      "endLine": 23
+    },
+    {
+      "id": "src/traditional.ts#function:useStoreWithEqualityFn@25",
+      "name": "useStoreWithEqualityFn",
+      "kind": "function",
+      "path": "src/traditional.ts",
+      "startLine": 25,
+      "endLine": 29
+    },
+    {
+      "id": "src/traditional.ts#function:useStoreWithEqualityFn@31",
+      "name": "useStoreWithEqualityFn",
+      "kind": "function",
+      "path": "src/traditional.ts",
+      "startLine": 31,
+      "endLine": 45
+    },
+    {
+      "id": "src/vanilla/shallow.ts#function:shallow@48",
+      "name": "shallow",
+      "kind": "function",
+      "path": "src/vanilla/shallow.ts",
+      "startLine": 48,
+      "endLine": 74
+    }
+  ],
+  "edges": [],
+  "unresolved": [],
+  "stats": {
+    "resolved": 0,
+    "possible": 0,
+    "unresolved": 0,
+    "durationMs": 0
+  },
+  "gate": {
+    "status": "not-evaluated"
+  }
+}
