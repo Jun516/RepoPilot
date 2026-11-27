@@ -4,6 +4,7 @@ import { AgentSettings } from '../AgentSettings'
 import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../../lib/agent/session'
 import { runToolLoop } from '../../lib/agent/tool-loop'
 import { createAgentTools } from '../../lib/agent/tools'
+import { trimHistory, toModelMessages } from '../../lib/agent/history'
 import { agentErrorText, type LimitReached, type ToolCallRecord } from '../../lib/agent/types'
 import { openCitation, toAskCitations, type AskCitation } from '../../lib/askCitations'
 import askPrompt from '../../../../docs/prompts/ask.md?raw'
@@ -100,10 +101,18 @@ async function startRun(repoKey: string, prompt: string, reuseId?: string) {
   const runId = `run-${++seq}`
   activeRun = { id: runId, repoKey, controller }
 
+  // 把当前 repoId@commit 会话历史（含本轮 user 提问、排除正在生成的助手占位）转成模型上下文，
+  // 按字符预算确定性裁剪；切仓库后 sessions 按 repoKey 隔离，旧历史不会进入新仓库请求。
+  const history = trimHistory(
+    session.messages
+      .filter((m) => m.id !== assistantId && (m.role === 'user' || m.text.trim().length > 0))
+      .map((m) => ({ role: m.role, text: m.text })),
+  )
+
   const tools = await createAgentTools(pack)
   const result = await runToolLoop({
     config,
-    prompt,
+    messages: toModelMessages(history),
     tools,
     instructions: askPrompt,
     signal: controller.signal,

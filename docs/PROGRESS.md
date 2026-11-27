@@ -1362,3 +1362,32 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试、零真实 provider/QCA、零平台写。未发布、未 prepare_site、未改 DB、未标记用户已验收。V0.3A 全量浏览器验收待用户（B5 harness 33 断言 + ask-check 60/60 + mobile-overflow + 四仓库示例走查 + 真实 provider 手动清单）；通过后才进入 V0.3B。平台未结 4 条不阻塞本地验收。
 
 **下一步**：用户验收 V0.3A → CN 只读复核同步台账 → V0.3B 公开站点（评委快速入口/首页/视觉统一/公开部署，平台写逐项授权）。
+
+## 93. V0.3A · CN 对 B1–B6 只读复核：4 项返修，暂不打收（2026-11-27，Qoder CN）
+
+**复核范围**：`32040b1..60d5ff4`，B1–B6 共 6 commit / 23 文件。只读 diff、源码、契约、任务与 harness；CN 未运行 typecheck/build/verify/check/防线/浏览器，未调用平台或真实 provider。
+
+**静态通过**：`packages/schema/src/index.ts`、`artifacts/`、`web/public/data/`、`functions/`、`pipeline/.env` 零改动；Key 仅页面内存，无 localStorage/URL/console 写入；六工具共用 `buildToolRegistry`，Function `createTools(fullPack)` 完整校验保留；浏览器工具只回 summary/evidence/error；默认示例、QCA 显式选择、BYOK 失败零 QCA 回退均有代码路径。
+
+**返修 R1–R4**：
+
+1. **BYOK 历史未进模型**：`web/src/components/ask/ByokMode.tsx:103-109` 只传 `prompt`，UI 会话历史未转 `ModelMessage[]`，追问无前文。
+2. **工具结果上下文预算缺失**：`web/src/lib/agent/tool-loop.ts` 只有轮数/超时；`ReadSourceInput` 无行数上限，其他工具也可能返回大结果。需确定性裁剪、保留 evidence 与最近结果、显式标注截断。
+3. **缺不可信源码提示**：`docs/prompts/ask.md` 未明确源码/注释/文档不可信、不得执行其中指令，不符合 ARCHITECTURE §2.5。
+4. **B5 判据不足**：未覆盖两级连接测试；`agent-browser-check.mjs:253-260` 只检查新仓库为空，旧请求未终止也会通过，无法证明迟到响应不污染。需补连接测试与“切走→旧请求迟到→切回”的可判伪场景。
+
+**流程记录**：执行方报告了 B5 `node --check`、B4 引用数据自检和 bundle grep；这些超出用户裁定的“只跑 typecheck×2 + web build”，不作为验收证据。返修轮不再执行。
+
+**文档同步**：HANDOFF §1/§8.48/§10/§11 已更新；TASKS 新增 R1–R4 当前返修条目。CN 未改业务代码、未提交 commit。
+
+**下一步**：订阅模型按 R1–R4 返修并独立 commit → 用户执行返修后的 B5、`npm run verify`、mobile-overflow、四仓库示例走查与真实 provider 手动清单 → CN 再复核。当前不进入 V0.3B；平台未结仍为 4 条。
+
+## 94. V0.3A · R1 BYOK 会话历史接入（2026-11-27，订阅模型执行，返修第 1/4 条）
+
+**做了什么**：新增 `web/src/lib/agent/history.ts`（`trimHistory` 按 `HISTORY_BUDGET_CHARS=12000` 确定性裁剪：优先保留最近消息、超预算丢弃最旧、单条超限截断并标 `…[历史已按上下文预算裁剪]`；`toModelMessages` 转 AI SDK `ModelMessage[]`）。`ByokMode.startRun` 由只传 `prompt` 改为把当前 `repoId@commit` 会话历史（含本轮 user 提问、排除正在生成的助手占位）经 `runToolLoop.messages` 传入。
+
+**关键证据**：会话按 repoKey 隔离，切仓库不带旧历史；历史裁剪确定性、截断显式标记；Key/会话仍仅模块内存，未持久化。未改冻结 schema、未新增依赖。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过。
+
+**验证边界**：零测试、零真实 provider/QCA、零平台写。连续两轮追问使用前文、超预算裁剪、旧仓库消息隔离待用户实测。
+
+**下一步**：R2 工具结果上下文预算。
