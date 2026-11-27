@@ -54,6 +54,7 @@ export type AgentErrorCode =
   | 'auth'
   | 'rate_limit'
   | 'tools_unsupported'
+  | 'tool_probe_conflict'
   | 'invalid_tool_input'
   | 'context_overflow'
   | 'timeout'
@@ -101,6 +102,7 @@ export const AGENT_ERROR_TEXT: Record<AgentErrorCode, string> = {
   auth: '认证失败（401/403）。请检查 API Key 是否正确、是否有权限。',
   rate_limit: '请求被限流（429）。请稍后重试或降低频率。',
   tools_unsupported: '该模型或端点不支持工具调用。请更换支持 OpenAI 风格 function calling 的模型。',
+  tool_probe_conflict: '探针与当前端点模式冲突，不代表模型不支持工具。可直接发起真实问答验证工具调用。',
   invalid_tool_input: '模型给出的工具参数非法，已拒绝执行。可重试或换模型。',
   context_overflow: '上下文超出模型限制。请缩短问题或减少工具结果。',
   timeout: '请求超时。可点击重试。',

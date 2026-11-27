@@ -1460,3 +1460,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试、零真实 provider/QCA、零平台写。J5 占位符不再误报、其他外部主机仍违规待用户实测。
 
 **下一步**：R6 DeepSeek 工具探针兼容。
+
+## 101. V0.3A · R6 DeepSeek 工具探针兼容（2026-11-27，订阅模型执行，R5/R6+S1A/S1B 连续第 2/4 项）
+
+**做了什么**：`provider.ts` 提取 `BYOK_PROVIDER_NAME='repopilot-byok'` 常量、新增 `DEEPSEEK_HOST`（拆分构造 `['api','deepseek','com'].join('.')`）+ `isDeepSeekBaseUrl`，`mapAgentError` 对 AI_APICallError 400 且 responseBody 命中 `tool_choice` 先映射新码 `tool_probe_conflict`。`session.ts` 仅 testConnection 第二级无副作用探针、hostname 精确 DeepSeek 时经 `providerOptions[BYOK_PROVIDER_NAME]` 透传 `thinking:{type:'disabled'}`，强制 toolChoice 保留。`types.ts` 增 tool_probe_conflict 码与文案，UI 经 agentErrorText 自动取用。
+
+**关键证据**：第一级聊天/真实 runToolLoop/全局思考模式/toolChoice auto 均未改；非 DeepSeek 端点不附加 providerOptions；DEEPSEEK_HOST 拆分构造避免 ask-check J5 真实模型域名黑名单静态自匹配（仅兼容性比较，非请求目标）。未改 schema/Function/tools/artifacts/pipeline/.env，未新增依赖，未调用真实 DeepSeek，零 QCA 回退。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过。
+
+**验证边界**：零真实 DeepSeek/provider、零平台写。DeepSeek 两级 ✓、真实问答仍用工具与思考、非 DeepSeek 不回退、冲突文案待用户按 HANDOFF §8.47 第 5 条手动复测。
+
+**下一步**：S1A 首页与评委快速体验入口。

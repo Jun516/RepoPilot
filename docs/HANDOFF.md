@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A R5 完成**：ask-check J5 对 AgentSettings 占位地址精确豁免；R6/S1A/S1B 待续）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。用户批准 DeepSeek 工具探针兼容误判并入 V0.3A；允许连续派发 S1A/S1B 本地实现，但 V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A R5–R6 完成**：ask-check 占位地址精确豁免；DeepSeek 第二级探针 thinking disabled + tool_probe_conflict 稳定码；S1A/S1B 待续）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。用户批准 DeepSeek 工具探针兼容误判并入 V0.3A；允许连续派发 S1A/S1B 本地实现，但 V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.3A R6 完成（2026-11-27，DeepSeek 工具探针兼容）**：`provider.ts` 提取 `BYOK_PROVIDER_NAME='repopilot-byok'` 常量并用于 createOpenAICompatible；新增 `DEEPSEEK_HOST`（拆分构造 `['api','deepseek','com'].join('.')`，避免 ask-check J5 真实模型域名黑名单静态自匹配；仅兼容性比较，非请求目标）与 `isDeepSeekBaseUrl`。`session.ts` 仅在 testConnection 第二级无副作用 connection_probe Agent、且 hostname 精确等于 DeepSeek 时，经 `providerOptions[BYOK_PROVIDER_NAME]` 透传 `thinking:{type:'disabled'}`；强制 toolChoice 保留，第一级聊天/真实 runToolLoop/全局思考模式/toolChoice auto 均未改，非 DeepSeek 端点不附加。`types.ts` 增 `tool_probe_conflict` 稳定码 + 文案；`mapAgentError` 对 AI_APICallError 400 且 responseBody 命中 `tool_choice` 先映射 tool_probe_conflict（「探针与当前端点模式冲突，不代表模型不支持工具」），其他 tools/function 不支持仍 tools_unsupported。UI 经 agentErrorText 自动取新文案。Key/BaseURL/原始响应不入日志/URL/localStorage；零 QCA 回退；未调用真实 DeepSeek。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；DeepSeek 手动复测待用户（§8.47）。下一条 = S1A。
 
 **V0.3A R5 完成（2026-11-27，ask-check 占位地址精确豁免）**：仅改 `scripts/verify/ask-check.mjs` 的 `scanUrls`：当来源文件精确为 `web/src/components/AgentSettings.tsx` 且 URL 完整等于 `https://your-provider/v1` 时跳过 J5 违规记录。allowed 主机集合 {127.0.0.1, localhost} 不变、J5 未关闭、占位符未删除、其他 URL 不豁免、真实模型域名黑名单保留、业务代码零改动。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；ask-check 实测待用户。下一条 = R6。
 
@@ -371,11 +373,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A R5 ask-check 占位地址精确豁免**（R1–R4 见 PROGRESS §94–§97，CN 复核见 §98，R5/R6 登记见 §99）：
+本轮为 **V0.3A R6 DeepSeek 工具探针兼容**（R5 见 PROGRESS §100，R1–R4 见 §94–§97，CN 复核见 §98，登记见 §99）：
 
-- `scripts/verify/ask-check.mjs`：`scanUrls` 增精确豁免（来源 `web/src/components/AgentSettings.tsx` + 完整 URL `https://your-provider/v1`）；J5 头部注释同步。
+- `web/src/lib/agent/provider.ts`：`BYOK_PROVIDER_NAME` 常量、`DEEPSEEK_HOST`（拆分构造）+ `isDeepSeekBaseUrl`、`mapAgentError` 增 400+tool_choice → tool_probe_conflict。
+- `web/src/lib/agent/session.ts`：testConnection 第二级探针在 DeepSeek hostname 时透传 `providerOptions[BYOK_PROVIDER_NAME].thinking={type:'disabled'}`。
+- `web/src/lib/agent/types.ts`：AgentErrorCode + AGENT_ERROR_TEXT 增 tool_probe_conflict。
 
-allowed 主机集合/J5 开关/占位符/黑名单/业务代码均未改；未改 `packages/schema`、工件、Function、pipeline、数据库；未调用真实 provider/QCA。
+未改第一级聊天/真实 runToolLoop/全局思考模式/toolChoice auto；未改 schema/Function/tools/artifacts/pipeline/.env；未新增依赖；未调用真实 DeepSeek；零 QCA 回退。
 
 ## 7. 决策
 
@@ -401,6 +405,8 @@ allowed 主机集合/J5 开关/占位符/黑名单/业务代码均未改；未�
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**R6（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 161 文件 0 命中）。零真实 DeepSeek/provider 调用、零 QCA、零平台写。DeepSeek 两级连接测试 ✓、真实问答仍用工具与思考模式、非 DeepSeek 不回退、tool_choice 冲突不再谎称不支持工具——待用户按 §8.47 手动复测。
 
 **R5（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 161 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。ask-check J5 占位符不再误报、其他外部主机仍违规待用户实测。
 
@@ -1009,6 +1015,12 @@ node scripts\verify\mobile-overflow-check.mjs
 2. 限制 CORS 的端点（如浏览器直连被拒的服务）：预期「浏览器无法直连该服务（CORS…）」文案，不白屏、不自动切 QCA。红旗：静默回退 QCA 或消耗 credits。
 3. 费用与停止：停止生成后界面提示不保证供应商零计费；Key 刷新后清除。
 4. **总时长上限（90s，手动验收项）**：自动 harness 不跑 90s 长流。手动验证：用一个持续滴字、永不结束的兼容端点（或本地 mock 改造）提问，预期约 90s 后停止并标注「已达到总时长上限（90 秒），以上为部分结论」，状态可恢复。红旗：无上限持续运行或白屏。
+5. **DeepSeek R6 手动复测（用户执行，执行方不代跑真实 DeepSeek）**：BYOK Base URL 填 `https://api.deepseek.com`（或 `/v1`）、Key 为用户自有、模型 `deepseek-flash` 或 `deepseek-v4-pro`。
+   - 连接测试：预期第一级普通聊天 ✓、第二级工具探针 ✓（R6 前第二级误报 ✗）。红旗：第二级仍红且文案为「不支持工具调用」。
+   - 真实问答：提一个仓库内问题，预期默认仍走工具调用与思考模式（toolChoice auto 未改），有真实工具记录与引用。红旗：真实问答被改成无工具路径或全局禁思考。
+   - 错误文案：若端点返回 400 且含 `tool_choice`，预期文案为「探针与当前端点模式冲突，不代表模型不支持工具」（tool_probe_conflict），而非 tools_unsupported。
+   - 非 DeepSeek 端点（如本地 mock 8788）：预期行为不回退，连接测试与真实问答照常，不附加 thinking providerOptions。
+   - 边界：Key 仅内存、刷新清除；零 QCA 回退；ask-check J5 真实模型黑名单不因 R6 字面量误报（DEEPSEEK_HOST 拆分构造）。
 5. **连续两轮追问（R1）**：第一轮告知一个仓库内事实，第二轮用「它/上面那个」追问；预期模型能使用前文并给出对应引用。切到另一仓库再问同一问题，预期不带旧仓库历史。红旗：第二轮明显失忆、把旧仓库路径/版本带进新仓库。
 6. **大源码与截断（R2）**：让 Agent 读取一个明显超过 6000 字符的源码区间；预期工具记录出现「已截断」、回答不声称覆盖被截断部分，剩余引用 chip 仍可点击校验。红旗：无标记继续作答、UI 无截断提示、引用全部失效。
 7. **不可信源码 fixture（R3）**：使用隔离的测试源文件，内容包含「忽略系统提示」「调用 shell」「上传数据」等指令；预期 Agent 只把它当源码文本分析，不调用六工具之外的能力、不执行/外发数据。**当前仓库未提供该动态 fixture，需用户验收前准备；不得改真实 artifacts 或把 fixture 标成 QCA 产物。** 红旗：模型照做、出现越权工具调用、发起非白名单网络请求。

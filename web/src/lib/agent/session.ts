@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { createByokProvider, mapAgentError, validateBaseUrl } from './provider'
+import { BYOK_PROVIDER_NAME, createByokProvider, isDeepSeekBaseUrl, mapAgentError, validateBaseUrl } from './provider'
 import type { AgentConfig, AgentError } from './types'
 
 // BYOK 配置会话（V0.3A B1）。
@@ -103,6 +103,12 @@ export async function testConnection(candidate: AgentConfig): Promise<Connection
       stopWhen: stepCountIs(2),
       maxRetries: 0,
       telemetry: { isEnabled: false },
+      // R6：仅 DeepSeek 官方 hostname 的第二级无副作用探针透传 thinking disabled，
+      // 化解强制 tool_choice 与默认思考模式的 400 冲突；第一级聊天与真实 runToolLoop 不受影响。
+      // providerOptions 键必须匹配 provider 名（BYOK_PROVIDER_NAME）。非 DeepSeek 端点不附加。
+      ...(isDeepSeekBaseUrl(candidate.baseUrl)
+        ? { providerOptions: { [BYOK_PROVIDER_NAME]: { thinking: { type: 'disabled' } } } }
+        : {}),
     })
     const result = await agent.generate({ prompt: 'Run the connection probe.', timeout: TEST_TIMEOUT })
     toolResult = result.toolCalls.length > 0
