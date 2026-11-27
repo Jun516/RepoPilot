@@ -19,6 +19,12 @@ const MODES: { id: AskMode; label: string }[] = [
   { id: 'qca', label: 'QCA（可选）' },
 ]
 
+const MODE_HINT: Record<AskMode, string> = {
+  example: '示例对话：来自真实工件的预置问答，非实时模型，无需 Key。',
+  byok: 'BYOK Agent：浏览器直连你填写的服务商，工具只读取证，Key 仅存页面内存。',
+  qca: 'QCA（可选，默认关闭）：需站点 Function 部署并登录；BYOK 失败不会自动切到此模式。',
+}
+
 export type AskMessageStatus = 'streaming' | 'done' | 'interrupted' | 'error'
 
 interface AskCitation {
@@ -601,6 +607,7 @@ export function AskView() {
           </button>
         ))}
       </div>
+      <p className="ask-mode-hint">{MODE_HINT[mode]}</p>
       {mode === 'example' && <ExampleMode />}
       {mode === 'byok' && <ByokMode />}
       {mode === 'qca' && conversation}

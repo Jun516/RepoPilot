@@ -1352,3 +1352,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行脚本，仅 `node --check` 语法检查 + typecheck×2 + web build（scan-secrets 160 文件 0 命中）。零真实 provider/QCA、零平台写。用户验收命令+预期+红旗与真实 provider 手动清单见 HANDOFF §8.47。
 
 **下一步**：B6 V0.3A 集成与文档收尾。
+
+## 92. V0.3A · B6 集成与文档收尾（2026-11-27，订阅模型执行，连续执行第 6/6 条，B1–B6 全部交付）
+
+**做了什么**：AskView 模式条下增三模式一致状态提示 `.ask-mode-hint`（示例=非实时无需 Key / BYOK=直连服务商 Key 仅内存 / QCA=可选默认关闭需部署），styles.css 增样式 + 移动端覆盖。HANDOFF 落 V0.3A 集成口径（默认模式/Key 边界/预算/provider 限制/待用户验证）与记忆更新；PROGRESS 追加本节。
+
+**关键证据**：六张参考图核心视觉/交互标准保留，未复制虚构数据；三模式错误态均有文案不白屏。typecheck×2 + web build（scan-secrets 160 文件 0 命中）通过。B1–B6 各自独立 commit，提交范围仅含改过文件。
+
+**验证边界**：零测试、零真实 provider/QCA、零平台写。未发布、未 prepare_site、未改 DB、未标记用户已验收。V0.3A 全量浏览器验收待用户（B5 harness 33 断言 + ask-check 60/60 + mobile-overflow + 四仓库示例走查 + 真实 provider 手动清单）；通过后才进入 V0.3B。平台未结 4 条不阻塞本地验收。
+
+**下一步**：用户验收 V0.3A → CN 只读复核同步台账 → V0.3B 公开站点（评委快速入口/首页/视觉统一/公开部署，平台写逐项授权）。

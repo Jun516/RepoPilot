@@ -934,6 +934,7 @@ input, select { font-family: inherit; }
 }
 .ask-mode-btn:hover { background: var(--surface-2); }
 .ask-mode-btn.active { background: var(--honey-soft); border-color: var(--honey); color: var(--honey-deep); }
+.ask-mode-hint { margin: 0; padding: 6px 14px 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.5; flex: none; }
 .ask-shell > .ask-view { flex: 1; min-height: 0; }
 .ask-settings-wrap { padding: 12px 14px 0; flex: none; max-height: 46%; overflow-y: auto; }
 .ask-example-turn { display: flex; flex-direction: column; gap: 10px; max-width: 720px; }
@@ -1029,6 +1030,7 @@ input, select { font-family: inherit; }
   .ask-input { padding: 10px 12px 12px; gap: 8px; }
   .ask-send-btn { padding: 9px 14px; }
   .ask-modebar { padding: 8px 12px 0; flex-wrap: wrap; }
+  .ask-mode-hint { padding: 4px 12px 0; }
   .ask-mode-btn { padding: 5px 11px; font-size: 12px; }
   .ask-settings-wrap { padding: 10px 12px 0; max-height: 52%; }
   .ask-tool-input { flex-basis: 100%; order: 5; white-space: normal; overflow-wrap: anywhere; }

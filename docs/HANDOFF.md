@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A B5 浏览器 Agent 兼容性 harness 完成**：agent-browser-check.mjs + 本地 mock provider，覆盖 CORS/流/单多轮工具/停止/错误/Key 内存/隔离/零回退；执行方未运行）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A B1–B6 全部交付**：默认示例 + BYOK Agent 主路径 + QCA 可选关闭，六工具复用、真实工具记录、兼容性 harness；待用户验收后进入 V0.3B）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,15 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.3A B6 完成（2026-11-27，集成与文档收尾，连续执行第 6/6 条，B1–B6 全部交付）**：AskView 模式条下增三模式一致状态提示 `.ask-mode-hint`（示例=非实时无需 Key / BYOK=直连服务商 Key 仅内存 / QCA=可选默认关闭需部署），错误态均有文案不白屏。六张参考图核心视觉/交互标准保留（层级/卡片/chip/badge/渐进披露/状态色/响应式），未复制虚构数据。typecheck×2 + web build（scan-secrets 160 文件 0 命中）通过。**未发布、未 prepare_site、未真实 QCA、未改 DB、未标记用户已验收。**
+
+**V0.3A 集成口径（待用户验收）**：
+- **默认模式**：示例（curated-example，8 条覆盖四仓库，零联网零 Key）；BYOK 为主真实路径；QCA 保留但默认关闭，仅显式选择启用，BYOK 失败不自动回退。
+- **Key 边界**：仅 `web/src/lib/agent/session.ts` 模块内存，刷新清除、一键清除；只发往用户填写的 Base URL（仅 http(s)）；不进 localStorage/URL/日志/提交记录；两级连接测试（聊天 + 无副作用探针工具）。
+- **预算**：工具轮数上限 6（stepCountIs）、单请求 30s（timeout.stepMs）、总运行 90s（独立 AbortController）；达上限返回部分结论并标注。
+- **Provider 限制**：需浏览器 CORS 允许 POST/OPTIONS + Authorization、OpenAI 风格工具调用、流式、AbortSignal；不满足给稳定错误文案（cors/auth/rate_limit/tools_unsupported/context_overflow/timeout 等），不崩溃不回退。
+- **待用户验证**：B5 harness（§8.47，33 断言）、ask-check 60/60（mock 契约）、mobile-overflow 390×844、四仓库示例引用走查、真实 provider 手动清单（CORS 允许/限制各一）。平台未结 4 条不阻塞本地验收。
 
 **V0.3A B5 完成（2026-11-27，浏览器 Agent 兼容性验证 harness，连续执行第 5/6 条）**：新增 `scripts/verify/agent-browser-check.mjs` + `scripts/verify/fixtures/agent-provider.mjs`（本地 OpenAI 兼容 mock provider，按 model 名路由场景，含 CORS 预检）。自管生命周期：build（默认非 mock）→ preview 4173 → provider 8788，Edge 页面跨端口直连真实触发 CORS。覆盖：CORS 预检/聊天流/单工具/多轮工具/非法工具参数/停止 Abort/单请求超时/401/429/不支持工具/上下文超限/Key 仅内存（localStorage/URL/console）/刷新清除/清除按钮/切仓库隔离/全程零 QCA 回退/pageerror 与应用 console error 为 0。判据全部可判伪（无 assert(true)）。测试假 Key 按 scan-secrets 防自匹配约定拆分构造。**执行方未运行脚本**，仅 `node --check` 语法检查 + typecheck×2 + web build（scan-secrets 160 文件 0 命中）。run-all.mjs 未挂载（按任务仅用户要求时挂载）。用户验收命令+预期+红旗见 §8.47。下一条 = B6。
 
@@ -339,12 +348,14 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A B5 浏览器 Agent 兼容性验证 harness**（B1–B4 变更见 PROGRESS §87–§90）：
+本轮为 **V0.3A B6 集成与文档收尾**（B1–B5 变更见 PROGRESS §87–§91）：
 
-- 新建 `scripts/verify/fixtures/agent-provider.mjs`：本地 OpenAI 兼容 mock provider（POST /v1/chat/completions + OPTIONS 预检 + /stats），按 model 名路由 chat/single-tool/multi-tool/bad-tool/slow/stall/401/429/no-tools/context；错误响应带 CORS 头；可独立运行。
-- 新建 `scripts/verify/agent-browser-check.mjs`：自管 build→preview(4173)→provider(8788)，Edge 驱动 BYOK UI，逐条可判伪断言覆盖兼容性矩阵 + Key 内存 + 隔离 + 零 QCA 回退；测试假 Key 拆分构造防 scan-secrets 自匹配。
+- `web/src/components/AskView.tsx`：新增 `MODE_HINT` 三模式一致状态提示，模式条下渲染 `.ask-mode-hint`。
+- `web/src/styles.css`：新增 `.ask-mode-hint` + 移动端覆盖。
+- `docs/HANDOFF.md`：V0.3A 集成口径（默认模式/Key 边界/预算/provider 限制/待用户验证）+ B6 状态。
+- `docs/PROGRESS.md`：追加 §92。
 
-未改 `packages/schema`、工件、Function、pipeline、web 业务代码、数据库；`run-all.mjs` 未挂载新脚本（按任务仅用户要求时挂载）；未调用真实 provider/QCA；执行方未运行脚本。
+未改 `packages/schema`、工件、Function、pipeline、数据库；未发布/prepare_site/真实 QCA；未标记用户已验收。
 
 ## 7. 决策
 
@@ -367,6 +378,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**B6（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 160 文件 0 命中）。零测试、零真实 provider/QCA、零平台写、未发布。V0.3A 全量浏览器验收待用户（B5 harness + ask-check + mobile-overflow + 示例走查 + 真实 provider 手动清单）。
 
 **B5（2026-11-27，执行方未运行脚本，不是用户验收）**：`node --check` 两脚本语法通过；typecheck×2 + web build 通过（scan-secrets PASS 160 文件 0 命中）。零真实 provider/QCA、零平台写。用户验收命令+预期+红旗与真实 provider 手动清单见 §8.47。
 
@@ -985,16 +998,18 @@ node scripts\verify\agent-browser-check.mjs
 
 ## 10. 下一步
 
-1. **当前 = V0.3A B1–B6**：同一订阅对话框连续执行；每条独立 commit + HANDOFF/PROGRESS。顺序为 BYOK runtime → 浏览器安全六工具 → AskView 三模式 → 四仓库示例 → 浏览器兼容性 harness → 集成收尾。
+1. **当前 = V0.3A B1–B6 已交付，待用户验收**：六条独立 commit 已完成（B1 运行时 / B2 六工具 / B3 三模式 / B4 示例 / B5 harness / B6 收尾）。下一步由用户按 §8.47 与 B5 清单跑浏览器兼容性验收 + ask-check + mobile-overflow + 示例走查；CN 只读复核并同步台账。
 2. **执行方编译门槛**：`npm run typecheck --workspace=@repopilot/pipeline`、`npm run typecheck --workspace=@repopilot/web`、`npm run build --workspace=@repopilot/web`。Function 未改，不跑 deno check。
 3. **用户验收**：执行方不跑 verify/check/防线/puppeteer/dev/preview/mock；B5 脚本与真实 provider 手动清单由用户执行。通过后才进入 V0.3B。
 4. **V0.3B**：评委快速入口、首页、视觉统一、公开部署；平台写与发布逐步单独授权。QCA 保持默认关闭。
 5. **V0.4**：本机掌握度、档案、错题复习、推荐，按 `repoId + repoVersion` 隔离。
 6. **V0.5A/B**：独立调用图、准确性门禁、临时降级、caller/callee 下钻；再实现 AI 修改意图、影响预测挑战、回归测试建议、2.5D 调用流。
-7. **平台未结 4 条**不阻塞 B1–B6；本轮未提交 commit，等待用户派发。
+7. **平台未结 4 条**不阻塞 V0.3A 本地验收；B1–B6 已各自提交 commit，零平台写、零 QCA、零发布。
 
 ## 11. 给 Qoder 的记忆更新
 
+- **2026-11-27 V0.3A B1–B6 已交付（待用户验收）**：ai@7.0.183 + @ai-sdk/openai-compatible@3.0.96（zod 3.25.76 满足 peer）；v7 确有 ToolLoopAgent/stepCountIs/tool。运行层 web/src/lib/agent/（types/provider/session/tool-loop/tools），六工具核心 packages/tools/src/core.ts buildToolRegistry(ToolPack)，双入口 createTools/createPublicTools。AskView 三模式（example 默认/byok/qca 可选），BYOK 会话按 repoId@commit 隔离。示例库 web/src/data/exampleConversations.ts 8 条引用真实 pack 派生。harness scripts/verify/agent-browser-check.mjs + fixtures/agent-provider.mjs（未挂载 run-all）。
+- **V0.3A 关键坑**：① web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入；② provider.ts 不静态 import 'ai'、框架经动态 import 懒加载（构建拆出 275kB ai chunk）；③ mock provider 错误响应必须带 CORS 头，否则浏览器读不到 401/429/400 状态码、退化为 cors 错误；④ 测试假 Key 用 's'+'k-…' 拆分构造防 scan-secrets 自匹配（仓库既有约定）；⑤ harness 用 preview 而非 dev（避免 HMR reload 清空内存会话）；⑥ SDK 超时抛 DOMException name='TimeoutError'，错误映射按 name+statusCode，不回显原始响应/Key。
 - **2026-11-27 产品方向已签字**：默认示例 + BYOK Agent（AI SDK 7 首选）+ 独立函数级调用图；QCA 默认关闭。F1–F4 是历史交付，不是 BYOK 前置。
 - **BYOK 安全口径**：Key 只存页面内存、刷新清除、只发往用户 Base URL、不写 localStorage/URL/日志/提交记录；提供两级连接测试与一键清除；失败不自动回退 QCA。
 - **浏览器工具口径**：六工具只保留一份共享实现；Function `createTools(fullPack)` 保留完整校验，浏览器新增 public 入口且不得携带答案。
