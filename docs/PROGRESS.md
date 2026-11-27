@@ -1470,3 +1470,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零真实 DeepSeek/provider、零平台写。DeepSeek 两级 ✓、真实问答仍用工具与思考、非 DeepSeek 不回退、冲突文案待用户按 HANDOFF §8.47 第 5 条手动复测。
 
 **下一步**：S1A 首页与评委快速体验入口。
+
+## 102. V0.3B · S1A 首页与评委快速体验入口（2026-11-27，订阅模型执行，R5/R6+S1A/S1B 连续第 3/4 项）
+
+**做了什么**：新增 `web/src/components/HomeView.tsx`（四仓库真实卡片 + 模块/挑战/路径步/文件/符号/关系边六项结构计数 + 30 秒评委五步路径 + 示例/BYOK/QCA 引导）；`store.ts` View 增 `home` 设默认；App/TopBar/Icons 接入（首页 tab + HomeIcon）；styles.css 首页样式 + 移动端覆盖；`scripts/verify/lib.mjs` gotoApp 默认首页下先点学习地图 tab 再等 `.module-node`。
+
+**关键证据**：统计全部来自既有同源静态工件 `/data/<repo>/pack.json`（模块作用域缓存），无虚构访问量/耗时/命中率/评分；路径按钮复用 switchRepo/setView，无新增外部 URL/网络服务/依赖；切换仓库仍回 map，会话隔离不变。gotoApp 最小适配保留全部回归脚本 DOM 契约（含 ask-check 12 帧 mock）。typecheck×2 + web build（scan-secrets 162 文件 0 命中）通过。
+
+**验证边界**：零测试、零真实 provider/QCA、零平台写。无 Key 体验路径、统计溯源、双分辨率布局、verify 不回退待用户实测。
+
+**下一步**：S1B 站点视觉与移动端状态统一。

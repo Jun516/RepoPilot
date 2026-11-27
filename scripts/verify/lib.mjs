@@ -86,6 +86,11 @@ export const fetchKey = (id) => fetchJson(`/data/${id}/answer-key.json`)
 // ---------- 页面操作 ----------
 export async function gotoApp(page) {
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle0' })
+  // V0.3B S1A：默认视图改为首页；回归脚本统一进入学习地图，保留 .module-node 既有契约。
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.tab')].find((b) => b.textContent.includes('学习地图'))
+    if (btn) btn.click()
+  })
   await page.waitForSelector('.module-node', { timeout: 20000 })
 }
 

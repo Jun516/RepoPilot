@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useApp } from './store'
 import { TopBar } from './components/TopBar'
+import { HomeView } from './components/HomeView'
 import { MapView } from './components/MapView'
 import { DemoView } from './components/DemoView'
 import { SourceView } from './components/SourceView'
@@ -66,6 +67,7 @@ export default function App() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
             >
+              {view === 'home' && <HomeView />}
               {view === 'map' && <MapView pack={pack} />}
               {view === 'demo' && <DemoView pack={pack} />}
               {view === 'source' && <SourceView pack={pack} />}

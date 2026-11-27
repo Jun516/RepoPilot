@@ -18,6 +18,13 @@ export const MapIcon = (p: IconProps) => (
     <path d="M9 4v14M15 6v14" />
   </svg>
 )
+export const HomeIcon = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9.5V21h14V9.5" />
+    <path d="M9 21v-6h6v6" />
+  </svg>
+)
 export const CodeIcon = (p: IconProps) => (
   <svg {...base(p)}>
     <path d="m8 6-6 6 6 6M16 6l6 6-6 6" />

@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion'
 import { useApp, type View } from '../store'
-import { CodeIcon, InfoIcon, MapIcon, PlayIcon, TargetIcon } from './Icons'
+import { CodeIcon, HomeIcon, InfoIcon, MapIcon, PlayIcon, TargetIcon } from './Icons'
 
 const TABS: { id: View; label: string; icon: typeof MapIcon }[] = [
+  { id: 'home', label: '首页', icon: HomeIcon },
   { id: 'map', label: '学习地图', icon: MapIcon },
   { id: 'demo', label: '动态演示', icon: PlayIcon },
   { id: 'source', label: '源码浏览', icon: CodeIcon },

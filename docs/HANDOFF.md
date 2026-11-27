@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A R5–R6 完成**：ask-check 占位地址精确豁免；DeepSeek 第二级探针 thinking disabled + tool_probe_conflict 稳定码；S1A/S1B 待续）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。用户批准 DeepSeek 工具探针兼容误判并入 V0.3A；允许连续派发 S1A/S1B 本地实现，但 V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A R5–R6 + V0.3B S1A 完成**：占位地址豁免、DeepSeek 探针兼容、首页与评委快速入口；S1B 待续）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。用户批准 DeepSeek 工具探针兼容误判并入 V0.3A；允许连续派发 S1A/S1B 本地实现，但 V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.3B S1A 完成（2026-11-27，首页与评委快速体验入口）**：新增 `web/src/components/HomeView.tsx`；`store.ts` View 联合增 `home` 并设默认视图；App/TopBar 接入（TopBar 增首页 tab + HomeIcon）。首页含四仓库真实卡片（github/tag/semantic + 模块/挑战/路径步/文件/符号/关系边六项结构计数，全部来自既有同源静态工件 `/data/<repo>/pack.json`，模块作用域缓存）与「30 秒评委快速体验」五步路径（选择仓库→地图→示例问答→点引用跳源码→挑战答题），按钮复用既有 switchRepo/setView，无新增外部 URL/网络服务/依赖，无虚构访问量/耗时/命中率/评分。示例/BYOK/QCA 状态引导文案齐备。**必要最小适配**：`scripts/verify/lib.mjs` 的 `gotoApp` 在默认首页下先点「学习地图」tab 再等 `.module-node`，保留全部回归脚本既有 DOM 契约（含 ask-check 12 帧 mock）。typecheck×2 + web build（scan-secrets 162 文件 0 命中）通过；测试待用户。下一条 = S1B。
 
 **V0.3A R6 完成（2026-11-27，DeepSeek 工具探针兼容）**：`provider.ts` 提取 `BYOK_PROVIDER_NAME='repopilot-byok'` 常量并用于 createOpenAICompatible；新增 `DEEPSEEK_HOST`（拆分构造 `['api','deepseek','com'].join('.')`，避免 ask-check J5 真实模型域名黑名单静态自匹配；仅兼容性比较，非请求目标）与 `isDeepSeekBaseUrl`。`session.ts` 仅在 testConnection 第二级无副作用 connection_probe Agent、且 hostname 精确等于 DeepSeek 时，经 `providerOptions[BYOK_PROVIDER_NAME]` 透传 `thinking:{type:'disabled'}`；强制 toolChoice 保留，第一级聊天/真实 runToolLoop/全局思考模式/toolChoice auto 均未改，非 DeepSeek 端点不附加。`types.ts` 增 `tool_probe_conflict` 稳定码 + 文案；`mapAgentError` 对 AI_APICallError 400 且 responseBody 命中 `tool_choice` 先映射 tool_probe_conflict（「探针与当前端点模式冲突，不代表模型不支持工具」），其他 tools/function 不支持仍 tools_unsupported。UI 经 agentErrorText 自动取新文案。Key/BaseURL/原始响应不入日志/URL/localStorage；零 QCA 回退；未调用真实 DeepSeek。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；DeepSeek 手动复测待用户（§8.47）。下一条 = S1A。
 
@@ -373,13 +375,15 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A R6 DeepSeek 工具探针兼容**（R5 见 PROGRESS §100，R1–R4 见 §94–§97，CN 复核见 §98，登记见 §99）：
+本轮为 **V0.3B S1A 首页与评委快速体验入口**（R5/R6 见 PROGRESS §100/§101，R1–R4 见 §94–§97，CN 复核见 §98，登记见 §99）：
 
-- `web/src/lib/agent/provider.ts`：`BYOK_PROVIDER_NAME` 常量、`DEEPSEEK_HOST`（拆分构造）+ `isDeepSeekBaseUrl`、`mapAgentError` 增 400+tool_choice → tool_probe_conflict。
-- `web/src/lib/agent/session.ts`：testConnection 第二级探针在 DeepSeek hostname 时透传 `providerOptions[BYOK_PROVIDER_NAME].thinking={type:'disabled'}`。
-- `web/src/lib/agent/types.ts`：AgentErrorCode + AGENT_ERROR_TEXT 增 tool_probe_conflict。
+- 新建 `web/src/components/HomeView.tsx`：四仓库真实卡片 + 可验证结构统计 + 30 秒评委五步路径 + 示例/BYOK/QCA 引导。
+- `web/src/store.ts`：View 联合增 `home`，默认视图 `home`（切换仓库仍回 map，既有语义不扩大）。
+- `web/src/App.tsx`：渲染 HomeView；`web/src/components/TopBar.tsx`：增首页 tab；`web/src/components/Icons.tsx`：增 HomeIcon。
+- `web/src/styles.css`：首页样式 + 移动端覆盖。
+- `scripts/verify/lib.mjs`：`gotoApp` 默认首页下先点学习地图 tab 再等 `.module-node`（保留回归 DOM 契约的最小适配）。
 
-未改第一级聊天/真实 runToolLoop/全局思考模式/toolChoice auto；未改 schema/Function/tools/artifacts/pipeline/.env；未新增依赖；未调用真实 DeepSeek；零 QCA 回退。
+未改 `packages/schema`、工件、Function、pipeline、数据库；未新增依赖/外部 URL/网络服务；未调用真实 provider/QCA；未平台写。
 
 ## 7. 决策
 
@@ -405,6 +409,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**S1A（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 162 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。待用户实测：新访客无 Key 走完「地图→示例问答→引用→答题」、统计可追溯真实工件、1440×900/390×844 布局、ask-check 与全量 verify 不回退（gotoApp 已适配首页默认）。
 
 **R6（2026-11-27，执行方本地编译门槛，不是用户验收）**：typecheck×2 + web build 通过（scan-secrets PASS 161 文件 0 命中）。零真实 DeepSeek/provider 调用、零 QCA、零平台写。DeepSeek 两级连接测试 ✓、真实问答仍用工具与思考模式、非 DeepSeek 不回退、tool_choice 冲突不再谎称不支持工具——待用户按 §8.47 手动复测。
 

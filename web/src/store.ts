@@ -8,7 +8,7 @@ import {
 } from '@schema'
 import type { OpenAnswerRecord, OpenSelfAssessment } from './lib/openChallenges'
 
-export type View = 'map' | 'demo' | 'source' | 'challenges' | 'ask'
+export type View = 'home' | 'map' | 'demo' | 'source' | 'challenges' | 'ask'
 export type MapMode = 'free' | 'guided'
 
 export interface SourceTarget {
@@ -80,7 +80,7 @@ export const useApp = create<AppState>((set, get) => ({
   answerKey: null,
   repoId: 'zustand',
   repos: [],
-  view: 'map',
+  view: 'home',
   selectedModuleId: null,
   hoveredModuleId: null,
   mapMode: 'free',
