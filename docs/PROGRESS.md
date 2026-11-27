@@ -1742,3 +1742,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`docs/PROGRESS.md`、`docs/HANDOFF.md`、`TASKS.md`。本轮零业务代码、零依赖、零 schema、零平台写、零 QCA。`.RepoPilot.qoder.site` 继续不纳入提交。
 
 **下一步**：第一批 2 — Web Worker + WASM（web-tree-sitter）装载与约 50,000 行规模的内存/耗时/确定性输出实测；随后第一批 3 统一数据适配。`docs/ARCHITECTURE.md` 中 C-R 的 ZIP 表述需用户批准后再改。
+
+## 122. V0.5C · 第一批 2 开工前提澄清与 WASM 打包方案 A 裁定（2026-11-28，Qoder CN，纯文档轮）
+
+**更正上一轮的错误陈述**：CN 曾表示「`web-tree-sitter` 不在依赖里，加依赖需用户批准」。核查 `pipeline/package.json` 与 `package-lock.json` 后确认：`web-tree-sitter@0.25.10`（MIT）与 `tree-sitter-wasms@0.1.13`（Unlicense）早已是 `pipeline` 直接依赖并装在根 `node_modules`，`pipeline/src/parse.ts:4/246` 就在用 `Parser.init()` + `Language.load(require.resolve('tree-sitter-wasms/out/tree-sitter-<lang>.wasm'))`，四个预置仓库的 `symbols/depEdges/files` 与工件里 `generator.deterministic = "web-tree-sitter@0.25 …"` 都是它的产物。**第一批 2 不需要新增任何 npm 依赖。**
+
+**真正的决策点是 wasm 如何进浏览器**，CN 给出三方案对比（A 构建期复制进 `web/public/wasm/` + `locateFile` + 按语言懒加载；B 依赖挪进 `web` + Vite 资产规则；C 运行时从 CDN 取 grammar）。**用户 2026-11-28 裁定方案 A**。要点：5 个文件合计约 6.0MB（核心 204KB、typescript 2.3MB、tsx 2.4MB、javascript 636KB、python 468KB），首屏只下载核心 + 所用语言 grammar；`web/public/wasm/` 进 `.gitignore`，二进制不入仓库；`web/package.json` 不加依赖，版本权威留在 `pipeline`，两处不得各自漂移；B/C 作废，其中 C 因引入第三方网络依赖被明确否决。
+
+**可移植性核查**：`parse.ts` 中 Node 专属仅 `walkDir`/`readFile`/`Buffer.byteLength`/`path.*`/`require.resolve`（与 ARCHITECTURE §398 的既有结论一致）；`collectSymbols`、`collectEdges`、`isExported`、`cjsExportedNames` 是纯 AST 遍历，可直接在 Worker 内复用。
+
+**新发现的口径缺口（记 §9，本轮不改）**：`EXT_LANG`（`parse.ts:18-24`）只映射 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir:44` 以 `EXT_LANG[extname]` 是否存在决定收录，故 `.tsx/.jsx` 从未进入解析范围——实测 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件今日均被静默排除。既有四仓库工件结论不因此推翻（覆盖率分母本就只算收录文件），但导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属是否扩语言映射的产品裁定，待第一批 2 实测后一并决定。
+
+**验证路径**：dev server 可用 `/@fs/<root>/node_modules/...` 直接暴露已装好的 wasm，因此第一步实测零仓库改动。CN 已给出脚本（动态 import ESM 入口 → `Parser.init({locateFile})` → 三语言 grammar 装载 → 解析三仓库真实源码文件 → 输出 `importMs/initMs/loadMs/parseMs/rootType/hasError/namedNodes`），待用户浏览器实测回传。
+
+**变更文件**：`docs/HANDOFF.md`（顶部快照、§7 方案 A 决策、§9 `.tsx/.jsx` 缺口）、`docs/PROGRESS.md`（本节）。本轮零业务代码、零依赖变更、零构建配置改动、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续不纳入提交。
+
+**仍待用户裁定**：① `docs/ARCHITECTURE.md` 的 C-R ZIP 表述是否按实测修订；② 本地 ZIP／本地文件夹导入入口是否保留；③ `.tsx/.jsx` 是否扩入解析范围（等第一批 2 结果）。
