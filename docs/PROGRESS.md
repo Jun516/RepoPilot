@@ -1332,3 +1332,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过；零测试、零真实 provider/QCA、零平台写。示例数据当前为空（B4 填充）。ask-check/mock 双向 bundle、mobile-overflow、BYOK 单/多轮与停止/错误、切仓库隔离实测待用户。
 
 **下一步**：B4 四仓库真实示例问答。
+
+## 90. V0.3A · B4 四仓库真实示例问答（2026-11-27，订阅模型执行，连续执行第 4/6 条）
+
+**做了什么**：填充 `web/src/data/exampleConversations.ts` 的 `EXAMPLE_CONVERSATIONS`，8 条 curated-example（zustand/httpie/fastify/preact 各 2 问）。每 turn 含 question/answer/citations；引用由真实 pack 的模块 entry + 关键符号派生（endLine 取 pack.symbols，anchor 取真实源码行，repoVersion=各仓库 repo.commit）。答案改写自已校验模块卡 summary/details。
+
+**关键证据**：临时生成器读 `web/public/data/<repo>/pack.json` 派生引用，并按 checkCitation 等价逻辑（路径存在/repoVersion/行界/锚点）自检 **bad=0、conversations=8**；preact 两条（vdom-creation/component-scheduling）引用有效，不再回空表。无虚构统计/运行时量。生成器与中间 JSON 在 gitignore 的 `web/.vite/`，用后已删、未入库。typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过。
+
+**验证边界**：零测试脚本、零真实 provider/QCA、零平台写、未重跑 index。四仓库示例过 checkCitation、点击定位真实源码、文本与 repo.commit 对应待用户走查。
+
+**下一步**：B5 浏览器 Agent 兼容性验证 harness。

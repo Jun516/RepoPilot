@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A B3 AskView 三模式完成**：示例默认 / BYOK 主路径 / QCA 可选关闭，真实工具记录区，切仓库隔离；mock 12 帧契约保留）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A B4 四仓库真实示例问答完成**：8 条 curated-example，引用由真实 pack 派生、自检 0 失败，preact 有效引用）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,9 @@
 
 ## 1. 此刻状态
 
-**V0.3A B3 完成（2026-11-27，AskView 三模式与真实工具记录，连续执行第 3/6 条）**：AskView 非 mock 构建改为三模式路由（`ask-modebar`：示例默认 / BYOK Agent / QCA 可选），mock 构建（VITE_ASK_MOCK=1）DOM 与 12 帧契约逐字保留。新增 `web/src/components/ask/ExampleMode.tsx`（curated 示例，零联网，引用 checkCitation→openSource）、`ask/ByokMode.tsx`（runToolLoop 真实流式 + 工具记录区 `.ask-tool[data-status/data-tool-name]` + 停止/重试/错误文案 + 上限标注），共享 `web/src/lib/askCitations.ts`（validateCitation/toAskCitations/openCitation）。BYOK 会话按 `repoId@commit` 隔离，切仓库 abort 旧 run、迟到响应只写发起时会话；系统提示词经 `docs/prompts/ask.md?raw` 单一权威源注入。QCA 仅显式选择启用，BYOK 失败不切 QCA。新建 `web/src/data/exampleConversations.ts` 契约骨架（**示例数据 B4 填充，当前为空**）。AI 框架拆为懒加载 chunk（仅在 BYOK 动作下载）。typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过；测试待用户。下一条 = B4。
+**V0.3A B4 完成（2026-11-27，四仓库真实示例问答，连续执行第 4/6 条）**：填充 `web/src/data/exampleConversations.ts`，8 条 curated-example（zustand/httpie/fastify/preact 各 2 问）。引用由真实 pack 的模块入口 + 关键符号派生（临时生成器读 `web/public/data/<repo>/pack.json`，repoVersion=各仓库 repo.commit，anchor 取真实源码行），生成时按 checkCitation 等价逻辑自检 **bad=0**；preact 两条均有有效引用，不再回空表。答案基于已校验模块卡 summary/details 改写，无虚构统计/运行时量。示例模式默认无 Key 可体验。typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过；测试待用户。下一条 = B5。
+
+**V0.3A B3 完成（2026-11-27，AskView 三模式与真实工具记录，连续执行第 3/6 条）**：AskView 非 mock 构建改为三模式路由（`ask-modebar`：示例默认 / BYOK Agent / QCA 可选），mock 构建（VITE_ASK_MOCK=1）DOM 与 12 帧契约逐字保留。新增 `web/src/components/ask/ExampleMode.tsx`（curated 示例，零联网，引用 checkCitation→openSource）、`ask/ByokMode.tsx`（runToolLoop 真实流式 + 工具记录区 `.ask-tool[data-status/data-tool-name]` + 停止/重试/错误文案 + 上限标注），共享 `web/src/lib/askCitations.ts`（validateCitation/toAskCitations/openCitation）。BYOK 会话按 `repoId@commit` 隔离，切仓库 abort 旧 run、迟到响应只写发起时会话；系统提示词经 `docs/prompts/ask.md?raw` 单一权威源注入。QCA 仅显式选择启用，BYOK 失败不切 QCA。新建 `web/src/data/exampleConversations.ts` 契约骨架（示例数据已由 B4 填充）。AI 框架拆为懒加载 chunk（仅在 BYOK 动作下载）。typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过；测试待用户。下一条 = B4。
 
 **V0.3A B2 完成（2026-11-27，浏览器安全工具层与六工具复用，连续执行第 2/6 条）**：`packages/tools` 抽出共享只读核心 `core.ts`（`buildToolRegistry(pack: ToolPack)`，六工具唯一实现），`ToolPack = Omit<RepoKnowledgePack,'challenges'>` 定义于 contracts.ts，internal.ts 四个 helper 改收 ToolPack。`index.ts` 双入口：`createTools(fullPack)` 保留 `RepoKnowledgePackSchema.parse` 完整校验（Function 侧零回退）；新增 `createPublicTools(publicPack)` 走 `PublicKnowledgePackSchema.parse`。核心不读 challenges/answer/explanation，答案不进浏览器。新增 `web/src/lib/agent/tools.ts`：`createAgentTools(pack)` 动态 import `tool`，按 `ToolNameSchema.options` 白名单装配六工具，execute 复用确定性工具（context.repoVersion=pack.repo.commit，budget.maxToolRounds=6），只回 summary+evidence(+error)、data 不发模型。web 接入 `@repopilot/tools` workspace 依赖，tsconfig 增 `allowImportingTsExtensions` 并 include tools/src。typecheck×3（tools/pipeline/web）+ web build（scan-secrets 154 文件 0 命中）通过；测试待用户。下一条 = B3。
 
@@ -335,16 +337,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A B3 AskView 三模式与真实工具记录**（B1/B2 变更见 PROGRESS §87/§88）：
+本轮为 **V0.3A B4 四仓库真实示例问答**（B1/B2/B3 变更见 PROGRESS §87/§88/§89）：
 
-- `web/src/components/AskView.tsx`：非 mock 构建增三模式路由（example 默认 / byok / qca），`ask-modebar` + `ask-mode-btn[data-mode]`；mock 构建 DOM 与 12 帧契约不变；QCA badge 改「真实 QCA · 可选」；本地 validateCitation 改从 lib 导入。
-- 新建 `web/src/lib/askCitations.ts`：validateCitation/toAskCitations/openCitation 共享引用校验与跳转。
-- 新建 `web/src/components/ask/ExampleMode.tsx`：curated 示例展示，引用逐条校验、点击跳转。
-- 新建 `web/src/components/ask/ByokMode.tsx`：BYOK 真实流式 + 工具记录 + 停止/重试/错误/上限；会话按 repoId@commit 隔离，切仓库 abort；提示词 ask.md?raw 注入。
-- 新建 `web/src/data/exampleConversations.ts`：示例库契约骨架（ExampleTurn/ExampleConversation/getExamples），数据待 B4。
-- `web/src/styles.css`：新增 `.ask-shell/.ask-modebar/.ask-mode-btn/.ask-tools/.ask-tool*/.ask-limit-note/.ask-example-turn/.ask-settings-wrap` + 移动端覆盖。
+- `web/src/data/exampleConversations.ts`：填充 `EXAMPLE_CONVERSATIONS` 8 条（zustand/httpie/fastify/preact 各 2），每 turn 含 question/answer/citations；引用 = 模块 entry + 关键符号（path/startLine/endLine/anchor/repoVersion）。
 
-未改 `packages/schema`、工件、Function、pipeline、数据库；未调用真实 provider/QCA。示例数据当前为空（B4 填充）。
+未改 `packages/schema`、工件、Function、pipeline、数据库；未重跑 index/QCA；未调用真实 provider。临时生成器与中间 JSON 置于 gitignore 的 `web/.vite/`，用后已删，未入库。
 
 ## 7. 决策
 
@@ -363,8 +360,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B1 预算与超时**：stopWhen stepCountIs(6)；单请求 timeout.stepMs=30s（SDK 抛 TimeoutError）；总运行独立 AbortController 90s（abort reason 为 TimeoutError DOMException），与外部 signal 经 AbortSignal.any 合并；达上限返回部分结论 + limitReached（rounds/total-timeout/request-timeout）。
 - **B2 工具复用形状（2026-11-27 落地）**：六工具唯一实现 = `packages/tools/src/core.ts` 的 `buildToolRegistry(ToolPack)`；`ToolPack=Omit<RepoKnowledgePack,'challenges'>`。createTools 保留完整校验、createPublicTools 走 public 校验，Function 侧接口零改动。浏览器适配 `createAgentTools` 按 ToolNameSchema.options 白名单、只回 summary+evidence（data 不发模型）；web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入。
 - **B3 三模式与隔离（2026-11-27 落地）**：mode 为 AskView 组件 useState（默认 example，离开问答视图再回重置为示例）；QCA 会话/BYOK 会话均模块作用域。BYOK 会话键 = `repoId@commit`，切仓库 useEffect abort 旧 run，迟到响应只写发起时 repoKey。BYOK 系统提示词 = `docs/prompts/ask.md?raw`（单一权威源，与 F3/ask-eval 同源）。工具记录 DOM：`.ask-tool[data-status][data-tool-name]` + 输入摘要 + 状态 + E 编号。mock 构建零模式条、DOM 逐字保留。
+- **B4 示例数据口径（2026-11-27 落地）**：示例引用一律由真实 pack 派生（模块 entry + keySymbols，endLine 取 pack.symbols，anchor 取真实源码行），不手写行号；生成时按 checkCitation 等价逻辑自检 bad=0。每仓库 2 问、共 8 条；答案改写自已校验模块卡，标注 curated-example，无虚构统计/运行时量。preact 用 vdom-creation/component-scheduling 两模块，引用有效。
 
 ## 8. 验证证据
+
+**B4（2026-11-27，执行方本地编译门槛 + 数据自检，不是用户验收）**：pipeline、web typecheck 通过；web build 通过（scan-secrets PASS 158 文件 0 命中）。示例引用生成自检（checkCitation 等价：路径存在/repoVersion 匹配/行界合法/锚点真实）**bad=0，conversations=8**。零测试脚本、零真实 provider/QCA、零平台写、未重跑 index。待用户实测：四仓库示例全部过 checkCitation、点击引用定位真实源码、示例文本与 repo.commit 对应（ask-check 与走查）。
 
 **B3（2026-11-27，执行方本地编译门槛，不是用户验收）**：pipeline、web typecheck 通过；web build 通过（scan-secrets PASS 158 文件 0 命中）。构建产物拆分：主 chunk 688.75 kB，AI 框架懒加载 chunk 275.65 kB + provider 30.41 kB（仅 BYOK 动作下载），agent 运行时 chunk 136.64 kB。零测试、零真实 provider/QCA、零平台写。**待用户实测**：ask-check 60/60（mock 12 帧契约与双向 bundle 判定）、mobile-overflow 390×844、BYOK 单/多轮工具与停止/错误/重试、切仓库隔离、示例引用跳转（示例数据 B4 填充后）。
 
