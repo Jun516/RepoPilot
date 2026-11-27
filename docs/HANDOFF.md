@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A B4 四仓库真实示例问答完成**：8 条 curated-example，引用由真实 pack 派生、自检 0 失败，preact 有效引用）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**V0.3A B5 浏览器 Agent 兼容性 harness 完成**：agent-browser-check.mjs + 本地 mock provider，覆盖 CORS/流/单多轮工具/停止/错误/Key 内存/隔离/零回退；执行方未运行）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.3A B5 完成（2026-11-27，浏览器 Agent 兼容性验证 harness，连续执行第 5/6 条）**：新增 `scripts/verify/agent-browser-check.mjs` + `scripts/verify/fixtures/agent-provider.mjs`（本地 OpenAI 兼容 mock provider，按 model 名路由场景，含 CORS 预检）。自管生命周期：build（默认非 mock）→ preview 4173 → provider 8788，Edge 页面跨端口直连真实触发 CORS。覆盖：CORS 预检/聊天流/单工具/多轮工具/非法工具参数/停止 Abort/单请求超时/401/429/不支持工具/上下文超限/Key 仅内存（localStorage/URL/console）/刷新清除/清除按钮/切仓库隔离/全程零 QCA 回退/pageerror 与应用 console error 为 0。判据全部可判伪（无 assert(true)）。测试假 Key 按 scan-secrets 防自匹配约定拆分构造。**执行方未运行脚本**，仅 `node --check` 语法检查 + typecheck×2 + web build（scan-secrets 160 文件 0 命中）。run-all.mjs 未挂载（按任务仅用户要求时挂载）。用户验收命令+预期+红旗见 §8.47。下一条 = B6。
 
 **V0.3A B4 完成（2026-11-27，四仓库真实示例问答，连续执行第 4/6 条）**：填充 `web/src/data/exampleConversations.ts`，8 条 curated-example（zustand/httpie/fastify/preact 各 2 问）。引用由真实 pack 的模块入口 + 关键符号派生（临时生成器读 `web/public/data/<repo>/pack.json`，repoVersion=各仓库 repo.commit，anchor 取真实源码行），生成时按 checkCitation 等价逻辑自检 **bad=0**；preact 两条均有有效引用，不再回空表。答案基于已校验模块卡 summary/details 改写，无虚构统计/运行时量。示例模式默认无 Key 可体验。typecheck×2 + web build（scan-secrets 158 文件 0 命中）通过；测试待用户。下一条 = B5。
 
@@ -337,11 +339,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.3A B4 四仓库真实示例问答**（B1/B2/B3 变更见 PROGRESS §87/§88/§89）：
+本轮为 **V0.3A B5 浏览器 Agent 兼容性验证 harness**（B1–B4 变更见 PROGRESS §87–§90）：
 
-- `web/src/data/exampleConversations.ts`：填充 `EXAMPLE_CONVERSATIONS` 8 条（zustand/httpie/fastify/preact 各 2），每 turn 含 question/answer/citations；引用 = 模块 entry + 关键符号（path/startLine/endLine/anchor/repoVersion）。
+- 新建 `scripts/verify/fixtures/agent-provider.mjs`：本地 OpenAI 兼容 mock provider（POST /v1/chat/completions + OPTIONS 预检 + /stats），按 model 名路由 chat/single-tool/multi-tool/bad-tool/slow/stall/401/429/no-tools/context；错误响应带 CORS 头；可独立运行。
+- 新建 `scripts/verify/agent-browser-check.mjs`：自管 build→preview(4173)→provider(8788)，Edge 驱动 BYOK UI，逐条可判伪断言覆盖兼容性矩阵 + Key 内存 + 隔离 + 零 QCA 回退；测试假 Key 拆分构造防 scan-secrets 自匹配。
 
-未改 `packages/schema`、工件、Function、pipeline、数据库；未重跑 index/QCA；未调用真实 provider。临时生成器与中间 JSON 置于 gitignore 的 `web/.vite/`，用后已删，未入库。
+未改 `packages/schema`、工件、Function、pipeline、web 业务代码、数据库；`run-all.mjs` 未挂载新脚本（按任务仅用户要求时挂载）；未调用真实 provider/QCA；执行方未运行脚本。
 
 ## 7. 决策
 
@@ -361,8 +364,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B2 工具复用形状（2026-11-27 落地）**：六工具唯一实现 = `packages/tools/src/core.ts` 的 `buildToolRegistry(ToolPack)`；`ToolPack=Omit<RepoKnowledgePack,'challenges'>`。createTools 保留完整校验、createPublicTools 走 public 校验，Function 侧接口零改动。浏览器适配 `createAgentTools` 按 ToolNameSchema.options 白名单、只回 summary+evidence（data 不发模型）；web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入。
 - **B3 三模式与隔离（2026-11-27 落地）**：mode 为 AskView 组件 useState（默认 example，离开问答视图再回重置为示例）；QCA 会话/BYOK 会话均模块作用域。BYOK 会话键 = `repoId@commit`，切仓库 useEffect abort 旧 run，迟到响应只写发起时 repoKey。BYOK 系统提示词 = `docs/prompts/ask.md?raw`（单一权威源，与 F3/ask-eval 同源）。工具记录 DOM：`.ask-tool[data-status][data-tool-name]` + 输入摘要 + 状态 + E 编号。mock 构建零模式条、DOM 逐字保留。
 - **B4 示例数据口径（2026-11-27 落地）**：示例引用一律由真实 pack 派生（模块 entry + keySymbols，endLine 取 pack.symbols，anchor 取真实源码行），不手写行号；生成时按 checkCitation 等价逻辑自检 bad=0。每仓库 2 问、共 8 条；答案改写自已校验模块卡，标注 curated-example，无虚构统计/运行时量。preact 用 vdom-creation/component-scheduling 两模块，引用有效。
+- **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**B5（2026-11-27，执行方未运行脚本，不是用户验收）**：`node --check` 两脚本语法通过；typecheck×2 + web build 通过（scan-secrets PASS 160 文件 0 命中）。零真实 provider/QCA、零平台写。用户验收命令+预期+红旗与真实 provider 手动清单见 §8.47。
 
 **B4（2026-11-27，执行方本地编译门槛 + 数据自检，不是用户验收）**：pipeline、web typecheck 通过；web build 通过（scan-secrets PASS 158 文件 0 命中）。示例引用生成自检（checkCitation 等价：路径存在/repoVersion 匹配/行界合法/锚点真实）**bad=0，conversations=8**。零测试脚本、零真实 provider/QCA、零平台写、未重跑 index。待用户实测：四仓库示例全部过 checkCitation、点击引用定位真实源码、示例文本与 repo.commit 对应（ask-check 与走查）。
 
@@ -928,6 +934,26 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - ask-check 改动仅 buildWeb env 一行（`VITE_ASK_MOCK:'1'`）；FRAMES/CITATIONS/断言零改动。
 - **测试全部待用户**：ask-check 60 断言、mobile-overflow、layout-overlap、全量 verify 一律未跑；未起 dev/preview/mock。零平台写、零 QCA、零 credits。
 - **真实模式 UI 未浏览器实测**（本地无部署 Function）：加载/空/错误/重连/chip 路径只经代码与编译验证，部署后由用户走查（P3）。
+
+### 8.47 V0.3A B5 交付证据 + 用户验收清单（2026-11-27，执行方未运行脚本，**不是用户验收**）
+
+**编译门槛**：`node --check` 两脚本语法通过；typecheck×2 通过；web build 通过（scan-secrets PASS 160 文件 0 命中）。零真实 provider/QCA、零平台写。run-all.mjs 未挂载。
+
+**用户必跑（Windows cmd 原生，仓库根）**：
+
+```
+node scripts\verify\agent-browser-check.mjs
+```
+
+- 预期：自管 build→preview(4173)→mock provider(8788)，Edge 无头跑完，结尾 `PASS 33/33`、exit 0；截图 `scripts\verify\.shots\agent-browser-check.png`。含 stall 超时用例，全程约 60–90s。
+- 红旗：任一 `FAIL`；`pageerror` 非 0；应用自身 console error 非 0；`4173 已被占用`/`8788` 冲突（先释放端口）；`web build 失败`；CORS 预检断言红（preflights=0）；Key 泄漏断言红；零 QCA 断言红（出现 `/functions/v1/app/api` 请求）。
+- 单独起 mock 联调（可选）：`node scripts\verify\fixtures\agent-provider.mjs 8788`，浏览器 BYOK Base URL 填 `http://127.0.0.1:8788`，模型名填场景（chat/single-tool/multi-tool/bad-tool/slow/stall/401/429/no-tools/context），Key 任意。
+
+**真实 provider 手动清单（用户执行，执行方不代跑；至少各一个端点）**：
+
+1. 支持 CORS 的 OpenAI 兼容端点：BYOK 设置填 Base URL/Key/模型 → 「连接测试」预期两级均 ✓；提一个仓库内问题 → 预期流式文本 + 真实工具记录 + 可点击引用。红旗：连接测试第二级红（模型不支持工具）应给明确文案而非崩溃。
+2. 限制 CORS 的端点（如浏览器直连被拒的服务）：预期「浏览器无法直连该服务（CORS…）」文案，不白屏、不自动切 QCA。红旗：静默回退 QCA 或消耗 credits。
+3. 费用与停止：停止生成后界面提示不保证供应商零计费；Key 刷新后清除。
 
 ## 9. 顺手发现
 

@@ -1342,3 +1342,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试脚本、零真实 provider/QCA、零平台写、未重跑 index。四仓库示例过 checkCitation、点击定位真实源码、文本与 repo.commit 对应待用户走查。
 
 **下一步**：B5 浏览器 Agent 兼容性验证 harness。
+
+## 91. V0.3A · B5 浏览器 Agent 兼容性验证 harness（2026-11-27，订阅模型执行，连续执行第 5/6 条）
+
+**做了什么**：新增 `scripts/verify/fixtures/agent-provider.mjs`（本地 OpenAI 兼容 mock provider，POST /v1/chat/completions + OPTIONS 预检 + /stats，按 model 名路由 chat/single-tool/multi-tool/bad-tool/slow/stall/401/429/no-tools/context，错误响应带 CORS 头）与 `scripts/verify/agent-browser-check.mjs`（自管 build→preview 4173→provider 8788，Edge 驱动 BYOK UI，33 条可判伪断言）。
+
+**关键证据**：覆盖 CORS 预检/聊天流/单工具/多轮工具/非法工具参数/停止 Abort/单请求超时/401/429/不支持工具/上下文超限/Key 仅内存（localStorage/URL/console）/刷新清除/清除按钮/切仓库迟到响应隔离/全程零 QCA 回退/pageerror 与应用 console error 为 0。无 assert(true)。测试假 Key 按 scan-secrets 防自匹配约定拆分构造（`'s'+'k-…'`，非真实凭证）。run-all.mjs 未挂载（按任务仅用户要求时挂载）。
+
+**验证边界**：执行方未运行脚本，仅 `node --check` 语法检查 + typecheck×2 + web build（scan-secrets 160 文件 0 命中）。零真实 provider/QCA、零平台写。用户验收命令+预期+红旗与真实 provider 手动清单见 HANDOFF §8.47。
+
+**下一步**：B6 V0.3A 集成与文档收尾。
