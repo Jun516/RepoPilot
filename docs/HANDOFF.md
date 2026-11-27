@@ -1,15 +1,27 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-26（**V0.3 L11 已签字（8588 = 签字基线，§8.34）；V0.3 本地地基 L7–L14 全部完成**。**分工变更（2026-11-26 用户裁定，AGENTS.md 已同步）：实现类工作归用户订阅的模型，Qoder CN 只做文档审查/计划/派发词/验收清单**；此前的 L11 与第 4 仓库 preact 轮由 CN 执行。L11 = 回答内引用 → 源码联动：mock `done` 携带 3 仓库固定引用表（`CITATIONS` 导出，6/6 对 artifacts 与 public pack 双套核实）、AskView 盖章 `repo.commit` 过 `checkCitation`、chip 渲染在 `.ask-msg-text` 之外、点击复核后走既有 `openSource`、切仓库后点旧 chip 就地降级不跳转；J7–J10 新增 17 条，既有 43 条零改动。**第 4 仓库 preact 11.2.0 真实 QCA 泛化验证完成（§8.35；首跑 schema 失败 4.82 credits，修提示词后成功 18.39，共 23.21）；首轮 verify 12/13 暴露的 scan-secrets 哨兵误报已修复（§8.36，自测 17→18）；用户 2026-11-26 二次全量 verify 13/13 脚本全 PASS、ask-check 60/60，第 4 仓库轮关闭**；**平台第一步已完成（2026-11-26：建站草稿 + 后端 `ready` + `QODER_PAT` 平台托管，站点未发布，§8.40）**；**DB 六表已 apply 并经 CN 只读复核（migrationId `01a217ed…`，§8.42；`stale=true` 差异记入 §9）**；平台未结 **4 条**；D0 已定 zod 携带 = esbuild 单文件打包；下一站 = F1 Function 骨架/打包（见 TASKS「当前派发」）→ F2–F4 → P1 平台草稿 → P2 发布 → P3 真实 QCA，逐项点头。）
+> 最后更新：2026-11-27（**V0.3A B1 BYOK Agent 运行时地基完成**：ai@7.0.183 + @ai-sdk/openai-compatible@3.0.96，ToolLoopAgent 运行层 + 设置面板，Key 仅内存）。当前阶段为 **V0.3A 本地 BYOK Agent（TASKS B1–B6）**，同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
 >
-> 上一条（国际版 L2.7 本地实现轮原述）：客户端 scene/derive/engine/panel 解耦，八项可复算结构量、单跳焦点、完整上下文开关、RAF 平移缩放、真实源码跳转与移动端纵向滚动；只生成 focus/flow，stateEvents 空占位，不提前做 L2.8。改前全量 10 脚本/261 断言，改后 **11 脚本/1551 断言全绿**，逐项对账见 §8。
+> **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
-> **2026-11-26 D0 文档对齐**：TASKS 当前轮已改为 V0.3 Function+平台三步（F1–F4 / P1–P3 / A1）；L10/L11 标记已签字；AGENTS 红线 2 改为“禁止自行设计/未批准执行，已批准契约可逐字转写”；底部禁止项与账户/额度口径已对齐。下一步 = F1（Function 骨架 + 打包）。
+> **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。**平台未结 4 条不阻塞 V0.3A 本地开发**；本轮零业务代码、零平台写、零 QCA、零发布。
 
 ---
 
 ## 1. 此刻状态
+
+**V0.3A B1 完成（2026-11-27，BYOK Agent 运行时地基，连续执行第 1/6 条）**：新增 `web/src/lib/agent/`（types/provider/session/tool-loop）与 `web/src/components/AgentSettings.tsx`。安装 `ai@7.0.183` + `@ai-sdk/openai-compatible@3.0.96`（zod 3.25.76 已满足 peer）。核实 v7 确有 `ToolLoopAgent`/`stepCountIs`/`tool`，未退回旧 API/Pi。运行层用 `ToolLoopAgent.stream` + `stopWhen: stepCountIs(6)`，单请求 `timeout.stepMs=30s`、总运行独立 `AbortController` 90s 并与外部停止信号 `AbortSignal.any` 合并；工具记录只来自 `tool-call/tool-result/tool-error` 真实事件，证据按 E01… 编号；telemetry 关闭、maxRetries 0。Key 仅存 session 模块内存（刷新清除），错误按稳定名/statusCode 映射为应用码、不回显原始响应/Key。两级连接测试（普通聊天 + 无副作用探针工具）。框架经动态 import 懒加载。**B1 尚未接入 AskView（B3 接线），默认构建暂未引用 agent 层。** typecheck×2 + web build（scan-secrets 152 文件 0 命中）通过；测试待用户。下一条 = B2。
+
+**D2 文档对齐完成（2026-11-27，纯文档轮）**：用户确认 Vercel AI SDK 7 首选、函数级调用图分语言组合 + 独立工件 + 质量门禁、V0.3A→V0.3B→V0.4→V0.5 新顺序、QCA 默认关闭、未过门禁仓库可临时文件级降级。`ARCHITECTURE.md`/`ROADMAP.md` 已重写，`AGENTS.md` 已同步安全与事实边界，`TASKS.md` 已重排为 B1–B6 当前派发与 M/C/I/J 后续门控。浏览器 Agent 兼容性验证归 B5；调用图准确性验证归 C3/C4。当前未改业务代码。**执行方职责已再收紧：只按清单实现与完善，不自行审查、质量评审、全量回归或浏览器验收。**
+
+**下一站 = V0.3A B1**：BYOK 运行时 → 浏览器安全六工具 → AskView 三模式 → 四仓库示例 → 兼容性 harness → 集成收尾。B1–B6 可在同一订阅对话框连续执行，每条独立 commit + 台账；停点与编译门槛见 TASKS。
+
+**F1–F4 已交付（2026-11-26，历史状态）**：Function 可部署骨架、auth/DB/coordinator/静态 pack、QCA transport/SSE/dispatch/evidence、AskView 真实模式。详见 §8.43–§8.46 与 PROGRESS §81–§84。其默认真实 Function/QCA 路径将由 B3 调整为可选模式，不得据此认定 BYOK 已完成。
+
+**已签字与平台基线**：L10/L11 已签字，L11 = 8588；preact 11.2.0 工件已生成，用户实测 13/13 脚本 PASS、ask-check 60/60。站点 `repopilot` 仍 private/未发布，backend ready，六表已 apply；平台未结 4 条，不阻塞 V0.3A。历史证据继续保留在 §8 与 PROGRESS。
+
+---
 
 **V0.3 F4 完成（2026-11-26，前端真实模式，连续执行第 4/4 条，F1–F4 全部交付）**：AskView 双模——构建期 `VITE_ASK_MOCK=1` → mock 路径（L10/L11 契约逐字保留）；默认构建 → 真实模式：同源 `/functions/v1/app/api`，会话列表/创建/详情走自有 conversations 路由，发送/SSE/中断走官方 `/api/chat/*`；快照替换语义重连不重复文本；终态后经详情路由取回已校验 citations 出 chip（复用 `.cite-chip`/`citationLabel`/点击复核降级）；错误态按稳定码给文案 + 重试（新 requestId，服务端幂等不重发）；repo 切换重载会话列表。**默认 bundle 零 mock URL/零 mock badge（死代码消除），mock bundle 零真实端点**——双向 node 判定通过。ask-check 唯一改动 = buildWeb 注入 `VITE_ASK_MOCK:'1'`（60 断言与 mock 契约零改动）。typecheck×2 + web build（scan-secrets 147 文件 PASS）通过。**F1–F4 连续执行完毕，停住等 CN 整体复核；P1 起回 CN 账户会话逐项点头。**
 
@@ -294,7 +306,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
   **面板数据三层是硬口径，不是风格建议**：A 类 `metrics` 由 pack 结构 + 播放进度计算（fan-in/fan-out、涉及文件数、本步经过边数、已激活符号数/总数、累计经过边），**保证面板每步都在变**；B 类 `stateDelta` 仅当源码里真写着初始值字面量与显式赋值、且 `init`+`update` 两条证据都过 `checkCitation` 时出现，否则整行不渲染；**C 类运行时量（调用次数、耗时、命中率、队列深度、并发数）一律禁止**——离线仓库没有事实来源，显示即编造（红线 6）。参考站 `designed-to-scale.vercel.app` 的那些数字是作者虚构的教学系统属性，不可照搬其数值形态。
   引擎零仓库知识：`engine.tsx` / `panel.tsx` / `derive/*` 不得出现仓库名或层名字符串特判，能力差异靠 `derive/capabilities.ts` 探测 + 三级降级表达。真实运行追踪（跑仓库测试插桩取数）不属本地范围，见 §5。
-- **判分服务**（V0.4，L17）：**权威形状已由 L3 落地并冻结**——`gradeOpen(answer: OpenAnswerRecord | undefined, key: OpenAnswerKeyEntry | undefined, evidence: Citation[]) → OpenVerdict | null`，`OpenVerdict = { status: 'pending' | 'self-assessed', explanation, evidence, selfAssessment }`（`web/src/lib/openChallenges.ts`）。V0.4 服务端判分 Function **必须返回同一形状**，只把 `status` 扩成 `'pending' | 'self-assessed' | 'ai-graded'` 并填真实 explanation，前端不改组件签名。客观题判分同理仍是纯函数，服务端化时签名不变。`answer-key.json` 最终要从前端下发里摘掉，但**在 Qoder 侧 Function 就绪前不要摘**（摘了判分就没数据了）。
+- **判分服务**（V0.4 已改为本机自评）：客观题继续使用现有纯函数；开放题只做「参考答案对照 + 用户自评」，权威本地形状为 `gradeOpen(answer, key, evidence) → OpenVerdict | null`，`OpenVerdict = { status: 'pending' | 'self-assessed', explanation, evidence, selfAssessment }`（`web/src/lib/openChallenges.ts`）。不做云端 AI 判分，不新增学习者档案表；真实 open 题工件仍受冻结 schema 与 QCA 门控约束。
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
@@ -303,7 +315,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
 - [x] ~~V0.3 平台四步 — 第一步：建站草稿 + 开 Sites 后端 + 平台 PAT~~ — **2026-11-26 完成（§8.40）**：站点 `repopilot`（host `repopilot-z5tgpx7srge.qoder.zone`，private，未发布）、backend `ready`（database/functions/qoder/storage）、`function_backend`、DB 0 表、`QODER_PAT` 平台托管、credits 0。首跑失败与重试见 §8.39/§8.40。
 - [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
-- [ ] V0.3 平台四步 — 剩余：Function 完整草稿/部署、公开发布、真实 QCA 问答联调 — Qoder + 用户 — 阻塞 V0.3 后半。DB 已完成（§8.42）；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`，发布与真实联调逐项点头。**F3 新增前置：`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 当前为空占位，P1 必须先 `get_context` 读 `runtime.cloudAgents.apiOrigin` 逐字填入（configured=false 时 chat 稳定 503）；同时确认 `qfmodel` 在 Models 目录启用。**
+- [ ] V0.3B 平台收尾：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布，**不阻塞 V0.3A BYOK 本地开发**。DB 已完成（§8.42）；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。QCA 默认关闭；只有用户明确要求启用时才需填 `CLOUD_AGENTS_ORIGIN` 并确认 `qfmodel`。
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
 - [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」），V0.2 验收口径据此判定通过。理由：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排；V0.4 判分服务化时本来就要重做该段。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
@@ -313,34 +325,45 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**第 4 仓库事项已关闭，平台未结 4 条**（Function 草稿/部署 + 发布 + 真实联调；open 题契约；两账号隔离；C 层插桩。zod 携带已由 D0 关闭为 esbuild；httpie/fastify 补题已裁定推迟 V0.4，不计；DB 迁移已关闭，见 §8.42）。本节「Qoder」「Qoder + 用户」均指项目 CN 账户里的会话，不是当前本地执行方。第 4 仓库生成消耗 **23.21 credits**（已授权真实 QCA），零 SQL、零平台工具调用，未读 `pipeline/.env`。mock 引用表与 J7 仍只覆盖 zustand / httpie / fastify；preact 在问答面板会回空引用表（无 chip），未扩展 mock（见 §9）。
+**平台未结 4 条**：① V0.3B Function 草稿/部署 + 发布 + 可选真实 QCA ② open 题契约 ③两账号隔离验证 ④C 层插桩。BYOK 主路径不依赖其中任何一条；Token Plan Lite 只覆盖订阅模型 token，不等于 QCA credits 或平台资源。真实 QCA 即使启用也仍走站点所有者账户与平台托管 `QODER_PAT`。
 
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
 
-本轮实施 **V0.3 F4 · 前端真实模式**（连续执行第 4/4 条）：
+本轮为 **V0.3A B1 BYOK Agent 运行时地基**（D2 纯文档轮变更已归档至 PROGRESS）：
 
-- `web/src/components/AskView.tsx`：构建期开关 `ASK_MOCK = import.meta.env.VITE_ASK_MOCK === '1'`。mock 分支（startMockStream/send/retry/badge/空态/错误文案/会话提示）与 L10/L11 逐字一致；真实分支新增：`realLoadSessions`（按当前 repo 过滤列表，空则创建）、`realCreateSession`（POST 官方 create + `?repo=` + Idempotency-Key）、`realFetchDetail`（自有详情路由，citations 经 toRealCitations 形状校验 + checkCitation 当前 pack 复核）、`realStartRequest`（POST messages + 乐观 user 消息 + 错误码文案）、`realWatch`（EventSource 官方 ready/snapshot/stream-error；快照整体替换 + 按 id 保留 citations；终态关流并取回引用；onerror 门控与 mock 同：未派发帧才进错误态）、`retry` 真实路径以新 requestId 重 POST。repoId 经 `useApp` selector 订阅，切换即重载列表。
-- `scripts/verify/ask-check.mjs`：buildWeb spawn 注入 `env: { ...process.env, VITE_ASK_MOCK: '1' }`（**唯一改动**；FRAMES/CITATIONS/12 帧契约/60 断言零改动）。
-- `docs/HANDOFF.md` + `docs/PROGRESS.md`（§84）。
+- `web/package.json` + `package-lock.json`：新增 `ai@^7`（实装 7.0.183）与 `@ai-sdk/openai-compatible`（实装 3.0.96），仅此两个授权依赖。
+- 新建 `web/src/lib/agent/types.ts`：AgentConfig/AgentStatus/ToolCallRecord/AgentMessage/AgentToolOutput/AgentError/AgentRunResult/AgentBudget + DEFAULT_BUDGET（6 轮 / 30s / 90s）+ 稳定错误码文案表。
+- 新建 `web/src/lib/agent/provider.ts`：validateBaseUrl（仅 http(s)）、createByokProvider（动态 import provider）、mapAgentError（按 AI SDK 错误名 + statusCode 分类，不静态 import 'ai'，不回显原始响应/Key）。
+- 新建 `web/src/lib/agent/tool-loop.ts`：runToolLoop 用 ToolLoopAgent.stream + stepCountIs(6)，timeout.stepMs 单请求超时 + 独立总运行 AbortController，fullStream 真实事件 → 文本/工具记录/E 编号证据，返回部分结论 + limitReached。
+- 新建 `web/src/lib/agent/session.ts`：Key 仅模块内存的配置 store（subscribe/getSnapshot/setConfig/clearConfig）+ 两级 testConnection（聊天 + 无副作用探针工具）。
+- 新建 `web/src/components/AgentSettings.tsx`：Base URL/Key/模型表单 + 连接测试 + 清除 Key + 安全费用提示。
+- `web/src/styles.css`：新增 `.agent-settings*` 样式块。
 
-mock-sse.mjs / packages/schema / pipeline / functions 零改动；无新依赖；未 publish；未跑任何测试。
+未改 `packages/schema`、工件、Function、pipeline、数据库；未接 AskView（B3）；未调用真实 provider/QCA。
 
 ## 7. 决策
 
-- **mock 开关 = 构建期 env 而非运行时 query/dev-only**：ask-check 用 preview（production build）跑 mock 回归，`import.meta.env.DEV` 或运行时参数都会破坏 60 断言前提或让 mock 进生产。构建期 flag 使默认 bundle 死代码消除 mock URL/badge（node 判定 false），flag bundle 消除真实端点——双向隔离。ask-check 注入 env 是保住回归前提的最小改动，记入记忆供 CN 复核。
-- **真实模式 = 快照替换语义**：官方 handler 的 ready/snapshot 帧携带完整消息列表，前端整体替换（按 id 保留已取回 citations），重连/刷新不重复文本；与 mock 的 token 追加语义并存但互不干扰。
-- **citations 终态后取回**：官方 snapshot 形状冻结不含 citations，终态关流后 GET 自有详情路由拿服务端已校验引用，前端再用当前 pack 复核（切仓库后旧 chip 就地降级，与 L11 口径一致）。
-- **真实会话 = 服务端 conversation**：id 为 uuid，列表按 repo 过滤；创建走官方 create（repoId 经 query）；会话持久在 DB，刷新可恢复（区别于 mock 内存态）。
-- **错误文案按稳定码映射**：login_required/chat_not_configured/conversation_busy/request_conflict/connection + 兜底；不显示 provider 原文。重试 = 用户显式新 requestId，服务端 message_intent 幂等保证不重发 prompt。
-- **dev 本地跑 mock 的方式**：`set VITE_ASK_MOCK=1&& npm run dev --workspace=@repopilot/web`（cmd）；默认 dev = 真实模式（本地无 Function 时进错误态，属预期）。
+- **问答三模式**：示例默认；BYOK 为主真实路径；QCA 保留但默认关闭。BYOK 失败不得自动回退 QCA 或消耗 credits。
+- **Agent 框架**：Vercel AI SDK 7 + `@ai-sdk/openai-compatible` 首选，Pi 仅备选；浏览器直连用户填写的 OpenAI 兼容 Base URL。
+- **Key 边界**：只存页面内存，刷新清除；只发往用户填写的 Base URL；不写 localStorage/URL/日志/提交记录；提供两级连接测试与一键清除。
+- **工具复用**：从 `packages/tools` 抽共享只读核心，新增浏览器 public 入口；`createTools(fullPack)` 保留 Function 侧完整校验，答案不得进浏览器。
+- **Agent 预算**：最大工具轮数 6、单请求 30s、总时长 90s；真实框架事件生成工具记录，不展示隐藏思考。
+- **函数级调用图**：独立 `call-graph.json` 与 `packages/callgraph`，TS/JS 用 ts-morph + Jelly，Python 用 PyCG + 可选 Pyright；边必须标 resolved/possible/unresolved。
+- **调用图门禁**：建议精确率 ≥95%、召回率 ≥85%、位置可定位率 100%；每仓库独立判定，未过门禁只允许临时文件级降级并显式提示。
+- **版本顺序**：V0.3A 本地 BYOK → V0.3B 公开体验 → V0.4 本机学习 → V0.5A 调用图 → V0.5B 修改影响 → V1.0。
+- **学习进度**：只存 localStorage，按 `repoId + repoVersion` 隔离；不做跨账号云同步，不做复杂开放题 AI 判分。
+- **保留范围**：AI 修改意图、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速入口、六张参考图核心视觉与交互标准。
+- **测试与审查纪律**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；只跑 typecheck×2 + web build。验证脚本可由执行方编写但不得运行，浏览器兼容性与调用图准确性验收均由用户执行。
+- **B1 运行层接口（2026-11-27 落地）**：`runToolLoop({config,prompt|messages,tools,instructions,signal,budget,onTextDelta,onToolCall,onStatus})→AgentRunResult`；工具输出约定 `AgentToolOutput={summary,evidence?,error?}`；证据 E 编号在运行层生成（不改 CitationSchema）；错误码联合 `AgentErrorCode` 14 项；Key 仅 `session.ts` 模块内存。框架动态 import 懒加载，provider.ts 不静态 import 'ai'。
+- **B1 预算与超时**：stopWhen stepCountIs(6)；单请求 timeout.stepMs=30s（SDK 抛 TimeoutError）；总运行独立 AbortController 90s（abort reason 为 TimeoutError DOMException），与外部 signal 经 AbortSignal.any 合并；达上限返回部分结论 + limitReached（rounds/total-timeout/request-timeout）。
 
 ## 8. 验证证据
 
-**V0.3 第 4 仓库 preact（2026-11-26）**：真实 QCA 生成证据见 **§8.35**；首轮 verify 的 scan-secrets 误报修复见 **§8.36**；执行方零测试，用户需自行复跑。
+**B1（2026-11-27，执行方本地编译门槛，不是用户验收）**：`npm run typecheck --workspace=@repopilot/pipeline` 通过；`npm run typecheck --workspace=@repopilot/web` 通过；`npm run build --workspace=@repopilot/web` 通过（vite 463 modules，scan-secrets PASS 152 文件 0 命中）。零测试、零真实 provider/QCA、零平台写。API 核实：`node --input-type=module` 确认 ai@7.0.183 导出 ToolLoopAgent/stepCountIs/tool（function）。浏览器兼容性、Key 刷新清除、停止/超时/错误恢复、两级连接测试实测均待用户（B5 harness）。
 
-**V0.3 L11（2026-11-26，本地实现完成）**：按用户 2026-11-26 裁定，执行方**未跑任何测试**（ask-check / mobile-overflow / layout-overlap / 防线 / 全量 verify 一律未跑，实现中途未起 dev/preview/mock）。仅收尾编译门槛：`npm install`（lockfile 链接条目）+ typecheck×2 + web build 通过。J7–J10 共 17 条新断言已写进 ask-check 供用户实测；预期基线 8571 + 17 = **8588（算术预期，非实测）**。交付证据与用户必跑清单见 **§8.32**。下列 §8.1–§8.31 保留历史（L10 签字基线 8571 见 §8.31）。
+**D2（2026-11-27，纯文档轮）**：未改业务代码，未运行 typecheck/build/verify/check/防线/浏览器，未调用平台或真实 QCA。验证状态 = **待用户按 B1–B6 派发与验收**。历史证据 §8.1–§8.46 保留，不构成本轮产品方向的验收。
 
 ### 8.1 实际命令与可数输出
 
@@ -910,7 +933,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **L11 降级提示替换 chip**：点击校验失败后该条 chip 位置变为红字提示，切回原仓库后不会自动恢复成 chip（需重新问答）；规格未要求恢复路径，J10 只判提示 + 未跳转。
 - **本轮未新增平台事项（L11 轮历史口径）**：当时未结 6 条；本轮第 4 仓库关闭后为 **5 条**。
 - **preact 出现纯 `.d.ts` 模块**：`type-definitions`（entry `src/jsx.d.ts:13–20`，5 个 keySymbols 全在 `.d.ts`）合法且经校验，但与前三个仓库“所有模块都落在运行时源码”不同；是否长期保留声明类模块、是否在上下文/符号索引层过滤 `.d.ts`，留给产品裁定。注意 `src/dom.d.ts` 被跳过是**文件排序 + 预算**的结果，不是显式声明文件规则，预算变化可能改变被跳过的文件。
-- **mock 引用表未覆盖 preact**：`/ask?repo=preact` 回空引用表，问答面板无 chip；J7 仍只校三仓库。扩 preact 需新增固定引用表并逐条对 artifacts 核实，建议与平台真实问答轮一起做。
+- **mock 引用表未覆盖 preact**：现状 `/ask?repo=preact` 回空引用表；**2026-11-26「暂缓扩 mock 表」已被 2026-11-27 B4 取代**——V0.3A 示例库必须覆盖四仓库且逐条过 `checkCitation`。B4 前不得把空表当完成。
 - **`schema_mismatch` 无自动返修**：首跑 modules 输出 `keySymbols` 字符串数组，`generateStructured` 直接抛错且**不写 `generation-report.json`**（QcaError 无 report 字段），只剩 `qca-usage.json` 的 4.82 credits 记录；本轮靠人工读 session 事件定位。后续可考虑给 schema 失败加一次反馈重问或落盘原始输出，避免“花了钱却没有可诊断工件”。
 - **挑战答案仍偏 B**：preact 11 道选择题 10 道正确答案为 B（fastify 9 道 B），与旧仓库同类偏置；不是 preact 特有问题，但会降低刷题体验，后续可做答案分布约束/洗牌（改提示词或后处理，属产品决策）。
 - **专项覆盖不均**：`three-repo-check` 与 `demo-engine-check` 按 manifest 自动纳入 preact；`layout-overlap-check`、`demo-mechanism-check`、`ask-check` 仍是固定三仓库（后两者含 zustand/httpie 专属预期），preact 暂无布局重叠基线与机制专项。
@@ -927,22 +950,27 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 
 ## 10. 下一步
 
-1. **V0.3 剩余（2026-11-26 D0 重排，任务编号见 TASKS「当前派发」）**：~~身份探针~~ 已过（§8.37）→ ~~红线 1 修订~~ 已获批（§8.38）→ ~~建站+后端+PAT~~ 已完成（§8.40）→ ~~DB 迁移~~ 已完成（§8.42）→ 剩余：
-   - ~~**F1** Function 可部署骨架 + 依赖打包~~ **已完成（2026-11-26，§8.43）**。
-   - ~~**F2** 认证 + DB + coordinator 持久化 + 静态 pack 只读~~ **已完成（2026-11-26，§8.44）**。
-   - ~~**F3** QCA transport + SSE + dispatch + evidence~~ **已完成（2026-11-26，§8.45；origin 空占位待 P1 填）**。
-   - ~~**F4** 前端真实模式接入~~ **已完成（2026-11-26，§8.46）**。**F1–F4 全部交付，等 CN 整体只读复核。**
-   - **P1** 平台 Function 草稿：CN 会话 + 用户每步点头；先 `get_database_schema(refresh:true)` 拿新 `schemaRef`，**填 `CLOUD_AGENTS_ORIGIN`（get_context.runtime.cloudAgents.apiOrigin）**，再 `prepare_site`（Function 目录 = `functions/dist/` + `databaseAccess: read_write` + 新 schemaRef），记录 actionId，不发布。← 下一站
-   - **P2** 公开发布：同一 actionId `publish_site` → `get_publish_status` → `show_publish_confirmation`；公开发布单独获用户点头。
-   - **P3** 真实 QCA 联调 + 用户验收：10 题 ≥9/10 有效引用、域外拒答、无密钥、缺 PAT 稳定错误、刷新/重连不重发、会话隔离、并发首用一套资源、credits/延迟记账。
-   - **A1** V0.3 验收台账（CN + 用户；不代跑测试）。
-   每步用户点头；平台未结 **4 条** = ①Function 草稿/部署 + 发布 + 真实联调 ②open 题契约 ③两账号隔离 ④C 层插桩（zod 携带已由 D0 关闭）。
-2. **产品裁定（2026-11-26 已定）**：A **保留** preact 纯 `.d.ts` 模块（1/12，类型声明属公共 API 面；去改要重生成约 18 credits 且无用户可见收益）；B **全部暂缓**——mock 引用表/J7、open fixture、布局重叠与机制专项维持三仓库，等平台真实问答接入后再评估。
-3. **观感走查（可选、非阻塞）**：preact 四视图肉眼确认，红旗见 §8.35；脚本 13/13 不覆盖观感。
-4. **基线登记**：用户已回传 `npm run verify` 13/13 脚本全 PASS、ask-check 60/60；总断言数未逐项回传，后续以实测输出为准，不猜数、不与 8588 直接相加。
-5. **风险**：preact 11.2.0 为当前大版本，若升级 tag 需重新生成并复核引用；真实问答接入后 preact 的空引用表将被真实 citations 替换。
+1. **当前 = V0.3A B1–B6**：同一订阅对话框连续执行；每条独立 commit + HANDOFF/PROGRESS。顺序为 BYOK runtime → 浏览器安全六工具 → AskView 三模式 → 四仓库示例 → 浏览器兼容性 harness → 集成收尾。
+2. **执行方编译门槛**：`npm run typecheck --workspace=@repopilot/pipeline`、`npm run typecheck --workspace=@repopilot/web`、`npm run build --workspace=@repopilot/web`。Function 未改，不跑 deno check。
+3. **用户验收**：执行方不跑 verify/check/防线/puppeteer/dev/preview/mock；B5 脚本与真实 provider 手动清单由用户执行。通过后才进入 V0.3B。
+4. **V0.3B**：评委快速入口、首页、视觉统一、公开部署；平台写与发布逐步单独授权。QCA 保持默认关闭。
+5. **V0.4**：本机掌握度、档案、错题复习、推荐，按 `repoId + repoVersion` 隔离。
+6. **V0.5A/B**：独立调用图、准确性门禁、临时降级、caller/callee 下钻；再实现 AI 修改意图、影响预测挑战、回归测试建议、2.5D 调用流。
+7. **平台未结 4 条**不阻塞 B1–B6；本轮未提交 commit，等待用户派发。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-27 产品方向已签字**：默认示例 + BYOK Agent（AI SDK 7 首选）+ 独立函数级调用图；QCA 默认关闭。F1–F4 是历史交付，不是 BYOK 前置。
+- **BYOK 安全口径**：Key 只存页面内存、刷新清除、只发往用户 Base URL、不写 localStorage/URL/日志/提交记录；提供两级连接测试与一键清除；失败不自动回退 QCA。
+- **浏览器工具口径**：六工具只保留一份共享实现；Function `createTools(fullPack)` 保留完整校验，浏览器新增 public 入口且不得携带答案。
+- **Agent 默认预算**：6 轮工具、单请求 30s、总时长 90s；工具记录只来自真实框架事件。
+- **调用图口径**：独立 `call-graph.json`/`packages/callgraph`；TS/JS = ts-morph + Jelly，Python = PyCG + 可选 Pyright；每边标 resolved/possible/unresolved；每仓库独立门禁，失败只临时文件级降级并明示。
+- **准确性门禁建议**：精确率 ≥95%、召回率 ≥85%、位置可定位率 100%；C3/C4 负责验证与降级，不用放宽标注换绿灯。
+- **学习进度口径**：localStorage 按 `repoId + repoVersion` 隔离；不云同步、不新增学习者表、不做复杂开放题 AI 判分。
+- **保留功能**：AI 修改意图、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速入口、六张参考图核心视觉与交互标准。
+- **额度口径**：Token Plan Lite 只覆盖订阅模型 token，不等于 QCA credits/平台资源；BYOK provider 费用由用户承担。
+- **测试与审查纪律不变（2026-11-27 再收紧）**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；只 typecheck×2 + web build。CN 不代跑，用户负责浏览器兼容性与调用图准确性验收。
+- **本轮边界**：纯文档；零业务代码、零平台写、零 QCA、零发布、未提交 commit。
 
 - **L10 问答面板已落地**：第 5 tab「问答」，AskView 会话/消息状态局部模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属；常驻「mock · 非真实模型」badge。View union 加 'ask'，TABS 末尾追加，既有 4 项顺序不动。
 - **mock SSE 契约冻结**：12 帧固定脚本、id 从 1 递增、event: token、120ms、末尾 done；重连带 Last-Event-ID 从 N+1 回放不计 prompt；CORS 三白名单、只绑 127.0.0.1:8787；零联网零 credits。/stats 观测字段 firstConnLastSentId/firstReconnectLastEventId 仅只读扩展，不改帧序/帧数/间隔/事件名。
@@ -982,7 +1010,7 @@ diff --git a/scripts/verify/demo-mechanism-check.mjs b/scripts/verify/demo-mecha
 - **分工已落盘（2026-11-26 用户裁定）**：实现类工作（新仓库接入、QCA 真实生成、bug 修复、代码改动与提交）归用户订阅的模型；**Qoder CN 只做文档审查、计划与任务拆解、派发提示词、给用户的验收清单、交付只读复核与台账同步**。AGENTS.md 新增「分工」节并更新 verify 计数口径（12 脚本/8528 → 13 脚本 + 用户实测 13/13，断言数标"以实测为准"）；红线 1 对执行方继续有效，平台四步前先做身份探针。
 - **部署后仍可迭代的边界**：平台发布不冻结本地仓库；演示结构/前端样式改动 = 本地改 → typecheck/build → 用户 verify → 重新发布；工件内容改动必须重跑 QCA（花 credits）或走 fixture 标注，不许手改冒充；schema 契约冻结；平台资源（DB/后端/PAT）改动仍归平台侧。
 - **产品裁定落盘（2026-11-26）**：preact 纯 `.d.ts` 模块**保留**（1/12；若未来 TS 仓库出现多个纯类型模块再立项过滤）；mock 引用表/J7、open fixture、布局重叠与机制专项**全部维持三仓库**——mock 引用会被平台真实 citations 替代，现在扩是白做。两项均不阻塞上线。
-- **下一步（2026-11-26 D0 更新，取代同日早先表述）**：平台第一步（§8.40）与 DB 迁移（§8.42）已完成；后续按 TASKS「当前派发」= F1–F4（Function 草稿，订阅模型本地做）→ P1–P2（CN 会话逐项点头的平台草稿/发布）→ P3（真实 QCA + 用户验收，单独授权）→ A1（台账）。zod 携带已定 esbuild 单文件；产品裁定已定（A 保留、B 暂缓）。平台未结 **4 条**（Function/发布/联调、open 契约、两账号隔离、C 层插桩）。
+- **历史下一步（2026-11-26 D0，已被 2026-11-27 D2 取代）**：当时计划 F1–F4 → P1–P2 → P3 → A1；F1–F4 现已交付归档，当前下一步为 V0.3A B1–B6。
 - **身份探针通过 = 同一 CN 账户（2026-11-26，§8.37）**：订阅会话 `list_workspaces` 返回 workspaceId `b9861859-5f6d-4f44-bc2a-7a91fc250784`，与 CN 本会话逐字一致；`get_context` 三字段 `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` 全命中，国际版反例（`qoder`/`global`/`openapi.qoder.sh`）全不命中。平台不暴露 account/tenant 字段，不影响判定。`list_sites=0` / `developmentSites=[]` 属预期（尚未建站），**不能**当成换了账户。
 - **平台 PAT 不是手工创建项**：`ensure_backend` 开通后平台自动为站点所有者创建 PAT 并托管为服务端 `QODER_PAT`；只在 Function 内读取，不进 Secret 名、不进前端/提示词/聊天。个人 PAT 仍只用于离线管线（`pipeline/.env`，红线 5）。
 - **红线 1 已修订（2026-11-26 用户批准，§8.38）**：平台操作仅限通过身份探针的 CN 账户会话（productId=qoder-cn / region=cn / 工作区命中），每步先获用户明确同意；只走 Sites MCP 工具，禁止 curl 绕过；Secret/PAT 值只在 Site Settings 输入框录入，不进聊天/日志/命令参数/文件；公开发布、删站点、释放后端、消耗 credits 逐项单独确认；SQL 迁移设计仍归 Qoder CN（红线 2 不变）。

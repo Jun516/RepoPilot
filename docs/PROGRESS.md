@@ -1280,3 +1280,35 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **边界**：mock-sse/schema/pipeline/functions 零改动；无新依赖；真实模式 UI 未浏览器实测（本地无部署 Function，走查归 P3）；零测试（待用户）、零平台写、零 credits。
 
 **下一步**：CN 整体只读复核 F1–F4 → P1（refresh schemaRef + 填 CLOUD_AGENTS_ORIGIN + prepare_site functionDirectory=functions/dist）→ P2 发布 → P3 真实 QCA + 用户验收，逐项点头。
+
+## 85. V0.3A · D2 产品方向文档对齐：BYOK Agent + 独立函数级调用图（2026-11-27，Qoder CN，纯文档轮）
+
+**做了什么**：按用户确认正式更新 `AGENTS.md`、`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md`、`docs/HANDOFF.md`。确认四项技术决策：Vercel AI SDK 7 首选（Pi 备选）；函数级调用图采用分语言分析器组合、独立工件与质量门禁；采用 V0.3A→V0.3B→V0.4→V0.5 新顺序且 QCA 默认关闭；未通过准确性门禁的仓库允许临时文件级降级并显式标注。
+
+**任务重排**：F1–F4 保留为已交付归档，F4 的旧默认 Function/QCA 模式不再是产品默认。当前派发为 V0.3A B1–B6（BYOK runtime、浏览器安全六工具、AskView 三模式、四仓库真实示例、浏览器 Agent 兼容性 harness、集成收尾），允许同一订阅对话框连续执行，每条独立 commit + HANDOFF/PROGRESS。后续任务拆为 S1（公开体验）、M1–M5（本机学习）、C1–C5（调用图与准确性门禁）、I1–I4（修改意图/影响挑战/回归建议/2.5D 调用流）、J1–J4（可选扩展与完成态）。
+
+**保留范围**：AI 修改意图分析、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速体验入口、六张参考图的核心视觉与交互标准。学习进度只存 localStorage 并按 `repoId + repoVersion` 隔离；不云同步、不做复杂开放题 AI 判分。
+
+**关键证据**：TASKS 已含可直接粘贴的 V0.3A 合并派发词；浏览器兼容性验证归 B5，调用图准确性验证归 C3/C4。建议调用图门禁为精确率 ≥95%、召回率 ≥85%、位置可定位率 100%，每仓库独立判定。`packages/schema`/`SCHEMA_VERSION` 未改，函数级图走独立 `call-graph.json` 与 `packages/callgraph`。
+
+**验证边界**：本轮未改业务代码，未运行 typecheck/build/verify/check/防线/浏览器，未调用平台、真实 QCA 或发布。测试全部待用户；执行方仍只跑 typecheck×2 + web build。未提交 commit。
+
+**下一步**：用户把 TASKS 的 V0.3A 合并派发词交给订阅 Coding Agent，从 B1 连续执行至 B6；CN 在交付后只读复核并同步台账。平台未结 4 条不阻塞本地 BYOK 开发。
+
+## 86. V0.3A · 执行方职责再收紧：只实现与完善，不自行审查或全量测试（2026-11-27，Qoder CN，纯文档轮）
+
+**用户校正**：计划不要让执行模型自行开展相关审查，也不要跑全量回归；只要求其按照清单完成功能实现和完善。
+
+**已同步**：`AGENTS.md` 的完成定义、`TASKS.md` 的任务总则与 V0.3A 合并派发词、`docs/HANDOFF.md` 的当前状态/决策/记忆更新均加入同一条边界：执行方不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；只做清单内实现与完善、typecheck×2 + web build、HANDOFF/PROGRESS 更新和 commit。B5 验证脚本仍由执行方编写，但运行与真实 provider 验收归用户。
+
+**边界**：纯文档修改；未改业务代码，未运行编译或测试，未调用平台/QCA，未提交 commit。
+
+## 87. V0.3A · B1 BYOK Agent 运行时地基（2026-11-27，订阅模型执行，连续执行第 1/6 条）
+
+**做了什么**：建立浏览器端 AI SDK 7 Agent 运行层。新增 `web/src/lib/agent/{types,provider,session,tool-loop}.ts` 与 `web/src/components/AgentSettings.tsx`，`web/src/styles.css` 增 `.agent-settings*` 样式。安装授权依赖 `ai@7.0.183` + `@ai-sdk/openai-compatible@3.0.96`（zod 3.25.76 满足 peer）。
+
+**关键证据**：`node --input-type=module` 核实 ai@7.0.183 导出 `ToolLoopAgent`/`stepCountIs`/`tool` 均为 function，未退回旧 API/Pi。运行层 `runToolLoop` 用 `ToolLoopAgent.stream` + `stopWhen: stepCountIs(6)`；单请求 `timeout.stepMs=30s`、总运行独立 `AbortController` 90s 与外部停止信号 `AbortSignal.any` 合并；工具记录只来自 `tool-call/tool-result/tool-error` 真实事件，证据按 E01… 编号；telemetry 关闭、maxRetries 0。Key 仅 `session.ts` 模块内存，错误按 AI SDK 稳定错误名 + statusCode 映射为 14 项应用码、不回显原始响应/Key；两级连接测试（聊天 + 无副作用探针工具）。框架动态 import 懒加载，provider.ts 不静态 import 'ai'。
+
+**验证边界**：typecheck×2 + web build（vite 463 modules，scan-secrets 152 文件 0 命中）通过；零测试、零真实 provider/QCA、零平台写。B1 未接 AskView（B3 接线），默认构建暂未引用 agent 层。浏览器兼容性/Key 清除/停止超时/连接测试实测待用户（B5）。
+
+**下一步**：B2 浏览器安全工具层与六工具复用。
