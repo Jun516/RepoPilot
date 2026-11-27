@@ -1490,3 +1490,45 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：零测试、零真实 provider/QCA、零平台写。1440×900/390×844 布局、键盘焦点、五态、verify 契约不回退待用户实测。
 
 **下一步**：R5/R6/S1A/S1B 已全部独立 commit，停下待用户验收（R4 原清单 + 全量 verify + DeepSeek 手动复测 + V0.3B 首页/快速路径/390 走查）→ CN 再复核 → 通过后进入 V0.3B 平台发布专项（逐项授权）。
+
+## 104. V0.3A R5/R6 + V0.3B S1A/S1B · CN 只读复核与 S1AR 门控（2026-11-27，Qoder CN，纯文档轮）
+
+**做了什么**：对 `59effc8`（R5）、`715ef06`（R6）、`ad5d82b`（S1A）、`149c8af`（S1B）做只读 diff/源码复核，不运行编译、测试、浏览器、平台或真实 provider。R5 的精确占位 URL 豁免与 R6 的 DeepSeek 二级探针兼容静态通过；用户随后回传「DeepSeek 复测正常回答」，R6 运行时疑问关闭。S1A/S1B 尚不能签字，登记 S1AR 定向返修。
+
+**关键证据**：① `scripts/verify/lib.mjs:87` 已适配默认首页，但 `scripts/verify/ask-check.mjs:141` 仍有独立 `gotoApp` 等待 `.module-node`，会在首页直接超时；`ask-check.mjs:409` 仍断言 `.tab` 总数=5，TopBar 实际已有 6。② `web/src/components/HomeView.tsx:36` 的 `loadStats` 新增四个 `/data/<repo>/pack.json` fetch，与“不新增网络”不符；`:51` 失败后无错误态，`:159` 会永久显示“工件加载中…”。③ 执行方在 R5/R6/S1A/S1B 四轮均运行 scan-secrets，并把 PASS 写入 commit/HANDOFF/PROGRESS，违反执行方零测试纪律；后续只认 typecheck×2 + web build，scan-secrets 结论不作验收证据。
+
+**验证边界**：CN 未改业务代码、未跑 typecheck/build/verify/check/浏览器、未调平台或真实 provider。R6 仅确认用户一次正常回答；连续追问、截断、CORS、90s、非 DeepSeek 端点、不可信源码 fixture、四仓库示例、首页快速路径与 390 走查仍待用户。平台 Function/prepare/publish/Secret/PAT/DB/QCA 均未授权。
+
+**下一步**：用户暂未派发 S1AR。建议先完成 S1AR（ask-check 入口/tab 断言、HomeView 统计来源与状态、台账更正），再由用户跑 agent-browser-check、全量 verify、mobile-overflow 与手动清单；通过后才进入平台发布专项。
+
+## 105. V0.3B · S1AR 首页回归入口与统计状态修复（2026-11-27，Qoder CN 按用户一次性授权直接实现）
+
+**做了什么**：用户明确要求「你这里直接进行修复，然后给我 V0.4 的方案执行提示词」，据此对 S1AR 做一次性定向实现。`scripts/verify/ask-check.mjs` 删除独立 `gotoApp`、改用 `lib.mjs` 共享入口；J6 tab 断言 5→6，并新增首页可进入断言，其余 J1–J10 与 12 帧 mock 契约未删改。`web/src/components/HomeView.tsx` 移除四个新增 `pack.json` fetch 与模块级缓存，统计只从当前已加载 `pack` 计算；其他仓库显示“切换后查看结构统计”；repos 为空时显示 `.view-empty` 与重试按钮。`web/src/styles.css` 仅补 `.view-empty .btn` 间距。
+
+**关键证据**：HomeView 不再发起额外工件请求；统计只来自当前 pack 的 modules/challenges/learningPath/files/symbols/graph.edges/repo.commit。ask-check 的 J6 现断言 6 tab + 首页入口，再回到既有地图/演示/源码/挑战/问答链路。未改 packages/schema、SCHEMA_VERSION、artifacts、web/public/data、functions、pipeline/.env，未新增依赖，未触发真实 provider/QCA/平台。pipeline/web typecheck 与 web build 通过。
+
+**验证边界**：未运行 verify、任何单脚本、浏览器、真实 provider 或平台操作；web build 自身的 scan-secrets 属既有构建门槛，不另跑扫描脚本。S1AR 改动尚未 commit，待用户执行 agent-browser-check、全量 verify、mobile-overflow、首页快速路径与 390 走查后再决定提交。V0.3A/V0.3B 仍未签字，平台发布门控不放行。
+
+**下一步**：用户先跑 S1AR 后验收清单并回传完整输出；CN 只读复核。随后可按用户要求派发 V0.4 本机学习闭环，但 V0.4 不替代 V0.3B 验收与平台门控。
+
+## 106. V0.4 · 本机学习闭环任务拆解（2026-11-27，Qoder CN，纯计划轮）
+
+**做了什么**：依据 `docs/ROADMAP.md` V0.4 与现有代码只读梳理，在 `TASKS.md` 新增 A1–A4 连续派发清单：A1 `@repopilot/mastery` 纯函数包；A2 `repopilot.learning-profile.v1` 本机档案与 `repoId@完整commit` 隔离；A3 地图掌握度与错题复习；A4 首页学习档案、薄弱点、可解释推荐、导出/清空。每项独立 commit，执行方只跑 typecheck×2 + web build。
+
+**关键决策**：掌握度须至少 2 个不同 challengeId 且 `correct/attempts ≥ 2/3`；mastered 具备粘性，答错不降级但进入 pending 错题复习。开放题继续仅自评/参考答案对照，不做 AI 判分且不计客观题 mastery。为守住既有导航契约，不新增顶级 tab：档案/推荐放首页，错题复习放挑战页；顶栏 `ProgressRing` 与挑战 score-board 仍表示本次会话答题进度。存储版本独立于冻结 pack `SCHEMA_VERSION`；损坏/未来版本不静默覆盖；localStorage 失败退化为仅内存并提示。
+
+**代码事实依据**：`web/src/store.ts:153-187` 当前 retry 会删除答题记录且无 attempt 历史；`web/src/lib/openChallenges.ts:49-67` 已实现 pending/self-assessed，无自动判分；`packages/schema/src/index.ts:280-292` 已有 mastery 枚举/聚合类型但无计算与存储实现；`MapView.tsx:30-58,209-257` 是地图掌握度最小落点。现有 `openChallenges.ts` 与 `ChallengesView.tsx` 仍有“V0.4 服务端 AI 评语/判分迁移”过期文案，A3 同步纠正。
+
+**验证边界**：本轮只读探索与文档规划，未改 V0.4 业务代码、未跑 typecheck/build/verify/浏览器、未调用平台或真实 provider。V0.4 执行前置为 S1AR 用户验收并提交、工作树无他人未提交改动；未满足时执行方必须停止。
+
+**下一步**：用户先完成 S1AR 验收；通过后再把 V0.4 A1–A4 完整派发词交给订阅模型连续执行。平台发布、真实 QCA、DB/Secret/PAT 仍不在 V0.4 范围。
+
+## 107. 执行方纪律再收紧：零编译、零测试（2026-11-27，用户纠正，Qoder CN 同步文档）
+
+**用户纠正**：此前 V0.4 提示词仍要求执行方跑 `typecheck×2 + web build`，用户明确表示「不要再让执行框跑相关编译测试了」。此前把“编译门槛”当成交付必需项是错误沿用旧口径；本条取代 2026-11-26「执行方只留 typecheck + build」的要求。
+
+**同步内容**：`AGENTS.md`「完成的定义」改为执行方不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock；HANDOFF 的验证证据只写“执行方未运行编译/测试/浏览器；验收待用户”；commit 模板同步。`TASKS.md` 当前全局规则与 V0.4 A1–A4 移除全部执行方编译要求，改为「实现 → 更新 HANDOFF/PROGRESS → 单独 commit」。HANDOFF §11 与持久记忆同步。
+
+**验证边界**：本轮只改规则与计划文档，未运行编译、测试、浏览器、平台或真实 provider。S1AR 此前由 CN 一次性授权实际跑过 typecheck/build 属于已发生事实，不改写历史；此后执行方不再执行任何编译或测试。
+
+**下一步**：用户先完成 S1AR 验收并提交；之后使用已移除编译要求的 V0.4 A1–A4 派发词。

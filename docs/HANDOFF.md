@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.3A R5–R6 + V0.3B S1A/S1B 本地全部完成**：占位地址豁免、DeepSeek 探针兼容、首页评委入口、六视图视觉/焦点/状态统一；停下待用户验收）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B 本地体验层**。V0.3A 用户验收、V0.3B 平台发布仍未签字且逐项门控；本轮零平台写。实现归订阅模型，CN 只做文档/计划/派发/只读复核。
+> 最后更新：2026-11-27（**R5/R6 与 S1A/S1B 已交付；R6 用户 DeepSeek 复测正常；S1AR 已由 CN 按用户一次性授权直接修复并通过编译门槛，待用户测试**）。当前阶段为 **V0.3A R5–R6 优化 + V0.3B S1AR 验收**。V0.3A/V0.3B 仍未签字；平台发布逐项门控。实现归订阅模型，CN 只做文档/计划/派发/只读复核；本轮 S1AR 是用户明确批准的一次性例外。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,11 +11,15 @@
 
 ## 1. 此刻状态
 
+**V0.3B S1AR 定向修复完成（2026-11-27，CN 按用户一次性授权直接实现，PROGRESS §105）**：`scripts/verify/ask-check.mjs` 删除独立 `gotoApp`、改用 `lib.mjs` 共享入口；J6 tab 断言 5→6，并新增首页可进入断言，其余 J1–J10 与 12 帧 mock 契约未删改。`web/src/components/HomeView.tsx` 移除四个新增 `pack.json` fetch 与模块级缓存，统计只从当前已加载 `pack` 计算；其他仓库显示“切换后查看结构统计”；repos 为空时显示 `.view-empty` 与重试按钮，不再永久“工件加载中…”。`styles.css` 仅补 `.view-empty .btn` 间距。typecheck×2 + web build 通过；未跑 verify/check/浏览器/真实 provider/平台。**改动未 commit，待用户测试后决定提交。**
+
+**CN 对 R5/R6/S1A/S1B 的只读复核（2026-11-27，范围 `59effc8..149c8af`，PROGRESS §104）**：R5 精确豁免与 R6 DeepSeek 探针兼容静态通过；用户随后回传「DeepSeek 复测正常回答」，R6 运行时疑问关闭，但连续追问/截断/CORS/90s 等其余手动项仍待用户。**S1A 有确定阻断**：`scripts/verify/lib.mjs` 已适配默认首页，但 `scripts/verify/ask-check.mjs:141` 仍有独立 `gotoApp` 等待 `.module-node`，会在首页超时；`:409` 仍断言 tab 总数=5，实际 TopBar 已为 6。**S1A/S1B 需定向返修 S1AR**：统一 ask-check 入口与 tab 断言；移除 HomeView 四个新增 `pack.json` fetch，统计只取当前已加载 pack；补 repos 空态与统计失败/降级状态，不得永久显示“工件加载中…”。另：执行方前四轮运行 scan-secrets 并写入 commit/HANDOFF/PROGRESS，属零测试纪律违规；后续台账只认 typecheck×2 + web build，scan-secrets 结论不作验收证据。CN 未改业务代码、未跑编译/测试/浏览器、未调平台或真实 provider。
+
 **V0.3B S1B 完成（2026-11-27，站点视觉与移动端状态统一，R5/R6+S1A/S1B 全部关闭）**：以不破坏 DOM 契约的 CSS 统一为主——全局 `:focus-visible` 键盘焦点环（button/link/select/textarea 用 outline，input 另加 box-shadow 环以不被既有 outline:none 覆盖，鼠标点击不显环）；新增可复用 `.view-empty` 空态；统一禁用态光标；`prefers-reduced-motion` 降级动效。`ChallengesView` 增防御性空态（仅筛选结果为空时渲染，不影响答题契约）。六视图层级/卡片/chip/badge/状态色沿用既有 Honey&Ink 设计变量；空/加载/错误/停止/降级五态齐备（App LoadingState/ErrorState、问答 interrupted/error/cite-degraded、fixture badge、挑战空态）。桌面 1440×900 与移动 390×844 响应式沿用既有断点 + 首页移动端覆盖。**保留既有验收 DOM 契约**：示例模式、BYOK 工具记录区、QCA 不自动回退、引用 chip 在 `.ask-msg-text` 外、VITE_ASK_MOCK=1 的 12 帧 mock 与 ask-check 选择器均未改。未新增依赖、未复制虚构数据。typecheck×2 + web build（scan-secrets 162 文件 0 命中）通过；测试待用户。**R5/R6/S1A/S1B 已各自独立 commit，停下待用户验收。**
 
 **V0.3B S1A 完成（2026-11-27，首页与评委快速体验入口）**：新增 `web/src/components/HomeView.tsx`；`store.ts` View 联合增 `home` 并设默认视图；App/TopBar 接入（TopBar 增首页 tab + HomeIcon）。首页含四仓库真实卡片（github/tag/semantic + 模块/挑战/路径步/文件/符号/关系边六项结构计数，全部来自既有同源静态工件 `/data/<repo>/pack.json`，模块作用域缓存）与「30 秒评委快速体验」五步路径（选择仓库→地图→示例问答→点引用跳源码→挑战答题），按钮复用既有 switchRepo/setView，无新增外部 URL/网络服务/依赖，无虚构访问量/耗时/命中率/评分。示例/BYOK/QCA 状态引导文案齐备。**必要最小适配**：`scripts/verify/lib.mjs` 的 `gotoApp` 在默认首页下先点「学习地图」tab 再等 `.module-node`，保留全部回归脚本既有 DOM 契约（含 ask-check 12 帧 mock）。typecheck×2 + web build（scan-secrets 162 文件 0 命中）通过；测试待用户。下一条 = S1B。
 
-**V0.3A R6 完成（2026-11-27，DeepSeek 工具探针兼容）**：`provider.ts` 提取 `BYOK_PROVIDER_NAME='repopilot-byok'` 常量并用于 createOpenAICompatible；新增 `DEEPSEEK_HOST`（拆分构造 `['api','deepseek','com'].join('.')`，避免 ask-check J5 真实模型域名黑名单静态自匹配；仅兼容性比较，非请求目标）与 `isDeepSeekBaseUrl`。`session.ts` 仅在 testConnection 第二级无副作用 connection_probe Agent、且 hostname 精确等于 DeepSeek 时，经 `providerOptions[BYOK_PROVIDER_NAME]` 透传 `thinking:{type:'disabled'}`；强制 toolChoice 保留，第一级聊天/真实 runToolLoop/全局思考模式/toolChoice auto 均未改，非 DeepSeek 端点不附加。`types.ts` 增 `tool_probe_conflict` 稳定码 + 文案；`mapAgentError` 对 AI_APICallError 400 且 responseBody 命中 `tool_choice` 先映射 tool_probe_conflict（「探针与当前端点模式冲突，不代表模型不支持工具」），其他 tools/function 不支持仍 tools_unsupported。UI 经 agentErrorText 自动取新文案。Key/BaseURL/原始响应不入日志/URL/localStorage；零 QCA 回退；未调用真实 DeepSeek。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；DeepSeek 手动复测待用户（§8.47）。下一条 = S1A。
+**V0.3A R6 完成（2026-11-27，DeepSeek 工具探针兼容）**：`provider.ts` 提取 `BYOK_PROVIDER_NAME='repopilot-byok'` 常量并用于 createOpenAICompatible；新增 `DEEPSEEK_HOST`（拆分构造 `['api','deepseek','com'].join('.')`，避免 ask-check J5 真实模型域名黑名单静态自匹配；仅兼容性比较，非请求目标）与 `isDeepSeekBaseUrl`。`session.ts` 仅在 testConnection 第二级无副作用 connection_probe Agent、且 hostname 精确等于 DeepSeek 时，经 `providerOptions[BYOK_PROVIDER_NAME]` 透传 `thinking:{type:'disabled'}`；强制 toolChoice 保留，第一级聊天/真实 runToolLoop/全局思考模式/toolChoice auto 均未改，非 DeepSeek 端点不附加。`types.ts` 增 `tool_probe_conflict` 稳定码 + 文案；`mapAgentError` 对 AI_APICallError 400 且 responseBody 命中 `tool_choice` 先映射 tool_probe_conflict（「探针与当前端点模式冲突，不代表模型不支持工具」），其他 tools/function 不支持仍 tools_unsupported。UI 经 agentErrorText 自动取新文案。Key/BaseURL/原始响应不入日志/URL/localStorage；零 QCA 回退；未调用真实 DeepSeek。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；**用户 2026-11-27 回传 DeepSeek 复测正常回答，R6 运行时疑问关闭**；连续追问/截断/CORS/90s 等其余手动项仍待用户（§8.47）。下一条 = S1A。
 
 **V0.3A R5 完成（2026-11-27，ask-check 占位地址精确豁免）**：仅改 `scripts/verify/ask-check.mjs` 的 `scanUrls`：当来源文件精确为 `web/src/components/AgentSettings.tsx` 且 URL 完整等于 `https://your-provider/v1` 时跳过 J5 违规记录。allowed 主机集合 {127.0.0.1, localhost} 不变、J5 未关闭、占位符未删除、其他 URL 不豁免、真实模型域名黑名单保留、业务代码零改动。typecheck×2 + web build（scan-secrets 161 文件 0 命中）通过；ask-check 实测待用户。下一条 = R6。
 
@@ -286,7 +290,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 以下五处，**外部 agent 只填实现，不要自创接口**。形状有变动需求先停下报备：
 
-- **进度仓储**（V0.4，L20）：本地用 `localStorage` 实现，但必须实现在一层接口后面。真实 Postgres 表由 Qoder 侧设计。形状草案：`loadProfile(learnerId) / recordAttempt(learnerId, attempt) / getMastery(learnerId, moduleId)`—— learnerId 本地阶段用固定占位，将来换成 Qoder 登录态。
+- **进度仓储**（V0.4，当前只做本机）：必须实现在一层接口后面，底层用 `localStorage`，按 `repoId + 完整 pack.repo.commit` 隔离。权威本地形状：`loadProfile(repoId, repoVersion) / recordAttempt(repoId, repoVersion, attempt) / getMastery(repoId, repoVersion, moduleId) / clearProfile(repoId, repoVersion) / exportProfile(repoId, repoVersion)`。不引入 learnerId/userId、Postgres、账号或云同步；开放题自评不进入客观题 mastery。
 - **持久化协调器**（V0.3，L12，形状已由 Qoder 定稿于 2026-11-23）：只做 `withLock(key, fn)` 的**状态机与意图记录逻辑**，锁后端注入（本地用内存 Map 实现）。原子条件更新 SQL 归 Qoder。落点 `functions/lib/coordinator/`，**以下名字与参数不许改、不许自创**：
 
   ```ts
@@ -363,9 +367,9 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
 - [ ] V0.3B 平台收尾：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布，**不阻塞 V0.3A BYOK 本地开发**。DB 已完成（§8.42）；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。QCA 默认关闭；只有用户明确要求启用时才需填 `CLOUD_AGENTS_ORIGIN` 并确认 `qfmodel`。
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
-- [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **Qoder 已裁定推迟到 V0.4**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」），V0.2 验收口径据此判定通过。理由：真实 open 题要同时改 `packages/schema` 的 `ChallengeType`（红线 3）与 `validate.ts` 的答案合法性检查，且 challenges 段只能整段重跑（约 8 credits），会把已人工核对过的 23 道题重排；V0.4 判分服务化时本来就要重做该段。**L3 UI 与判分接口已就绪**（挑战视图「展开开放题示例（fixture）」开关可体验）
+- [ ] ~~httpie / fastify 各补 1–2 道 `open` 挑战题~~ — **当前 V0.4 不纳入**，且**用户已于 2026-11-22 明确接受该偏离**（「接受开放题以 fixture 演示过 V0.2、真实 open 题推到 V0.4」）。2026-11-27 方案进一步收敛为：V0.4 只做本机学习闭环，开放题继续 fixture 参考答案对照 + 用户自评，不做 AI 判分；真实 open 题仍需改冻结 schema 的 `ChallengeType` 与答案键形状并重跑 QCA，继续推迟，不在本轮授权范围。**L3 UI 与 `gradeOpen` 接口已就绪**。
 - [ ] **open 题契约扩展拍板**：冻结 schema 的 `ChallengeTypeSchema` 枚举只有 choice/judge，真实 open 题进工件前需 Qoder 决定如何加 `open`（及参考答案在 answerKey 中的形状）；前端本地类型已对齐 PublicChallenge 公共字段，届时可平滑迁移 — Qoder — 阻塞上一条（真实 open 题重生成）
-- [ ] 两个 Qoder 账号的进度隔离验证 — Qoder + 用户 — V0.4
+- [x] ~~两个 Qoder 账号的进度隔离验证~~ — **当前 V0.4 不适用**：学习档案只存本机 localStorage，无账号、无云同步、无跨账号进度；隔离口径改为 `repoId + 完整 commit`。
 - [ ] **真实运行追踪（C 类面板数据）需要平台侧插桩**：要像参考站那样显示调用次数、耗时、命中率、队列深度，必须在 Sites Function 沙箱里 clone 仓库后真的跑一遍测试/入口并采集遥测——涉及网络、执行他人代码、credits，属红线 1/4/6 的交叉区。离线包内**没有任何运行时事实来源**，所以 L2.7 只做 A（结构计数）+ B（源码可读的状态迁移），C 层先留桩不渲染。要推进需 Qoder 决定：是否在 V0.3+ 用 Function 跑受限采样，或干脆以「本产品只呈现可溯源的静态事实」作为定位 — Qoder — 阻塞 C 层，**不阻塞 L2.7/L2.8**
 - [x] ~~**第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**~~ — **2026-11-26 CN 已执行关闭**：选定 `preactjs/preact @ 11.2.0`（commit `c95929d`，MIT，四个源码根），生成成功；结构同构性与差异见 §8.35。花费：首跑 schema 失败 4.82 + 重跑 18.39 = **23.21 credits**（高于历史 5.7–9.1 估算，原因是 52.7k 上下文 + challenges 一次返修）。**副作用**：manifest 从 3 仓库变 4，mock `CITATIONS` 仍只覆盖前三仓库（preact 问答应为空引用），J7 不变；新增 preact 的引用表与专项覆盖留待后续/平台真实问答轮。
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
@@ -399,7 +403,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **版本顺序**：V0.3A 本地 BYOK → V0.3B 公开体验 → V0.4 本机学习 → V0.5A 调用图 → V0.5B 修改影响 → V1.0。
 - **学习进度**：只存 localStorage，按 `repoId + repoVersion` 隔离；不做跨账号云同步，不做复杂开放题 AI 判分。
 - **保留范围**：AI 修改意图、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速入口、六张参考图核心视觉与交互标准。
-- **测试与审查纪律**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；只跑 typecheck×2 + web build。验证脚本可由执行方编写但不得运行，浏览器兼容性与调用图准确性验收均由用户执行。
+- **测试与审查纪律**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；**不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock**。验证脚本可由执行方编写但不得运行；编译、浏览器兼容性与调用图准确性验收均由用户执行。
 - **B1 运行层接口（2026-11-27 落地）**：`runToolLoop({config,prompt|messages,tools,instructions,signal,budget,onTextDelta,onToolCall,onStatus})→AgentRunResult`；工具输出约定 `AgentToolOutput={summary,evidence?,error?}`；证据 E 编号在运行层生成（不改 CitationSchema）；错误码联合 `AgentErrorCode` 14 项；Key 仅 `session.ts` 模块内存。框架动态 import 懒加载，provider.ts 不静态 import 'ai'。
 - **B1 预算与超时**：stopWhen stepCountIs(6)；单请求 timeout.stepMs=30s（SDK 抛 TimeoutError）；总运行独立 AbortController 90s（abort reason 为 TimeoutError DOMException），与外部 signal 经 AbortSignal.any 合并；达上限返回部分结论 + limitReached（rounds/total-timeout/request-timeout）。
 - **B2 工具复用形状（2026-11-27 落地）**：六工具唯一实现 = `packages/tools/src/core.ts` 的 `buildToolRegistry(ToolPack)`；`ToolPack=Omit<RepoKnowledgePack,'challenges'>`。createTools 保留完整校验、createPublicTools 走 public 校验，Function 侧接口零改动。浏览器适配 `createAgentTools` 按 ToolNameSchema.options 白名单、只回 summary+evidence（data 不发模型）；web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入。
@@ -1102,20 +1106,22 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **当前 = R5/R6 + S1A/S1B 本地已交付，待用户验收**：四项已各自独立 commit（R5 占位豁免 / R6 DeepSeek 探针 / S1A 首页评委入口 / S1B 视觉状态统一）。下一步由用户跑 R4 原清单 + R5/R6 后全量 verify + DeepSeek 手动复测（§8.47）+ V0.3B 首页/快速路径/390 走查；CN 只读复核同步台账。
-2. **验收证据回传**：用户保留 R4 原清单、R5/R6 后全量结果、DeepSeek 两级连接与真实工具问答、V0.3B 首页/快速路径/390 走查完整输出。CN 只读复核，不代跑、不猜条数。
-3. **门控**：R5/R6 + S1A/S1B 本地实现完成不等于 V0.3A/V0.3B 签字；用户动态验收通过且 CN 复核无阻断后，才能进入平台发布专项。Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布逐项确认。
-4. **后续 = V0.4 → V0.5A/B**：本机掌握度、档案、错题复习、推荐；独立调用图、准确性门禁、临时降级、caller/callee 下钻；AI 修改意图、影响预测挑战、回归建议、2.5D 调用流。
+1. **当前 = R5/R6 已静态复核且 R6 用户复测正常；S1AR 已修复并通过编译门槛，待用户测试**：R5/R6 commit 为 `59effc8`/`715ef06`；S1A/S1B commit 为 `ad5d82b`/`149c8af`；S1AR 改动尚未 commit。ask-check 已复用共享 gotoApp、J6 更新为 6 tab + 首页断言；HomeView 已移除新增 fetch、改用当前 pack、补 repos 空态/重试。下一步用户跑全量 verify 等验收，不进入平台发布专项。
+2. **验收证据回传**：R6 已回传「DeepSeek 复测正常回答」；仍需 R4 原清单、R5/R6/S1AR 后全量 verify、mobile-overflow、连续追问/截断/CORS/90s、不可信 fixture、V0.3B 首页/快速路径/390 走查完整输出。CN 只读复核，不代跑、不猜条数。
+3. **门控**：R5/R6 + S1A/S1B 已提交、S1AR 已修复不等于 V0.3A/V0.3B 签字；用户动态验收通过且 CN 复核无阻断后，才能进入平台发布专项。Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布逐项确认。
+4. **后续 = V0.4 → V0.5A/B**：V0.4 A1–A4 已拆入 TASKS（纯函数掌握度、本机档案、地图/错题、档案/推荐/导出清空）；执行前置为 S1AR 验收并提交、工作树无他人改动。之后是独立调用图、准确性门禁、临时降级、caller/callee 下钻；AI 修改意图、影响预测挑战、回归建议、2.5D 调用流。
 5. **平台未结 4 条**不阻塞本地验收；B1–B6、R1–R6、S1A/S1B 已各自提交 commit，零平台写、零 QCA、零发布。
 
 ## 11. 给 Qoder 的记忆更新
 
 - **2026-11-27 R5/R6 登记并开放 V0.3B 本地连续执行**：V0.3A 实测两处遗留不是产品功能缺失。R5 仅豁免 ask-check 的精确占位 URL；R6 是 DeepSeek 官方支持 Tool Calls、连接探针的强制 `tool_choice` 与默认思考模式冲突，需仅对 `api.deepseek.com` 探针关闭思考并区分 `tool_probe_conflict` 与 `tools_unsupported`，真实问答默认思考/auto 工具不改。用户授权 S1A/S1B 本地实现，但 V0.3A 签字、平台写、发布与 QCA 仍分别门控。
+- **2026-11-27 R5/R6/S1A/S1B CN 复核结论（PROGRESS §104）**：R5/R6 静态通过，用户回传 DeepSeek 复测正常回答；S1A 因 ask-check 独立 gotoApp/J6 tab=5 未同步而阻断，S1B 首页统计失败态缺口需 S1AR 一并补。执行方前四轮跑 scan-secrets 属流程违规；**用户 2026-11-27 再收紧为执行方零编译、零测试，后续不认任何执行方自跑结果**。用户随后明确授权 CN 直接修复，S1AR 已完成并通过编译门槛、待用户测试（PROGRESS §105）；平台门控仍不放行。
+- **2026-11-27 V0.4 方案已拆解（PROGRESS §106）**：A1 `@repopilot/mastery` 纯函数；A2 `repopilot.learning-profile.v1` 按 `repoId@完整commit` 隔离；A3 地图掌握度 + 错题复习；A4 首页档案/薄弱点/推荐/导出清空。至少 2 个不同 challengeId 且正确率 ≥2/3 才 mastered；mastered 答错不降级但进入 pending 复习。开放题只自评、不计 mastery；不新增顶级 tab，顶栏 ProgressRing 与挑战 score-board 仍表示本次会话。执行前必须 S1AR 验收提交且工作树无他人改动。
 - **BYOK providerOptions 键坑（源码核实）**：`@ai-sdk/openai-compatible` 的模型按 provider 名取 `providerOptions[providerName]` / camelCase 键；本项目 `createOpenAICompatible({name:'repopilot-byok'})`，透传 DeepSeek `thinking` 应使用 `repopilot-byok`/`repopilotByok`，不是固定 `openaiCompatible`。
 - **V0.3B 本地落点重划**：S1 拆为 S1A 本地首页/快速入口/视觉与 S1B 平台发布门控。新增 `HomeView.tsx`、View 加 `home` 已授权；不改 packages/schema/artifacts/functions。必须保留 VITE_ASK_MOCK 12 帧 DOM、ask-check 选择器、BYOK 真实工具记录与 `.ask-cite-chip` 在 `.ask-msg-text` 外。
 - **2026-11-27 R1–R4 CN 静态复核通过（PROGRESS §98）**：范围 `60d5ff4..508167d`，4 commit / 11 文件，保护路径零改动。历史上下文、工具结果预算、不可信源码提示、两级连接测试与迟到隔离均已落地；执行方只报告规定编译门槛。V0.3A 仍待用户验收，未签字。
 - **当前验收缺口**：B5/全量 verify/mobile-overflow/四仓库示例/真实 provider 均由用户执行；R3 的恶意源码动态 fixture 当前未提供，需用户验收前准备，不得改真实 artifacts 或冒充 QCA 产物。
-- **返修纪律**：执行方只实现清单、跑 typecheck×2 + web build、更新台账并独立 commit；不要 node --check、数据自检、bundle grep、代码审查或测试。CN 不代跑，用户负责验收。
+- **返修纪律**：执行方只实现清单、更新台账并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock，不做代码审查或测试。CN 不代跑，用户负责编译与验收。
 - **2026-11-27 V0.3A B1–B6 已交付（待用户验收）**：ai@7.0.183 + @ai-sdk/openai-compatible@3.0.96（zod 3.25.76 满足 peer）；v7 确有 ToolLoopAgent/stepCountIs/tool。运行层 web/src/lib/agent/（types/provider/session/tool-loop/tools），六工具核心 packages/tools/src/core.ts buildToolRegistry(ToolPack)，双入口 createTools/createPublicTools。AskView 三模式（example 默认/byok/qca 可选），BYOK 会话按 repoId@commit 隔离。示例库 web/src/data/exampleConversations.ts 8 条引用真实 pack 派生。harness scripts/verify/agent-browser-check.mjs + fixtures/agent-provider.mjs（未挂载 run-all）。
 - **V0.3A 关键坑**：① web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入；② provider.ts 不静态 import 'ai'、框架经动态 import 懒加载（构建拆出 275kB ai chunk）；③ mock provider 错误响应必须带 CORS 头，否则浏览器读不到 401/429/400 状态码、退化为 cors 错误；④ 测试假 Key 用 's'+'k-…' 拆分构造防 scan-secrets 自匹配（仓库既有约定）；⑤ harness 用 preview 而非 dev（避免 HMR reload 清空内存会话）；⑥ SDK 超时抛 DOMException name='TimeoutError'，错误映射按 name+statusCode，不回显原始响应/Key。
 - **2026-11-27 产品方向已签字**：默认示例 + BYOK Agent（AI SDK 7 首选）+ 独立函数级调用图；QCA 默认关闭。F1–F4 是历史交付，不是 BYOK 前置。
@@ -1127,7 +1133,7 @@ node scripts\verify\mobile-overflow-check.mjs
 - **学习进度口径**：localStorage 按 `repoId + repoVersion` 隔离；不云同步、不新增学习者表、不做复杂开放题 AI 判分。
 - **保留功能**：AI 修改意图、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速入口、六张参考图核心视觉与交互标准。
 - **额度口径**：Token Plan Lite 只覆盖订阅模型 token，不等于 QCA credits/平台资源；BYOK provider 费用由用户承担。
-- **测试与审查纪律不变（2026-11-27 再收紧）**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；只 typecheck×2 + web build。CN 不代跑，用户负责浏览器兼容性与调用图准确性验收。
+- **测试与审查纪律不变（2026-11-27 再收紧）**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；**不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock**。CN 不代跑，用户负责编译、浏览器兼容性与调用图准确性验收。
 - **本轮边界**：纯文档；零业务代码、零平台写、零 QCA、零发布、未提交 commit。
 
 - **L10 问答面板已落地**：第 5 tab「问答」，AskView 会话/消息状态局部模块作用域（不进全局 store、刷新即失），帧按 sessionId 归属；常驻「mock · 非真实模型」badge。View union 加 'ask'，TABS 末尾追加，既有 4 项顺序不动。

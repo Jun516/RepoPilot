@@ -36,7 +36,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { ROOT, launch, newPage, clickTab, createReporter, enterTour, exitTour, sleep, shot, switchRepo } from './lib.mjs'
+import { ROOT, launch, newPage, clickTab, createReporter, enterTour, exitTour, gotoApp, sleep, shot, switchRepo } from './lib.mjs'
 import { FRAMES, CITATIONS } from '../mock-sse.mjs'
 import { checkCitation } from '../../packages/evidence/src/index.ts'
 
@@ -138,10 +138,6 @@ function assertClean(label, c) {
 }
 
 // ---------- 页面操作 ----------
-async function gotoApp(page) {
-  await page.goto(`${APP}/`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('.module-node', { timeout: 20000 })
-}
 const openAsk = async (page) => {
   await clickTab(page, '问答')
   await page.waitForSelector('.ask-view', { timeout: 10000 })
@@ -406,7 +402,10 @@ try {
   // ===== J6 · 非回退 =====
   col.phase = 'J6'
   const pack = await (await fetch(`${APP}/data/zustand/pack.json`)).json()
-  r.ok('J6 tab 总数 = 5（既有 4 项 + 问答）', await page.$$eval('.tab', (els) => els.length) === 5)
+  r.ok('J6 tab 总数 = 6（首页 + 既有 4 项 + 问答）', await page.$$eval('.tab', (els) => els.length) === 6)
+  await clickTab(page, '首页')
+  await page.waitForSelector('.home-view', { timeout: 10000 })
+  r.ok('J6 首页可进入', await page.$('.home-view') !== null)
   await clickTab(page, '学习地图')
   await page.waitForSelector('.module-node', { timeout: 10000 })
   r.ok('J6 学习地图可切换', true)
@@ -525,7 +524,7 @@ try {
   mcol.phase = 'mobile'
   await gotoApp(mob.page)
   const ovMap = await mob.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
-  r.ok('390 地图视图无横向溢出（5 tab）', ovMap.sw <= ovMap.iw + 1, `${ovMap.sw}/${ovMap.iw}`)
+  r.ok('390 地图视图无横向溢出（6 tab）', ovMap.sw <= ovMap.iw + 1, `${ovMap.sw}/${ovMap.iw}`)
   await openAsk(mob.page)
   const badgeMob = await mob.page.evaluate(() => {
     const el = document.querySelector('.ask-mock-badge')

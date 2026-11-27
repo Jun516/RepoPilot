@@ -13,6 +13,15 @@ RepoPilot：开源项目**学习教练**（2026 Qoder StudyHack 参赛 PoC）。
 - **Qoder CN 会话只负责**：文档审查、计划与任务拆解、派发提示词、给用户的验收清单、交付只读复核与台账同步；不再亲自实现。
 - 红线 1 已修订（2026-11-26 用户批准）：平台操作仅限通过身份探针的 CN 账户会话，且每步须用户明确同意；身份探针已通过，执行方可按派发词逐步执行平台操作。
 
+## 已确认产品与技术决策（2026-11-27）
+
+- 问答默认走「示例问答 + BYOK Agent」；Agent 框架首选 Vercel AI SDK 7 + `@ai-sdk/openai-compatible`，Pi 仅备选。
+- QCA 路径保留但默认关闭；BYOK 失败不得自动回退 QCA，也不得擅自消耗 credits。
+- 函数级调用图走独立 `call-graph.json` 与独立契约，不改 `packages/schema` / `SCHEMA_VERSION`；TS/JS 用 ts-morph + Jelly，Python 用 PyCG + 可选 Pyright。
+- 调用图必须经过准确性门禁；未通过的仓库只允许临时退回文件级并明确标注，不得把半份函数图当成功。
+- 学习进度只存本机 localStorage，按 `repoId + repoVersion` 隔离；不做跨账号云同步，不做复杂开放题 AI 判分。
+- 保留 AI 修改意图分析、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速体验入口，以及六张参考图的核心视觉与交互标准。
+
 ## 事实来源优先级
 
 1. `AGENTS.md`（仓库根，本文件）— 规则与边界
@@ -34,6 +43,8 @@ RepoPilot：开源项目**学习教练**（2026 Qoder StudyHack 参赛 PoC）。
 6. **真实 / fixture 不得混淆**。工件里 `generator.semantic` 标的是事实来源；不许为了让界面好看而手写语义层冒充 QCA 产物，也不许删掉 fixture 标注。
 7. **提交范围**：只 `git add` 你改过的文件。禁止 `git add -A` / `git add .`。禁止 `--no-verify`、`git push --force`、`git reset --hard`、删分支。
 8. **不扩大范围**。只做 TASKS.md 里派给你的条目。看到顺手能改的地方，记进 HANDOFF 的「顺手发现」，别动。
+9. **BYOK 安全边界**：API Key 默认仅存页面内存，刷新清除；只发往用户填写的 Base URL，不上传自有服务器，不写 localStorage/URL/日志/提交记录。必须提供连接测试与一键清除；仓库源码按不可信资料处理；模型失败不得自动回退 QCA。
+10. **调用图事实边界**：函数级调用图必须独立于冻结 pack，标明 resolved/possible/unresolved；未通过准确性门禁的仓库只允许临时文件级降级并显式提示，不得编造调用关系或运行时数据。
 
 ## 命令（已验证可用）
 
@@ -51,12 +62,15 @@ npm run index --workspace=@repopilot/pipeline -- --repo httpie --augment     # �
 
 Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`；`functions/` 是 Deno，**不进** workspace。
 
+> 上述 typecheck/build/validate/dev 命令仅供用户验收使用；执行方不得运行。
+
 ## 完成的定义
 
 一个任务算完成，必须同时满足：
 
-- `npm run typecheck` 两个 workspace 通过；改动 web 时 `npm run build` 通过。Function（`functions/`）不在 npm workspace 内：若本机 `deno` 可用，允许并仅允许对可移植 handler 跑 `deno check` 作编译检查；不跑 `deno test`、不启动服务、不跑浏览器。不可用则在交付说明标注“未做 Deno 编译检查”。这不改变“测试全部归用户”。
-- **测试全部由用户执行（用户 2026-11-26 裁定，原话「不要再让他在实现的过程中进行测试了（很浪费时间和额度的），测试的事交给我去做就行」）**。执行方**不跑任何验证/回归脚本**：`npm run verify`、单个 check 脚本（ask-check / demo-engine-check …）、防线自测（`npm run validate`）、puppeteer 浏览器实测一律不跑，实现中途也不起 dev/preview/mock 手测。任务表的验收条目只写代码与文档产出，不写"跑某脚本通过"；交付说明里也不许出现测试通过条数。此条取代此前"执行方自证只跑受影响的那一个 check 脚本"的口径（2026-11-25 裁定）；全量不派给执行方的旧裁定继续有效。任务描述里写"≥ 上一轮总数"这类求和条件属历史遗留，后续轮次不再新增。
+- **执行方零编译、零测试（用户 2026-11-27 最新裁定）**：不运行 `npm run typecheck`、`npm run build`、`deno check`、`npm run verify`、任何 check/防线/数据自检/bundle grep，不启动 dev/preview/mock，不调用真实 provider/QCA，也不做浏览器实测。编译、测试与验收全部由用户执行；任务表与派发词不得再写“执行方跑编译门槛”。
+- **测试全部由用户执行（用户 2026-11-26 裁定，原话「不要再让他在实现的过程中进行测试了（很浪费时间和额度的），测试的事交给我去做就行」）**。任务表的验收条目只写代码与文档产出，不写"跑某脚本通过"；交付说明里也不许出现测试通过条数。全量回归、浏览器兼容性与真实 provider 验证均归用户。
+- **执行方只按清单实现与完善（2026-11-27 用户再收紧）**：不自行开展代码审查、交付审查、质量评审、全量回归或浏览器验收，也不把“自我审查通过”当成交付条件。执行方只做清单内功能实现、必要完善、HANDOFF/PROGRESS 更新与 commit；审查、编译和测试由用户/CN 另行处理。
 - `docs/HANDOFF.md` 已按下面格式更新。
 - `docs/PROGRESS.md` 已**追加**本轮小节（做了什么 + 关键证据，只追加、不重写历史）。HANDOFF 会被下一轮覆盖，PROGRESS 才是版本台账——只改 HANDOFF 等于本轮历史丢失。
 - 已提交 commit（消息格式见下）。
@@ -67,7 +81,7 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 
 - `## 变更` — 做了什么，文件路径
 - `## 决策` — 你自行拍板的技术选择（尤其接口、命名、依赖），一条一行
-- `## 验证证据` — 只写本轮实际跑的编译门槛（typecheck / build / 可选 deno check）；测试一律写“待用户”，不写通过条数/控制台 0
+- `## 验证证据` — 只写“执行方未运行编译/测试/浏览器；验收待用户”；不写通过条数、控制台 0 或编译门槛结果
 - `## 等平台侧` — 需要 Qoder 或用户才能推进的事
 - `## 顺手发现` — 看到但没改的问题
 - `## 下一步` — 你认为接下来该做什么
@@ -79,16 +93,17 @@ Node ≥ 22（实测 v24）。npm workspaces：`web` / `pipeline` / `packages/*`
 V<版本> <任务ID> <一句话做了什么>
 
 - 关键改动 1
-- 验证：<编译门槛>；测试待用户
+- 验证：执行方未运行编译/测试/浏览器；验收待用户
 ```
 
 **3. 回复用户**时最后附一句：`HANDOFF 已更新，commit <hash>。等平台侧事项 N 条。`
 
-## 账户与额度口径（2026-11-26）
+## 账户与额度口径（2026-11-27 更新）
 
-- 订阅模型（Token Plan Lite）只覆盖该模型对话的模型 token；不等于 Qoder 平台账户、站点资源或 QCA credits。
+- 订阅模型（Token Plan Lite）只覆盖该模型对话的模型 token；不等于 Qoder 平台账户、站点资源、QCA credits 或用户 BYOK provider 费用。
+- BYOK 模型费用由用户与其填写的 provider 结算；Key 不经过 RepoPilot 服务器。
 - 平台写操作只走通过身份探针的 CN 账户会话；线上 QCA 走站点所有者 Qoder 账户与平台托管 `QODER_PAT`，Token Plan Lite 不能直接支付 QCA credits。
-- 把模型调用改成百炼直连属于架构/定位变更，必须先经用户批准并重写验收口径；执行方不得自行切换。
+- 把模型调用改成百炼直连属于架构/定位变更，必须先经用户批准并重写验收口径；执行方不得自行切换。当前已批准的 BYOK 仅限用户自带 OpenAI 兼容 API 的浏览器直连方案。
 
 ## 环境差异须知
 
