@@ -1678,3 +1678,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`pipeline/src/callgraph.ts`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。既有未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
 
 **下一步**：用户对 zustand/httpie/fastify/preact 分别重跑 CLI，验收身份校验、两处骨架输出和原 not-run 保护；通过后关闭 C1，再按既定路线进入 V0.5C 技术验证或另行派发 C2。
+
+## 119. V0.5A · C1R2 调用图仓库注册表身份返修（2026-11-27，Qoder CN，用户明确授权直接实现）
+
+**用户复验结果**：C1R CLI 对 zustand、fastify、preact 成功生成 `artifacts/<repo>/<commit-short>/call-graph.json` 与 `web/public/data/<repo>/call-graph.json`；三处输出均为规范 repoId、完整 commit、not-run、gate not-evaluated、零 edges，节点数分别 14/202/170。httpie 退出码 1，报 `pack.repo.name (cli) 与请求仓库 (httpie) 不一致`，未生成骨架。
+
+**根因**：应用 repoId 来自 `pipeline/src/repos.ts` 的人工注册表 key，不是 pack 的 GitHub repo name。httpie 的权威映射是 `id=httpie → github=httpie/cli`，其 pack 身份为 `owner=httpie/name=cli`；C1R 使用 `pack.repo.name === repo` 对另外三个巧合同名的仓库成立，却不能泛化到注册表。
+
+**代码改动**：只修改 `pipeline/src/callgraph.ts`：导入既有 `repoById`，先按请求 repoId 解析注册表 spec，再比较 `${pack.repo.owner}/${pack.repo.name}` 和 `spec.github`；不一致时明确报错。调用图 `repo.id` 使用 `spec.id`，commit 继续从冻结 pack 的 `repo.commit` 读取。原有 pack schema 校验、commit 长度、符号派生、contract parse、输出路径、not-run 覆盖保护和不联网/QCA/`.env` 边界保持不变。
+
+**范围与静态核对**：未新增 `httpie=cli` 等仓库特判，未修改 `packages/callgraph`、冻结 `packages/schema`/`SCHEMA_VERSION`、既有 pack/artifacts、functions、`pipeline/.env` 或依赖；未实现 C2 analyzer、未生成真实 edges、未调用 QCA/平台/provider。定向 diff 与 Read 确认身份逻辑现依赖注册表并写出 `spec.id`；这只是源码证据，不是运行时通过结果。
+
+**验证边界**：CN 未运行 callgraph CLI、typecheck、build、verify、check、防线、数据自检、bundle grep、dev/preview/mock 或浏览器。C1R2 状态为代码返修完成、用户 CLI 复验待执行；C1 尚不能签字，C2 不派发。用户已生成的六个 C1R call-graph 文件暂保持未跟踪，待 httpie 补齐并确认 C1 验收后再决定是否统一入库。
+
+**变更文件**：`pipeline/src/callgraph.ts`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。既有未跟踪 `.RepoPilot.qoder.site` 不纳入提交。
+
+**下一步**：用户复跑 httpie，建议同时复跑 zustand/fastify/preact；通过后关闭 C1，再按既定路线进入 V0.5C 技术验证或另行派发 C2。

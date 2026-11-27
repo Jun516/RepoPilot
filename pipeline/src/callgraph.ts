@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { RepoKnowledgePackSchema } from '@repopilot/schema'
+import { repoById } from './repos.ts'
 import {
   CALLGRAPH_SCHEMA_VERSION,
   CallGraphArtifactSchema,
@@ -58,8 +59,10 @@ async function main(): Promise<void> {
 
   const packPath = path.join(base, short, 'pack.json')
   const pack = RepoKnowledgePackSchema.parse(JSON.parse(await readFile(packPath, 'utf8')))
-  if (pack.repo.name !== repo) {
-    console.error(`pack.repo.name（${pack.repo.name}）与请求仓库（${repo}）不一致`)
+  const spec = repoById(repo)
+  const packGithub = `${pack.repo.owner}/${pack.repo.name}`
+  if (packGithub !== spec.github) {
+    console.error(`pack.repo.owner/name（${packGithub}）与仓库注册表（${spec.id} → ${spec.github}）不一致`)
     process.exit(1)
   }
   const commit = pack.repo.commit
@@ -113,7 +116,7 @@ async function main(): Promise<void> {
 
   const artifact: CallGraphArtifact = {
     schemaVersion: CALLGRAPH_SCHEMA_VERSION,
-    repo: { id: pack.repo.name, commit },
+    repo: { id: spec.id, commit },
     generator: { analyzers: [], configHash, generatedAt: new Date().toISOString() },
     status: 'not-run',
     nodes,
