@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-27（**V0.4 A1–A4 本地全部完成**：mastery 纯函数包 + 本机档案存储 + 地图掌握度/错题复习 + 首页档案推荐/导出/清空；停下待用户验收）。当前阶段为 **V0.4 本机学习闭环（A1–A4）**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-27（**V0.4 A1–A4 已交付，A3R 地图标签重叠已由 CN 按用户一次性授权修复并通过用户复测**：mastery 纯函数包 + 本机档案存储 + 地图掌握度/错题复习 + 首页档案推荐/导出/清空）。当前阶段为 **V0.5A/B 规划**。执行方零编译、零测试、零浏览器、零真实 provider、零平台写；编译与验收全部由用户执行。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -389,10 +389,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.4 A4 学习档案推荐导出清空**（A1/A2/A3 见 PROGRESS §108/§109/§110，S1AR 见 §105，V0.4 拆解见 §106，纪律见 §107）：
+本轮为 **V0.4 A4 学习档案推荐导出清空 + A3R 地图标签重叠定向修复**（A1/A2/A3 见 PROGRESS §108/§109/§110，S1AR 见 §105，V0.4 拆解见 §106，纪律见 §107，A3R 见 §112）：
 
 - `web/src/components/HomeView.tsx`：本机学习档案面板（统计/薄弱/推荐/导出/清空 + 无数据/仅内存/停用/全掌握状态）。
 - `web/src/styles.css`：档案面板样式 + 移动端 2 列统计。
+- `web/src/components/MapView.tsx`：A3R 将 `.node-mastery` 从独立纵向行移入既有 `.module-node-head`，保留状态圆点与文字，无档案仍显示「暂无学习数据」；作答次数改为 `title` 提示，不再增加节点高度。
+- `web/src/styles.css`：A3R 将掌握度徽标改为紧凑 `inline-flex`，节点头部保持单行并缩小 gap；删除 `.node-mastery-count`，错题复习样式不变。
 
 复用既有 selectModule/setView/clearLearningProfile（A2）；未新增 ProfileView/顶级 tab；未改 schema/SCHEMA_VERSION/artifacts/functions/.env；未新增外部依赖；导出 Blob 不发网络、不含 Key；无学习进度云端请求；未平台写、未真实 provider/QCA。执行方未运行编译/测试/浏览器。
 
@@ -1122,7 +1124,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **当前 = V0.4 A1–A4 本地已交付，待用户验收**：S1AR 已提交 `7759ea2`；A1 `f4fd35c` / A2 `dfd196c` / A3 `4197e29` / A4 见本轮 commit。下一步用户跑全量 verify + mobile-overflow + V0.4 走查（刷新保留/切仓库隔离/重试不丢错题/掌握度不降级/错题复习/推荐导出清空/双分辨率），并回传 V0.3A/V0.3B 既有验收。CN 只读复核同步台账，不代跑、不猜条数。
+1. **当前 = V0.4 A1–A4 已交付，A3R 已通过用户复测并提交本轮**：S1AR `7759ea2`；A1 `f4fd35c` / A2 `dfd196c` / A3 `4197e29` / A4 `beb5dc2`；A3R 见本轮 commit。用户实测 `layout-overlap-check.mjs` 18/18 PASS、web typecheck/build 成功（scan-secrets 166 文件 0 命中）、全量 verify 12/13（唯一失败为已接受的 `ask-check.mjs`）。用户据此授权进入 V0.5；V0.4 功能走查未单独回传，不标记完整签字。
 2. **验收证据回传**：R6 已回传「DeepSeek 复测正常回答」；仍需 R4 原清单、R5/R6/S1AR 后全量 verify、mobile-overflow、连续追问/截断/CORS/90s、不可信 fixture、V0.3B 首页/快速路径/390 走查完整输出。CN 只读复核，不代跑、不猜条数。
 3. **门控**：R5/R6 + S1A/S1B 已提交、S1AR 已修复不等于 V0.3A/V0.3B 签字；用户动态验收通过且 CN 复核无阻断后，才能进入平台发布专项。Function 草稿、Sites 写、Secret/PAT、DB、QCA、公开发布逐项确认。
 4. **后续 = V0.5A/B**：V0.4 A1–A4 本地已交付（纯函数掌握度、本机档案、地图/错题、档案/推荐/导出清空），待用户验收。之后是独立调用图、准确性门禁、临时降级、caller/callee 下钻；AI 修改意图、影响预测挑战、回归建议、2.5D 调用流。
@@ -1132,6 +1134,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 - **2026-11-27 R5/R6 登记并开放 V0.3B 本地连续执行**：V0.3A 实测两处遗留不是产品功能缺失。R5 仅豁免 ask-check 的精确占位 URL；R6 是 DeepSeek 官方支持 Tool Calls、连接探针的强制 `tool_choice` 与默认思考模式冲突，需仅对 `api.deepseek.com` 探针关闭思考并区分 `tool_probe_conflict` 与 `tools_unsupported`，真实问答默认思考/auto 工具不改。用户授权 S1A/S1B 本地实现，但 V0.3A 签字、平台写、发布与 QCA 仍分别门控。
 - **2026-11-27 R5/R6/S1A/S1B CN 复核结论（PROGRESS §104）**：R5/R6 静态通过，用户回传 DeepSeek 复测正常回答；S1A 因 ask-check 独立 gotoApp/J6 tab=5 未同步而阻断，S1B 首页统计失败态缺口需 S1AR 一并补。执行方前四轮跑 scan-secrets 属流程违规；**用户 2026-11-27 再收紧为执行方零编译、零测试，后续不认任何执行方自跑结果**。用户随后明确授权 CN 直接修复，S1AR 已完成并通过编译门槛、待用户测试（PROGRESS §105）；平台门控仍不放行。
+- **2026-11-27 V0.4 A3R 地图标签修复（PROGRESS §112）**：A3 新增独立掌握度行后，两行 tagline 节点实际高度超过 `mapLayout.ts` 的 `NODE_H + 36` 避让范围，导致 zustand/fastify 各一处边标签压节点。CN 按用户一次性授权将掌握度徽标移入既有 `.module-node-head`，作答次数改 `title`，不增加节点高度、不改布局常量或路由算法。用户复测 layout-overlap 18/18、web typecheck/build 成功、全量 verify 12/13（仅 ask-check 已知失败），并授权进入 V0.5。
 - **2026-11-27 V0.4 方案已拆解（PROGRESS §106）**：A1 `@repopilot/mastery` 纯函数；A2 `repopilot.learning-profile.v1` 按 `repoId@完整commit` 隔离；A3 地图掌握度 + 错题复习；A4 首页档案/薄弱点/推荐/导出清空。至少 2 个不同 challengeId 且正确率 ≥2/3 才 mastered；mastered 答错不降级但进入 pending 复习。开放题只自评、不计 mastery；不新增顶级 tab，顶栏 ProgressRing 与挑战 score-board 仍表示本次会话。执行前必须 S1AR 验收提交且工作树无他人改动。
 - **BYOK providerOptions 键坑（源码核实）**：`@ai-sdk/openai-compatible` 的模型按 provider 名取 `providerOptions[providerName]` / camelCase 键；本项目 `createOpenAICompatible({name:'repopilot-byok'})`，透传 DeepSeek `thinking` 应使用 `repopilot-byok`/`repopilotByok`，不是固定 `openaiCompatible`。
 - **V0.3B 本地落点重划**：S1 拆为 S1A 本地首页/快速入口/视觉与 S1B 平台发布门控。新增 `HomeView.tsx`、View 加 `home` 已授权；不改 packages/schema/artifacts/functions。必须保留 VITE_ASK_MOCK 12 帧 DOM、ask-check 选择器、BYOK 真实工具记录与 `.ask-cite-chip` 在 `.ask-msg-text` 外。

@@ -1572,3 +1572,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行编译/测试/浏览器；验收待用户。推荐可解释/导出无 Key/清空隔离/双分辨率/键盘焦点/四态待用户验收。
 
 **下一步**：V0.4 A1–A4 已全部独立 commit，停下待用户验收（全量 verify + mobile-overflow + V0.4 走查）→ CN 再复核 → 通过后进入 V0.5A/B 或平台发布专项（逐项授权）。
+
+## 112. V0.4 · A3R 地图掌握度标签重叠定向修复（2026-11-27，CN 按用户一次性授权直接实现）
+
+**用户实测**：V0.4 全量 verify 中 `layout-overlap-check.mjs` 16/18，新增两处失败：zustand「类型依赖」标签压 `immer-middleware`，fastify「按 schema 输出」标签压 `server-binding`；其余 11 个脚本 PASS，`ask-check.mjs` 为已接受旧失败。
+
+**根因**：A3 在 `module-node-tag` 与 `module-node-foot` 之间新增独立 `.node-mastery` 行，使两行 tagline 节点实际高度超过 `mapLayout.ts` 为边标签预留的 `NODE_H + 36 = 160px` 避让范围。
+
+**修复**：`MapView.tsx` 将掌握度徽标移入既有 `.module-node-head`，保留圆点、状态文字与无档案文案；作答次数由可见 span 改为 `title` 提示，不再新增纵向行。`styles.css` 将徽标改为紧凑 `inline-flex`、头部保持单行并缩小 gap，删除 `.node-mastery-count`；错题复习样式不变。未改 `NODE_H/ROW_H/BAND_PAD/BAND_GAP` 或边标签路由算法。
+
+**边界**：仅改 MapView.tsx、styles.css 与交接台账；未改 schema/artifacts/functions/.env，未新增依赖、网络、平台写、真实 provider/QCA。执行方/CN 均未运行编译、测试或浏览器；验收待用户。
+
+**用户复测**：`node scripts\verify\layout-overlap-check.mjs` 18/18 PASS（zustand/httpie/fastify 标签压节点均为 0，httpie 移动端 390/390 无溢出）；`npm run typecheck --workspace=@repopilot/web` 与 `npm run build --workspace=@repopilot/web` 成功，build 附带 scan-secrets 166 文件 0 命中；全量 `npm run verify` 12/13，唯一失败为已接受的 `ask-check.mjs`。用户据此授权提交 A3R 并进入 V0.5。
+
+**下一步**：提交 A3R 与台账，然后进入 V0.5A/B 规划。V0.4 功能走查未单独回传，不据此标记完整签字；`ask-check.mjs` 保留为发布前必须收口的已知问题。

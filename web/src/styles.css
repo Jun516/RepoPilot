@@ -265,7 +265,7 @@ input, select { font-family: inherit; }
   border-left-color: var(--layer-color, var(--honey));
   box-shadow: 0 0 0 3px rgba(232, 147, 12, 0.25), var(--shadow-2);
 }
-.module-node-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.module-node-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
 .layer-chip {
   font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
   padding: 2px 8px; border-radius: 999px;
@@ -1062,13 +1062,12 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 }
 
 /* ============ 地图掌握度与错题复习（V0.4 A3） ============ */
-.node-mastery { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 10.5px; color: var(--ink-3); }
-.node-mastery-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; background: var(--line-strong); }
+.node-mastery { display: inline-flex; align-items: center; gap: 4px; flex: none; white-space: nowrap; font-size: 9.5px; line-height: 1.2; color: var(--ink-3); }
+.node-mastery-dot { width: 7px; height: 7px; border-radius: 999px; flex: none; background: var(--line-strong); }
 .node-mastery.state-learning { color: var(--honey-deep); }
 .node-mastery.state-learning .node-mastery-dot { background: var(--honey); }
 .node-mastery.state-mastered { color: var(--green); }
 .node-mastery.state-mastered .node-mastery-dot { background: var(--green); }
-.node-mastery-count { margin-left: auto; font-family: var(--font-mono); color: var(--ink-3); }
 .legend-mastery { width: 12px; height: 12px; border-radius: 999px; flex: none; background: var(--line-strong); }
 .legend-mastery.state-learning { background: var(--honey); }
 .legend-mastery.state-mastered { background: var(--green); }

@@ -81,6 +81,13 @@ const ModuleNode = memo(({ data }: NodeProps<ModuleNodeData>) => {
       <Handle id="t-right" type="target" position={Position.Right} />
       <div className="module-node-head">
         <span className="layer-chip">{meta.label}</span>
+        <span
+          className={`node-mastery state-${data.mastery ? data.mastery.state : 'none'}`}
+          title={data.mastery ? `${MASTERY_LABEL[data.mastery.state]} · ${data.mastery.attempts} 次作答` : '暂无学习数据'}
+        >
+          <span className="node-mastery-dot" aria-hidden />
+          <span>{data.mastery ? MASTERY_LABEL[data.mastery.state] : '暂无学习数据'}</span>
+        </span>
         {data.step !== null && <span className="node-step-badge">{data.step}</span>}
         {data.challengeTotal > 0 && (
           <span className={`node-challenge-count${done ? ' done' : ''}`} title="挑战答对 / 总数">
@@ -91,13 +98,6 @@ const ModuleNode = memo(({ data }: NodeProps<ModuleNodeData>) => {
       </div>
       <div className="module-node-name">{data.module.name}</div>
       <div className="module-node-tag">{data.module.tagline}</div>
-      <div className={`node-mastery state-${data.mastery ? data.mastery.state : 'none'}`}>
-        <span className="node-mastery-dot" aria-hidden />
-        <span>{data.mastery ? MASTERY_LABEL[data.mastery.state] : '暂无学习数据'}</span>
-        {data.mastery && data.mastery.attempts > 0 && (
-          <span className="node-mastery-count">{data.mastery.attempts} 次作答</span>
-        )}
-      </div>
       <div className="module-node-foot">
         <span className="node-entry">{data.module.entry.path.replace('src/', '')}</span>
         <span className="node-symbols">{data.symbolCount} 符号</span>
