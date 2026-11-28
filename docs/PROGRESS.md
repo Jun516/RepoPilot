@@ -1806,3 +1806,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **同步范围**：`docs/HANDOFF.md` 更新顶部快照、§1、§6、§8.51、§9、§10、§11；`TASKS.md` 更新顶部阶段与第一批 3 条目；`docs/ROADMAP.md` 与 `docs/ARCHITECTURE.md` 更新验证进度表。§124 及以前历史不重写。本轮零业务代码、零依赖、零 schema、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续排除在提交外。
 
 **下一步**：交付并执行第一批 3 第二段——从同一 pack 构造候选 `RepoAnalysisArtifact`，逐字段比较两种入口的公共视图，再单独注入候选语义工件验证能力独立解锁；第二段结果未回传前不进入后续验证或实现派发。
+
+## 126. V0.5C · 第一批 3 第二段验证脚本准备与契约歧义登记（2026-11-28，Qoder CN，纯文档轮）
+
+**第二段设计**：脚本仍只读四个本地 pack，在内存中构造候选 `RepoAnalysisArtifact`。pack 入口与 analysis 入口分别提取身份和结构字段，再进入同一个确定性结构视图构造函数；逐字段比较 identity/files/symbols/depEdges/source/groups/graph 与八项结构能力，不把 provenance 或语义能力差异误判为结构不一致。analysis 入口基态不开放语义卡和挑战；随后分别注入仅知识卡、知识卡+挑战、门禁失败、版本不匹配、analysisHash 不匹配的候选语义工件，验证功能独立解锁/失败/锁定，并确认所有注入都不改变结构字段与 not-run 函数图锁定。
+
+**fixture 边界**：语义注入只在内存构造显式 `fixture:true` 的候选模块和挑战，不调用 provider、不写 IndexedDB、不冒充真实 BYOK 生成；`provenance.kind='byok'` 仅用于检验候选契约字段适配，脚本输出同时保留候选 fixture 标记。该段只验证状态适配，不验证语义内容质量。
+
+**发现的契约歧义**：`docs/ARCHITECTURE.md:418` 的 `source` 是来源元数据，`:421` 的 `source` 又是源码文本映射，同一 JSON 对象无法同时使用两种形状。脚本临时以 `sourceMeta` 指代元数据、`source` 指代源码映射；这是测试脚手架消歧，不是正式命名批准。C-B1 编写独立契约前须由用户/CN 确认该字段名。
+
+**本轮范围**：仅更新 `docs/HANDOFF.md` 与本节；零业务代码、零 schema、零依赖、零平台写、零 QCA。CN 未运行编译/测试/浏览器，第二段脚本由用户执行。`.RepoPilot.qoder.site` 继续排除在提交外。

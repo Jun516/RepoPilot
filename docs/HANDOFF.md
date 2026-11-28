@@ -1217,7 +1217,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **通过判据**：四仓库 deterministic=true、structureOnly=true、notRunLocked=true；路径/行界/引用错误均为 0；能力状态与 provenance 逐仓库可解释。任一布尔为 false 或错误非 0，先贴完整输出，不进入第二段。
 
-**下一段（脚本随本轮回复交付，结果待回传）**：从同一 pack 构造候选 `RepoAnalysisArtifact`，与 pack 适配结果按公共字段逐条比对，验证两种入口能收敛到同一视图，再单独注入语义工件测试能力独立解锁。第二段通过前不宣称统一适配整体完成。
+**下一段（脚本随本轮回复交付，结果待回传）**：从同一 pack 构造候选 `RepoAnalysisArtifact`，与 pack 适配结果按公共字段逐条比对，验证两种入口能收敛到同一视图，再单独注入语义工件测试能力独立解锁。第二段通过前不宣称统一适配整体完成。候选脚本用 `sourceMeta` 暂时承载架构草案中与源码映射同名的 `source` 元数据；该命名只是测试脚手架消歧，不是正式契约裁定。
 
 
 ## 9. 顺手发现
@@ -1233,6 +1233,7 @@ node scripts\verify\mobile-overflow-check.mjs
 - **fastify 的源码体量是 zustand 的 6.8 倍**（2256KB vs 330KB，305 vs 51 文件）：免费结构模式若默认全量拉取，fastify/preact 的首次导入体验会明显慢于演示仓库。建议 C-R2 把「先拉 scope 内、scope 外按需」作为默认，而不是先做完缓存再说。
 - **`git/blobs` 的 base64 体积约为原文 1.33 倍**（2026-11-27 由 `rawLen===apiLen` 与两种传输形态推得）：即便 raw 不受 CORS 限制，也不该退回 blobs 通道做全量导入，否则同一份源码多消耗约 1/3 流量和一次解码。
 - **V0.5C 剩余未实测项（2026-11-28 更新）**：GitHub 获取与 Worker/WASM 已实测通过；第一批 3 首段（四 pack 确定性映射、结构-only 负例、not-run 锁定、完整性诊断）已通过，**第二段两种入口公共视图收敛与语义独立解锁待回传**；仍未经过运行时验证的是真实 50,000 行内存/IndexedDB 配额、生产 WASM 路径、TSX/JSX、`DemoScene` 生成契约与调用图浏览器适配。不得把首段通过或脚本交付当成整体运行时通过。
+- **`RepoAnalysisArtifact` 草案的 `source` 同名字段冲突（2026-11-28 第二段脚本准备时发现，本轮不裁定）**：`docs/ARCHITECTURE.md:418` 把 `source` 定义为 `{provider,license,language,scopeRoot}`，`:421` 又列出 `files/symbols/depEdges/source` 表示源码映射，同一 JSON 对象不能同时承载两种形状。第二段脚本临时用 `sourceMeta` 承载元数据、`source` 承载源码文本，只验证两种入口的公共结构字段；正式 C-B1 契约编写前必须确认命名，不得把脚本中的临时名当已批准接口。
 - **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
 - **`ask-check.mjs` 仍是已接受的已知失败**：V0.4 用户全量 verify 为 12/13，发布前仍需收口；本轮未修复。
