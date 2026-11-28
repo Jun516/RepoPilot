@@ -2298,3 +2298,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`packages/repository/src/adapter.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改冻结 schema、pack 工件、分析器、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复预置仓库加载阻断，不构成 C-G1 验收通过；用户刷新页面后继续既定 C-G1 走查。
+
+## 170. V0.5C · C-G1R5 修复语义生成错误透传（2026-11-28，Qoder CN）
+
+**用户证据**：maplemem 配置 DeepSeek 后普通聊天与工具调用两级连接测试均通过，但语义生成在 2 次请求后失败，界面只显示“生成流程失败”，无法判断是供应商 400、上下文/输出限制、端点参数还是本地缓存异常。
+
+**根因与修复**：`orchestrator.ts` 普通批次分支在 `response.error` 时只设置 `stopReason` 后 break，漏赋 `error`，导致供应商错误丢失；外层 catch 又把所有本地异常统一改成“生成流程失败”。现已在两个批次分支透传供应商错误，进度区显示稳定错误码，本地异常保留有界消息（最多 240 字符）。`requestGenerationBatch` 已捕获 provider 原始错误，因此 catch 只承载本地/门禁/存储异常；UI 不回显原始响应体、请求头或 Key。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`web/src/components/GenerationView.tsx`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改模型配置、提示词、预算、缓存键、schema、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本轮只恢复错误可诊断性，不构成 C-G1 验收通过，也不判定 maplemem 的具体供应商根因；用户刷新后重试，按页面显示的错误码与消息继续定位。

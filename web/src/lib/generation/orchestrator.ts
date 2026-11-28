@@ -325,7 +325,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       } else {
         const response = await runBatch(batch)
         if (stopReason) break
-        if (response?.error) { stopReason = response.error.code === 'timeout' ? 'request-timeout' : 'failed'; break }
+        if (response?.error) { error = response.error; stopReason = response.error.code === 'timeout' ? 'request-timeout' : 'failed'; break }
         raw = response?.value
         applied = Boolean(raw) && applyBatch(batch, raw)
         if (applied) await putGenerationBatch(batch.cacheKey, raw)
@@ -343,9 +343,13 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     if (!stopReason) stopReason = 'completed'
   } catch (cause) {
     stopReason = 'failed'
-    error = cause instanceof Error && cause.message === 'Failed to fetch'
-      ? { code: 'cors', message: '浏览器无法直连该服务。' }
-      : { code: 'unknown', message: '生成流程失败。' }
+    if (cause instanceof Error && cause.message === 'Failed to fetch') {
+      error = { code: 'cors', message: '浏览器无法直连该服务。' }
+    } else if (cause instanceof Error && cause.message.trim()) {
+      error = { code: 'unknown', message: `生成流程失败：${cause.message.slice(0, 240)}` }
+    } else {
+      error = { code: 'unknown', message: '生成流程失败。' }
+    }
   }
   return finish()
 }

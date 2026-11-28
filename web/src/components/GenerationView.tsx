@@ -192,7 +192,7 @@ export function GenerationView() {
         <div className="generation-usage"><span>请求 {progress.usage.requests}</span><span>耗时 {(progress.usage.durationMs / 1000).toFixed(1)} 秒</span><span>供应商输入 {usageText(progress.usage.providerInputTokens)}</span><span>供应商输出 {usageText(progress.usage.providerOutputTokens)}</span><span>供应商总计 {usageText(progress.usage.providerTotalTokens)}</span></div>
         <p className="generation-hint">本地字符估算：输入 {progress.usage.estimatedInputTokens.toLocaleString()} / 输出 {progress.usage.estimatedOutputTokens.toLocaleString()}；供应商未报告用量时显示“未知”，不按字符伪造。</p>
         {progress.usage.stopReason && <p>停止原因：{progress.usage.stopReason}</p>}
-        {progress.error && <p className="agent-field-error">{progress.error.message}</p>}
+        {progress.error && <p className="agent-field-error">{progress.error.code} · {progress.error.message}</p>}
       </section>}
       {semanticLayer && <section className="generation-card"><h2>当前语义工件</h2><p>模型 {semanticLayer.provenance.model} · 服务商 {semanticLayer.provenance.providerHost} · 生成于 {semanticLayer.provenance.generatedAt}</p><div className="generation-features">{(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <span className="generation-feature-state" key={feature}>{FEATURE_LABELS[feature]}：{semanticLayer.features[feature].state}</span>)}</div></section>}
     </div>

@@ -434,6 +434,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - C-G1R2 根导出修复（2026-11-28，PROGRESS §167）：`packages/repository/src/index.ts` 显式重新导出 `adapter.ts` 已实现的 analysis/preset 适配、语义应用、结构分组/图与语言判断函数和输入类型。修复 `store.ts` 因缺少 `analysisArtifactToLearningRepositoryView` 导出导致的全页白屏；实现仍只在 adapter，不改调用方、契约或数据库。
 - C-G1R3 语法修复（2026-11-28，PROGRESS §168）：`packages/repository/src/adapter.ts` 的 `analysisArtifactToLearningRepositoryView` 末尾由误写的 `}))` 改为 `})`。`LearningRepositoryViewSchema.parse({ ... })` 只打开一个调用括号，多余右括号会导致 Vite/esbuild 在 `adapter.ts:207:4` 报 `Expected ";" but found ")"`，阻断应用加载；本轮只删除该多余字符，同文件另一处适配调用保持原样。
 - C-G1R4 预置依赖适配修复（2026-11-28，PROGRESS §169）：冻结 pack 的 `DepEdge` 没有 `specifier`，而规范 `RepositoryDependency` 要求该字段，导致 `LearningRepositoryViewSchema.parse` 对每条预置依赖报 `Required`/`invalid_type`，应用进入错误态并显示原始 Zod JSON。适配器改用已解析目标路径 `edge.to` 作为规范化 `specifier`，不伪造 pack 中不存在的原始 import 字符串；导入分析工件仍使用 parser 提取的真实 specifier。
+- C-G1R5 生成错误透传修复（2026-11-28，PROGRESS §170）：普通批次分支此前只设置 `stopReason`，漏赋 `response.error`，供应商失败不会显示；本地异常又统一压缩为“生成流程失败”。现已透传供应商错误、在进度区显示稳定错误码，并保留本地异常消息前 240 字符。供应商原始响应体、请求头与 Key 仍不回显；本轮只恢复可诊断性，不判定 maplemem 的具体供应商根因。
 - 请求记账与容错：每次 provider 尝试只计一次请求；终态错误才结束重试循环，预算暂停原因与请求超时分别映射。语义缓存读取失败只降级为无语义工件，不阻断已持久化结构工件的免费打开。
 - `web/src/components/GenerationView.tsx`、`App.tsx`、`store.ts`、`styles.css`：新增生成页与导入首页入口；配置/范围/预算变化撤销确认，卸载取消请求。候选通过后一次应用到 store，失败保留旧 ready 功能；语义工件按 analysisHash 从 IndexedDB 恢复，迟到读取不覆盖新仓库。
 - `MapView`/`TourPanel`/`ModulePanel`/`HomeView`/`TopBar`：ready 知识卡使用 BYOK 语义地图，未 ready 保持结构地图；导览、模块证据、挑战计数、本机掌握度与进度环消费规范仓库数据。
@@ -518,6 +519,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **C-G1R2 包公共入口（2026-11-28）**：`@repopilot/repository` 的根 exports 指向 `index.ts`；适配器实现必须从该根入口显式导出，否则调用方即使导入路径正确也会在 ESM 链接阶段白屏。禁止把实现复制回 `index.ts` 或改走未声明的子路径绕过包导出。
 - **C-G1R3 括号判定（2026-11-28）**：`parse({ ... })` 只需一个右括号与对象花括号配对，末尾应为 `})`；此前误把 `}))` 当成合法写法，未按真实 esbuild 错误修复。模块加载错误必须按源码实际开闭结构判定，不得仅凭历史版本相同就推断代码正确。
 - **C-G1R4 预置依赖 specifier（2026-11-28）**：冻结 pack 的 `DepEdgeSchema` 只保存 `from/to/kind/typeOnly`，规范仓库模型另需 `specifier`。预置 pack 适配时以 `edge.to` 作为规范化目标路径填入，明确它不是原始 import 字符串；不得为满足 schema 编造扩展名或相对路径。浏览器分析工件继续保留 parser 提取的真实 specifier，两条来源不混用。
+- **C-G1R5 生成错误可诊断性（2026-11-28）**：供应商错误必须与停止原因一起传给进度与结果，不能只 break；本地异常保留有界消息，UI 同时显示稳定错误码。错误映射仍只输出应用自有文案，不回显 provider 原始响应、请求体、请求头或 Key。错误可见是后续定位前提，不等于生成成功或验收通过。
 - **C-G1 功能独立与范围防扩大（2026-11-28）**：整仓库/指定模块/当前模块可单独选择知识卡、演示或挑战；首次任一功能可先发现模块范围而不强制生成知识卡。非法/过期 moduleId 生成空计划，不得回退整仓库；单模块候选只合并该模块的路径/演示/挑战。普通批次门禁失败只标记该功能并继续其他独立功能；provider/discovery 失败停止后续请求。旧 ready 功能不因重新生成失败被隐藏或改写成失败运行来源；挑战内容或答案键变化时清当前作答，历史学习档案保留。
 - **C-G1 缓存与请求边界（2026-11-28）**：静态分析缓存与 AI 缓存分库；AI 键覆盖分析、模型、服务商 host、生成配置、提示词、工件版本、功能与批次，切换服务商不误用旧模型结果。只有通过门禁的候选写批次缓存；缓存命中仍保留批次并重新过门禁，只有实际请求受请求数预算约束。Key/headers/session 不进入缓存、工件、URL、日志或导出。预算在请求和重试前检查，provider 总 token 缺失时按输入/输出分项或本地估算计入总预算；本地估算不冒充 provider 实际用量。
 - **C-G1 功能原子性与完成口径（2026-11-28）**：每个候选批次先完整校验再合并；功能级完整性只按本轮真实覆盖集合判定。旧 ready 与 `generation.completedFeatures` 分开：失败重生成保留旧可用内容，但本轮不得报完成；回滚内容与功能 provenance 一起恢复，旧 ready 演示不因失败候选的问题被改标 degraded。
@@ -1494,6 +1496,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **C-G1R4 用户阻断（2026-11-28，PROGRESS §169）**：语法修复后页面可加载，但预置仓库适配进入 Zod 错误态，首页显示大量 `depEdges[].specifier: Required / invalid_type` JSON。根因是冻结 pack 的依赖边不含 `specifier`，规范仓库模型却要求该字段。已在预置适配映射中补 `specifier: edge.to`，表示规范化目标路径，不冒充原始导入文本；导入分析路径不变。本轮未运行编译/测试/浏览器，用户刷新后继续 C-G1 验收。
 
+**C-G1R5 用户阻断（2026-11-28，PROGRESS §170）**：maplemem 使用 DeepSeek 配置后，连接测试两级通过，但语义生成在 2 次请求后失败，界面只显示“生成流程失败”。代码复核发现普通批次分支漏传 `response.error`，本地异常又被统一改写，导致无法判断真实原因。已修复错误透传、显示稳定错误码并保留有界本地异常消息；具体供应商根因须用户重试后根据新错误判定，本轮不猜修。未运行编译/测试/浏览器或真实 provider/QCA。
+
 **验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
 
 ## 9. 顺手发现
@@ -1549,7 +1553,7 @@ node scripts\verify\mobile-overflow-check.mjs
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
 4. **C-B2 已实现、待用户最小走查（§8.65、PROGRESS §163）**：先走通导入记录→真实文件地图→文件级影响→2.5D 结构演示→源码→无挑战空态→BYOK 结构问答，再回归四个预置仓库。C-B1 完整 10 项仍待执行；两项均未签字。
-5. **C-G1 已实现、待用户真实 provider 与页面走查（§8.66、PROGRESS §164–§169）**：C-G1R1/R2/R3/R4 已分别修复存储模块语法、包根导出缺失、适配器多余右括号和预置依赖缺少 specifier；先刷新恢复页面，再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。
+5. **C-G1 已实现、待用户真实 provider 与页面走查（§8.66、PROGRESS §164–§170）**：C-G1R1–R5 已修复存储模块语法、包根导出缺失、适配器多余右括号、预置依赖缺少 specifier 与生成错误透传。先刷新后重试 maplemem 最小生成，根据页面显示的错误码/消息判定供应商根因；再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
 8. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
@@ -1567,7 +1571,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
-- **2026-11-28 C-G1 已实现、未验收（PROGRESS §164–§165）**：独立 `SemanticLayerArtifact` 以 repoId+完整 repoVersion+scopeHash+analysisHash 校验，只有功能 ready 且非空才发布；公开挑战剥离答案/解析。AI 缓存与静态缓存分库，键含分析/模型/服务商 host/生成配置/提示词/工件版本/功能/批次，不存 Key/headers/session；命中缓存仍过门禁，且不能被请求预算提前阻断。非法 moduleId 不得扩大为整仓库；普通门禁失败继续其他功能，provider/discovery 失败停跑。当前覆盖集合不能借用旧 ID；重生成失败恢复旧内容/来源，但本次完成集合仍报失败。演示可独立于知识卡，按 moduleScopes 回退布局，无符号范围只做 narration；语义边不是函数调用。G1 不含 G2 逐批检查点/刷新恢复/未知计费确认/六态管理。C-G1R1 修复 `createIndex` 第三参数误写为 `unique: false` 的语法错误；C-G1R2 补齐 `@repopilot/repository` 根入口对 adapter 公共函数的导出，修复 ESM 链接阶段白屏；C-G1R3 删除 `analysisArtifactToLearningRepositoryView` 末尾 `parse({ ... })` 的多余右括号，修复 Vite/esbuild 模块转换阻断；C-G1R4 在预置 pack 适配中以 `edge.to` 补规范化 `specifier`，修复 Zod 依赖边校验失败，且不冒充原始 import 字符串。执行方与 CN 零编译测试浏览器/provider/QCA，验收待用户。
+- **2026-11-28 C-G1 已实现、未验收（PROGRESS §164–§165）**：独立 `SemanticLayerArtifact` 以 repoId+完整 repoVersion+scopeHash+analysisHash 校验，只有功能 ready 且非空才发布；公开挑战剥离答案/解析。AI 缓存与静态缓存分库，键含分析/模型/服务商 host/生成配置/提示词/工件版本/功能/批次，不存 Key/headers/session；命中缓存仍过门禁，且不能被请求预算提前阻断。非法 moduleId 不得扩大为整仓库；普通门禁失败继续其他功能，provider/discovery 失败停跑。当前覆盖集合不能借用旧 ID；重生成失败恢复旧内容/来源，但本次完成集合仍报失败。演示可独立于知识卡，按 moduleScopes 回退布局，无符号范围只做 narration；语义边不是函数调用。G1 不含 G2 逐批检查点/刷新恢复/未知计费确认/六态管理。C-G1R1 修复 `createIndex` 第三参数误写为 `unique: false` 的语法错误；C-G1R2 补齐 `@repopilot/repository` 根入口对 adapter 公共函数的导出，修复 ESM 链接阶段白屏；C-G1R3 删除 `analysisArtifactToLearningRepositoryView` 末尾 `parse({ ... })` 的多余右括号，修复 Vite/esbuild 模块转换阻断；C-G1R4 在预置 pack 适配中以 `edge.to` 补规范化 `specifier`，修复 Zod 依赖边校验失败，且不冒充原始 import 字符串；C-G1R5 修复生成器漏传供应商错误与本地异常过度封装，页面显示稳定错误码和有界消息。执行方与 CN 零编译测试浏览器/provider/QCA，验收待用户。
 
 - **2026-11-28 C-B2 已实现、未验收（PROGRESS §163）**：`LearningRepositoryView` 成为规范仓库状态，pack 只保留预置语义展示；导入仓库 pack=null。结构节点 `file:${path}`、边 `dep:${index}:${from}:${to}`，独立 schema 必须声明 edge.id。文件影响是静态反向 BFS，直接平行边去重且 typeOnly 取逻辑与；结构演示最多 12 文件且空文件不造引用。六工具结构入口与预置入口共享白名单/预算，语义工具独立 `semantic_unavailable`。functionImpact 必须 ID+完整版本+complete+gate passed；四仓 not-run 仍锁定。C-B1 最小 smoke 已过，但 C-B1 10 项与 C-B2 走查均未签字；执行方/CN 零编译测试浏览器。
 
