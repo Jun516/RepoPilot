@@ -3,6 +3,8 @@
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
 > 最后更新：2026-11-28（**V0.5C C-G1 BYOK 语义层生成器已实现，验收待用户**）：独立语义工件、范围/单功能生成、请求前预算检查、独立 AI 缓存、取消/有限重试、真实 usage、候选门禁与失败保留旧 ready 功能已接通；语义地图、BYOK 演示、挑战判分、本机进度和语义 Agent 工具已消费发布数据。C-G1R1 已修复语义存储语法；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复用户白屏。**下一步由用户刷新页面，执行 C-G1 最小真实 provider 与页面走查；通过后进入 C-G2 检查点/恢复与六态管理。** C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
+> **2026-11-28 V0.3A R7**：BYOK 问答截断与话题隔离已修复、验收待用户。工具循环仍复用 AI SDK 7 `ToolLoopAgent`；本轮处理 `finishReason=length/content-filter` 未提示、新会话输入框旧草稿与取消竞态，并在提示词中明确身份问题零工具调用、新话题不主动延续旧内容。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
+>
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
 > **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。四条历史平台主题均不阻塞 V0.5C 本地验证/开发，真实待选择的是 V0.3B 发布与运行时遥测范围；本轮仅完成 C1 用户复验收口、骨架入库与台账关闭，零平台写、零 QCA、零发布。
@@ -12,6 +14,8 @@
 ## 1. 此刻状态
 
 **V0.5C C-G1 BYOK 语义层生成器已实现、验收待用户（2026-11-28，PROGRESS §164）**：复用已有 `RepoAnalysisArtifact`，新增独立 `SemanticLayerArtifact` 与生成页；支持整仓库/指定模块/当前模块，按知识卡、机制演示、挑战单独生成。planner 以 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能/批次隔离 AI 缓存；orchestrator 在请求与重试前检查 token/请求/时长预算，支持独立模型、取消、有限重试与真实 usage。模块范围、卡片、符号、引用、学习路径、挑战答案和演示动作均过门禁后才发布；普通单批次失败不阻断其他功能，重新生成失败保留旧 ready 内容。地图/导览/模块面板/演示/挑战/进度/Agent 已按发布能力消费，未 ready 继续使用结构模式或明确空态。C-G1R1 修复语义存储语法；C-G1R2 补齐 repository 包根入口的适配器导出，修复 `store.ts` 启动白屏（PROGRESS §166–§167）。G2 的逐批检查点、刷新恢复、未知计费确认与完整六态仓库管理尚未实现。执行方与 CN 未运行编译/测试/浏览器/provider/QCA；C-G1 尚未验收。
+
+**V0.3A R7 BYOK 问答截断与话题隔离已修复、验收待用户（2026-11-28，PROGRESS §171）**：用户截图显示长回答中途停止、身份问题反复检索当前仓库、新话题沿用旧内容。代码确认 `ToolLoopAgent` 工具循环正常，但 `finishReason=length/content-filter` 未转成可见状态，界面把半截回答标为完成；新会话会清空 messages，却未清空输入框草稿，且取消竞态可能让旧运行在工具初始化后继续进入请求层。现补充输出上限/内容过滤提示，新会话立即使旧运行失效并清空输入框，工具初始化后再次校验 runId 与取消信号；问答提示词新增身份问题零工具调用、新话题不主动重复旧内容、默认约 800 字的约束。未更换框架、未新增依赖、未改 6 轮/30s/90s 预算；验收待用户。
 
 **V0.5C C-B2 统一适配层与免费结构体验已实现、验收待用户（2026-11-28，PROGRESS §163）**：新增 pack/analysis 两种入口的规范适配器，统一 files/symbols/depEdges/sourceText/groups/graph/capabilities/capabilityStatus/provenance；结构分组来自真实路径，文件图只使用范围内 import/reexport，稳定边 ID 为 `dep:${index}:${from}:${to}`。store 以 `repository` 为规范状态，`pack` 仅保留预置语义展示；导入仓库从 ImportDialog 或历史记录打开后进入同一 App 壳。MapView/DemoView/SourceView/ChallengesView 均按 pack/repository 能力分支，免费模式提供真实文件/符号索引、静态依赖地图、2.5D focus/expand/flow、真实源码与反向文件影响；无挑战、无语义卡时显示明确空态。Agent 新增 `createStructuralTools`，四个只读结构工具可独立工作，两个语义工具返回 `semantic_unavailable`，BYOK 会话与引用按规范版本隔离。functionImpact 仅在 callgraph 的 repo ID、完整版本、complete 与 gate passed 全部匹配时 ready。执行方与 CN 未运行编译/测试/浏览器/provider/QCA；C-B2 尚未验收。
 
@@ -435,6 +439,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - C-G1R3 语法修复（2026-11-28，PROGRESS §168）：`packages/repository/src/adapter.ts` 的 `analysisArtifactToLearningRepositoryView` 末尾由误写的 `}))` 改为 `})`。`LearningRepositoryViewSchema.parse({ ... })` 只打开一个调用括号，多余右括号会导致 Vite/esbuild 在 `adapter.ts:207:4` 报 `Expected ";" but found ")"`，阻断应用加载；本轮只删除该多余字符，同文件另一处适配调用保持原样。
 - C-G1R4 预置依赖适配修复（2026-11-28，PROGRESS §169）：冻结 pack 的 `DepEdge` 没有 `specifier`，而规范 `RepositoryDependency` 要求该字段，导致 `LearningRepositoryViewSchema.parse` 对每条预置依赖报 `Required`/`invalid_type`，应用进入错误态并显示原始 Zod JSON。适配器改用已解析目标路径 `edge.to` 作为规范化 `specifier`，不伪造 pack 中不存在的原始 import 字符串；导入分析工件仍使用 parser 提取的真实 specifier。
 - C-G1R5 生成错误透传修复（2026-11-28，PROGRESS §170）：普通批次分支此前只设置 `stopReason`，漏赋 `response.error`，供应商失败不会显示；本地异常又统一压缩为“生成流程失败”。现已透传供应商错误、在进度区显示稳定错误码，并保留本地异常消息前 240 字符。供应商原始响应体、请求头与 Key 仍不回显；本轮只恢复可诊断性，不判定 maplemem 的具体供应商根因。
+- V0.3A R7 问答截断与话题隔离修复（2026-11-28，PROGRESS §171）：`web/src/lib/agent/tool-loop.ts` 将 `finishReason=length/content-filter` 映射为可见的部分结论提示；`web/src/components/ask/ByokMode.tsx` 在新会话时清空输入框、立即使旧运行失效，并在工具初始化后复核 runId/取消信号；`docs/prompts/ask.md` 明确身份问题不调用仓库工具、新话题不主动重复旧内容，并默认控制回答长度。未更换 AI SDK 框架或新增依赖。
 - 请求记账与容错：每次 provider 尝试只计一次请求；终态错误才结束重试循环，预算暂停原因与请求超时分别映射。语义缓存读取失败只降级为无语义工件，不阻断已持久化结构工件的免费打开。
 - `web/src/components/GenerationView.tsx`、`App.tsx`、`store.ts`、`styles.css`：新增生成页与导入首页入口；配置/范围/预算变化撤销确认，卸载取消请求。候选通过后一次应用到 store，失败保留旧 ready 功能；语义工件按 analysisHash 从 IndexedDB 恢复，迟到读取不覆盖新仓库。
 - `MapView`/`TourPanel`/`ModulePanel`/`HomeView`/`TopBar`：ready 知识卡使用 BYOK 语义地图，未 ready 保持结构地图；导览、模块证据、挑战计数、本机掌握度与进度环消费规范仓库数据。
@@ -546,10 +551,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **B1 预算与超时**：stopWhen stepCountIs(6)；单请求 timeout.stepMs=30s（SDK 抛 TimeoutError）；总运行独立 AbortController 90s（abort reason 为 TimeoutError DOMException），与外部 signal 经 AbortSignal.any 合并；达上限返回部分结论 + limitReached（rounds/total-timeout/request-timeout）。
 - **B2 工具复用形状（2026-11-27 落地）**：六工具唯一实现 = `packages/tools/src/core.ts` 的 `buildToolRegistry(ToolPack)`；`ToolPack=Omit<RepoKnowledgePack,'challenges'>`。createTools 保留完整校验、createPublicTools 走 public 校验，Function 侧接口零改动。浏览器适配 `createAgentTools` 按 ToolNameSchema.options 白名单、只回 summary+evidence（data 不发模型）；web tsconfig 需 allowImportingTsExtensions 才能消费 tools 的 .ts 扩展导入。
 - **B3 三模式与隔离（2026-11-27 落地）**：mode 为 AskView 组件 useState（默认 example，离开问答视图再回重置为示例）；QCA 会话/BYOK 会话均模块作用域。BYOK 会话键 = `repoId@commit`，切仓库 useEffect abort 旧 run，迟到响应只写发起时 repoKey。BYOK 系统提示词 = `docs/prompts/ask.md?raw`（单一权威源，与 F3/ask-eval 同源）。工具记录 DOM：`.ask-tool[data-status][data-tool-name]` + 输入摘要 + 状态 + E 编号。mock 构建零模式条、DOM 逐字保留。
+- **R7 未完成结束原因与话题边界（2026-11-28）**：`finishReason=length/content-filter` 必须作为部分结论显式展示，不能只凭没有 error 就标 done；新会话同时清空消息与输入框，并使旧 run 在发起请求前失效。身份问题固定零工具调用；新话题以最新用户问题为准，只有明确承接语才延续旧上下文。默认约 800 字是防截断与控费提示，不改变模型输出 token 参数或 Agent 预算。
 - **B4 示例数据口径（2026-11-27 落地）**：示例引用一律由真实 pack 派生（模块 entry + keySymbols，endLine 取 pack.symbols，anchor 取真实源码行），不手写行号；生成时按 checkCitation 等价逻辑自检 bad=0。每仓库 2 问、共 8 条；答案改写自已校验模块卡，标注 curated-example，无虚构统计/运行时量。preact 用 vdom-creation/component-scheduling 两模块，引用有效。
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
 
 ## 8. 验证证据
+
+**V0.3A R7（2026-11-28，PROGRESS §171）**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户证据为 BYOK 问答截图：工具调用与多轮循环持续工作，但长回答中途停止且无提示；身份问题触发仓库检索；新话题仍出现旧内容。代码定位到未处理的 `finishReason=length/content-filter`、新会话未清输入框草稿与取消竞态；修复已交付，动态效果待用户刷新后复验，不标记通过。
 
 **C-G1/G2 第二批 4 第二小段已通过并关闭（2026-11-28，用户浏览器实测）**：完整 `V0.5C-batch4-2` 46 项全部通过，`passed:true`、`passedCount:46`、`failures:[]`、末行 `PASS`。这是候选门禁技术验证的正式验收，不扩展为真实 BYOK 生成、provider/缓存/六态/原子发布或 C-G 业务完成。第二批 5 调用图浏览器适配随后也以用户完整 Console 20/20 通过并关闭（§8.61、PROGRESS §150）。CN 未运行编译/测试/浏览器/provider/QCA/平台。
 
@@ -1498,6 +1506,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **C-G1R5 用户阻断（2026-11-28，PROGRESS §170）**：maplemem 使用 DeepSeek 配置后，连接测试两级通过，但语义生成在 2 次请求后失败，界面只显示“生成流程失败”。代码复核发现普通批次分支漏传 `response.error`，本地异常又被统一改写，导致无法判断真实原因。已修复错误透传、显示稳定错误码并保留有界本地异常消息；具体供应商根因须用户重试后根据新错误判定，本轮不猜修。未运行编译/测试/浏览器或真实 provider/QCA。
 
+**V0.3A R7 用户阻断（2026-11-28，PROGRESS §171）**：BYOK 问答工具循环可连续调用，但长回答中途停止且被标为完成；询问身份时仍检索当前仓库；新会话/新话题出现旧内容。根因是 `finishReason=length/content-filter` 未消费、新会话未清输入框草稿、取消竞态与提示词缺少身份/话题边界。已补部分结论提示、运行失效与草稿清理、工具初始化后取消复核及提示词约束；未更换框架或新增依赖。未运行编译/测试/浏览器或真实 provider/QCA，待用户复验。
+
 **验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
 
 ## 9. 顺手发现
@@ -1553,7 +1563,7 @@ node scripts\verify\mobile-overflow-check.mjs
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
 4. **C-B2 已实现、待用户最小走查（§8.65、PROGRESS §163）**：先走通导入记录→真实文件地图→文件级影响→2.5D 结构演示→源码→无挑战空态→BYOK 结构问答，再回归四个预置仓库。C-B1 完整 10 项仍待执行；两项均未签字。
-5. **C-G1 已实现、待用户真实 provider 与页面走查（§8.66、PROGRESS §164–§170）**：C-G1R1–R5 已修复存储模块语法、包根导出缺失、适配器多余右括号、预置依赖缺少 specifier 与生成错误透传。先刷新后重试 maplemem 最小生成，根据页面显示的错误码/消息判定供应商根因；再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。
+5. **先复验 V0.3A R7，再继续 C-G1 真实 provider 与页面走查（§8.66、PROGRESS §170–§171）**：R7 已修复输出上限/内容过滤未提示、身份问题误检索、新会话输入框旧草稿与取消竞态；用户刷新后验证长回答有部分结论提示、“你是谁”零仓库工具调用、新会话消息与输入框均为空且旧运行不再发请求。随后重试 maplemem 最小生成，根据页面错误码/消息判定供应商根因；再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
 8. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
@@ -1570,6 +1580,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 V0.3A R7 问答截断与话题边界（PROGRESS §171）**：项目已使用 AI SDK 7 `ToolLoopAgent`，工具循环本身不是主要故障点。`finishReason=length/content-filter` 必须映射为可见的部分结论，不能因没有 error 就标 done；新会话要同时清空 messages 与输入框草稿，并立即失效旧 run，工具初始化后再查 runId/取消信号。身份问题固定零仓库工具调用；新话题以最新问题为准，只有明确承接语才延续旧上下文；默认约 800 字用于控费与防截断，不改模型输出参数或 6 轮/30s/90s 预算。执行方与 CN 零编译测试浏览器/provider/QCA，验收待用户。
 
 - **2026-11-28 C-G1 已实现、未验收（PROGRESS §164–§165）**：独立 `SemanticLayerArtifact` 以 repoId+完整 repoVersion+scopeHash+analysisHash 校验，只有功能 ready 且非空才发布；公开挑战剥离答案/解析。AI 缓存与静态缓存分库，键含分析/模型/服务商 host/生成配置/提示词/工件版本/功能/批次，不存 Key/headers/session；命中缓存仍过门禁，且不能被请求预算提前阻断。非法 moduleId 不得扩大为整仓库；普通门禁失败继续其他功能，provider/discovery 失败停跑。当前覆盖集合不能借用旧 ID；重生成失败恢复旧内容/来源，但本次完成集合仍报失败。演示可独立于知识卡，按 moduleScopes 回退布局，无符号范围只做 narration；语义边不是函数调用。G1 不含 G2 逐批检查点/刷新恢复/未知计费确认/六态管理。C-G1R1 修复 `createIndex` 第三参数误写为 `unique: false` 的语法错误；C-G1R2 补齐 `@repopilot/repository` 根入口对 adapter 公共函数的导出，修复 ESM 链接阶段白屏；C-G1R3 删除 `analysisArtifactToLearningRepositoryView` 末尾 `parse({ ... })` 的多余右括号，修复 Vite/esbuild 模块转换阻断；C-G1R4 在预置 pack 适配中以 `edge.to` 补规范化 `specifier`，修复 Zod 依赖边校验失败，且不冒充原始 import 字符串；C-G1R5 修复生成器漏传供应商错误与本地异常过度封装，页面显示稳定错误码和有界消息。执行方与 CN 零编译测试浏览器/provider/QCA，验收待用户。
 

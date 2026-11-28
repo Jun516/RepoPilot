@@ -69,7 +69,7 @@ export interface AgentError {
   message: string
 }
 
-export type LimitReached = 'rounds' | 'total-timeout' | 'request-timeout' | null
+export type LimitReached = 'rounds' | 'total-timeout' | 'request-timeout' | 'output-limit' | 'content-filter' | null
 
 export interface AgentRunResult {
   text: string

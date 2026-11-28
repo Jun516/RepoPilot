@@ -168,7 +168,9 @@ export async function runToolLoop(opts: RunToolLoopOptions): Promise<AgentRunRes
         case 'finish':
           finishReason = part.finishReason
           stoppedBy = part.stoppedBy ?? ''
-          if (stoppedBy === 'stop-condition') limitReached = 'rounds'
+          if (finishReason === 'length') limitReached = 'output-limit'
+          else if (finishReason === 'content-filter') limitReached = 'content-filter'
+          else if (stoppedBy === 'stop-condition') limitReached = 'rounds'
           break
         case 'error':
           runError = mapAgentError(part.error)

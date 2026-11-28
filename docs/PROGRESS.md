@@ -2308,3 +2308,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`web/src/components/GenerationView.tsx`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改模型配置、提示词、预算、缓存键、schema、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本轮只恢复错误可诊断性，不构成 C-G1 验收通过，也不判定 maplemem 的具体供应商根因；用户刷新后重试，按页面显示的错误码与消息继续定位。
+
+## 171. V0.3A · R7 修复 BYOK 问答截断与话题隔离（2026-11-28，Qoder CN）
+
+**用户证据**：BYOK 仓库问答中工具调用与多轮循环持续工作，但长回答中途停止且没有部分结论提示；询问“你是谁”时仍检索当前仓库并引用旧话题；新会话/新话题出现之前的内容。
+
+**根因与修复**：项目已直接使用 AI SDK 7 `ToolLoopAgent`，`stopWhen: stepCountIs(6)` 正常，不需要更换 Agent 框架。`tool-loop.ts` 虽保存 `finishReason`，但只处理 stop-condition，`length/content-filter` 未转成可见状态，`ByokMode` 便将其标为 done。现新增 `output-limit/content-filter` 两类 limit 提示。新会话原本会清空 messages，但未清空输入框草稿，且只 abort 旧运行、未使其失效；现新会话立即清空草稿并使旧 run 失效，工具初始化后再次核对 runId 与取消信号。提示词新增身份问题零工具调用、新话题不主动重复旧内容、默认约 800 字的约束，减少无意义检索、上下文串联与输出截断。
+
+**变更文件**：`web/src/lib/agent/types.ts`、`web/src/lib/agent/tool-loop.ts`、`web/src/components/ask/ByokMode.tsx`、`docs/prompts/ask.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未新增依赖，未改冻结 schema、六工具语义、Key 内存边界、QCA 回退或 Agent 6 轮/30s/90s 预算；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户刷新后复验：长回答达到输出上限时出现明确提示；身份问题不触发仓库工具；新会话消息与输入框均为空，旧运行不再发起请求或回写；普通仓库问答与引用行为不回退。未验收前不标记 R7 通过。

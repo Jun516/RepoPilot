@@ -70,6 +70,8 @@ function limitNoteText(limit: LimitReached): string | undefined {
   if (limit === 'rounds') return '已达到工具轮数上限（6 轮），以上为部分结论。'
   if (limit === 'total-timeout') return '已达到总时长上限（90 秒），以上为部分结论。'
   if (limit === 'request-timeout') return '单次请求超时（30 秒），以上为部分结论。'
+  if (limit === 'output-limit') return '回答达到模型单次输出上限，以上为部分结论。可缩短问题或要求分段回答。'
+  if (limit === 'content-filter') return '服务商内容过滤中断了回答，以上为部分结论。'
   return undefined
 }
 
@@ -111,7 +113,7 @@ async function startRun(repoKey: string, prompt: string, reuseId?: string) {
   )
 
   const tools = await createAgentTools(pack ?? repository)
-  if (activeRun?.id !== runId || useApp.getState().repository !== repository) return
+  if (activeRun?.id !== runId || controller.signal.aborted || useApp.getState().repository !== repository) return
   const result = await runToolLoop({
     config,
     messages: toModelMessages(history),
@@ -154,7 +156,10 @@ function stop() {
 }
 
 function newSession(repoKey: string) {
-  if (activeRun && activeRun.repoKey === repoKey) stop()
+  if (activeRun?.repoKey === repoKey) {
+    stop()
+    activeRun = null
+  }
   sessions.set(repoKey, { messages: [] })
   emit()
 }
@@ -211,7 +216,14 @@ export function ByokMode() {
         <button className="ask-new-btn" type="button" onClick={() => setSettingsOpen((v) => !v)}>
           {settingsOpen ? '收起设置' : 'BYOK 设置'}
         </button>
-        <button className="ask-new-btn" type="button" onClick={() => newSession(repoKey)}>
+        <button
+          className="ask-new-btn"
+          type="button"
+          onClick={() => {
+            newSession(repoKey)
+            if (inputRef.current) inputRef.current.value = ''
+          }}
+        >
           ＋ 新会话
         </button>
         <p className="ask-sessions-hint">
