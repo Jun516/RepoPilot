@@ -2114,3 +2114,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **完成边界**：C-R 的 succeeded 仅表示 preflight/fetch/filter/persist 完成、源码快照已写入本机；parse/structure/semantic/gate 未执行，导入仓库尚不能进入完整学习视图。四预置仓库、既有 pack/call-graph、真实四仓函数图准确性均未改变。手动本地目录/文件夹回退、双分辨率 UI、IndexedDB 配额拒绝与刷新后确认恢复仍由用户走查。
 
 **验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。验收待用户完整执行 Console 20 项；fatal、空结果或外部失败不能记为完整通过。零 SQL、零平台写、零 QCA credits、零新增依赖；`.RepoPilot.qoder.site` 不纳入提交。
+
+## 152. V0.5C · C-R 验收脚本首轮语法错误与 1R 定点修复（2026-11-28，Qoder CN）
+
+**用户执行结果**：附件内容为 Console 粘贴的脚本源码，末尾仅出现 `VM4728:59 Uncaught SyntaxError: Unexpected token ')'`。脚本在解析阶段中止，20 个 `run` 用例均未执行，`__V05C_CR__` 没有有效验收汇总；该结果不能用于判断 C-R 业务功能。
+
+**根因**：`scripts/verify/v05c-r.console.js` 第 59 行写成 TypeScript 泛型实例化 `new Set<string>()`。浏览器 Console 只执行 JavaScript，泛型语法触发解析错误；这与附件中的 VM 行号和源码行号一致。
+
+**1R 修改**：仅将该行改为 `new Set()`。业务代码、20 项用例、断言、真实 GitHub 输入与缓存清理范围均未改动；未新增依赖，未改冻结 schema、工件或平台配置。
+
+**验证状态**：执行方与 CN 均未运行编译、测试或浏览器；待用户重新粘贴修复后的完整脚本并回传 `__V05C_CR__`。完整通过仍须满足 `passed:true`、`total:20`、`passedCount=20`、`failures:[]` 且无 fatal/空结果。`.RepoPilot.qoder.site` 继续排除在提交外。

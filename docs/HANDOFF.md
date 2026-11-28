@@ -1385,6 +1385,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA，未读取 `pipeline/.env`；验收待用户。零冻结 schema、零 SQL、零平台写、零 QCA credits、零新增依赖；`.RepoPilot.qoder.site` 不纳入提交。
 
+**首次用户执行与 1R 修复（PROGRESS §152）**：附件显示脚本在 VM 第 59 行即报 `Uncaught SyntaxError: Unexpected token ')'`，尚未进入任何 `run` 用例，不能据此判断产品功能。根因是 `.js` Console 脚本残留 TypeScript 泛型 `new Set<string>()`；1R 改为纯 JavaScript `new Set()`，20 项判据与业务代码均未改动。执行方与 CN 仍未运行脚本，待用户重新粘贴完整脚本执行。
+
 ## 9. 顺手发现
 
 - **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 是否进符号索引仍未裁定，留作 C-B1 派发时的开口。

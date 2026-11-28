@@ -56,7 +56,7 @@
     const tree = files.map((file) => ({ path: file.path, mode: '100644', type: 'blob', size: file.bytes }))
     return { repo: { ...fixtureRepo, ...overrides.repo }, commit: fixtureCommit, ref: 'main', tree, truncated: false, files }
   }
-  const cleanupKeys = new Set<string>()
+  const cleanupKeys = new Set()
   const originalFetch = globalThis.fetch.bind(globalThis)
 
   await run('UI: home entry opens a body-portal dialog without adding a top tab', async () => {
