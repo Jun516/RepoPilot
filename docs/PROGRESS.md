@@ -2030,3 +2030,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **阶段状态**：下一阶段为第二批 5 调用图浏览器适配。C2+ 真实分析器与函数级能力继续受独立准确性门禁约束；not-run 骨架不是真实调用图。
 
 **本轮产出**：纯台账收口，未改业务代码或验收脚本。同步 HANDOFF 顶部、§1、§6、§8、§8.60、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。CN 未运行编译/测试/浏览器/provider/QCA/平台，零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。
+
+## 145. V0.5C · 第二批 5 调用图浏览器适配候选交付（2026-11-28，Qoder CN）
+
+**交付物**：`packages/callgraph/src/index.ts` 的独立 `BasisSchema` 加法增加 `tree-sitter`，schemaVersion 仍为 1；新增 `packages/callgraph/src/browser.ts`、`web/src/lib/callgraph/callgraph.worker.ts`、`web/src/lib/callgraph/browser.ts` 与 `scripts/verify/v05c-batch5.console.js`。冻结 `packages/schema`、`SCHEMA_VERSION`、既有 pack/call-graph 工件均未修改。
+
+**分析边界**：Worker 内加载 tree-sitter WASM，仅静态解析、不执行仓库源码。候选分析器识别同文件直接调用、TS/JS named alias 与 namespace import、Python from-import alias 与 module namespace；多个静态目标记 `possible`，局部变量/参数遮蔽、动态目标和未展开 reexport 链记 `unresolved`。存在解析错误的文件整文件排除并给出诊断。TSX/JSX、复杂作用域与间接调用不在本轮已验证范围。
+
+**门禁与适配**：人工 gold 按 caller/callee/callSite 精确判真，只有 resolved 预测可计真阳性；precision ≥95%、recall ≥85%、locatableRate=100%，空预测/空 gold 或缺 unresolved 原因均失败。适配器另核仓库身份、确定性节点 ID、节点与调用点源码位置、caller/callee/candidate 引用完整性、stats 与 unresolved 一致性；未过门禁或 not-run 只允许 file fallback，完整工件被篡改则 rejected。指纹排除 generatedAt 与 durationMs。
+
+**20 项用户验收脚本**：覆盖 TS/JS/Python Worker；direct/alias/namespace/Python 调用；shadowing/reexport/dynamic；possible；门禁 precision/recall/location 正负例；passed gate 解锁与身份/not-evaluated/稳定 ID/caller/stats/畸形工件拒绝；确定性；四仓 not-run 文件级降级；zustand 真实 51 文件 Worker 指标与主线程帧间隔。预置 pack.repo 无 id，脚本按注册表 id 构造调用图身份，不从 name 推断。
+
+**证据边界**：合成标注 fixture 与真实四仓严格分开。fixture 门禁通过只证明有限样本行为；四仓仍为 not-run 且没有人工 gold，真实 zustand Worker 产物不得解锁函数级能力。ts-morph/Jelly/PyCG/Pyright、四仓真实函数图、生产 UI 接线与 C2+ 仍未完成。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台，未读 `pipeline/.env`，零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。待用户完整执行 Console 脚本并回传 `__V05C_BATCH5__`；fatal/空结果视为验收无效，复验通过前第二批 5 不关闭。

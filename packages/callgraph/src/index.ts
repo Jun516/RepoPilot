@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 // @repopilot/callgraph（V0.5A C1）：独立函数级调用图契约。
 // 独立 zod 校验，不 import / 不修改 packages/schema，不复用 SCHEMA_VERSION。
-// 本包只定义契约与确定性 ID 工具；不实现分析器、不生成真实调用边。
+// 本入口只定义契约与确定性 ID 工具；浏览器候选分析器与门禁位于 ./browser。
 // 事实边界：禁止把文件 import/reexport 边转换成函数调用边；resolved/possible/unresolved 必须区分。
 
 export const CALLGRAPH_SCHEMA_VERSION = 1 as const
@@ -32,7 +32,7 @@ export type CallSite = z.infer<typeof CallSiteSchema>
 export const ResolutionSchema = z.enum(['resolved', 'possible', 'unresolved'])
 export type Resolution = z.infer<typeof ResolutionSchema>
 
-export const BasisSchema = z.enum(['ts-symbol', 'jelly-flow', 'pycg', 'pyright'])
+export const BasisSchema = z.enum(['ts-symbol', 'jelly-flow', 'pycg', 'pyright', 'tree-sitter'])
 export type Basis = z.infer<typeof BasisSchema>
 
 export const CallGraphEdgeSchema = z.object({
