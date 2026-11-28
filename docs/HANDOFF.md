@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C C-G1/G2-1RR3 已修复同标签入边 flow 的证据序号匹配，尚未用户复验**）：1RR2 用户复验 46 项中 42 通过、4 失败；narration 两项已通过，剩余四仓正例仍因入边 flow 的 payloadLabel 不含文件路径、多个同类型入边共享标签而被配错 depEdge。1RR3 按构建器的 depEdge 顺序，对相同 flow 身份（方向/模块/edgeId/标签）使用出现序号精确选择证据，并复现 out 前 4、in 有效前 4 的来源裁剪规则。当前阶段为 **V0.5C 第二批 4 第二小段（1RR3 待用户复验）**。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；编译与验收全部由用户执行。第一批 1/2/3 与第二批 4 第一小段已通过（PROGRESS §121/§123/§127/§134）；C2+ 未派发。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C C-G1/G2-1RR4 已修复 flow 超额裁剪优先级，尚未用户复验**）：1RR3 用户复验 46 项中 44 通过、2 失败；四仓 buildScene 正例与 narration 已全部通过，剩余两项 flow 超额负例中，第五个重复 flow 先因无对应 depEdge 被删除，未报告 action_limit_exceeded。1RR4 将方向计数移到闭集校验之后、证据匹配之前，第五个结构合法 flow 先按上限裁剪。当前阶段为 **V0.5C 第二批 4 第二小段（1RR4 待用户复验）**。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；编译与验收全部由用户执行。第一批 1/2/3 与第二批 4 第一小段已通过（PROGRESS §121/§123/§127/§134）；C2+ 未派发。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,7 @@
 
 ## 1. 此刻状态
 
-**V0.5C C-G1/G2-1RR3 已由 CN 定点修复、待用户复验（2026-11-28，PROGRESS §142）**：1RR2 用户复验 `V0.5C-batch4-2` 共 46 项，42 通过、4 失败；narration 两项已通过，剩余四仓 `buildScene` 正例仍 degraded。根因是入边 flow 的 payloadLabel 只有依赖类型、不含文件路径，多个同类型入边共享标签；1RR2 的标签 + structure citation 集合仍无法区分同标签的多个入边，会反复选中第一条 depEdge。1RR3 复现构建器的 flow 派生顺序，以方向/from/to/edgeId/payloadLabel 为身份，对相同身份按出现序号选择 depEdge，并同步 out 来源前 4、in 有效前 4 的裁剪规则。**CN 未运行编译/测试/浏览器/provider/QCA/平台；验收待用户复验。**
+**V0.5C C-G1/G2-1RR4 已由 CN 定点修复、待用户复验（2026-11-28，PROGRESS §143）**：1RR3 用户复验 `V0.5C-batch4-2` 共 46 项，44 通过、2 失败；四仓 buildScene 正例和 narration 全部通过。剩余 outgoing/incoming flow clipped 两项中，脚本将同一合法 flow 复制五份，前四份证据匹配成功后，第五份先被判定无对应 depEdge 并删除，未达到 action_limit_exceeded。1RR4 将方向计数移到闭集校验之后、证据匹配之前，保证第五个结构合法 flow 优先按上限裁剪。**CN 未运行编译/测试/浏览器/provider/QCA/平台；验收待用户复验。**
 
 **V0.5C C-G1/G2-1 已交付、CN 只读复核待定点返修（2026-11-28，commit `930504d`，PROGRESS §136）**：新增 `web/src/lib/generation/types.ts` 与 `demoGate.ts`，导出 `validateDemoCandidate(pack, candidate, expected)`；提交只含这两个业务文件和 HANDOFF/PROGRESS，未改冻结 schema、既有 pack、call-graph、functions 或 `.env`，未新增依赖。静态复核确认 provenance 仅 byok、版本/hash/commit 比对、运行时形状、唯一 focus、动作/panel 枚举、引用 checkCitation、ready/degraded/rejected 与输入不变的主链路存在。**但尚不能交付用户验收**：① `deriveMetrics(pack,index)` 仍按原 learningPath 索引取模块，候选重排/删步/增步会算错指标，且缺失 metrics 不发 issue；② camera/duration 仅在非法时重算，capabilities 静默覆盖且无 issue，合法但错误的派生值会被 ready 放行；③ focus 的 neighbors/relationEdgeIds 与 flow 的 edgeId 只校验存在，未校验边端点、方向、模块归属，expand 也未限制为当前模块 keySymbols；④ invoke/stateDelta/branch 只校验符号存在与引用位置，未证明引用支持该调用/赋值/分支，空 branch.arms 也会通过；⑤ action↔panel 只做了 mechanism 面板→动作单向核对，缺 mechanism 动作→面板、flow/expand→structure 配对，structure 文案也未绑定源码，删除动作后可能残留孤儿行（narration 本身已正确过滤 structure）；⑥ 候选动作未执行 out-flow4/in-flow4/invoke2/state2/branch1/expand3 上限。上述均属候选门禁契约缺口，不是用户实测失败。**六类缺口已由本轮 C-G1/G2-1R 修复（见上条）。**
 
@@ -412,11 +412,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5C C-G1/G2-1RR3 同标签入边 flow 证据匹配修复**（用户 2026-11-28 已一次性授权 CN 直接完成除 V0.5B 外的后续任务；首轮与 1RR2 验收见 PROGRESS §140–§141，本轮见 §142）：
+本轮为 **V0.5C C-G1/G2-1RR4 flow 超额裁剪优先级修复**（用户 2026-11-28 已一次性授权 CN 直接完成除 V0.5B 外的后续任务；首轮至 1RR3 验收见 PROGRESS §140–§142，本轮见 §143）：
 
-- `web/src/lib/generation/demoGate.ts`：复现构建器的 flow depEdge 派生顺序，以方向/from/to/edgeId/payloadLabel 为身份，对相同身份按出现序号选择证据；同步 out 来源前 4、in 有效前 4 的裁剪规则。invoke/stateDelta/branch 的精确 where 匹配保持不变。
-- `scripts/verify/v05c-batch4-2.console.js`：本轮无改动，沿用已通过 narration 两项的 1RR2 完整脚本。
-- `docs/HANDOFF.md`/`docs/PROGRESS.md`：记录 46 项中 42 通过、4 失败的根因与 1RR3 修复；`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md` 同步待用户复验状态。
+- `web/src/lib/generation/demoGate.ts`：将 outgoing/incoming flow 方向计数移到闭集与 edgeId 校验之后、depEdge 证据匹配之前；第五个结构合法 flow 优先按动作上限裁剪，不再被证据缺失错误抢先删除。1RR3 的证据序号匹配保持不变。
+- `scripts/verify/v05c-batch4-2.console.js`：本轮无改动，沿用同一完整 46 项脚本。
+- `docs/HANDOFF.md`/`docs/PROGRESS.md`：记录 46 项中 44 通过、2 失败的根因与 1RR4 修复；`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md` 同步待用户复验状态。
 - CN 未运行编译/测试/浏览器/provider/QCA/平台。`.RepoPilot.qoder.site` 继续排除在提交外。
 
 **仍未收口的产品/契约裁定**：`.d.ts` 是否进入浏览器符号索引，留到 C-B1 派发词前确认；`RepoAnalysisArtifact` 的 `source` 同名字段须在正式契约编写前定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 实测与约 210ms 性能归属仍是技术验证缺口，不伪装成已通过。
@@ -484,7 +484,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 8. 验证证据
 
-**C-G1/G2-1RR3（2026-11-28，CN 定点修复）**：1RR2 用户复验 46 项中 42 通过、4 失败；narration 两项已通过，四仓 buildScene 正例仍因同标签入边 flow 配错 depEdge 而 degraded。1RR3 已改为按 flow 身份出现序号精确匹配，并复现来源裁剪规则（§8.58、PROGRESS §142）。CN 未运行编译/测试/浏览器/provider/QCA/平台，**尚未用户复验**。下一步用户在现有页面 Console 重跑完整 `V0.5C-batch4-2` 脚本并回传 `__V05C_BATCH4_2__` 汇总与失败详情。零真实 provider/QCA、零平台写、零新增依赖。
+**C-G1/G2-1RR4（2026-11-28，CN 定点修复）**：1RR3 用户复验 46 项中 44 通过、2 失败；四仓 buildScene 正例与 narration 已全部通过，剩余 outgoing/incoming flow clipped 两项因第五个重复 flow 先被证据匹配删除，未报告 action_limit_exceeded。1RR4 已将方向计数移到闭集校验之后、证据匹配之前（§8.59、PROGRESS §143）。CN 未运行编译/测试/浏览器/provider/QCA/平台，**尚未用户复验**。下一步用户在现有页面 Console 重跑完整 `V0.5C-batch4-2` 脚本并回传 `__V05C_BATCH4_2__` 汇总与失败详情。零真实 provider/QCA、零平台写、零新增依赖。
 
 **V0.5C 第一批 1「GitHub 源码获取」用户浏览器实测（2026-11-27，PROGRESS §121）**：全部由用户在 `http://127.0.0.1:5173` 的 DevTools 控制台执行脚本并回传截图，CN 只做判读；CN 未运行浏览器、CLI、typecheck、build、verify。本地仅用 `node -e` 读取四个 `pack.json` 的 `repo.commit` 以核对 SHA（只读，不属验收）。
 
@@ -1327,6 +1327,16 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR3 待用户重跑同一完整脚本。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。
 
+### 8.59 V0.5C C-G1/G2-1RR3 复验 44/46 与 1RR4 flow 超额裁剪修复（2026-11-28，PROGRESS §142–§143）
+
+**用户复验**：`V0.5C-batch4-2` 共 46 项，`passedCount:44`、`passed:false`。四仓 `buildScene candidate is ready` 与 narration 两项全部通过；仅 outgoing/incoming flow clipped 失败，均缺 `action_limit_exceeded`。
+
+**根因**：上限负例将同一合法 flow 复制五份。1RR3 按 depEdge 出现序号选证据后，第五份找不到第五条同身份 depEdge，先产生 `action_evidence_invalid` 并被删除，方向计数只统计证据匹配成功的动作，因此无法报告超额裁剪。超额限制应针对结构合法的候选动作，不能依赖其是否还存在额外的真实证据。
+
+**1RR4 修复**：在 flow 方向、模块闭集与可选 edgeId 校验之后、证据匹配之前递增对应方向计数；第五个结构合法 flow 由上限分支明确报告 `action_limit_exceeded`。既有四仓正例最多四个方向动作，行为不变；验收脚本不变。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR4 待用户重跑同一完整脚本。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。
+
 ## 9. 顺手发现
 
 - **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 是否进符号索引仍未裁定，留作 C-B1 派发时的开口。
@@ -1339,7 +1349,7 @@ node scripts\verify\mobile-overflow-check.mjs
 - **httpie 最大文件 1019KB，距 1MB 阈值仅 29KB**（2026-11-27 实测）：若把「单文件上限」定成 1MB，httpie 会在阈值边缘通过，而任何同类大文件仓库会随机失败。上限应显式写成可配置项并记录跳过原因，不要依赖刚好没超。
 - **fastify 的源码体量是 zustand 的 6.8 倍**（2256KB vs 330KB，305 vs 51 文件）：免费结构模式若默认全量拉取，fastify/preact 的首次导入体验会明显慢于演示仓库。建议 C-R2 把「先拉 scope 内、scope 外按需」作为默认，而不是先做完缓存再说。
 - **`git/blobs` 的 base64 体积约为原文 1.33 倍**（2026-11-27 由 `rawLen===apiLen` 与两种传输形态推得）：即便 raw 不受 CORS 限制，也不该退回 blobs 通道做全量导入，否则同一份源码多消耗约 1/3 流量和一次解码。
-- **V0.5C 剩余未实测项（2026-11-28 1RR3 后更新）**：GitHub 获取、Worker/WASM、统一适配候选层与确定性 `buildScene` 第一小段已通过；候选演示门禁 1RR2 用户复验 42/46，narration 两项已通过，四仓正例的同标签入边 flow 证据序号已由 1RR3 修复，第二小段待用户复验；第二批 5 调用图浏览器适配未测。真实 50,000 行内存/IndexedDB 配额、生产 WASM 路径、TSX/JSX、真实本地导入、完整六态 UI 仍未验证。不得把候选适配、部分通过或静态修复当成用户验收完成。
+- **V0.5C 剩余未实测项（2026-11-28 1RR4 后更新）**：GitHub 获取、Worker/WASM、统一适配候选层与确定性 `buildScene` 第一小段已通过；候选演示门禁 1RR3 用户复验 44/46，四仓正例与 narration 已通过，剩余 flow 超额裁剪优先级已由 1RR4 修复，第二小段待用户复验；第二批 5 调用图浏览器适配未测。真实 50,000 行内存/IndexedDB 配额、生产 WASM 路径、TSX/JSX、真实本地导入、完整六态 UI 仍未验证。不得把候选适配、部分通过或静态修复当成用户验收完成。
 - **`RepoAnalysisArtifact` 草案的 `source` 同名字段冲突（2026-11-28 第二段脚本准备时发现，本轮不裁定）**：`docs/ARCHITECTURE.md:418` 把 `source` 定义为 `{provider,license,language,scopeRoot}`，`:421` 又列出 `files/symbols/depEdges/source` 表示源码映射，同一 JSON 对象不能同时承载两种形状。第二段脚本临时用 `sourceMeta` 承载元数据、`source` 承载源码文本，只验证两种入口的公共结构字段；正式 C-B1 契约编写前必须确认命名，不得把脚本中的临时名当已批准接口。
 - **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
@@ -1377,7 +1387,7 @@ node scripts\verify\mobile-overflow-check.mjs
 ## 10. 下一步
 
 1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
-2. **第二批 4 第一小段已通过；1RR2 复验 42/46，1RR3 已修复同标签入边待复验（§8.52–§8.58、PROGRESS §134–§142）**：`V0.5C-batch4-1` 四仓 `ok:true`、`failures:Array(0)`、`PASS`，现有确定性 `buildScene` 的契约、引用门禁、动作上限与缺证据降级成立。候选门禁 1R 的六类主路径已实现，1RR 已消除静默删除/规范化残留。首轮第二小段 40/46，1RR2 复验 42/46；narration 两项已通过，剩余四仓正例暴露同标签入边 flow 的 depEdge 序号匹配缺陷。1RR3 已按构建器顺序对相同 flow 身份使用出现序号选证据，完整 `scripts/verify/v05c-batch4-2.console.js` 待用户重跑。复验通过前不进入第二批 5/C2+。`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
+2. **第二批 4 第一小段已通过；1RR3 复验 44/46，1RR4 已修复 flow 超额裁剪待复验（§8.52–§8.59、PROGRESS §134–§143）**：`V0.5C-batch4-1` 四仓 `ok:true`、`failures:Array(0)`、`PASS`，现有确定性 `buildScene` 的契约、引用门禁、动作上限与缺证据降级成立。候选门禁 1R 的六类主路径已实现，1RR 已消除静默删除/规范化残留。首轮第二小段 40/46，1RR2 复验 42/46，1RR3 复验 44/46；四仓正例与 narration 已通过，剩余 outgoing/incoming flow clipped 两项暴露第五个结构合法动作在证据匹配阶段被删除、未按上限报告的问题。1RR4 已将方向计数移到闭集校验后、证据匹配前，完整 `scripts/verify/v05c-batch4-2.console.js` 待用户重跑。复验通过前不进入第二批 5/C2+。`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **派发 C-R1/R2 的已定口径**：筛选搜索/仓库链接/本地文件夹导入、元数据与兼容性预检、tag/branch → 完整 commit、版本/scope/配置判重；`git/trees?recursive=1` + raw 逐文件获取、条目过滤（`120000` 拒绝、`160000`/非 blob 跳过）、并发 8、真实文件进度、`ETag`/304 与 IndexedDB 复用、有限重试与检查点。零新增依赖，不评估 Function 代理；无法直连的新形态必须停下报备。
 4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。C-B1 派发必须带上 grammar 逐文件分派、Worker 同源路径与异常回传、复用 Worker、内存指标替换、`errors`/`missing` 落库、50,000 行真实规模待测等口径。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
@@ -1398,7 +1408,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
-- **2026-11-28 C-G1/G2-1RR3 同标签入边 flow 匹配口径（PROGRESS §142）**：1RR2 复验 42/46，narration 已通过，四仓正例仍失败。入边 payloadLabel 不含文件路径，多个同类型 depEdge 可共享标签，不能用标签或 structure citation 集合选边。门禁必须复现构建器 depEdge 顺序，以 direction/from/to/edgeId/payloadLabel 为身份，对相同身份按出现序号选第 N 个证据，并遵守 out 来源前 4、in 有效前 4。1RR3 待用户复验，未通过前不进入第二批 5/C2+。
+- **2026-11-28 C-G1/G2-1RR4 flow 超额裁剪口径（PROGRESS §143）**：1RR3 复验 44/46，四仓正例与 narration 已通过；仅 flow 超额负例失败。门禁必须在方向、模块闭集与 edgeId 校验后、depEdge 证据匹配前统计 outgoing/incoming flow，第五个结构合法动作优先报告 action_limit_exceeded，不能因第五份重复动作找不到额外 depEdge 而先报证据缺失。验收脚本无需改动，1RR4 待用户复验；未通过前不进入第二批 5/C2+。
 
 - **2026-11-28 C-G1/G2-1RR2 正例一致性与 narration 验收口径（PROGRESS §141）**：1RR 首轮 46 项中 40 通过、6 失败，四仓 buildScene 正例降级是门禁缺陷。flow 门禁必须用候选 payloadLabel + structure citation 还原构建器所选 depEdge；invoke/stateDelta/branch 必须先按精确证据 where 选择，再在同 citation/语义候选集中回退，因为同一行多次相同调用可共享 citation 但 where 不同。narration 负例不得依赖四仓自然存在 narration；先构造 focus-only、正确 tier/duration/capabilities 的合法基线并断言 ready，再注入 events/expand。1RR2 待用户复验，未通过前不进入第二批 5/C2+。
 

@@ -2006,3 +2006,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR3 待用户重跑同一完整 `V0.5C-batch4-2`。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。真实 AI 输出、provider/缓存/六态/检查点/原子发布仍未实现或验收。
 
 **同步文件**：HANDOFF 顶部、§1、§6、§7、§8、§8.58、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。
+
+## 143. V0.5C · C-G1/G2-1RR3 复验 44/46 与 1RR4 flow 超额裁剪修复（2026-11-28，Qoder CN）
+
+**用户复验结果**：`V0.5C-batch4-2` 共 46 项，`passedCount:44`、`passed:false`。四仓 `buildScene candidate is ready` 与 narration 两项全部通过；仅 `limit: outgoing flow clipped` 与 `limit: incoming flow clipped` 失败，均缺 `action_limit_exceeded`。
+
+**根因**：上限负例将同一合法 flow 复制五份。1RR3 按 depEdge 出现序号选证据后，第五份找不到第五条同身份 depEdge，先产生 `action_evidence_invalid` 并被删除；方向计数只统计证据匹配成功的动作，因此无法报告超额裁剪。上限约束应作用于结构合法的候选动作，而不是要求第五份动作还存在额外真实证据。
+
+**1RR4 修改文件**：`web/src/lib/generation/demoGate.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。验收脚本本轮无改动。
+
+**修复内容**：在 flow 方向、模块闭集与可选 edgeId 校验之后、depEdge 证据匹配之前递增对应方向计数；第五个结构合法 flow 由上限分支明确报告 `action_limit_exceeded`。既有四仓正例最多四个方向动作，行为不变。未新增 issue code，未改冻结 schema、既有 pack、call-graph、functions、`.env`、依赖或平台。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR4 待用户重跑同一完整 `V0.5C-batch4-2`。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。真实 AI 输出、provider/缓存/六态/检查点/原子发布仍未实现或验收。
+
+**同步文件**：HANDOFF 顶部、§1、§6、§8、§8.59、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。

@@ -308,6 +308,8 @@ function sanitizeStep(
         note('action_limit_exceeded', aat, `incoming flow 超过 ${LIMIT_IN_FLOW}，已裁剪`)
         continue
       }
+      if (direction === 'out') outFlow += 1
+      else inFlow += 1
       const flowKey = JSON.stringify([direction, from, to, edgeId, rawAction.payloadLabel])
       const occurrence = flowOccurrences.get(flowKey) ?? 0
       flowOccurrences.set(flowKey, occurrence + 1)
@@ -344,8 +346,6 @@ function sanitizeStep(
       }
       const text = sourceLine(sets, evidence.cite.path, evidence.cite.startLine)
       kept.push({ action: flowAction, reqs: [{ kind: 'structure', key: citationKey(evidence.cite), text, evidence, satisfied: false }] })
-      if (direction === 'out') outFlow += 1
-      else inFlow += 1
       continue
     }
 
