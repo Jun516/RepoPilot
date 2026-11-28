@@ -15,7 +15,7 @@ import type {
   DemoGateResult,
 } from './types'
 
-// V0.5C C-G1/G2-1R · 候选演示门禁（纯函数，定点返修）。
+// V0.5C C-G1/G2-1RR · 候选演示门禁（纯函数，定点返修）。
 // 只校验/降级/拒绝 BYOK 候选演示，不接 provider/UI/存储/IndexedDB/平台；输入不变、确定性。
 // 当前只支持 PublicKnowledgePack；不声称支持 RepoAnalysisArtifact 或陌生导入仓库。
 // 任何实际裁剪/删除/重算/规范化都发稳定 issue；ready 必须 issues.length === 0。
@@ -115,6 +115,17 @@ function stateDeltaText(symbol: string, from: string, to: string): string {
   return `${symbol}: ${from} → ${to}（源码赋值，非运行结果）`
 }
 
+function panelOrderKey(value: unknown): string {
+  if (!isObject(value)) return 'invalid'
+  if (value.kind === 'stateDelta') {
+    const init = isObject(value.init) && isCitationShape(value.init.cite) ? citationKey(value.init.cite) : 'invalid'
+    const update = isObject(value.update) && isCitationShape(value.update.cite) ? citationKey(value.update.cite) : 'invalid'
+    return `stateDelta:${init}:${update}`
+  }
+  const evidence = isObject(value.evidence) && isCitationShape(value.evidence.cite) ? citationKey(value.evidence.cite) : 'invalid'
+  return `${String(value.kind)}:${evidence}`
+}
+
 function flowEvidence(
   pack: PublicKnowledgePack,
   sets: ClosedSets,
@@ -183,6 +194,9 @@ function sanitizeStep(
   }
   // relationEdgeIds 必须存在且与当前模块关联；neighbors 由最终 relationEdgeIds 确定性派生。
   const rawRelationEdges = Array.isArray(rawFocus.relationEdgeIds) ? rawFocus.relationEdgeIds : []
+  if (!Array.isArray(rawFocus.relationEdgeIds)) {
+    note('action_closed_set_violation', `${at}.actions.focus.relationEdgeIds`, 'relationEdgeIds 不是数组，已规范为空')
+  }
   const relationEdgeIds: string[] = []
   for (const id of rawRelationEdges) {
     const edge = isNonEmptyString(id) ? sets.graphEdgeById.get(id) : undefined
@@ -190,16 +204,19 @@ function sanitizeStep(
       note('action_closed_set_violation', `${at}.actions.focus.relationEdgeIds`, `关系边不存在或未关联当前模块：${String(id)}`)
       continue
     }
-    if (!relationEdgeIds.includes(id as string)) relationEdgeIds.push(id as string)
+    if (relationEdgeIds.includes(id as string)) {
+      note('action_closed_set_violation', `${at}.actions.focus.relationEdgeIds`, `关系边重复：${id as string}`)
+      continue
+    }
+    relationEdgeIds.push(id as string)
   }
   const derivedNeighbors = [...new Set(relationEdgeIds.flatMap((id) => {
     const edge = sets.graphEdgeById.get(id)!
     return [edge.from, edge.to]
   }).filter((id) => id !== moduleId))]
   const rawNeighbors = Array.isArray(rawFocus.neighbors) ? rawFocus.neighbors : []
-  const candidateNeighbors = rawNeighbors.filter((id): id is string => isNonEmptyString(id))
-  if (JSON.stringify([...candidateNeighbors].sort()) !== JSON.stringify([...derivedNeighbors].sort())) {
-    note('action_closed_set_violation', `${at}.actions.focus.neighbors`, 'neighbors 与关联边派生结果不一致，已规范化')
+  if (!Array.isArray(rawFocus.neighbors) || JSON.stringify(rawNeighbors) !== JSON.stringify(derivedNeighbors)) {
+    note('action_closed_set_violation', `${at}.actions.focus.neighbors`, 'neighbors 非法或与关联边精确顺序派生结果不一致，已规范化')
   }
   const focus: Extract<DemoAction, { kind: 'focus' }> = { kind: 'focus', moduleId, neighbors: derivedNeighbors, relationEdgeIds }
 
@@ -266,6 +283,9 @@ function sanitizeStep(
       const payloadLabel = direction === 'out'
         ? `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实`
         : `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实`
+      if (rawAction.payloadLabel !== payloadLabel) {
+        note('action_evidence_invalid', `${aat}.payloadLabel`, 'flow.payloadLabel 与确定性派生值不一致，已规范化')
+      }
       const flowAction: Extract<DemoAction, { kind: 'flow' }> = {
         kind: 'flow',
         ...(edgeId !== undefined ? { edgeId: edgeId as string } : {}),
@@ -301,6 +321,9 @@ function sanitizeStep(
         note('action_evidence_invalid', aat, 'invoke 与源码派生调用不精确匹配，已删除')
         continue
       }
+      if (at.where !== matched.at.where) {
+        note('panel_evidence_invalid', `${aat}.at.where`, 'invoke.at.where 与确定性派生值不一致，已规范化')
+      }
       const text = sourceLine(sets, matched.at.cite.path, matched.at.cite.startLine)
       kept.push({ action: matched, reqs: [{ kind: 'calls', key: citationKey(matched.at.cite), text, evidence: matched.at, satisfied: false }] })
       invokeCount += 1
@@ -329,6 +352,12 @@ function sanitizeStep(
         note('action_evidence_invalid', aat, 'stateDelta 与源码派生赋值不精确匹配，已删除')
         continue
       }
+      if (init.where !== matched.init.where) {
+        note('panel_evidence_invalid', `${aat}.init.where`, 'stateDelta.init.where 与确定性派生值不一致，已规范化')
+      }
+      if (update.where !== matched.update.where) {
+        note('panel_evidence_invalid', `${aat}.update.where`, 'stateDelta.update.where 与确定性派生值不一致，已规范化')
+      }
       const text = stateDeltaText(matched.symbol, matched.from, matched.to)
       kept.push({
         action: matched,
@@ -353,6 +382,9 @@ function sanitizeStep(
       if (!matched) {
         note('action_evidence_invalid', aat, 'branch 非真实条件行或 arms 为空，已删除')
         continue
+      }
+      if (at.where !== matched.at.where) {
+        note('panel_evidence_invalid', `${aat}.at.where`, 'branch.at.where 与确定性派生值不一致，已规范化')
       }
       const branchAction: Extract<DemoAction, { kind: 'branch' }> = { kind: 'branch', at: matched.at, arms: rawAction.arms as string[] }
       const text = sourceLine(sets, matched.at.cite.path, matched.at.cite.startLine)
@@ -535,8 +567,20 @@ function sanitizeStep(
   let panel: PanelRow[] = [...canonicalMetrics, ...actionRows, ...keptEvents, ...keptEvidenceOnly]
   let actions = finalActions
   if (tier === 'narration') {
+    const disallowed = finalActions.filter((action) => action.kind !== 'focus')
+    if (disallowed.length > 0) {
+      note('action_closed_set_violation', `${at}.actions`, `narration 不允许 ${disallowed.map((action) => action.kind).join(', ')}，已删除`)
+    }
+    if (keptEvents.length > 0) {
+      note('panel_evidence_invalid', `${at}.panel.events`, 'narration 不允许 events 面板，已删除')
+    }
     actions = [focus]
     panel = [...canonicalMetrics, ...keptEvidenceOnly]
+  }
+  const candidatePanelOrder = raw.panel.filter((row) => !isObject(row) || row.kind !== 'metrics').map(panelOrderKey)
+  const canonicalPanelOrder = panel.filter((row) => row.kind !== 'metrics').map(panelOrderKey)
+  if (JSON.stringify(candidatePanelOrder) !== JSON.stringify(canonicalPanelOrder)) {
+    note('panel_evidence_invalid', `${at}.panel`, 'panel 非 metrics 行顺序或组成与规范结果不一致，已规范化')
   }
 
   // camera/duration 固定重算；合法但不相等也发 issue。

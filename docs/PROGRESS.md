@@ -1952,3 +1952,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **结论**：`9527b5f` 尚未达到可交付用户脚本的标准，先派 C-G1/G2-1RR，仅修上述残留，不扩大范围、不改变六类主路径正确行为、保留同模块 flow 自环。CN 复核可接受前不交付 `V0.5C-batch4-2`。
 
 **同步文件**：HANDOFF 顶部、§1、§6、§8、§8.55、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。CN 未改业务代码、未运行编译/测试/浏览器/provider/QCA/平台，未消耗 credits。provider/缓存/六态/检查点/原子发布/第二批 5/C2+ 均未派发。
+
+## 139. V0.5C · C-G1/G2-1RR CN 按用户一次性授权直接修复（2026-11-28，Qoder CN）
+
+**授权变化**：用户明确要求「你这能不能直接进行修复，如果可以的话，就在你这里做就行」。本轮仅据此临时授权由 CN 直接实现 1RR；未修改 AGENTS.md，不改变后续默认分工。
+
+**修改文件**：`web/src/lib/generation/demoGate.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。
+
+**四类残留修复**：
+1. narration 在净化前检查最终动作/面板白名单；存在非 focus 动作时发 `action_closed_set_violation`，存在 events 时发 `panel_evidence_invalid`，再删除，不再可能静默删除后 ready。合法 focus-only narration 保持 ready。
+2. flow.payloadLabel 与确定性派生值比较，不一致发 `action_evidence_invalid` 后规范化。
+3. relationEdgeIds 非数组、重复、非法/不关联边均发 `action_closed_set_violation`；neighbors 非数组或与 relationEdgeIds 精确顺序派生结果不一致同样发 issue，不再排序比较、静默去重或过滤非法成员。
+4. invoke/stateDelta/branch 的 `at.where`/`init.where`/`update.where` 与派生值不一致发 `panel_evidence_invalid`；panel 非 metrics 行顺序或组成与规范结果不一致也发 issue。
+
+**保持不变**：未新增 issue code；保留 1R 六类主路径、同模块 flow 自环、输入不变与确定性；未改 schema/SCHEMA_VERSION、pack、call-graph、functions、`.env`、依赖、构建配置、provider/UI/存储/IndexedDB/平台。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；尚未用户验收。下一步交付完整 `V0.5C-batch4-2` 脚本，由用户在浏览器执行。provider/缓存/六态/检查点/原子发布/第二批 5/C2+ 仍未派发。
