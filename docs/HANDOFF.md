@@ -1224,6 +1224,15 @@ node scripts\verify\mobile-overflow-check.mjs
 **下一段（脚本随本轮回复交付，结果待回传）**：第二批 4「结构化演示生成」第一小段，只读现有本地演示数据，验证 `DemoScene` 契约、动作/面板/引用门禁与缺证据降级；不调用 BYOK/QCA，不派发业务实现。
 
 
+### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段待测（2026-11-28，PROGRESS §128）
+
+**状态：脚本随本轮回复交付，结果未回传。** 四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 的 `learningPath/modules/graph/symbols/depEdges/source` 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
+
+- **正例**：动态导入现有 `buildScene`，验证输入不变、步骤身份、唯一 focus、动作枚举与上限、模块/图边/符号闭集、panel 形状、action↔panel 证据配对、引用零错误与 capabilities/tier 一致。
+- **坏引用负例**：分别注入缺失 path、错误 repoVersion、越界行界、错误 anchor；要求 `evidenceOnly` 清零、步骤身份与 8 项 metrics 保留，剩余 scene 仍合法。
+- **缺证据负例**：清空 symbols/source 与 learningPath evidence；要求仅保留 focus、tier/capabilities 为 narration、步骤不丢失。
+- **边界**：只验证现有确定性构建器，不验证 AI 生成内容、不调用 provider/QCA、不派发 C-G1/G2 业务实现。结果回传前不进入第二批 5。
+
 ## 9. 顺手发现
 
 - **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 是否进符号索引仍未裁定，留作 C-B1 派发时的开口。

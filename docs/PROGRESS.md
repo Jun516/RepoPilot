@@ -1828,3 +1828,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **同步范围**：`docs/HANDOFF.md` 更新顶部快照、§1、§6、§8.51、§9、§10、§11；`TASKS.md` 更新顶部阶段与第一批 3 条目；`docs/ROADMAP.md`、`docs/ARCHITECTURE.md` 将第一批 3 标为候选适配层已通过。§126 及以前历史不重写。本轮零业务代码、零依赖、零 schema、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续排除在提交外。
 
 **下一步**：进入第二批 4「结构化演示生成」第一小段，只读现有本地演示数据，验证 `DemoScene` 契约、动作/面板/引用门禁与缺证据降级；不调用 BYOK/QCA，不在结果回传前派发业务实现。
+
+## 128. V0.5C · 第二批 4「结构化演示生成」第一小段验证设计（2026-11-28，Qoder CN，纯文档轮）
+
+**代码事实**：四预置仓库没有独立演示 JSON；`buildScene` 从 pack 的 `learningPath/modules/graph/symbols/depEdges/source` 现场派生 `DemoScene`。权威类型在 `web/src/lib/demo/scene.ts`，构建入口在 `web/src/lib/demo/derive/buildScene.ts`；当前没有独立生产 `DemoScene` zod schema，引用校验复用 `packages/evidence` 的 `checkCitation` 语义。
+
+**第一小段判据**：浏览器控制台只读 `/data/{repo}/pack.json`，动态导入现有 `buildScene`；验证输入不变、步骤 id/moduleId/title 与 learningPath 一致、唯一 focus、动作枚举与 out-flow4/in-flow4/invoke2/state2/branch1/expand3 上限、模块/图边/符号引用闭集、panel 形状、action↔panel 证据配对、全部引用通过路径/版本/行界/锚点校验，capabilities 与实际 tier 一致。
+
+**负例**：对 learningPath 引用分别注入缺失 path、错误 repoVersion、越界行界、错误 anchor，要求 `evidenceOnly` 清零而步骤身份与 8 项 metrics 保留，剩余 scene 仍通过契约；再清空 symbols/source 与 learningPath evidence，要求动作仅 focus、tier/capabilities 降为 narration、步骤不丢失。该段不验证 AI 内容质量，也不调用 provider/QCA。
+
+**范围**：更新 `TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md` 与本节；零业务代码、零 schema、零依赖、零平台写、零 QCA。CN 未运行编译/测试/浏览器，脚本由用户执行。`.RepoPilot.qoder.site` 继续排除在提交外。
