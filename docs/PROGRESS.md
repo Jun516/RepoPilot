@@ -1878,3 +1878,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **代码事实**：`buildScene`  outgoing flow 的目标模块先排除当前模块，找不到时回退到任意拥有目标文件的模块，因而可能得到 `fromModuleId === toModuleId`。`scene.ts` 的 `flow` 契约只规定方向与端点，没有禁止自环。验证脚本额外加入的 `fromModuleId !== toModuleId` 不在本段验收口径内，导致所有仓库被误判。
 
 **修正与边界**：只从验证脚本删除自环禁止断言，保留模块闭集、in/out 方向和 graph edge 端点校验；不修改 `buildScene`，也不把同模块依赖解释为函数调用事实。修正版待用户复测；CN 未运行编译/测试/浏览器或 provider/QCA。
+
+## 134. V0.5C · 第二批 4「结构化演示生成」第一小段通过、确定性构建器收口（2026-11-28，Qoder CN）
+
+**用户证据**：最终截图为 `{ check: 'V0.5C-batch4-1', passed: true, results: Array(4), failures: Array(0) }`；zustand/httpie/fastify/preact 四仓 `ok:true`，分别完成 11/12/11/12 步，末行输出 `PASS`。
+
+**通过范围**：现有 `buildScene` 输入不变；步骤 id/moduleId/title 与 learningPath 一致；focus 唯一；动作枚举与 out-flow4/in-flow4/invoke2/state2/branch1/expand3 上限成立；模块、图边、符号引用闭集完整；panel 形状与 action↔panel 证据配对成立；全部引用通过路径/版本/行界/锚点校验；capabilities 与实际 tier 一致。对全部 learningPath 引用注入坏 path、repoVersion、range、anchor 后，`evidenceOnly` 清零而步骤身份和 8 项 metrics 保留；清空 symbols/source/evidence 后降为 focus-only narration 且步骤不丢失。
+
+**脚手架修正留痕**：首轮 `actionKindsGlobal` 漏声明、第二轮 `row.where` 错读 `row.evidence.where` 均产生无效空结果；第三轮四仓错误全部来自验证脚本额外禁止 flow 自环。`buildScene` 允许同模块依赖回退为自环，`scene.ts` 未禁止，删除该过严断言后通过。这些是验证脚本修正，不是业务代码修复。
+
+**未关闭边界**：只证明现有确定性构建器。当前不存在 `web/src/lib/generation/`、`packages/repository/`、独立 `SemanticLayerArtifact/demoScenes` 或生产候选演示门禁；AI 内容质量、真实 provider、预算/取消/usage、缓存、功能六态、检查点与原子发布均未实现或验收，C-G1/G2 未完成。
+
+**下一步**：推荐先派发 C-G1/G2 最小实现——纯候选演示校验、证据不足降级与 byok provenance，不接 provider/UI/存储；实现后再做第二批 4 第二小段 AI 候选输出验证。同步 `docs/HANDOFF.md` 顶部、§1、§6、§8.52、§10、§11，以及 `TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。本轮零业务代码、零 schema、零依赖、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续排除在提交外。
