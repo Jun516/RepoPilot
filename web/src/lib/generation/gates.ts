@@ -155,33 +155,55 @@ export function validateSemanticGraph(
   return { graph, issues }
 }
 
+function evidenceIssueMessage(
+  evidence: SemanticCitation[],
+  files: Set<string>,
+  analysis: RepoAnalysisArtifact,
+  where: string,
+): string {
+  if (evidence.length === 0) return '没有给出源码证据'
+  const outside = evidence.find((cite) => !files.has(cite.path))
+  if (outside) return `证据文件不在模块范围内：${outside.path}`
+  return evidence.flatMap((cite) => citationIssues(cite, analysis, where))[0] ?? '证据未通过引用校验'
+}
+
 export function validateLearningPath(
   input: unknown,
   analysis: RepoAnalysisArtifact,
   modules: SemanticModule[],
+  scopes: SemanticModuleScope[],
   graph: SemanticGraphEdge[],
 ): { path?: SemanticLearningPath; issues: SemanticGateIssue[] } {
   const issues: SemanticGateIssue[] = []
   const parsed = SemanticLearningPathSchema.safeParse(input)
   if (!parsed.success) return { issues: [{ where: 'learningPath', message: '学习路径形状无效' }] }
   const moduleById = new Map(modules.map((module) => [module.id, module]))
+  const scopeById = new Map(scopes.map((scope) => [scope.id, scope]))
   const edgeById = new Map(graph.map((edge) => [edge.id, edge]))
   const ids = new Set<string>()
   const steps = parsed.data.steps.flatMap((step, index) => {
     const where = `learningPath.steps[${index}]`
-    const module = moduleById.get(step.moduleId)
-    if (!module || ids.has(step.id)) {
-      issues.push({ where, message: '模块或步骤 id 未知/重复' })
+    if (ids.has(step.id)) {
+      issues.push({ where, message: '步骤 id 重复' })
       return []
     }
-    const files = new Set([module.entry.path, ...module.keySymbols.map((symbol) => symbol.path)])
+    const module = moduleById.get(step.moduleId)
+    if (!module) {
+      issues.push({ where, message: `该模块知识卡未通过门禁：${step.moduleId}` })
+      return []
+    }
+    const files = new Set([
+      ...(scopeById.get(step.moduleId)?.filePaths ?? []),
+      module.entry.path,
+      ...module.keySymbols.map((symbol) => symbol.path),
+    ])
     const evidence = step.evidence.filter((cite) => files.has(cite.path) && citationIssues(cite, analysis, `${where}.evidence`).length === 0)
     const relationEdgeIds = step.relationEdgeIds.filter((id) => {
       const edge = edgeById.get(id)
       return edge && (edge.from === module.id || edge.to === module.id)
     })
     if (evidence.length === 0) {
-      issues.push({ where, message: '没有模块范围内的有效源码证据' })
+      issues.push({ where, message: evidenceIssueMessage(step.evidence, files, analysis, `${where}.evidence`) })
       return []
     }
     ids.add(step.id)

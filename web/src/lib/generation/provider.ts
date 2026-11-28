@@ -8,6 +8,7 @@ const CandidateSchema = z.unknown()
 export interface GenerationBatchResponse {
   value: unknown
   usage: GenerationUsage
+  truncated?: boolean
   error?: AgentError
 }
 
@@ -49,10 +50,7 @@ export async function requestGenerationBatch(
       abortSignal: controller.signal,
       telemetry: { isEnabled: false },
     })
-    const parsed = CandidateSchema.safeParse(result.text)
-    if (!parsed.success) {
-      return { value: null, usage, error: { code: 'bad_request', message: '模型没有返回可读取的候选内容。' } }
-    }
+    const truncated = result.finishReason === 'length'
     usage = {
       ...usage,
       providerInputTokens: result.usage.inputTokens ?? null,
@@ -60,6 +58,11 @@ export async function requestGenerationBatch(
       providerTotalTokens: result.usage.totalTokens ?? null,
       requests: 1,
       durationMs: Date.now() - startedAt,
+    }
+    if (truncated) return { value: null, usage, truncated: true }
+    const parsed = CandidateSchema.safeParse(result.text)
+    if (!parsed.success || result.text.trim() === '') {
+      return { value: null, usage, error: { code: 'bad_request', message: '模型没有返回可读取的候选内容。' } }
     }
     return { value: parsed.data, usage }
   } catch (error) {

@@ -909,18 +909,21 @@ Commit 顺序与标题：
 - **验收（缓存）**：静态与 AI 缓存可独立命中/失效；更换模型、生成配置或提示词版本不重复下载/解析，AI 工件来源字段完整；同功能同配置可复用，源结构或功能配置变化时旧 AI 结果不误用。
 - **验收（内容质量）**：引用全部通过 `checkCitation`；模块入口/关键符号存在；依赖关系不虚构；演示动作有对应证据；挑战答案可判伪且有人工抽检；引用位置有效仅证明位置，不证明语义正确，内容抽检与功能覆盖分别记录。
 
-#### V0.5C-G1R7 · 语义门禁失败可诊断化与学习路径证据口径（2026-11-28 CN 诊断，待派发执行方）
+#### V0.5C-G1R7 · 语义门禁失败可诊断化与学习路径证据口径（2026-11-28 CN 诊断并直接实现，验收待用户）
+
+- **交付状态（2026-11-28）**：R7.1/R7.2/R7.3 已实现，未运行编译/测试/浏览器/真实 provider。按用户 2026-11-28 裁定（已写入 `AGENTS.md` 分工节）：除 V0.5A/V0.5B 仍门控外，本地实现类工作由本会话直接完成，不再写派发词转交执行方。
 
 - **用户证据**：maplemem `abf3625` 刷新重试后，`issues is not defined` 已消失；页面进入 `生成进度 · paused-budget`，`等待下一批请求 · 14/92 批`，`请求 19`、耗时 141.1 秒、供应商输入 61,611 / 输出 37,771 / 总计 99,382，`停止原因：output-token-limit`，红色错误行 `bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁。`，当前语义工件三功能仍 `failed`。
 - **CN 只读诊断（两个互相独立的阻断）**：
   1. **预算口径，不是 bug**：默认预算 `maxOutputTokens: 40_000`、`maxRequests: 24`（`web/src/lib/generation/types.ts:103`–`105`），而 maplemem 整仓库计划估算输出 349,000 tokens / 92 批。第 19 次请求后累计输出 37,771，加上下一批估算 3,000 已超 40,000，`budgetStop()` 在下一次发送前返回 `output-token-limit`（`orchestrator.ts:75`–`81`、`138`–`139`），按红线「预计超限即暂停，不先调用再记账」正确停下。
   2. **学习路径门禁过脆且零可观测性**：`validateLearningPath` 只接受该模块**知识卡**的 `entry.path` 与 `keySymbols[].path` 作为有效证据文件（`gates.ts:177`–`178`），而 `path` 批次提示词把整个模块的源码与符号清单都交给模型（`planner.ts:144`–`152`），模型引用同模块内其它文件即被判「没有模块范围内的有效源码证据」；同时 `artifact.modules` 缺该模块卡时全部步骤按「模块或步骤 id 未知」丢弃（`gates.ts:167`、`172`–`176`）；任一被剔除步骤都会让整批返回 false（`gates.ts:190`–`192` + `orchestrator.ts:251`）。此外 `provider.ts:47` 把该批 `maxOutputTokens` 设为估算输出（path 批 3,000），截断产生的半份 JSON 与证据不合法在页面上是同一句话，因为 `orchestrator.ts:334` 只拼 `batch.label`，逐条 `featureIssues` 从不写入工件或 UI。
-- **派发范围（只做这三条，逐条可回滚）**：
-  - **R7.1 门禁原因透传**：`applyBatch` 失败路径把该批次前 2 条 `issue.where: issue.message` 附进 `error.message` 与 `featureState(..., 'gate-failed', reason)`；`GenerationView` 现有错误行显示该 reason。复用 `SemanticFeatureState.reason` 既有字段，不改 `packages/repository` 契约、不新增工件字段、不改 UI 结构。
-  - **R7.2 截断可区分**：`requestGenerationBatch` 读取 AI SDK `result.finishReason`，值为 `length` 时在返回 error 中给出「模型输出达到该批上限被截断」的明确消息，并保证截断候选不写 AI 缓存（现有逻辑已不写，需断言保持）。不改 `maxOutputTokens` 取值、不改预算默认值、不新增依赖。
-  - **R7.3 证据口径对齐提示词**：`validateLearningPath` 的有效证据文件集合改为该模块 `SemanticModuleScope.filePaths`（需要把 scope 列表传入，函数内部签名可改），`citationIssues` 的文件存在、版本、行号越界与 `checkCitation` 全部保留不放宽；同时在 `planner.ts` 的 path 提示词里显式列出该模块允许引用的 path 清单。禁止以「放宽校验」方式让无效引用通过。
+- **实现范围（已落地）**：
+  - **R7.1 门禁原因透传**：`orchestrator.ts` 新增按批次重置的 `batchIssues` 与 `report()`，discover/cards/path/demo/challenges 的门禁明细同时进 `featureIssues`（判定用）与批次明细（展示用）；原先静默 `return false` 的四处（模块范围缺失、知识卡缺该模块、学习路径步骤不属于该模块、演示步骤不属于该模块）现在都带具体文字。失败消息为 `${batch.label}未通过语义门禁：${前 2 条明细}`（截断 200 字符），并写入既有 `featureState(..., 'gate-failed', reason)`；discover 的结构门禁消息同样带明细。`GenerationView.tsx:195` 既有 `code · message` 行直接显示，未改 UI 结构、未新增工件字段、未改 `packages/repository` 契约。
+  - **R7.2 截断可区分**：`provider.ts` 读取 `result.finishReason === 'length'`，以新增的 `truncated` 标记返回而不是塞进 error，保持「provider 真错误停跑」原口径；真实 usage 赋值移到截断/空返回判定之前，使被截断的请求也记到供应商实际 token（此前该路径 usage 全为 null，等于漏记账）。`orchestrator.ts` 普通批次遇 `truncated` 记 `gate-failed` 并继续下一批，discover 批次遇 `truncated` 停跑（模块范围不可用时继续无意义）。截断候选不写 AI 缓存。
+  - **R7.3 证据口径对齐提示词**：`validateLearningPath` 新增 `scopes: SemanticModuleScope[]` 参数，有效证据文件集合改为 `scope.filePaths ∪ card.entry.path ∪ card.keySymbols[].path`——只放宽到提示词早已交给模型的事实，不引入新来源；`citationIssues` 的文件存在、版本一致、行号越界与 `checkCitation` 逐条保留。证据被清空时的消息由笼统的「没有模块范围内的有效源码证据」改为区分「证据文件不在模块范围内：path」「该条引用的具体校验失败原因」「没有给出源码证据」；「模块或步骤 id 未知/重复」拆成「步骤 id 重复」与「该模块知识卡未通过门禁：id」。`planner.ts` 的 path 提示词补一句只允许引用 `MODULE.filePaths` 中的路径。
+- **副作用（须告知用户）**：path 批次提示词文本变化会改变该批 cacheKey，**旧的学习路径 AI 缓存不再命中**，重跑会重新请求这些批次；知识卡/演示/挑战的缓存不受影响。
 - **需用户裁定后才做（不在本派发内）**：是否把 `path` 批次改成「保留通过校验的步骤、剔除项记为 degraded」而不是整批失败——现口径与机制演示的 `degraded` 处理不一致，改门禁严格度属于验收口径变更，须用户点头。
-- **验收清单（全部由用户执行）**：① 刷新后把「输出 token 上限」调到 ≥ 360,000、「最大请求数」调到 ≥ 100，或改用「指定模块」范围再生成；② 页面错误行出现具体门禁原因文字而非只有批次名；③ 若仍失败，把错误行与「当前语义工件」三功能状态截图回传 CN 判读；④ 生成成功时确认知识卡、学习路径、演示、挑战四视图消费同一工件，引用可跳转；⑤ 确认截断场景显示截断提示且该批未进缓存。执行方与 CN 均不运行编译/测试/浏览器/真实 provider/QCA。
+- **验收清单（全部由用户执行）**：① 刷新后把「输出 token 上限」调到 ≥ 360,000、「最大请求数」调到 ≥ 100，或改用「指定模块」范围再生成；② 页面错误行出现具体门禁原因文字而非只有批次名；③ 若出现「被供应商按该批输出上限 … 截断」，说明该批确实被 3,000 token 卡住，可只对该模块缩小范围重跑；仍失败则把错误行与「当前语义工件」三功能状态截图回传判读；④ 生成成功时确认知识卡、学习路径、演示、挑战四视图消费同一工件，引用可跳转；⑤ 确认截断场景显示截断提示且该批未进缓存。执行方与 CN 均不运行编译/测试/浏览器/真实 provider/QCA。
 
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 

@@ -2343,3 +2343,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`TASKS.md`、`docs/HANDOFF.md`（§1 此刻状态、§6 变更、§7 决策、§8 验证证据、§9 顺手发现、§10 下一步、§11 记忆更新）、`docs/PROGRESS.md`。未改 `gates.ts`、`planner.ts`、`provider.ts`、`orchestrator.ts`、`types.ts` 任何一行；未改冻结 `packages/schema`/`SCHEMA_VERSION`、依赖、数据库或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧可立即复验：预算调到输出 ≥ 360,000、请求 ≥ 100（或改指定模块范围）后重试，观察是否越过 `14/92` 并让错误行给出更具体的门禁信息。C-G1 仍未验收，本轮诊断不记为生成成功。
+
+## 174. V0.5C · C-G1R7 门禁可诊断化与学习路径证据口径实现（2026-11-28，Qoder CN）
+
+**分工依据**：用户 2026-11-28 裁定「除最后 0.5A/B，其他的你就直接进行修复」，`AGENTS.md` 分工节新增覆盖条——除 V0.5A/V0.5B 继续门控外，本地实现类工作由 CN 会话直接完成，不再写派发词转交执行方；零编译/零测试纪律与「验证归用户」不变。本轮据此把 §173 诊断出的三条缺陷直接改掉。
+
+**R7.1 门禁原因透传（`web/src/lib/generation/orchestrator.ts`）**：新增按批次重置的 `batchIssues` 与 `report(items)` 辅助函数，`discover/cards/path/demo/challenges` 五类批次的门禁明细同时进入 `featureIssues`（完整性判定用）与 `batchIssues`（展示用）；原先四处静默 `return false`（模块范围缺失、知识卡缺该模块、学习路径步骤不属于该模块、演示步骤不属于该模块）补上具体文字。`!applied` 的错误消息由 `${label}未通过语义门禁。` 改为带前 2 条明细（`；` 连接、200 字符上限），discover 的结构门禁消息同样带明细；两者继续写入既有 `featureState(..., 'gate-failed', reason)`，`GenerationView.tsx:195` 的 `code · message` 行无需改动即可显示。未新增工件字段、未改 `packages/repository` 契约、未改 UI 结构。
+
+**R7.2 截断可区分与记账修正（`web/src/lib/generation/provider.ts` + orchestrator）**：读取 `result.finishReason === 'length'`，以新增的 `GenerationBatchResponse.truncated` 标记返回而非 `AgentError`，保持「provider 真错误停跑」的既有口径——普通批次按门禁失败记 `gate-failed` 并继续下一批，discover 批次因模块范围不可用仍停跑；截断候选不写 AI 缓存。同时把真实 provider usage 赋值移到截断/空返回判定之前：此前该路径直接 early-return，`providerInputTokens/OutputTokens/TotalTokens` 全为 null，等于花了钱却不记账。`CandidateSchema` 是 `z.unknown()`，原 `!parsed.success` 分支永不触发，改为显式空文本判定，使「模型没有返回可读取的候选内容」成为真实可达的错误。
+
+**R7.3 学习路径证据口径对齐提示词（`web/src/lib/generation/gates.ts` + `planner.ts`）**：`validateLearningPath` 新增 `scopes: SemanticModuleScope[]` 参数（唯一调用点 orchestrator 传入 `artifact.moduleScopes`），有效证据文件集合由「知识卡 `entry.path` + `keySymbols[].path`」改为 `scope.filePaths ∪ 卡片路径`——只放宽到 path 提示词早已通过 `MODULE {json}` 交给模型的事实，不引入新来源；`citationIssues` 的文件存在、仓库版本、行号越界与 `checkCitation` 逐条保留。新增 `evidenceIssueMessage()`，把笼统的「没有模块范围内的有效源码证据」拆成「证据文件不在模块范围内：path」「该条引用的具体校验失败原因」「没有给出源码证据」；「模块或步骤 id 未知/重复」拆成「步骤 id 重复」与「该模块知识卡未通过门禁：id」，使缺卡与重复两种根因可分辨。path 提示词补一句只允许引用 `MODULE.filePaths` 中的路径。
+
+**副作用**：path 批次提示词文本变化会改变该批 cacheKey（`planner.ts:119`–`137` 的批次身份含 prompt），**旧的学习路径 AI 缓存不再命中**，重跑会重新请求这些批次并产生真实供应商费用；知识卡/演示/挑战的缓存不受影响。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`provider.ts`、`gates.ts`、`planner.ts`、`TASKS.md`、`AGENTS.md`（分工节）、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改冻结 `packages/schema`/`SCHEMA_VERSION`、预算默认值（`types.ts:103`–`105` 保持 40,000/24）、依赖、数据库或平台资源；未触发 QCA；`pipeline/.env` 未读取；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧复验：① 预算调到输出 ≥ 360,000、请求 ≥ 100（或改指定模块范围）后重试；② 门禁失败时错误行必须出现具体 issue 文字而非只有批次名；③ 若出现「被供应商按该批输出上限 … 截断」则该批确实被 3,000 token 卡住，应缩小范围重跑；④ 成功时确认四视图消费同一工件且引用可跳转。仍未裁定项：`path` 批次是否改为保留有效步骤并记 degraded。C-G1 尚未验收。

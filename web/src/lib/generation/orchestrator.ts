@@ -118,6 +118,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   let cachedBatches = 0
   let stopReason: GenerationStopReason | null = null
   let error: AgentError | undefined
+  let batchIssues: string[] = []
   const cardIds = new Set<string>()
   const pathModuleIds = new Set<string>()
   const challengeModuleIds = new Set<string>()
@@ -226,29 +227,42 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const applyBatch = (batch: GenerationBatchPlan, raw: unknown): boolean => {
     const value = asObject(parseValue(raw))
     const issues = featureIssues.get(batch.feature)!
+    batchIssues = []
+    const report = (items: Array<{ where: string; message: string } | string>) => {
+      const texts = items.map((item) => typeof item === 'string' ? item : `${item.where}: ${item.message}`)
+      issues.push(...texts)
+      batchIssues.push(...texts)
+    }
     if (batch.kind === 'discover') {
       const result = validateModuleScopes(value.moduleScopes, options.analysis)
+      report(result.issues)
       if (result.scopes.length === 0 || result.issues.length > 0) return false
       artifact.moduleScopes = mergeById(artifact.moduleScopes, result.scopes)
       artifact.graph = buildSemanticGraph(artifact.moduleScopes, options.analysis.depEdges)
       return true
     }
     const scope = artifact.moduleScopes.find((module) => module.id === batch.moduleId)
-    if (!scope) return false
+    if (!scope) {
+      report([`模块范围不存在：${batch.moduleId ?? '未知'}`])
+      return false
+    }
     if (batch.kind === 'cards') {
       const result = validateSemanticModules(value.modules, options.analysis, artifact.moduleScopes)
-      issues.push(...result.issues.map((issue) => `${issue.where}: ${issue.message}`))
+      report(result.issues)
       const module = result.modules.find((candidate) => candidate.id === scope.id)
+      if (!module) report([`返回的知识卡缺少模块 ${scope.id}`])
       if (!module || result.issues.length > 0) return false
       artifact.modules = mergeById(artifact.modules, [module])
       cardIds.add(module.id)
       return true
     }
     if (batch.kind === 'path') {
-      const result = validateLearningPath(value, options.analysis, artifact.modules, artifact.graph)
-      issues.push(...result.issues.map((issue) => `${issue.where}: ${issue.message}`))
-      const steps = result.path?.steps.filter((step) => step.moduleId === scope.id) ?? []
-      if (!result.path || steps.length === 0 || result.issues.length > 0) return false
+      const result = validateLearningPath(value, options.analysis, artifact.modules, artifact.moduleScopes, artifact.graph)
+      report(result.issues)
+      if (!result.path) return false
+      const steps = result.path.steps.filter((step) => step.moduleId === scope.id)
+      if (steps.length === 0) report([`返回的步骤都不属于模块 ${scope.id}`])
+      if (steps.length === 0 || result.issues.length > 0) return false
       artifact.learningPath = { steps: mergeById(artifact.learningPath?.steps ?? [], steps) }
       steps.forEach((step) => pathModuleIds.add(step.moduleId))
       return true
@@ -265,18 +279,21 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         analysisHash: options.analysis.analysisHash,
       })
       if (result.status === 'rejected') {
-        issues.push(...result.issues.map((issue) => `${issue.where}: ${issue.message}`))
+        report(result.issues)
         return false
       }
-      if (!result.scene.steps.some((step) => step.moduleId === scope.id)) return false
+      if (!result.scene.steps.some((step) => step.moduleId === scope.id)) {
+        report([`返回的演示步骤都不属于模块 ${scope.id}`])
+        return false
+      }
       const steps = result.scene.steps.filter((step) => step.moduleId === scope.id)
       artifact.demoScenes = mergeById(artifact.demoScenes, [{ ...result.scene, steps }])
       steps.forEach((step) => demoModuleIds.add(step.moduleId))
-      if (result.status === 'degraded') issues.push('机制演示已删除无证据动作并降级为结构/旁白')
+      if (result.status === 'degraded') report(['机制演示已删除无证据动作并降级为结构/旁白'])
       return true
     }
     const result = validateChallenges(value.challenges, options.analysis, artifact.moduleScopes)
-    issues.push(...result.issues.map((issue) => `${issue.where}: ${issue.message}`))
+    report(result.issues)
     const challenges = result.challenges.filter((challenge) => challenge.moduleId === scope.id)
     if (challenges.length === 0 || result.issues.length > 0) return false
     for (const challenge of challenges) {
@@ -305,11 +322,21 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           const response = await runBatch(batch)
           if (stopReason) break
           if (response?.error) { error = response.error; stopReason = response.error.code === 'timeout' ? 'request-timeout' : 'failed'; break }
+          if (response?.truncated) {
+            stopReason = 'failed'
+            error = { code: 'bad_request', message: `${batch.label}被供应商按该批输出上限 ${batch.estimatedOutputTokens} tokens 截断，模块范围不可用。请缩小生成范围或提高输出上限。` }
+            break
+          }
           raw = response?.value
           applied = Boolean(raw) && applyBatch(batch, raw)
           if (applied) await putGenerationBatch(batch.cacheKey, raw)
         }
-        if (!applied) { stopReason = 'failed'; error = { code: 'bad_request', message: '模块范围未通过结构门禁。' }; break }
+        if (!applied) {
+          stopReason = 'failed'
+          const detail = batchIssues.slice(0, 2).join('；').slice(0, 200)
+          error = { code: 'bad_request', message: detail ? `模块范围未通过结构门禁：${detail}` : '模块范围未通过结构门禁。' }
+          break
+        }
         completedBatches += 1
         emit('running', '重新规划剩余批次')
         plan = await resolveGenerationPlan(createGenerationPlan(options.analysis, artifact, options.features, options.scope, generationConfig, model, true))
@@ -326,12 +353,18 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         const response = await runBatch(batch)
         if (stopReason) break
         if (response?.error) { error = response.error; stopReason = response.error.code === 'timeout' ? 'request-timeout' : 'failed'; break }
+        if (response?.truncated) {
+          error = { code: 'bad_request', message: `${batch.label}被供应商按该批输出上限 ${batch.estimatedOutputTokens} tokens 截断，本批未采用。可缩小生成范围或提高输出上限。` }
+          featureState(artifact, batch.feature, 'gate-failed', error.message)
+          continue
+        }
         raw = response?.value
         applied = Boolean(raw) && applyBatch(batch, raw)
         if (applied) await putGenerationBatch(batch.cacheKey, raw)
       }
       if (!applied) {
-        error = { code: 'bad_request', message: `${batch.label}未通过语义门禁。` }
+        const detail = batchIssues.slice(0, 2).join('；').slice(0, 200)
+        error = { code: 'bad_request', message: detail ? `${batch.label}未通过语义门禁：${detail}` : `${batch.label}未通过语义门禁。` }
         featureState(artifact, batch.feature, 'gate-failed', error.message)
         continue
       }
