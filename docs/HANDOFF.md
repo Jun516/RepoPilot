@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C C-G1R7/R8/R9 语义门禁可诊断化 + 学习路径降级已实现，C-G2 检查点/恢复设计口径已落档，验收待用户**）：独立语义工件、范围/单功能生成、请求前预算检查、独立 AI 缓存、取消/有限重试、真实 usage、候选门禁与失败保留旧 ready 功能已接通；语义地图、BYOK 演示、挑战判分、本机进度和语义 Agent 工具已消费发布数据。C-G1R1 已修复语义存储语法；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复用户白屏。**下一步由用户刷新页面：先按预算提示（输出 ≥360,000 / 请求 ≥100 或改指定模块）重试 maplemem，复验门禁错误行是否带明细、学习路径降级芯片与 `gate.structure=degraded`；通过后完成 C-G1 最小真实 provider 与页面走查，再进入 C-G2 检查点/恢复与六态管理。** C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C C-G1R7/R8/R9/R10 语义门禁可诊断化 + 学习路径降级 + 形状门禁字段级原因已实现，C-G2 检查点/恢复设计口径已落档，验收待用户**）：独立语义工件、范围/单功能生成、请求前预算检查、独立 AI 缓存、取消/有限重试、真实 usage、候选门禁与失败保留旧 ready 功能已接通；语义地图、BYOK 演示、挑战判分、本机进度和语义 Agent 工具已消费发布数据。C-G1R1 已修复语义存储语法；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复用户白屏。**下一步由用户刷新页面：先按预算提示（输出 ≥360,000 / 请求 ≥100 或改指定模块）重试 maplemem，复验门禁错误行是否带明细、学习路径降级芯片与 `gate.structure=degraded`；通过后完成 C-G1 最小真实 provider 与页面走查，再进入 C-G2 检查点/恢复与六态管理。** C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **2026-11-28 V0.3A R7**：BYOK 问答截断与话题隔离已修复、验收待用户。工具循环仍复用 AI SDK 7 `ToolLoopAgent`；本轮处理 `finishReason=length/content-filter` 未提示、新会话输入框旧草稿与取消竞态，并在提示词中明确身份问题零工具调用、新话题不主动延续旧内容。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 >
@@ -17,6 +17,8 @@
 >
 > **2026-11-28 V0.5C C-G2 设计口径落档（CN，纯文档轮）**：用户批准「不用这两个 skill，但借鉴 Pi Coding Agent 的设计思路」，六条范式（事件日志是唯一事实、回放幂等单调、`complete`/`partial` + `missingMaterial`、预算与取消归 Runtime + 错误可重试分类、强制无进展守卫、trace 回答三问）已写入 `docs/ARCHITECTURE.md` 新增 **6A.5C** 与 `TASKS.md` C-G2 功能要求/验收。**只落方法**：未引入 Pi SDK、未新增依赖、未建 `.agents/skills/` 或任何第三方目录、未改 AI SDK 7 选型、未动契约与代码。`fullstack-desktop-skills` 不安装（仓库无 Electron/SQLite/Playwright，其 install.sh 只服务 claude-code/codex/opencode）；其中 `vercel-react-best-practices` 规则可日后只读借鉴，属可选待批。
 >
+> **2026-11-28 V0.5C C-G1R10 形状门禁字段级原因（CN 诊断并直接实现，验收待用户）**：用户按建议用「指定模块」跑 `shadow_memory.__main__`，得到 `停止原因：completed`（不是预算中断）、知识卡 `failed` 而机制演示/学习挑战 `ready`，错误行显示 `modules[0]: 模块卡形状无效；返回的知识卡缺少模块 shadow-memory-main`。根因是 `validateSemanticModules` 把 `SemanticModuleSchema.safeParse` 的 zod 错误压成一句固定文字，五类完全不同的失败（缺 `fixture`、`layer` 不在四值枚举、`details` 返回成字符串、行号返回成字符串、`keySymbols` 空数组）在页面上无法区分；「缺少模块 …」只是同一失败的下游表述。已在 `gates.ts` 新增 `shapeIssueMessage` 等内部函数，把 `invalid_type`/`invalid_enum_value`/`invalid_literal`/`too_small` 映射为中文字段级原因并附「收到字段」，替换引用/模块卡/学习路径/挑战四处吞细节的消息。未新增 zod 依赖、未改任何批次提示词文本（已缓存批次不失效）、未放宽任何校验条件。下一步等用户复跑回传具体字段原因，再裁定走「代码层归一化」还是「扩 `layer` 枚举」（后者属验收口径变更，须用户点头）。
+>
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
 > **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。四条历史平台主题均不阻塞 V0.5C 本地验证/开发，真实待选择的是 V0.3B 发布与运行时遥测范围；本轮仅完成 C1 用户复验收口、骨架入库与台账关闭，零平台写、零 QCA、零发布。
@@ -24,6 +26,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.5C C-G1R10 形状门禁字段级原因已实现、验收待用户（2026-11-28，PROGRESS §178）**：用户按 §10 建议把范围改成「指定模块 · `shadow_memory.__main__`」复跑，页面给出 `生成进度 · failed`、`停止原因：completed`、`等待下一批请求 · 2/4 批`、`请求 4`、耗时 19.7 秒、供应商输入 1,703 / 输出 3,415、`待请求 2 批 / 缓存命中 2 批`，芯片为知识卡与学习路径 `failed`、机制演示 `ready`、学习挑战 `ready`，错误行 `bad_request · 2 批未通过语义门禁：生成知识卡 · shadow_memory.__main__未通过语义门禁：modules[0]: 模块卡形状无效；返回的知识卡缺少模块 shadow-memory-main；最近一批：组织学习路径 · …该模块知识卡未通过门禁：shadow-memory-main`。三点结论：① R9 的按功能聚合与因果判定成立，路径批失败只是下游结果，且单功能独立解锁（演示/挑战 ready）按设计工作；② 本轮不是预算问题（`completed`，指定模块范围只有 4 批），C-G1R9 建议的小范围诊断路线有效；③ 真正的阻断在知识卡批次的**形状门禁**——`validateSemanticModules`（`gates.ts:140`）对 `SemanticModuleSchema.safeParse` 失败只输出固定「模块卡形状无效」，把 zod 的字段级 issue 全部丢弃，而提示词声明的形状（`planner.ts:151`）与 `packages/repository/src/index.ts:159` 的 schema 逐字段一致，所以缺的是诊断信息不是提示词。本轮实现：`gates.ts` 新增 `ShapeIssue` 结构类型 + `shapeIssuesOf`/`keysOf`/`joinShapePath`/`shapeIssueText`/`shapeIssueMessage`，把 `invalid_type`（含「字段缺失」）/`invalid_enum_value`（列出允许取值与实际值）/`invalid_literal`/`too_small` 映射为中文字段级原因，附「收到字段：…」，最多 3 条、总长 260 字符；替换 `引用形状无效`、`模块卡形状无效`、`学习路径形状无效`、`挑战形状无效` 四处，并给 `模块卡不是数组` 补实际类型与顶层字段名。未新增 zod 依赖（结构类型 + `as unknown as`）、未改批次提示词文本（**缓存不失效，演示/挑战批继续命中**）、未放宽任何校验条件、未动契约与预算默认值。等用户复跑回传新的错误行文字后，再裁定归一化还是放宽。执行方与 CN 未运行编译/测试/浏览器/真实 provider。
 
 **V0.5C C-G2 检查点/恢复设计口径已落档（2026-11-28，纯文档轮，PROGRESS §177）**：用户给出两个 skill 包（`pi-coding-agent-skill.zip`、`fullstack-desktop-skills.zip`）问能否用来优化架构、会新增什么内容。只读检查结论：前者是「如何驱动/封装 Pi SDK」的方法文档（20 文件 ~83KB，核心是 Core/Runtime 分层 + 事件日志快照 + 错误分类 + 验收退出条件，并钉死 `@earendil-works/pi-coding-agent@0.84.2`）；后者是 128 文件 ~400KB 的多 skill 包（router + vendored typescript-pro/sql-pro/playwright-expert/vercel-react-best-practices + runtime-only electron/frontend-design），其 `install.sh` 只接受 `claude-code|codex|opencode` 并执行 `npx --yes skills add … --copy`。本仓库无 Electron/SQLite/Playwright，根 `package.json` 依赖为空，且红线禁止新增依赖与第三方目录，故**两者都不安装**；用户批准「不用这些 skill 但借鉴设计思路」。已把 Pi 的六条范式翻译成 RepoPilot 自己的口径写进 `docs/ARCHITECTURE.md` 新增 **6A.5C 批次事件日志、幂等回放与部分结果（C-G2 设计口径）**（紧跟 6A.5B 问答与生成双链路、在 6A.6 导入任务状态机之前），并在 `TASKS.md` 的 `#### V0.5C-G2` 功能要求里加一条指向 6A.5C 的六条子项与对应验收判据。**零代码改动、零新文件、零新依赖、未动 `packages/schema`/`SCHEMA_VERSION`/AI SDK 7 选型/预算默认值**；C-G1R8 的 `gate.structure='degraded'` 在文档里被明确为「partial + missingMaterial」的第一实例。执行方与 CN 未运行编译/测试/浏览器/真实 provider。
 
@@ -500,6 +504,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - `docs/HANDOFF.md`、`docs/PROGRESS.md`：本轮台账（§1/§6/§7/§8.69/§10/§11、PROGRESS §177）。
 - 未改任何 `web/`、`packages/`、`pipeline/`、`scripts/` 文件，未新增依赖或第三方 skill 目录。
 
+**C-G1R10（2026-11-28，代码 + 台账轮，验收待用户）**：
+
+- `web/src/lib/generation/gates.ts`：新增 `ShapeIssue` 结构类型与 `shapeIssuesOf` / `keysOf` / `joinShapePath` / `shapeIssueText` / `shapeIssueMessage`；四处 zod 形状失败消息（引用 / 模块卡 / 学习路径 / 挑战）改为带字段级原因与「收到字段」，`模块卡不是数组` 追加实际类型与顶层字段名。未改提示词文本、未改校验条件、未新增依赖。
+- `TASKS.md`：新增 `#### V0.5C-G1R10` 小节（用户证据 / 三条诊断结论 / 实现 / 成本 / 验收清单）。
+- `docs/HANDOFF.md`、`docs/PROGRESS.md`：本轮台账（§1/§6/§7/§8.70/§10/§11、PROGRESS §178）。
+
 **已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收，不伪装成已通过。
 
 ## 7. 决策
@@ -596,6 +606,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **分工修订落地（2026-11-28，用户裁定）**：`AGENTS.md` 分工节新增覆盖条——除 V0.5A/V0.5B 继续门控外，本地实现类工作（含 bug 修复与提交）由 CN 会话直接完成，不再写派发词转交执行方；零编译/零测试纪律与「验证归用户」不变。此前 R5/R6/R7 诊断轮「实现交执行方」的表述以本次修订为准。
 - **C-G2 借鉴外部 skill 的边界（2026-11-28 用户批准）**：只把 Pi Coding Agent 的六条运行范式翻译成 RepoPilot 的设计口径（见 `docs/ARCHITECTURE.md` 6A.5C），**不安装任何 skill 包**——不引入 Pi SDK、不新增依赖、不建 `.agents/skills/`/`.claude/skills/` 等第三方目录、不把 vendored 的 skill 文档复制进仓库、不改已定的 AI SDK 7 选型。理由：本项目是 Vite + 浏览器直连 BYOK 的前端应用，无 Electron/SQLite/Playwright，`fullstack-desktop-skills` 的 `install.sh` 也只服务 claude-code/codex/opencode 三种宿主；Pi 的价值在架构方法而非可复用代码。`vercel-react-best-practices` 里对 Vite 浏览器应用成立的规则若要采纳，走「只读参考 + 单独一条 ARCHITECTURE 前端性能说明」，需用户另行批准，不整包 vendor。
 - **六条范式的本项目形态（2026-11-28 CN 裁定）**：① 事件日志是唯一事实来源，`storage.ts` 的批次缓存只是复用手段、不冒充日志；② 回放幂等以 `sequence` 单调 + `cacheKey` 去重实现，与 6A.6「迟到响应不得覆盖新任务」同源；③ `partial` 必须带 `missingMaterial`，预算暂停归 `partial` 不算失败（延续 C-G1R9 口径），C-G1R8 的 `degraded` 是其第一实例；④ 预算/取消/错误分类归 Runtime，AbortSignal 传入 provider 端口，供应商截断与内容无效分开 code；⑤ 无进展守卫为强制项，防止无限重试烧 credits；⑥ 三问（调了哪几批/为什么停/花了多少）由日志与真实 usage 回答，原始 SSE/SDK 事件、请求头、Key 一律不作契约、不进导出包。全部实现只在 `web/src/lib/generation/` 内部演进，`packages/repository` 仅向后兼容加法，`packages/schema`/`SCHEMA_VERSION` 不动。
+- **C-G1R10 形状门禁口径（2026-11-28，CN 裁定）**：① **任何 zod `safeParse` 失败都不得压成一句「形状无效」**——字段名、期望类型、实际收到的值或缺失、以及对象实际拥有的顶层键，是区分「模型漏写字段 / 枚举取值不合 / 数字写成字符串 / 数组为空」的唯一依据；明细最多 3 条、总长 260 字符，避免撑爆错误行。② 本轮**只补诊断，不放宽校验**：`SemanticModuleSchema` 的必填、`layer` 四值枚举、`fixture: false` 字面量、`details`/`keySymbols` 的 `.min(1)` 全部保持原样；放宽（例如扩 `layer` 枚举或允许 `details` 字符串）属验收口径变更，须用户裁定。③ **能在代码层解决的不要改批次提示词文本**——改文本会让该功能所有已缓存批次 cacheKey 失配，整仓库重跑变成真实花费；本轮刻意不动 `planner.ts`，所以已缓存的演示/挑战批继续命中，重跑只花知识卡 + 学习路径 2 批。④ 「指定模块」小范围是低成本诊断的正路：本轮 `停止原因：completed`、4 请求 / 19.7 秒就把根因压到单个批次，而整仓库复跑要 70+ 请求。
 
 ## 8. 验证证据
 
@@ -1595,6 +1606,22 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，C-G1 与 C-G2 均未验收。
 
+### 8.70 V0.5C C-G1R10 形状门禁字段级原因（2026-11-28，PROGRESS §178）
+
+**用户证据（截图，指定模块范围 · `shadow_memory.__main__`）**：`生成进度 · failed`、`等待下一批请求 · 2/4 批`、`请求 4`、耗时 19.7 秒、供应商输入 1,703 / 输出 3,415 / 总计 5,118、本地字符估算 输入 1,445 / 输出 18,000、`停止原因：completed`；错误行 `bad_request · 2 批未通过语义门禁：生成知识卡 · shadow_memory.__main__未通过语义门禁：modules[0]: 模块卡形状无效；返回的知识卡缺少模块 shadow-memory-main；最近一批：组织学习路径 · …learningPath.steps[0]: 该模块知识卡未通过门禁：shadow-memory-main…`；芯片 `知识卡与学习路径：failed`、`机制演示：ready`、`学习挑战：ready`；`待请求 2 批 / 缓存命中 2 批`。
+
+**四条判读**：
+1. **R9 聚合与因果链成立**：路径批的失败文字已明确指向「该模块知识卡未通过门禁」，知识卡批才是真正的阻断，页面同时显示两批原因，不再只剩最后一批。
+2. **单功能独立解锁按设计工作**：同模块的机制演示与学习挑战保持 `ready`（缓存命中、不被本次失败拖累），符合「AI 失败可局部恢复且不阻塞其他功能」。
+3. **不是预算问题**：`停止原因：completed` 表示 4 批全部跑完，与上一轮 `output-token-limit` 暂停是两回事；指定模块范围把诊断成本压到约 2 请求 / 20 秒。
+4. **根因落在形状门禁的可诊断性缺失**：`gates.ts:140` 的 `SemanticModuleSchema.safeParse` 失败只输出「模块卡形状无效」，zod `issues` 的字段路径、期望/实际类型、枚举允许值、数组最小长度全部丢失；而 `planner.ts:151` 提示词声明的九个字段与 `packages/repository/src/index.ts:159` 的 schema 逐字段一致，所以无法靠静态阅读推断这次具体写错了什么——缺 `fixture`、`layer` 不在 `core|binding|middleware|utility`、`details` 返回成字符串、行号返回成字符串、`keySymbols` 空数组这五类原因都落到同一句话。
+
+**实现**：`web/src/lib/generation/gates.ts` 新增 `ShapeIssue` 结构类型（不导入 zod，避免 web 包出现未声明依赖）与 `shapeIssuesOf` / `keysOf` / `joinShapePath` / `shapeIssueText` / `shapeIssueMessage`；`invalid_type` → 「期望 X，实际收到 Y（字段缺失）」，`invalid_enum_value` → 「取值只能是 a|b|c，实际收到 …」，`invalid_literal` → 「只能是 …」，`too_small` → 「array不足，至少需要 1 项」，并附「收到字段：id/name/…」；`引用形状无效`、`模块卡形状无效`、`学习路径形状无效`、`挑战形状无效` 四处与 `模块卡不是数组` 均已改造。明细上限 3 条、消息总长 260 字符。
+
+**成本与缓存**：未改 `planner.ts` 任何提示词文本，已缓存的演示/挑战批次继续命中；知识卡与学习路径批次本就因失败未写缓存，重跑仍是 2 次真实请求，与本轮改动无关。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未读取 `pipeline/.env`；契约、预算默认值与全部校验条件未变。新的字段级原因待用户复跑回传；`.RepoPilot.qoder.site` 不纳入提交。
+
 ## 9. 顺手发现
 
 
@@ -1655,7 +1682,7 @@ node scripts\verify\mobile-overflow-check.mjs
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
 4. **C-B2 已实现、待用户最小走查（§8.65、PROGRESS §163）**：先走通导入记录→真实文件地图→文件级影响→2.5D 结构演示→源码→无挑战空态→BYOK 结构问答，再回归四个预置仓库。C-B1 完整 10 项仍待执行；两项均未签字。
-5. **C-G1R7 + R8 + R9 已实现，等用户复验（2026-11-28 更新，§8.67–§8.68、PROGRESS §173–§176）**：**（a）用户侧现在就能做**——把生成页「输出 token 上限」调到 ≥ 360,000、「最大请求数」≥ 100，或改用「指定模块」范围重试 maplemem；`paused-budget` 是预算边界暂停，不是生成失败。注意 path 提示词已改，旧学习路径缓存不会命中，重跑这些批次会产生新的供应商请求。**（b）复验判据**——门禁失败时错误行必须带具体 issue 文字（如「证据文件不在模块范围内：…」）而不再只有批次名；若出现「被供应商按该批输出上限 … 截断」，说明该批被 3,000 token 卡住，应缩小范围重跑；把新的错误行与「当前语义工件」三功能状态截图回传即可判定 `shadow_memory.__main__` 的真实根因。**（c）已裁定并落地**——`path` 批次改为保留有效步骤并记 degraded（R7.4/C-G1R8）。**（d）本轮新增判读**——慢是 92 批串行 + 服务商延迟，不是 agent 循环缺陷；学习路径报错是知识卡批次先失败的结果，R9 已让页面把两类原因同时显示。建议先用「指定模块」只跑 `shadow_memory.__main__`（约 4 批，失败批不写缓存所以会有一次真实请求）定位知识卡根因，再决定是否整仓库重跑（输出 ≥ 300,000、请求 ≥ 70）。此前的 V0.3A R7 复验项（长回答部分结论提示、身份问题零工具、新会话清空消息与输入框）仍待用户走查；C-G1R6 的 ReferenceError 已确认消失。全部通过后再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。C-G2 的**设计口径已于 2026-11-28 落档**（`docs/ARCHITECTURE.md` 6A.5C + `TASKS.md` C-G2 六子项/验收），实现时按其执行即可，无需再讨论要不要引入 Pi SDK。
+5. **C-G1R7 + R8 + R9 + R10 已实现，等用户复验（2026-11-28 更新，§8.67–§8.70、PROGRESS §173–§178）**：**（a）用户侧现在就能做**——把生成页「输出 token 上限」调到 ≥ 360,000、「最大请求数」≥ 100，或改用「指定模块」范围重试 maplemem；`paused-budget` 是预算边界暂停，不是生成失败。注意 path 提示词已改，旧学习路径缓存不会命中，重跑这些批次会产生新的供应商请求。**（b）复验判据**——门禁失败时错误行必须带具体 issue 文字（如「证据文件不在模块范围内：…」）而不再只有批次名；若出现「被供应商按该批输出上限 … 截断」，说明该批被 3,000 token 卡住，应缩小范围重跑；把新的错误行与「当前语义工件」三功能状态截图回传即可判定 `shadow_memory.__main__` 的真实根因。**（c）已裁定并落地**——`path` 批次改为保留有效步骤并记 degraded（R7.4/C-G1R8）。**（d）本轮新增判读**——慢是 92 批串行 + 服务商延迟，不是 agent 循环缺陷；学习路径报错是知识卡批次先失败的结果，R9 已让页面把两类原因同时显示。建议先用「指定模块」只跑 `shadow_memory.__main__`（约 4 批，失败批不写缓存所以会有一次真实请求）定位知识卡根因，再决定是否整仓库重跑（输出 ≥ 300,000、请求 ≥ 70）。此前的 V0.3A R7 复验项（长回答部分结论提示、身份问题零工具、新会话清空消息与输入框）仍待用户走查；C-G1R6 的 ReferenceError 已确认消失。全部通过后再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。C-G2 的**设计口径已于 2026-11-28 落档**（`docs/ARCHITECTURE.md` 6A.5C + `TASKS.md` C-G2 六子项/验收），实现时按其执行即可，无需再讨论要不要引入 Pi SDK。**（e）2026-11-28 R10 后的唯一动作**：仍以「指定模块 · `shadow_memory.__main__`」再跑一次（约 2 请求，成本与上次相同），把新的错误行文字回传——现在应显示 `modules[0]形状无效：<字段>: <期望/实际>（收到字段：…）` 形式的字段级原因。拿到该行后才能裁定修法：若是模型漏写/错写单个字段，走代码层归一化或提示词措辞（注意改 `cards` 提示词文本会使整仓库已缓存的知识卡批失效，重跑有真实花费）；若是 `layer` 四值枚举对 Python CLI 模块确实没有合适取值，则属门禁放宽，需用户批准扩枚举（向后兼容加法）。在拿到该行之前不做任何放宽。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
 8. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
@@ -1672,6 +1699,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 V0.5C C-G1R10 形状门禁必须给字段级原因（PROGRESS §178）**：「指定模块」小范围是定位 BYOK 语义生成失败的正路——4 批 / 19.7 秒 / 约 2 次真实请求就把根因从「三个功能都失败」压到「知识卡批的形状门禁」，且 `停止原因：completed` 与 `paused-budget` 是两类不同状态，不可混谈。**固定口径**：① 任何 zod `safeParse` 失败都不得压成一句「形状无效」，必须输出字段路径、期望类型、实际收到的值或缺失、枚举允许值、数组最小长度，并附对象实际拥有的顶层键名——缺 `fixture`、`layer` 取值不在四值枚举、`details` 返回成字符串、行号返回成字符串、`keySymbols` 空数组这五类原因若共用一句话，静态阅读无法区分，只能反复让用户重跑；明细限 3 条、消息限 260 字符以免撑爆错误行。② **补诊断 ≠ 放宽校验**：本轮保持 `SemanticModuleSchema` 必填、`layer` 四值枚举、`fixture: false` 字面量、`.min(1)` 全部不变；扩枚举或允许字符串数字属验收口径变更，须用户裁定。③ web 包不要为拼错误文字而新增 zod 依赖导入——用结构类型 + `as unknown as` 转换即可，避免动 `package.json`/锁文件。④ 诊断轮**不改批次提示词文本**：改 `cards` 提示词会让整仓库已缓存的知识卡批 cacheKey 失配，重跑变真实花费；本轮只动 `gates.ts`，演示/挑战缓存继续命中。⑤ 单功能独立解锁已被实测确认：同模块机制演示与学习挑战保持 `ready`，知识卡失败不拖累它们。执行方与 CN 零编译测试浏览器 provider，C-G1 仍未验收。
 
 - **2026-11-28 V0.5C C-G2 事件日志范式与 skill 借鉴边界（PROGRESS §177）**：用户裁定「不安装外部 skill 包，只借鉴设计思路」，六条范式已写入 `docs/ARCHITECTURE.md` 6A.5C 并同步 `TASKS.md` C-G2。长期有效口径：① **追加式批次事件日志是进度与工件状态的事实来源**，面板计数从日志重算，IndexedDB 批次缓存只是复用手段、不冒充日志；② 回放必须**幂等且单调**（同 run `sequence` 递增、已 applied 不重复写工件或计 usage、迟到/乱序响应丢弃）；③ 结束状态显式分 `complete`/`partial`/`failed`，`partial` 必须带 `missingMaterial`（缺哪个 feature/模块/批次 + 属门禁剔除、预算暂停还是供应商截断），预算暂停不算失败，C-G1R8 的 `gate.structure='degraded'` 是第一实例；④ 预算、取消、错误分类归 Runtime，AbortSignal 传入 provider 端口，供应商截断与内容无效分开 code，重试计入请求与输出预算；⑤ **无进展守卫为强制项**（一轮无新增 applied、无可诊断事件、未到终态即判空转停止），防止无限重试烧 credits；⑥ 可追溯只回答「调了哪几批/为什么停/花了多少」，原始 SSE/SDK 事件、请求头、Key 不作契约持久化、不进导出包。**skill 包的处置事实**：`pi-coding-agent-skill` 钉死 `@earendil-works/pi-coding-agent@0.84.2` 且属 SDK 使用文档；`fullstack-desktop-skills` 含 vendored skill 文档、其 `install.sh` 只接受 `claude-code|codex|opencode` 并执行 `npx --yes skills add … --copy`——两者均不安装（本仓库无 Electron/SQLite/Playwright，根依赖为空，红线禁止新增依赖与第三方目录）。`vercel-react-best-practices` 若采纳只走「只读参考 + 单独前端性能小节」，需用户另行批准。本轮零代码、零新文件、零依赖、零编译测试浏览器 provider，未动批次提示词文本因此不新增缓存失效与花费。
 

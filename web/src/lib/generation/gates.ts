@@ -22,9 +22,61 @@ export interface SemanticGateIssue {
   message: string
 }
 
+interface ShapeIssue {
+  path: (string | number)[]
+  code: string
+  message: string
+  expected?: string
+  received?: string
+  options?: (string | number)[]
+  minimum?: number
+  type?: string
+}
+
+function shapeIssuesOf(parsed: { success: false; error: { issues: unknown } } | { success: true }): ShapeIssue[] {
+  return parsed.success ? [] : parsed.error.issues as unknown as ShapeIssue[]
+}
+
+function keysOf(value: unknown): string[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  return Object.keys(value)
+}
+
+function joinShapePath(path: (string | number)[]): string {
+  let joined = ''
+  for (const part of path) {
+    if (typeof part === 'number') joined += `[${part}]`
+    else joined += joined ? `.${part}` : part
+  }
+  return joined
+}
+
+function shapeIssueText(issue: ShapeIssue): string {
+  let detail = issue.message
+  if (issue.code === 'invalid_type') {
+    detail = `期望 ${issue.expected ?? '未知类型'}，实际收到 ${issue.received ?? '未知'}${issue.received === 'undefined' ? '（字段缺失）' : ''}`
+  } else if (issue.code === 'invalid_enum_value') {
+    detail = `取值只能是 ${(issue.options ?? []).join('|')}，实际收到 ${issue.received ?? '未知'}`
+  } else if (issue.code === 'invalid_literal') {
+    detail = `只能是 ${issue.expected ?? '指定值'}，实际收到 ${issue.received ?? '未知'}`
+  } else if (issue.code === 'too_small') {
+    const unit = issue.type === 'array' ? ' 项' : issue.type === 'string' ? ' 个字符' : ''
+    detail = `${issue.type ?? '值'}不足，至少需要 ${issue.minimum ?? 1}${unit}`
+  }
+  const field = joinShapePath(issue.path ?? [])
+  return field ? `${field}: ${detail}` : detail
+}
+
+function shapeIssueMessage(label: string, issues: ShapeIssue[], keys: string[]): string {
+  const shown = issues.slice(0, 3).map(shapeIssueText).join('；')
+  const more = issues.length > 3 ? `；另有 ${issues.length - 3} 项` : ''
+  const fields = keys.length > 0 ? `（收到字段：${keys.slice(0, 12).join('/')}）` : ''
+  return `${label}形状无效：${shown}${more}${fields}`.slice(0, 260)
+}
+
 function citationIssues(cite: SemanticCitation, analysis: RepoAnalysisArtifact, where: string): string[] {
   const parsed = SemanticCitationSchema.safeParse(cite)
-  if (!parsed.success) return [`${where}: 引用形状无效`]
+  if (!parsed.success) return [`${where}: ${shapeIssueMessage('引用', shapeIssuesOf(parsed), keysOf(cite))}`]
   const file = analysis.files.find((candidate) => candidate.path === cite.path)
   if (!file) return [`${where}: 文件不存在 ${cite.path}`]
   if (cite.repoVersion !== analysis.repo.version) return [`${where}: 仓库版本不匹配`]
@@ -75,7 +127,11 @@ export function validateSemanticModules(
   scopes: SemanticModuleScope[],
 ): { modules: SemanticModule[]; issues: SemanticGateIssue[] } {
   const issues: SemanticGateIssue[] = []
-  if (!Array.isArray(input)) return { modules: [], issues: [{ where: 'modules', message: '模块卡不是数组' }] }
+  if (!Array.isArray(input)) {
+    const keys = keysOf(input)
+    const seen = keys.length > 0 ? `，收到字段：${keys.slice(0, 8).join('/')}` : ''
+    return { modules: [], issues: [{ where: 'modules', message: `模块卡不是数组（实际收到 ${input === null ? 'null' : typeof input}${seen}）` }] }
+  }
   const scopeById = new Map(scopes.map((scope) => [scope.id, scope]))
   const ids = new Set<string>()
   const modules: SemanticModule[] = []
@@ -83,7 +139,7 @@ export function validateSemanticModules(
     const where = `modules[${index}]`
     const parsed = SemanticModuleSchema.safeParse(raw)
     if (!parsed.success) {
-      issues.push({ where, message: '模块卡形状无效' })
+      issues.push({ where, message: shapeIssueMessage('模块卡', shapeIssuesOf(parsed), keysOf(raw)) })
       continue
     }
     const module = parsed.data
@@ -176,7 +232,7 @@ export function validateLearningPath(
 ): { path?: SemanticLearningPath; issues: SemanticGateIssue[] } {
   const issues: SemanticGateIssue[] = []
   const parsed = SemanticLearningPathSchema.safeParse(input)
-  if (!parsed.success) return { issues: [{ where: 'learningPath', message: '学习路径形状无效' }] }
+  if (!parsed.success) return { issues: [{ where: 'learningPath', message: shapeIssueMessage('学习路径', shapeIssuesOf(parsed), keysOf(input)) }] }
   const moduleById = new Map(modules.map((module) => [module.id, module]))
   const scopeById = new Map(scopes.map((scope) => [scope.id, scope]))
   const edgeById = new Map(graph.map((edge) => [edge.id, edge]))
@@ -232,7 +288,7 @@ export function validateChallenges(
     const where = `challenges[${index}]`
     const parsed = SemanticChallengeSchema.safeParse(raw)
     if (!parsed.success) {
-      issues.push({ where, message: '挑战形状无效' })
+      issues.push({ where, message: shapeIssueMessage('挑战', shapeIssuesOf(parsed), keysOf(raw)) })
       continue
     }
     const challenge = parsed.data

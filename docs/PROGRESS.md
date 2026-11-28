@@ -2413,3 +2413,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`docs/ARCHITECTURE.md`（新增 6A.5C）、`TASKS.md`（C-G2 功能要求 + 验收）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.69、§10 第 5 项、§11）、`docs/PROGRESS.md`。零代码改动、零新文件、零新依赖；未改预算默认值、批次提示词文本、契约、数据库或平台资源；因此**不造成缓存失效，也不新增供应商花费**。未触发 QCA、未读取 `pipeline/.env`、`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本轮为文档口径，无运行时验收项；C-G1 复验（指定模块定位知识卡根因、预算上调、降级芯片）与 C-G2 实现后的事件日志判据均待用户。C-G1/C-G2 均未验收。
+
+## 178. V0.5C · C-G1R10 形状门禁输出字段级原因（2026-11-28，Qoder CN）
+
+**用户证据**：按 §10 建议把生成范围改为「指定模块 · `shadow_memory.__main__`」复跑，页面为 `生成进度 · failed`、`等待下一批请求 · 2/4 批`、`请求 4`、耗时 19.7 秒、供应商输入 1,703 / 输出 3,415 / 总计 5,118、`停止原因：completed`、`待请求 2 批 / 缓存命中 2 批`；错误行 `bad_request · 2 批未通过语义门禁：生成知识卡 · shadow_memory.__main__未通过语义门禁：modules[0]: 模块卡形状无效；返回的知识卡缺少模块 shadow-memory-main；最近一批：组织学习路径 · …该模块知识卡未通过门禁：shadow-memory-main`；芯片 `知识卡与学习路径：failed`、`机制演示：ready`、`学习挑战：ready`。
+
+**诊断**：① R9 的按功能聚合成立，路径批只是下游结果，真正的阻断是知识卡批；② 单功能独立解锁按设计工作，同模块演示与挑战未被拖累；③ 本轮不是预算问题（`completed` 而非 `paused-budget`），小范围诊断把成本压到约 2 请求 / 20 秒；④ `gates.ts` 的 `validateSemanticModules` 把 `SemanticModuleSchema.safeParse` 的 zod `issues` 压成固定一句「模块卡形状无效」，而 `planner.ts:151` 提示词声明的九个字段与 `packages/repository/src/index.ts:159` 的 schema 逐字段一致，因此缺 `fixture` / `layer` 不在四值枚举 / `details` 成字符串 / 行号成字符串 / `keySymbols` 空数组这五类原因在页面上完全无法区分，静态阅读也无法判定，必须让门禁把字段级原因说出来。
+
+**实现（仅 `web/src/lib/generation/gates.ts`）**：新增 `ShapeIssue` 结构类型（**不导入 zod**，避免 web 包出现未声明依赖，用 `as unknown as` 转换）与 `shapeIssuesOf` / `keysOf` / `joinShapePath` / `shapeIssueText` / `shapeIssueMessage` 五个内部函数。映射为：`invalid_type` → 「期望 X，实际收到 Y（字段缺失）」；`invalid_enum_value` → 「取值只能是 a|b|c，实际收到 …」；`invalid_literal` → 「只能是 …，实际收到 …」；`too_small` → 「array不足，至少需要 1 项」；其余（含 `refine` 的 custom 消息如「引用行区间倒置」）沿用 zod 原消息。字段路径按 `keySymbols[1].line` 形式拼接，并在消息尾部附「收到字段：id/name/tagline/…」；明细最多 3 条、消息总长 260 字符。四处原先吞掉细节的消息全部改造：`引用形状无效`、`模块卡形状无效`、`学习路径形状无效`、`挑战形状无效`；另给 `模块卡不是数组` 补实际类型与顶层字段名，用于识别模型把 `modules` 写成别的键。
+
+**未做的事**：未放宽任何校验条件（必填、`layer` 四值枚举、`fixture: false` 字面量、`.min(1)` 全部原样），未改 `planner.ts` 任何批次提示词文本（**已缓存的演示/挑战批次继续命中，本轮不新增缓存失效与花费**），未动 `packages/schema`/`SCHEMA_VERSION`/`packages/repository` 契约/预算默认值/UI 结构，未新增依赖或修改锁文件，未触发 QCA，未读取 `pipeline/.env`。
+
+**变更文件**：`web/src/lib/generation/gates.ts`（+61/−5）、`TASKS.md`（新增 `#### V0.5C-G1R10` 小节）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.70、§10 第 5 项、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以同样「指定模块」范围再跑一次（成本与上次相同）并回传新的错误行文字；拿到字段级原因后才裁定走代码层归一化、提示词措辞调整，还是扩 `layer` 枚举（后者属验收口径变更，须用户批准）。C-G1 仍未验收。

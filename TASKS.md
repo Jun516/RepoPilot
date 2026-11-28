@@ -936,6 +936,17 @@ Commit 顺序与标题：
 - **实现（已落地）**：`orchestrator.ts` 新增 `gateFailures`（按功能累积失败批次消息）+ `recordGateFailure(feature, message)` + `gateFailureText(feature)`；普通批次的门禁失败与截断改走 `recordGateFailure`，消息为「N 批未通过语义门禁：首条明细；最近一批：末条明细」（各截 160 字符）。`finish()` 新增 `failureReason(feature, summary)`，功能未 ready 时把聚合明细追加进 `features[feature].reason`（总长 420 上限），三个功能同口径；discover 分支保持停跑语义不变。`gates.ts` 的 `validateLearningPath` 把「知识卡没过」与「moduleId 不在模块范围内」拆成两条消息，模型自造 id 与卡片失败不再共用一句话。未改提示词、预算默认值、工件字段、契约或 UI 结构；**未改任何批次提示词文本，因此本轮不新增缓存失效**。
 - **验收清单（全部由用户执行）**：① 先用「指定模块」范围只跑 `shadow_memory.__main__`（约 4 批），确认错误行/芯片 tooltip 现在同时给出知识卡批次的具体原因（截断、keySymbols 无真实符号、引用越界等），把该文字回传即可定点修；② 整仓库复跑前把「输出 token 上限」调到 ≥ 300,000、「最大请求数」≥ 70；③ 确认失败功能芯片 `title` 带聚合明细；④ 确认成功批次不再被前一批的旧消息误标。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
+#### V0.5C-G1R10 · 形状门禁输出字段级原因，不再只说「形状无效」（2026-11-28 CN 诊断并直接实现，验收待用户）
+
+- **用户证据（指定模块范围，`shadow_memory.__main__`）**：`生成进度 · failed`、`停止原因：completed`、`等待下一批请求 · 2/4 批`、`请求 4`、耗时 19.7 秒、供应商输入 1,703 / 输出 3,415、`待请求 2 批 / 缓存命中 2 批`。错误行 `bad_request · 2 批未通过语义门禁：生成知识卡 · shadow_memory.__main__未通过语义门禁：modules[0]: 模块卡形状无效；返回的知识卡缺少模块 shadow-memory-main；最近一批：组织学习路径 · …该模块知识卡未通过门禁：shadow-memory-main`。芯片：知识卡与学习路径 `failed`，机制演示 `ready`，学习挑战 `ready`。
+- **诊断结论**：
+  1. **R9 的聚合与因果判定成立**：知识卡批次先失败，学习路径批次的失败只是下游结果；同一模块的演示与挑战独立 `ready`，证明「单功能独立生成、互不阻塞」按设计工作。本轮**没有预算中断**（`completed`，非 `paused-budget`），指定模块范围是有效的诊断手段。
+  2. **根因锁定在知识卡批次的形状门禁**：`validateSemanticModules`（`gates.ts`）对 `SemanticModuleSchema.safeParse` 失败只输出固定文字「模块卡形状无效」，**丢弃了 zod 的字段级错误**，因此无法区分「缺 `fixture` 字段」/「`layer` 取值不在四值枚举」/「`details` 返回成字符串」/「行号返回成字符串」/「`keySymbols` 空数组」这五类完全不同的原因。「返回的知识卡缺少模块 …」只是同一失败的下游表述。
+  3. **提示词声明的形状与 schema 一致**（`planner.ts:151` 的 `id/name/tagline/layer/summary/details/entry/keySymbols/fixture` 与 `packages/repository/src/index.ts:159` 的 `SemanticModuleSchema` 逐字段对齐），所以这不是提示词漏写字段，而是模型输出偏离声明形状；具体偏离项必须由门禁文字指出，不能靠猜。
+- **实现（已落地，仅 `web/src/lib/generation/gates.ts`）**：新增 `ShapeIssue` 结构类型与 `shapeIssuesOf` / `keysOf` / `joinShapePath` / `shapeIssueText` / `shapeIssueMessage` 五个内部函数，把 zod issue 的 `code` 映射为中文字段级原因（`invalid_type` → 期望/实际，含「字段缺失」；`invalid_enum_value` → 允许取值列表 + 实际值；`invalid_literal` → 只能是某值；`too_small` → 至少需要多少项），并附「收到字段：…」，最多 3 条 issue、总长 260 字符。四处原先吞掉细节的消息改为带明细：`引用形状无效`、`模块卡形状无效`、`学习路径形状无效`、`挑战形状无效`；`模块卡不是数组` 追加实际类型与顶层字段名（用于识别模型把 `modules` 写成别的键）。未新增 zod 依赖导入（用结构类型 + `as unknown as` 转换）；**未改任何批次提示词文本**，因此已缓存的演示/挑战批次继续命中，不新增缓存失效。
+- **成本**：失败批次不写 AI 缓存，知识卡与学习路径两批本来就要重跑；本轮改动不改变 cacheKey，用户按「指定模块」复跑仍是约 2 次真实请求（输入 ~1.7k / 输出 ~3.4k tokens 量级）。
+- **验收清单（全部由用户执行）**：① 用「指定模块」范围只跑 `shadow_memory.__main__`，把新的错误行文字回传——现在应显示形如 `modules[0]形状无效：layer: 取值只能是 core|binding|middleware|utility，实际收到 …（收到字段：id/name/tagline/…）` 或 `entry: 期望 string，实际收到 undefined（字段缺失）` 的具体原因；② 确认机制演示与学习挑战芯片仍为 `ready`（缓存未失效）；③ 回传后再裁定是「代码层归一化」还是「门禁放宽」——放宽（如扩 `layer` 枚举）属验收口径变更，须用户点头。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
+
 
 
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
