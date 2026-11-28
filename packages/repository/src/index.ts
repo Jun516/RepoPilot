@@ -360,3 +360,14 @@ export async function hashRepositoryAnalysis(input: {
     input.files.map((file) => [file.path, file.contentHash]),
   ]))
 }
+
+export {
+  analysisArtifactToLearningRepositoryView,
+  applySemanticLayerToLearningRepositoryView,
+  buildStructuralGraph,
+  buildStructuralGroups,
+  presetPackToLearningRepositoryView,
+  repositoryLanguage,
+  type ArtifactViewOptions,
+  type PresetPackInput,
+} from './adapter.ts'

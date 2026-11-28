@@ -2268,3 +2268,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/storage.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改冻结 schema、数据库结构、其他生成逻辑、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复模块加载阻断，不构成 C-G1 验收通过；用户刷新页面后继续执行单功能生成、缓存、预算、取消和回滚走查。
+
+## 167. V0.5C · C-G1R2 补齐仓库适配器根导出修复白屏（2026-11-28，Qoder CN）
+
+**用户证据**：刷新后页面仍全白，控制台报 `Uncaught SyntaxError: The requested module '/fs/C:/Users/28894/Desktop/qoder/packages/repository/src/index.ts' does not provide an export named 'analysisArtifactToLearningRepositoryView'`，调用点为 `store.ts`。Vite 本身已就绪，应用尚未渲染。
+
+**根因与修复**：三个适配函数已存在于 `packages/repository/src/adapter.ts`，但包根入口 `index.ts` 未重新导出，`package.json` 的根 exports 又只指向 `index.ts`。在根入口显式导出 analysis/preset 适配、语义应用、结构分组/图和语言判断函数，以及两个输入类型；不复制实现、不改函数签名、冻结 schema、数据库或依赖。`adapter.ts` 继续作为唯一实现，根入口只暴露公共 API。
+
+**变更文件**：`packages/repository/src/index.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改 `web/src/store.ts` 的调用、工件契约或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复根导出导致的启动白屏，不构成 C-G1 验收通过；用户刷新页面后继续既定 C-G1 走查。
