@@ -13,7 +13,7 @@ import {
   type SourceFile,
 } from './types'
 
-const PARSER_CONFIG = 'repopilot-browser-tree-sitter-v1:ts,tsx,js,jsx,mjs,cjs,py'
+const PARSER_CONFIG = 'repopilot-browser-tree-sitter-v2:ts,d.ts,tsx,js,jsx,mjs,cjs,py'
 
 export function normalizeScopeRoot(value: string): string {
   const normalized = value.trim().replaceAll('\\', '/').replace(/^\.\//, '')

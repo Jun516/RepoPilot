@@ -36,7 +36,7 @@ const STATUS_LABEL: Record<ImportJobSnapshot['status'], string> = {
   queued: '排队中',
   running: '进行中',
   paused: '已暂停',
-  succeeded: '源码获取成功',
+  succeeded: '结构工件已生成',
   failed: '失败',
   cancelled: '已取消',
 }
@@ -487,9 +487,15 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               {job.error && <p className="import-error" role="alert">{job.error.message} {job.error.suggestion}</p>}
               {job.result && (
                 <div className="import-success">
-                  <b>源码已保存到本机 IndexedDB</b>
+                  <b>源码与结构工件已保存到本机 IndexedDB</b>
                   <span>{job.result.files.length} 文件 · {formatBytes(job.result.totalBytes)} · {job.result.totalLines.toLocaleString()} 行</span>
-                  <span>C-R 到此完成获取与持久化；语法解析、结构工件、语义生成和门禁将在 C-B/C-G 阶段执行，本页不宣称完整学习仓库已可用。</span>
+                  {job.analysis && (
+                    <>
+                      <span>{job.analysis.symbols.length} 符号 · {job.analysis.depEdges.length} 依赖 · 语法错误 {job.analysis.stats.syntaxErrors} · 缺失节点 {job.analysis.stats.missingNodes}</span>
+                      <span>解析 {job.analysis.stats.durationMs}ms · 内存指标 {job.analysis.memory.metric}{job.analysis.memory.bytes === null ? '' : ` (${formatBytes(job.analysis.memory.bytes)})`}</span>
+                      <span>{job.analysis.scope.partialAnalysis ? '局部分析：仅覆盖选定 scope。' : '范围分析：仅覆盖预检纳入的源码与必要配置。'} 语义层与门禁尚未生成。</span>
+                    </>
+                  )}
                 </div>
               )}
             </section>

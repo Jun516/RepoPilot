@@ -2154,3 +2154,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **关闭范围**：C-R1/R2 的 GitHub 搜索、链接/本地导入、元数据与范围预检、确定性过滤、commit 锁定、并发获取、超时/有限重试、取消/迟到响应、任务锁、检查点恢复、完整快照重验与复用正式关闭。`succeeded` 仍只表示源码快照持久化；parse/structure/semantic/gate、完整学习视图、四仓真实函数图准确性、手动本地目录/文件夹回退、双分辨率 UI、IndexedDB 配额拒绝与刷新后确认恢复不在本轮关闭范围。
 
 **验证状态**：执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收证据全部来自用户附件。零 SQL、零平台写、零 QCA credits、零新增依赖；`.RepoPilot.qoder.site` 不纳入提交。下一步按顺序进入 C-B1/B2。
+
+## 156. V0.5C · C-B1 浏览器结构解析与独立工件实现交付（2026-11-28，Qoder CN）
+
+**做了什么**：按连续授权实现 C-B1。新增 `@repopilot/repository` 工作区包，提供独立 `RepoAnalysisArtifact`/视图契约、zod 校验、SHA-256 与 `analysisHash`，以及浏览器输入下的 AST 遍历；冻结 `packages/schema`/`SCHEMA_VERSION` 未改。来源元数据与源码文本分别定名 `sourceProvenance`/`sourceText`，消除草案中 `source` 同名字段冲突。
+
+**关键实现**：Worker 按扩展名逐文件分派 TypeScript/TSX/JavaScript/Python；`.d.ts` 纳入索引并标 `declarationFile:true`，TSX/JSX 仅扩浏览器侧，`pipeline/src/parse.ts` 不动。保留真实 `errorCount`/`missingCount`，不以零语法错误为门禁。支持 Worker 复用与串行队列、逐文件进度、AbortSignal 取消、墙钟超时、50,000 行硬顶和 Worker 异常回传。内存优先 `performance.measureUserAgentSpecificMemory()`，不可用显式返回 unavailable，不伪报达标。
+
+**缓存与任务接线**：IndexedDB `repopilot-imports` v2 新增 analyses store；源码快照先持久化再解析，解析失败保留源码供重试，静态分析缓存与未来 AI 缓存分离。缓存重验 reuseKey、仓库版本、scope、parserConfig 与 analysisHash；导入 UI 展示文件/符号/依赖、错误/缺失、耗时、内存与局部分析状态。WASM 按已批准方案 A 由 `scripts/copy-wasm.mjs` 从根依赖复制到 `web/public/wasm/`，该目录忽略且不入库，web 不新增 tree-sitter 依赖。
+
+**验收脚本**：新增 `scripts/verify/v05c-b1.console.js`，10 项本地 fixture，汇总写 `window.__V05C_B1__`。覆盖 schema、grammar/声明文件、依赖分类、确定性、源码/分析缓存复用、取消与 Worker 复用、墙钟超时、50,001 行拒绝、缓存篡改和 scope/覆盖率/解析质量元数据。C-R 验收脚本同步适配 DB v2，不改变其 20 项判据。
+
+**完成边界**：C-B1 尚未用户验收；C-B2 统一视图与免费结构体验、C-G 语义层/门禁、四仓真实函数图准确性均未完成。内存不可用、生产 WASM 路径、真实 50,000 行与四预置仓库回归仍待用户走查，不得把实现交付当成验收通过。
+
+**验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。仅同步 lockfile，未执行依赖审计修复。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。

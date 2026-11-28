@@ -1,12 +1,16 @@
+import type { RepoAnalysisArtifact } from '@repopilot/repository'
+import { getOrAnalyzeImport } from '../repository/analyzeImport'
 import { ContentRequestError, fetchGithubSources } from './content'
 import { GithubRequestError } from './github'
 import { assertSourceWithinLimits, countSourceLines, sha256Hex } from './preflight'
 import {
   clearImportFileCache,
   getCachedFiles,
+  getImportAnalysis,
   getImportCheckpoint,
   getImportSource,
   saveCachedFile,
+  saveImportAnalysis,
   saveImportCheckpoint,
   saveImportSource,
 } from './storage'
@@ -23,7 +27,7 @@ import type {
 } from './types'
 
 const ALL_STAGES: ImportStage[] = ['preflight', 'fetch', 'filter', 'parse', 'structure', 'semantic', 'gate', 'persist']
-const SOURCE_STAGES: ImportStage[] = ['preflight', 'fetch', 'filter', 'persist']
+const CACHED_SOURCE_STAGES: ImportStage[] = ['preflight', 'fetch', 'filter']
 const activeJobs = new Map<string, ImportJobControllerImpl>()
 
 function isRecoverableNetworkError(error: unknown): boolean {
@@ -109,6 +113,7 @@ class ImportJobControllerImpl implements ImportJobController {
       pendingStages: [...ALL_STAGES],
       error: null,
       result: null,
+      analysis: null,
       checkpoint: { completedPaths: [], totalPaths: this.preflight.candidatePaths.length, updatedAt: new Date().toISOString() },
       resumable: false,
     }
@@ -177,6 +182,8 @@ class ImportJobControllerImpl implements ImportJobController {
       this.setStage('preflight', 'unknown', 1, true)
       this.completeStage('preflight')
 
+      let snapshot: ImportSourceSnapshot | null = null
+      let analysis: RepoAnalysisArtifact | null = null
       const cachedRecord = await getImportSource(this.preflight.reuseKey)
       throwIfCancelled()
       if (cacheMatches(this.preflight, cachedRecord)) {
@@ -186,104 +193,141 @@ class ImportJobControllerImpl implements ImportJobController {
         )
         throwIfCancelled()
         if (verifiedSnapshot.size === cachedRecord.snapshot.files.length) {
+          snapshot = cachedRecord.snapshot
           this.completedPaths.clear()
-          for (const file of cachedRecord.snapshot.files) this.completedPaths.add(file.path)
-          for (const stage of SOURCE_STAGES) {
+          for (const file of snapshot.files) this.completedPaths.add(file.path)
+          for (const stage of CACHED_SOURCE_STAGES) {
             if (!this.completedStages.includes(stage)) this.completedStages.push(stage)
           }
-          this.snapshot = { ...this.snapshot, status: 'succeeded', result: cachedRecord.snapshot, resumable: false }
-          this.updateProgress({ stage: 'persist', status: 'succeeded', unit: 'files', completed: cachedRecord.snapshot.files.length, total: cachedRecord.snapshot.files.length, indeterminate: false, currentPath: null })
-          return this.snapshot
+          const cachedAnalysis = await getImportAnalysis(this.preflight.reuseKey)
+          throwIfCancelled()
+          if (cachedAnalysis
+            && cachedAnalysis.repoKey === this.preflight.repoKey
+            && cachedAnalysis.repoVersion === this.preflight.repoVersion
+            && cachedAnalysis.scopeHash === this.preflight.scopeHash
+            && cachedAnalysis.parserConfigHash === this.preflight.parserConfigHash) {
+            analysis = cachedAnalysis.artifact
+            this.completeStage('parse')
+            this.completeStage('structure')
+          }
+          this.emit()
         }
       }
 
-      const [cachedFiles, checkpoint] = await Promise.all([
-        getCachedFiles(this.preflight.reuseKey),
-        getImportCheckpoint(this.preflight.reuseKey),
-      ])
-      const verified = await verifiedCachedFiles(this.preflight, cachedFiles)
-      throwIfCancelled()
-      for (const path of checkpoint?.completedPaths ?? []) {
-        if (verified.has(path)) this.completedPaths.add(path)
-      }
-      for (const path of verified.keys()) this.completedPaths.add(path)
-      this.emit()
+      if (!snapshot) {
+        const [cachedFiles, checkpoint] = await Promise.all([
+          getCachedFiles(this.preflight.reuseKey),
+          getImportCheckpoint(this.preflight.reuseKey),
+        ])
+        const verified = await verifiedCachedFiles(this.preflight, cachedFiles)
+        throwIfCancelled()
+        for (const path of checkpoint?.completedPaths ?? []) {
+          if (verified.has(path)) this.completedPaths.add(path)
+        }
+        for (const path of verified.keys()) this.completedPaths.add(path)
+        this.emit()
 
-      let files: SourceFile[]
-      if (this.preflight.provider === 'github') {
-        const [owner, repo] = this.preflight.repoKey.split('/')
-        if (!owner || !repo) throw new Error('GitHub 仓库标识无效。')
-        this.setStage('fetch', 'files', this.preflight.candidatePaths.length, true)
-        let checkpointQueue = Promise.resolve()
-        files = await fetchGithubSources({
-          owner,
-          repo,
-          commit: this.preflight.repoVersion,
-          entries: this.preflight.entries,
-          cached: verified,
-          signal: this.controller.signal,
-          concurrency: 8,
-          onProgress: (completed, total, currentPath) => this.updateProgress({ completed, total, currentPath }),
-          onFile: async (file) => {
-            await saveCachedFile(this.preflight.reuseKey, file)
-            if (this.controller.signal.aborted) throw new ContentRequestError('cancelled', '获取已取消。')
-            this.completedPaths.add(file.path)
-            checkpointQueue = checkpointQueue.then(async () => {
-              await saveImportCheckpoint({
-                jobKey: this.preflight.reuseKey,
-                reuseKey: this.preflight.reuseKey,
-                completedPaths: [...this.completedPaths],
-                updatedAt: new Date().toISOString(),
+        let files: SourceFile[]
+        if (this.preflight.provider === 'github') {
+          const [owner, repo] = this.preflight.repoKey.split('/')
+          if (!owner || !repo) throw new Error('GitHub 仓库标识无效。')
+          this.setStage('fetch', 'files', this.preflight.candidatePaths.length, true)
+          let checkpointQueue = Promise.resolve()
+          files = await fetchGithubSources({
+            owner,
+            repo,
+            commit: this.preflight.repoVersion,
+            entries: this.preflight.entries,
+            cached: verified,
+            signal: this.controller.signal,
+            concurrency: 8,
+            onProgress: (completed, total, currentPath) => this.updateProgress({ completed, total, currentPath }),
+            onFile: async (file) => {
+              await saveCachedFile(this.preflight.reuseKey, file)
+              if (this.controller.signal.aborted) throw new ContentRequestError('cancelled', '获取已取消。')
+              this.completedPaths.add(file.path)
+              checkpointQueue = checkpointQueue.then(async () => {
+                await saveImportCheckpoint({
+                  jobKey: this.preflight.reuseKey,
+                  reuseKey: this.preflight.reuseKey,
+                  completedPaths: [...this.completedPaths],
+                  updatedAt: new Date().toISOString(),
+                })
               })
-            })
-            await checkpointQueue
-            this.emit()
+              await checkpointQueue
+              this.emit()
+            },
+          })
+          this.completeStage('fetch')
+        } else {
+          const localFiles = this.preflight.localFiles
+          if (!localFiles) throw new Error('本地文件夹内容缺失，请重新选择文件夹。')
+          this.setStage('fetch', 'files', localFiles.length, true)
+          throwIfCancelled()
+          files = [...localFiles].sort((a, b) => a.path.localeCompare(b.path))
+          for (const file of files) this.completedPaths.add(file.path)
+          this.updateProgress({ completed: files.length, currentPath: null })
+          this.completeStage('fetch')
+        }
+
+        this.setStage('filter', 'files', files.length)
+        const actualPaths = files.map((file) => file.path)
+        if (actualPaths.length !== this.preflight.candidatePaths.length
+          || actualPaths.some((path, index) => path !== this.preflight.candidatePaths[index])) {
+          throw new Error('获取结果与预检文件清单不一致，已停止导入。')
+        }
+        files = await Promise.all(files.map(async (file) => ({
+          ...file,
+          bytes: new TextEncoder().encode(file.source).byteLength,
+          contentHash: await sha256Hex(file.source),
+        })))
+        assertSourceWithinLimits(files, this.preflight.filters)
+        throwIfCancelled()
+        this.completeStage('filter')
+
+        snapshot = {
+          artifactVersion: 1,
+          provider: this.preflight.provider,
+          repoKey: this.preflight.repoKey,
+          repoName: this.preflight.repoName,
+          repoUrl: this.preflight.repoUrl,
+          repoVersion: this.preflight.repoVersion,
+          scopeRoot: this.preflight.scopeRoot,
+          scopeHash: this.preflight.scopeHash,
+          reuseKey: this.preflight.reuseKey,
+          files,
+          totalBytes: files.reduce((sum, file) => sum + file.bytes, 0),
+          totalLines: files.reduce((sum, file) => sum + countSourceLines(file.source), 0),
+          skipped: this.preflight.skipped,
+          fetchedAt: new Date().toISOString(),
+        }
+        await saveImportSource({
+          reuseKey: this.preflight.reuseKey,
+          repoVersion: this.preflight.repoVersion,
+          scopeHash: this.preflight.scopeHash,
+          parserConfigHash: this.preflight.parserConfigHash,
+          filterHash: this.preflight.filterHash,
+          snapshot,
+          savedAt: new Date().toISOString(),
+        })
+        throwIfCancelled()
+      }
+
+      if (!analysis) {
+        this.setStage('parse', 'files', snapshot.files.length)
+        analysis = await getOrAnalyzeImport(this.preflight, snapshot, {
+          signal: this.controller.signal,
+          onProgress: (completed, total, currentPath, elapsedMs) => {
+            this.updateProgress({ completed, total, currentPath, elapsedMs })
           },
         })
-        this.completeStage('fetch')
-      } else {
-        const localFiles = this.preflight.localFiles
-        if (!localFiles) throw new Error('本地文件夹内容缺失，请重新选择文件夹。')
-        this.setStage('fetch', 'files', localFiles.length, true)
         throwIfCancelled()
-        files = [...localFiles].sort((a, b) => a.path.localeCompare(b.path))
-        for (const file of files) this.completedPaths.add(file.path)
-        this.updateProgress({ completed: files.length, currentPath: null })
-        this.completeStage('fetch')
+        this.completeStage('parse')
+        this.setStage('structure', 'unknown', 1, true)
+        this.completeStage('structure')
       }
-
-      this.setStage('filter', 'files', files.length)
-      const actualPaths = files.map((file) => file.path)
-      if (actualPaths.length !== this.preflight.candidatePaths.length
-        || actualPaths.some((path, index) => path !== this.preflight.candidatePaths[index])) {
-        throw new Error('获取结果与预检文件清单不一致，已停止导入。')
-      }
-      files = await Promise.all(files.map(async (file) => ({
-        ...file,
-        bytes: new TextEncoder().encode(file.source).byteLength,
-        contentHash: await sha256Hex(file.source),
-      })))
-      assertSourceWithinLimits(files, this.preflight.filters)
-      throwIfCancelled()
-      this.completeStage('filter')
 
       this.setStage('persist', 'unknown', 1, true)
-      const snapshot: ImportSourceSnapshot = {
-        artifactVersion: 1,
-        provider: this.preflight.provider,
-        repoKey: this.preflight.repoKey,
-        repoName: this.preflight.repoName,
-        repoUrl: this.preflight.repoUrl,
-        repoVersion: this.preflight.repoVersion,
-        scopeRoot: this.preflight.scopeRoot,
-        scopeHash: this.preflight.scopeHash,
-        reuseKey: this.preflight.reuseKey,
-        files,
-        totalBytes: files.reduce((sum, file) => sum + file.bytes, 0),
-        totalLines: files.reduce((sum, file) => sum + countSourceLines(file.source), 0),
-        skipped: this.preflight.skipped,
-        fetchedAt: new Date().toISOString(),
-      }
       await saveImportSource({
         reuseKey: this.preflight.reuseKey,
         repoVersion: this.preflight.repoVersion,
@@ -291,13 +335,24 @@ class ImportJobControllerImpl implements ImportJobController {
         parserConfigHash: this.preflight.parserConfigHash,
         filterHash: this.preflight.filterHash,
         snapshot,
+        analysis,
+        savedAt: new Date().toISOString(),
+      })
+      await saveImportAnalysis({
+        cacheKey: this.preflight.reuseKey,
+        repoKey: this.preflight.repoKey,
+        repoVersion: this.preflight.repoVersion,
+        scopeHash: this.preflight.scopeHash,
+        parserConfigHash: this.preflight.parserConfigHash,
+        analysisHash: analysis.analysisHash,
+        artifact: analysis,
         savedAt: new Date().toISOString(),
       })
       throwIfCancelled()
       await clearImportFileCache(this.preflight.reuseKey)
       throwIfCancelled()
       this.completeStage('persist')
-      this.snapshot = { ...this.snapshot, status: 'succeeded', result: snapshot, resumable: false }
+      this.snapshot = { ...this.snapshot, status: 'succeeded', result: snapshot, analysis, resumable: false }
       this.updateProgress({ status: 'succeeded', completed: 1, total: 1, indeterminate: false, currentPath: null })
       return this.snapshot
     } catch (error) {

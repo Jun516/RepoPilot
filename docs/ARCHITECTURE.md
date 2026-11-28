@@ -415,10 +415,10 @@ CallGraphEdge {
 RepoAnalysisArtifact              # 免费结构模式，必需
 - schemaVersion: 1
 - repo: { id, url, ref, commit?, contentHash, version }
-- source: { provider: 'github' | 'local', license, language, scopeRoot }
+- sourceProvenance: { provider: 'github' | 'local', license, language, scopeRoot }
 - scope: { scopeRoot, includedPaths, excludedPaths, filterHash, scopeHash,
            candidateFiles, includedFiles, skippedFiles, skipReasons }
-- files / symbols / depEdges / source
+- files / symbols / depEdges / sourceText
 - generator: { kind: 'static-analysis', parserVersion, configHash, generatedAt }
 - stats: { files, symbols, depEdges, sourceLines, durationMs, coverage }
 
@@ -438,7 +438,8 @@ CallGraphArtifact                 # V0.5A，可选
 - status / gate / nodes / edges / unresolved
 ```
 
-- `RepoAnalysisArtifact` 只描述静态事实，不要求 modules/challenges；`scope` 是仓库身份的一部分，结构覆盖率以过滤后适用解析器的候选文件为分母，跳过/失败/不支持分别计数。
+- `RepoAnalysisArtifact` 只描述静态事实，不要求 modules/challenges；`scope` 是仓库身份的一部分，结构覆盖率以过滤后适用解析器的候选文件为分母，跳过/失败/不支持分别计数。2026-11-28 C-B1 实现将草案的 `source` 定名为 `sourceProvenance`（来源）/`sourceText`（源码）；`.d.ts` 纳入索引并标 `declarationFile`，TSX/JSX 仅扩浏览器，独立契约位于 `packages/repository/src/index.ts`，不改冻结 schema。
+- C-B1 的 WASM 采用方案 A：`npm run prepare:wasm` 从根依赖复制到 `web/public/wasm/`（忽略、不入库），版本权威留在 `pipeline/package.json`。IndexedDB v2 的源码与静态分析缓存独立，先保存源码再解析；内存 API 不可用时显式标记，不冒充达标。C-B1 实现交付不等于用户验收通过，入口为 HANDOFF §8.63。
 - `SemanticLayerArtifact` 与 QCA pack 分离，避免把 BYOK 写成 `qca`，也避免为了 provenance 改冻结 schema。`demoScenes` 在生成层校验为现有 `DemoScene` 结构，在视图层重新验证；不是冻结 pack 字段。
 - 四个预置仓库通过 `pack → view` 适配器进入同一视图；导入仓库通过 `analysis + optional semantic + optional callgraph → view`。
 - 如果用户宁愿最小扩展 `GeneratorMetaSchema.semantic`，必须单独批准；当前计划不依赖该改动。

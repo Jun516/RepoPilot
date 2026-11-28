@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C C-R1/R2 已由用户完整 20/20 验收通过并正式关闭**）：仓库搜索、链接/本地导入、预检、树+raw 获取、取消/重试、检查点恢复与 IndexedDB 复用均已验收。真实 zustand v5.1.0 锁定 commit `9fed2eb2f3af672da9f7bf694b996df3831fc207`，导入 53 个候选文件（51 个既有源码 + 根目录 `package.json`、`tsconfig.json`）、344,161 字节、11,492 行，metadata/ref/tree 3 次 API + 53 次 raw；第二次相同导入 raw=0。**下一步按顺序进入 C-B1/B2 基础解析与免费结构体验**。C-R 的 succeeded 只表示源码快照持久化，parse/structure/semantic/gate 未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；C-R 验收证据来自用户附件。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C C-B1 实现已交付，验收待用户**）：新增独立 `@repopilot/repository` 结构契约与浏览器遍历、可复用 Worker/WASM 解析、逐文件语法错误计数、静态分析缓存和导入任务接线；源码先持久化再解析，解析失败可复用源码重试。`.d.ts` 已裁定纳入索引并标记声明文件；TSX/JSX 仅扩浏览器侧。**下一步由用户执行 `scripts/verify/v05c-b1.console.js` 的 10 项验收，通过后再进入 C-B2**。C-R1/R2 已由用户完整 20/20 关闭；C-B1 未验收前不得称解析能力已通过，导入仓库仍不能进入完整学习视图。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.5C C-B1 实现已交付、验收待用户（2026-11-28，PROGRESS §156）**：独立 `RepoAnalysisArtifact` 保存源码文本与来源元数据（分别命名 `sourceText`/`sourceProvenance`）、scope/覆盖率、文件/符号/import 依赖、解析质量、内存观测与确定性 `analysisHash`，不改冻结 schema。浏览器 Worker 按文件分派 TS/TSX/JS/JSX/Python，`.d.ts` 纳入并标 `declarationFile:true`；取消、进度、墙钟超时、50,000 行硬顶、错误计数与内存不可用均有显式路径。IndexedDB v2 将源码快照与静态分析缓存分开，先保存源码再解析，失败重试不重复下载；WASM 按已批准方案 A 由 `npm run prepare:wasm` 复制到 `web/public/wasm/`，该目录不入库，版本权威仍在 pipeline。验收脚本 `scripts/verify/v05c-b1.console.js` 覆盖 10 项；执行方与 CN 未运行编译/测试/浏览器，C-B1 尚未验收，C-B2 未开始。
 
 **V0.5C C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（2026-11-28，PROGRESS §155）**：仓库首页新增「导入其他仓库」入口，弹窗支持 GitHub 搜索、仓库链接和本地文件夹；预检锁定完整 commit 或本地内容哈希、scope 与过滤/解析配置，获取阶段支持并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消、检查点恢复、完整快照字节/SHA-256 重验和迟到响应保护。用户最终 Console 输出 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`、`V0.5C-C-R PASS`。真实 zustand v5.1.0 锁定 commit `9fed2eb2f3af672da9f7bf694b996df3831fc207`，导入 53 个候选文件（51 个既有源码 + 根目录 `package.json`、`tsconfig.json`）、344,161 字节、11,492 行，metadata/ref/tree 3 次 API + 53 次 raw；第二次相同导入 raw=0。C-R 的 `succeeded` 只表示源码快照已写入 IndexedDB；`parse/structure/semantic/gate` 尚未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收证据来自用户附件。下一步进入 C-B1/B2。
 
@@ -414,22 +416,27 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5C C-R1/R2 仓库输入、预检、获取与缓存实现及验收关闭**（2026-11-28，用户完整 20/20 通过）：
+本轮为 **V0.5C C-B1 浏览器结构解析与独立工件实现交付**（2026-11-28，验收待用户）：
 
-- `web/src/components/HomeView.tsx`、`ImportDialog.tsx`、`ImportDialog.css`、`web/src/styles.css`：新增首页导入入口与 GitHub 搜索/仓库链接/本地文件夹三标签弹窗；弹窗通过 portal 挂在 `document.body`，支持预检元数据、scope、过滤上限、真实任务进度、取消与完成后本机快照说明。
-- `web/src/lib/import/types.ts`：新增独立导入契约与默认上限（单文件 2MB、总源码 32MB、2,000 文件、50,000 行硬顶、仓库 200MB）；不修改冻结 `packages/schema`/`SCHEMA_VERSION`。
-- `web/src/lib/import/github.ts`、`preflight.ts`：实现搜索、root/tree/tag/commit 链接解析、metadata → 完整 commit → recursive tree → raw、兼容性/license/体积预检、确定性条目过滤、SHA-256 scope/filter/parserConfig/reuseKey 与本地内容版本。
-- `web/src/lib/import/content.ts`、`job.ts`、`local.ts`、`storage.ts`：实现并发 8、单文件 20 秒超时、有限重试、取消与迟到响应保护、IndexedDB 文件缓存/检查点/完整快照、缓存字节与内容哈希重验、同 `reuseKey` 任务锁和本地文件夹双入口。
-- `scripts/verify/v05c-r.console.js`：新增 20 项用户 Console 验收，结果写入 `window.__V05C_CR__`；覆盖确定性过滤与身份、上限、并发/进度/取消/重试/字节校验、任务锁/检查点/恢复/缓存重验、真实搜索与 zustand v5.1.0 的 53 个候选文件（51 个既有源码 + 根目录 `package.json`、`tsconfig.json`）导入。
-- `docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`：同步 C-R1/R2 实现状态、完成边界与验收入口。执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台；`.RepoPilot.qoder.site` 继续排除在提交外。
+- `packages/repository/`：新增独立 zod 契约、SHA-256/analysisHash 与浏览器 AST 遍历；字段定名 `sourceProvenance`/`sourceText`，文件保留 `errorCount`/`missingCount`/`declarationFile`，依赖区分 in-scope/out-of-scope/external/unresolved，不修改冻结 `packages/schema`/`SCHEMA_VERSION`。
+- `web/src/workers/parser.worker.ts`、`web/src/lib/repository/parserClient.ts`、`analyzeImport.ts`：逐文件 grammar 分派、Worker 复用与串行队列、逐文件进度、取消、墙钟超时、50,000 行硬顶、内存观测与显式失败；`.d.ts` 按 TypeScript 解析并标记，TSX/JSX 只在浏览器扩展。
+- `scripts/copy-wasm.mjs`、`web/public/wasm/`（忽略）：按已批准方案 A 从根 `node_modules/tree-sitter-wasms/out` 复制 5 个 WASM；`npm run prepare:wasm` 为启动前准备命令，二进制不入库，版本权威留在 `pipeline/package.json`，`web/package.json` 未新增 tree-sitter 依赖。
+- `web/src/lib/import/job.ts`、`storage.ts`、`types.ts`、`preflight.ts`：IndexedDB v2 新增独立 analyses store；源码先落盘再解析，失败保留源码供重试；静态缓存按 reuseKey 命中并重验 analysisHash，与未来 AI 缓存分离。
+- `web/src/components/ImportDialog.tsx`：成功状态显示结构工件统计、错误/缺失节点、耗时、内存指标与局部分析提示，明确语义层和门禁尚未生成。
+- `scripts/verify/v05c-b1.console.js`：新增 10 项用户 Console 验收，结果写 `window.__V05C_B1__`；覆盖 schema、grammar/声明文件、依赖分类、确定性、源码/分析缓存、取消与 Worker 复用、墙钟超时、50,000 行、缓存篡改和 scope/覆盖元数据。
+- `scripts/verify/v05c-r.console.js`：适配 IndexedDB v2，按当前版本打开并清理 analyses store，保持 C-R 既有 20 项判据。
+- `docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`：同步 C-B1 实现、字段定名、验收入口与未验收边界。执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台；`.RepoPilot.qoder.site` 继续排除在提交外。
 
-**仍未收口的产品/契约裁定**：`.d.ts` 是否进入浏览器符号索引，留到 C-B1 派发词前确认；`RepoAnalysisArtifact` 的 `source` 同名字段须在正式契约编写前定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 实测与约 210ms 性能归属仍是技术验证缺口，不伪装成已通过。
+**已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收，不伪装成已通过。
 
 ## 7. 决策
 
 - **V0.5C 正式化**：自定义仓库导入与四个预置仓库并列，属于正式产品功能，不再是可选扩展。
 - **双模式**：免费结构模式默认可用；BYOK 完整模式可选。免费模式明确标注 structure-only，不伪造语义卡、挑战或运行时数据。
 - **统一适配层**：新增 `@repopilot/repository`，预置 pack 与导入工件都映射为 `LearningRepositoryView`，页面按 capabilities 渲染，避免两套前端。
+- **C-B1 字段与声明文件（2026-11-28）**：`sourceProvenance` 记录来源，`sourceText` 记录源码，避免同名字段冲突；`.d.ts` 纳入索引并标 `declarationFile:true`，但不得称为运行时实现。
+- **C-B1 内存（2026-11-28 实现选择，待实测）**：优先 `performance.measureUserAgentSpecificMemory()`，不可用时明确返回 `metric:'unavailable'`；只有实际取得字节数才执行内存上限，不把未知当达标或失败。
+- **C-B1 解析与缓存顺序（2026-11-28）**：源码快照先持久化，再执行 Worker 解析；独立 analyses store 只缓存静态工件，未来语义生成不得触发源码下载或重复解析。
 - **独立工件**：`RepoAnalysisArtifact` 保存静态结构，`SemanticLayerArtifact` 保存 BYOK 语义；`CallGraphArtifact` 继续独立。冻结 `packages/schema` 不修改。
 - **版本与存储**：导入源码和工件入 IndexedDB；学习档案继续 localStorage，按 `repoId + repoVersion` 隔离；本地文件夹导入无 commit 时使用确定性内容哈希。
 - **获取顺序**：MVP 支持公共 GitHub 仓库与本地文件夹导入；GitHub 走浏览器直连的树+raw 路线，Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均不需要；若将来出现无法直连形态，停下报备。
@@ -1393,10 +1400,20 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **最终用户验收与正式关闭（PROGRESS §155）**：用户第三轮完整输出 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`、末行 `V0.5C-C-R PASS`。真实搜索返回 4 条结果且 language/stars/size 过滤全部成立；真实 zustand 锁定 commit `9fed2eb2f3af672da9f7bf694b996df3831fc207`，53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw；第二次相同导入 raw=0。C-R1/R2 正式关闭。关闭范围仅覆盖源码获取、预检、任务状态、缓存与恢复，不覆盖 parse/structure/semantic/gate、完整学习视图、四仓真实函数图准确性或手动 UI 走查。
 
+### 8.63 V0.5C C-B1 实现交付与用户验收入口（2026-11-28）
+
+**执行方式**：用户确认根依赖已安装后，先在仓库根执行 `npm run prepare:wasm`（仅复制 pipeline 已锁定版本的 5 个 WASM），再启动现有 web dev 页面；在 `http://127.0.0.1:5173` DevTools Console 粘贴 `scripts/verify/v05c-b1.console.js` 全文，回传 `window.__V05C_B1__` 完整 JSON 与末行。完整通过须 `passed:true`、`total:10`、`passedCount:10`、`failures:[]`，且无 fatal/空结果；本地 fixture 不依赖 GitHub 网络。
+
+**10 项覆盖**：独立工件 zod 校验；TS/TSX/JSX/Python/`.d.ts` 分派与声明标记；四类依赖与 scope 外目标；同输入确定结构/analysisHash；第二次导入复用源码且不重复 parse；取消 AbortError 与取消后 Worker 复用；墙钟超时；50,001 行拒绝；分析缓存 round-trip 与篡改拒绝；partial scope、覆盖分母、跳过原因、真实语法错误/缺失节点与内存指标元数据。
+
+**完成边界**：C-B1 只交付静态解析、缓存和导入诊断；统一学习视图、免费地图/演示/文件级影响、真实 Agent 接线属 C-B2，语义层/门禁属 C-G，函数级调用图仍受准确性门控。内存 API 不可用是显式状态，不等于内存达标；真实 50,000 行、生产 preview 的 `/wasm` 路径与四预置仓库回归仍需用户走查。
+
+**验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA，未读取 `pipeline/.env`；验收待用户。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
+
 ## 9. 顺手发现
 
-- **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 是否进符号索引仍未裁定，留作 C-B1 派发时的开口。
-- **`preact/src/dom.d.ts` 单文件 3,210 行，占 preact 整个 pack 的三分之一**（2026-11-28 实测）：这是本轮最慢单文件（解析 27ms）。它同时是 §9 既有一条「preact 出现纯 `.d.ts` 模块」的量化补充——声明文件在体量统计里权重极高，若 C-B1 按文件数而非行数设预算会被它拖偏。是否把 `.d.ts` 排除在符号索引之外仍是产品裁定，本轮不改。
+- **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 已于 C-B1 裁定纳入浏览器索引并标记声明文件（2026-11-28）。
+- **`preact/src/dom.d.ts` 单文件 3,210 行，占 preact 整个 pack 的三分之一**（2026-11-28 实测）：这是本轮最慢单文件（解析 27ms）。它同时是 §9 既有一条「preact 出现纯 `.d.ts` 模块」的量化补充——声明文件在体量统计里权重极高，若 C-B1 按文件数而非行数设预算会被它拖偏。C-B1 已裁定纳入符号索引并标记声明文件，不排除、不冒充运行时实现。
 - **`tree-sitter-wasms@0.1.13` 对 zustand 的失败点是语法特征，不是仓库特征**（2026-11-28）：4 个文件、12 处 `ERROR`、`missing=0`，全部落在「跨行泛型参数列表 + 嵌套泛型实参 + 无函数体重载签名」的返回标注上。fastify（大量运行时 JS）与 httpie（Python）为 0，preact 的 `.d.ts` 用对 grammar 后也为 0。含义：**任何重度使用类型体操的 TS 仓库都会稳定带少量 `ERROR`**，所以门禁不能设计成「错误为零才可用」。
 - **Worker 里 `performance.memory` 不存在**（2026-11-28 实测 `heapMB: null`）：本项目此前所有内存证据都来自主线程控制台，Worker 侧从来没有过可用指标。C-B1 若要兑现「堆/内存观测」这条功能要求，必须先换指标，否则该要求无法验收。
 - **`blob:` Worker 与 `/@fs/` 不兼容**（2026-11-28）：只在验证脚手架里成立，方案 A 的产物形态不受影响。若后续把验证脚本搬进 `scripts/verify/` 做自动化，要记得用 `location.origin` 拼完整 URL。
@@ -1445,7 +1462,7 @@ node scripts\verify\mobile-overflow-check.mjs
 1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
-4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。C-B1 派发必须带上 grammar 逐文件分派、Worker 同源路径与异常回传、复用 Worker、内存指标替换、`errors`/`missing` 落库、50,000 行真实规模待测等口径。
+4. **C-B1 待用户验收，随后 C-B2**：C-B1 结构与 Worker 接线已实现，用户运行 `npm run prepare:wasm` 后执行 `v05c-b1.console.js` 10 项；完整通过才关闭。C-B2 再实现统一能力视图、免费结构地图/演示/源码/Agent/文件级影响，未过调用图门禁仅文件级；四个预置仓库行为不得回退。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
@@ -1460,9 +1477,11 @@ node scripts\verify\mobile-overflow-check.mjs
 | (c) | C-B1 扩 `.tsx/.jsx` | **只扩浏览器侧**，`pipeline/src/parse.ts` 不动 |
 | (d) | 升级 `tree-sitter-wasms` | **不升级**，保留 12 处 ERROR 并记录 errors/missing |
 
-**唯一剩余产品裁定**：`.d.ts` 是否进入浏览器符号索引（`preact/src/dom.d.ts` 3,210 行占该 pack 三分之一），等 C-B1 派发词时再问，不静默并入。第一批 3 不依赖这项裁定。
+**产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 C-B1 实现交付但未验收（PROGRESS §156）**：独立 `RepoAnalysisArtifact` 与浏览器 AST 遍历已落地，`sourceProvenance`/`sourceText` 定名；`.d.ts` 纳入并标声明文件，TSX/JSX 仅扩浏览器。Worker 复用、逐文件进度/取消/墙钟/50,000 行、错误计数、内存 unavailable 与静态缓存已接线；源码先落盘，解析失败不丢源码。WASM 必须按方案 A 用 `npm run prepare:wasm` 复制到忽略目录，web 不新增 tree-sitter 依赖、版本权威在 pipeline。用户完整执行 `v05c-b1.console.js` 10/10 后才关闭 C-B1，再进入 C-B2；当前不得声称已通过或完整学习视图已完成。
 
 - **2026-11-28 C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（PROGRESS §155）**：独立导入契约不动冻结 schema；GitHub 搜索/链接/tree/raw 与本地文件夹双入口、确定性过滤与 SHA-256 reuseKey、并发 8/20 秒/三次可恢复重试、取消与迟到写入保护、IndexedDB 文件缓存/检查点/完整快照重验均已验收。真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。完整快照复用前必须重算 UTF-8 字节与 SHA-256；先写文件缓存再记检查点；同 reuseKey 不并发覆盖。C-R succeeded 只代表源码持久化，parse/structure/semantic/gate 与完整学习视图未完成；当前进入 C-B1/B2。
 

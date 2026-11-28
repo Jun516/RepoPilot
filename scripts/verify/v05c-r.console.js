@@ -422,11 +422,11 @@
     assert(realPreflight.candidatePaths.length === 53, `expected 53 zustand candidates (51 sources + 2 root configs), got ${realPreflight.candidatePaths.length}`)
     assert(JSON.stringify(realPreflight.candidatePaths) === JSON.stringify(expectedPaths), 'zustand candidate paths differ from the established source manifest plus root configs')
     const database = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('repopilot-imports', 1)
+      const request = indexedDB.open('repopilot-imports')
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
-    const transaction = database.transaction(['sources', 'checkpoints', 'files'], 'readwrite')
+    const transaction = database.transaction(['sources', 'checkpoints', 'files', 'analyses'], 'readwrite')
     const cleared = new Promise((resolve, reject) => {
       transaction.oncomplete = () => resolve()
       transaction.onerror = () => reject(transaction.error)
@@ -434,6 +434,7 @@
     })
     transaction.objectStore('sources').delete(realPreflight.reuseKey)
     transaction.objectStore('checkpoints').delete(realPreflight.reuseKey)
+    transaction.objectStore('analyses').delete(realPreflight.reuseKey)
     const fileStore = transaction.objectStore('files')
     const keysRequest = fileStore.index('reuseKey').getAllKeys(realPreflight.reuseKey)
     keysRequest.onsuccess = () => { for (const key of keysRequest.result) fileStore.delete(key) }
@@ -466,11 +467,11 @@
   globalThis.fetch = originalFetch
   await run('cleanup: synthetic fixture records are removed without touching real imports', async () => {
     const database = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('repopilot-imports', 1)
+      const request = indexedDB.open('repopilot-imports')
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
-    const transaction = database.transaction(['sources', 'checkpoints', 'files'], 'readwrite')
+    const transaction = database.transaction(['sources', 'checkpoints', 'files', 'analyses'], 'readwrite')
     const completion = new Promise((resolve, reject) => {
       transaction.oncomplete = () => resolve()
       transaction.onerror = () => reject(transaction.error)
@@ -479,6 +480,7 @@
     for (const key of cleanupKeys) {
       transaction.objectStore('sources').delete(key)
       transaction.objectStore('checkpoints').delete(key)
+      transaction.objectStore('analyses').delete(key)
       const fileStore = transaction.objectStore('files')
       const keysRequest = fileStore.index('reuseKey').getAllKeys(key)
       keysRequest.onsuccess = () => { for (const fileKey of keysRequest.result) fileStore.delete(fileKey) }

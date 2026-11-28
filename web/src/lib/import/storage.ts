@@ -1,3 +1,4 @@
+import { parseAnalysisCacheRecord, type ImportAnalysisCacheRecord } from '../repository/analyzeImport'
 import type {
   ImportCacheRecord,
   ImportCheckpointRecord,
@@ -6,7 +7,7 @@ import type {
 } from './types'
 
 const DATABASE_NAME = 'repopilot-imports'
-const DATABASE_VERSION = 1
+const DATABASE_VERSION = 2
 let databasePromise: Promise<IDBDatabase> | null = null
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -25,6 +26,7 @@ function openDatabase(): Promise<IDBDatabase> {
         const store = database.createObjectStore('files', { keyPath: 'cacheKey' })
         store.createIndex('reuseKey', 'reuseKey', { unique: false })
       }
+      if (!database.objectStoreNames.contains('analyses')) database.createObjectStore('analyses', { keyPath: 'cacheKey' })
     }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(new Error('无法打开本机导入存储，请检查浏览器存储权限。'))
@@ -136,4 +138,26 @@ export async function clearImportFileCache(reuseKey: string): Promise<void> {
   const keys = await requestResult<IDBValidKey[]>(store.index('reuseKey').getAllKeys(reuseKey))
   for (const key of keys) store.delete(key)
   await completion
+}
+
+export async function getImportAnalysis(reuseKey: string): Promise<ImportAnalysisCacheRecord | null> {
+  const database = await openDatabase()
+  const transaction = database.transaction('analyses', 'readonly')
+  const value = await requestResult<unknown>(transaction.objectStore('analyses').get(reuseKey))
+  const record = parseAnalysisCacheRecord(value)
+  return record?.cacheKey === reuseKey ? record : null
+}
+
+export async function saveImportAnalysis(record: ImportAnalysisCacheRecord): Promise<void> {
+  const database = await openDatabase()
+  const transaction = database.transaction('analyses', 'readwrite')
+  transaction.objectStore('analyses').put(record)
+  await transactionComplete(transaction)
+}
+
+export async function deleteImportAnalysis(reuseKey: string): Promise<void> {
+  const database = await openDatabase()
+  const transaction = database.transaction('analyses', 'readwrite')
+  transaction.objectStore('analyses').delete(reuseKey)
+  await transactionComplete(transaction)
 }

@@ -1,3 +1,5 @@
+import type { RepoAnalysisArtifact } from '@repopilot/repository'
+
 export const IMPORT_ARTIFACT_VERSION = 1
 
 export const SUPPORTED_SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py'] as const
@@ -184,6 +186,7 @@ export interface ImportJobSnapshot {
   pendingStages: ImportStage[]
   error: ImportJobError | null
   result: ImportSourceSnapshot | null
+  analysis: RepoAnalysisArtifact | null
   checkpoint: {
     completedPaths: string[]
     totalPaths: number
@@ -205,6 +208,7 @@ export interface ImportCacheRecord {
   parserConfigHash: string
   filterHash: string
   snapshot: ImportSourceSnapshot
+  analysis?: RepoAnalysisArtifact
   savedAt: string
 }
 

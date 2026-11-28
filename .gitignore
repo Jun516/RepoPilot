@@ -13,4 +13,5 @@ build/
 coverage/
 pipeline/.cache/
 scripts/verify/.shots/
+web/public/wasm/
 *.zip
