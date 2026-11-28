@@ -2044,3 +2044,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **证据边界**：合成标注 fixture 与真实四仓严格分开。fixture 门禁通过只证明有限样本行为；四仓仍为 not-run 且没有人工 gold，真实 zustand Worker 产物不得解锁函数级能力。ts-morph/Jelly/PyCG/Pyright、四仓真实函数图、生产 UI 接线与 C2+ 仍未完成。
 
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台，未读 `pipeline/.env`，零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。待用户完整执行 Console 脚本并回传 `__V05C_BATCH5__`；fatal/空结果视为验收无效，复验通过前第二批 5 不关闭。
+
+## 146. V0.5C · 第二批 5 首轮 5/20 与 WASM 加载定点修复（2026-11-28，Qoder CN）
+
+**用户首轮结果**：`V0.5C-batch5` 共 20 项，`passed:false`、`passedCount:5`。Worker fixture、确定性与 zustand 真实 51 文件三项均报 `need to see wasm magic number`；12 项为 fixture 未执行造成的前置失败；畸形工件拒绝与四仓 not-run 降级 5 项通过。该结果不能用于判断调用图语义是否正确，因为分析器始终没有成功产出 fixture。
+
+**根因**：Console 脚本直接 fetch `/node_modules/tree-sitter-wasms/out/*.wasm`，开发服务器返回的不是 WASM 二进制，交给 `Language.load` 后统一报魔数错误。此前通过的浏览器解析验证使用 Vite 可解析的资产路径，本轮验收脚本手写路径偏离了该已验证形态。
+
+**1RR 修复**：`web/src/lib/callgraph/browser.ts` 通过三个 `?url` 导入导出 `callGraphWasmUrls`；Console 从该模块取 URL，并新增 `loadWasm`：HTTP 非 2xx 报状态与 URL，响应不足 4 字节或魔数不为 `00 61 73 6d` 时报 content-type 与 URL。Worker、分析器、门禁、适配器与 20 项判据均未改动，也没有放宽任何断言。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；待用户重跑完整脚本。复验通过前第二批 5 不关闭，合成 fixture 与真实四仓 not-run 的证据边界不变。

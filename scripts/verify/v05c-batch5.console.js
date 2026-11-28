@@ -1,5 +1,5 @@
 ;(async () => {
-  const { adaptBrowserCallGraph, callGraphFingerprint, evaluateCallGraphGate, functionNodeId } = await import('/src/lib/callgraph/browser.ts')
+  const { adaptBrowserCallGraph, callGraphFingerprint, callGraphWasmUrls, evaluateCallGraphGate, functionNodeId } = await import('/src/lib/callgraph/browser.ts')
 
   const results = []
   const failures = []
@@ -22,10 +22,19 @@
     assert(hasCode(adaptation, code), `missing ${code}: ${JSON.stringify(adaptation.issues)}`)
   }
 
+  const loadWasm = async (url) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`wasm fetch failed: ${response.status} ${url}`)
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    if (bytes.length < 4 || bytes[0] !== 0x00 || bytes[1] !== 0x61 || bytes[2] !== 0x73 || bytes[3] !== 0x6d) {
+      throw new Error(`invalid wasm response: ${response.headers.get('content-type') ?? 'unknown'} ${url}`)
+    }
+    return bytes
+  }
   const wasm = {
-    typescript: new Uint8Array(await (await fetch('/node_modules/tree-sitter-wasms/out/tree-sitter-typescript.wasm')).arrayBuffer()),
-    javascript: new Uint8Array(await (await fetch('/node_modules/tree-sitter-wasms/out/tree-sitter-javascript.wasm')).arrayBuffer()),
-    python: new Uint8Array(await (await fetch('/node_modules/tree-sitter-wasms/out/tree-sitter-python.wasm')).arrayBuffer()),
+    typescript: await loadWasm(callGraphWasmUrls.typescript),
+    javascript: await loadWasm(callGraphWasmUrls.javascript),
+    python: await loadWasm(callGraphWasmUrls.python),
   }
   const runWorker = (repo, files) => new Promise((resolve, reject) => {
     const worker = new Worker('/src/lib/callgraph/callgraph.worker.ts', { type: 'module' })
