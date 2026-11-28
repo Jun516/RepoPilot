@@ -1796,3 +1796,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **当前判定**：首段脚本随本轮回复交付，用户浏览器结果尚未回传；四仓库 deterministic、structureOnly、notRunLocked 与零完整性错误均未签字，不进入第二段。CN 未运行业务代码、CLI、编译、测试、浏览器、平台操作或真实 provider/QCA，未消耗 credits。`.RepoPilot.qoder.site` 继续作为既有未跟踪文件排除在提交外。
 
 **下一步**：用户执行首段脚本并回传完整输出；通过后才验证 pack 与候选 `RepoAnalysisArtifact` 收敛到同一公共视图，再测语义工件独立解锁，随后进入第二批 4/5。
+
+## 125. V0.5C · 第一批 3「统一数据适配」首段用户浏览器实测通过（2026-11-28，Qoder CN，纯验证判读与台账轮）
+
+**用户证据**：用户在 RepoPilot 本地页面 DevTools 控制台执行首段脚本后回传截图，聚合对象为 `{ check: 'V0.5C-batch3-1', passed: true, results: Array(4) }`，末行输出 `PASS`。截图中四个仓库的逐项结果处于折叠状态，但首段总判据明确要求四仓库齐全且每仓库 `fatalError=false`、`deterministic=true`、`structureOnly=true`、`notRunLocked=true`、`integrityErrorCount=0`，聚合 `passed:true` 即为该判据通过。
+
+**本轮判定**：四预置 pack 到候选 `LearningRepositoryView` 的确定性映射、结构-only 负例、not-run 调用图锁定与输入完整性诊断通过。该结论只覆盖 §124 定义的首段，**不代表 `RepoAnalysisArtifact` 入口已收敛、语义工件独立解锁已验证，也不代表 C-B2 业务实现已完成**。
+
+**同步范围**：`docs/HANDOFF.md` 更新顶部快照、§1、§6、§8.51、§9、§10、§11；`TASKS.md` 更新顶部阶段与第一批 3 条目；`docs/ROADMAP.md` 与 `docs/ARCHITECTURE.md` 更新验证进度表。§124 及以前历史不重写。本轮零业务代码、零依赖、零 schema、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+**下一步**：交付并执行第一批 3 第二段——从同一 pack 构造候选 `RepoAnalysisArtifact`，逐字段比较两种入口的公共视图，再单独注入候选语义工件验证能力独立解锁；第二段结果未回传前不进入后续验证或实现派发。
