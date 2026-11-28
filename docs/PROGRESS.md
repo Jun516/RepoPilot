@@ -1854,3 +1854,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **判定**：修正版已经消除首轮已定位的汇总常量缺陷，但空结果表明首个仓库的 `results.push` 前仍有异常，或四仓循环尚未进入有效结果收集。当前截图不足以区分脚手架异常、输入读取异常或构建器异常，不登记产品失败，也不进入第二批 5。
 
 **下一步**：请用户展开 `globalThis.__REPOPILOT_BATCH4_1__.failures[0].fatal` 并回传具体文本；CN 依据真实堆栈定向修正，不继续盲改判据。业务代码、schema、依赖和平台均未改；CN 未运行编译/测试/浏览器或 provider/QCA。
+
+## 131. V0.5C · 第二批 4 第一小段证据出处字段路径修正（2026-11-28，Qoder CN）
+
+**用户证据**：`failures[0].fatal` 显示 `TypeError: Cannot read properties of undefined (reading 'startsWith')`，堆栈指向验证脚本 `validateScene` 的 `evidenceRows.every`。
+
+**根因与修正**：`evidenceOnly` 是 `PanelRow`，其证据对象在 `row.evidence`，出处字段是 `row.evidence.where`；脚本错误读取 `row.where`。完整脚本改为 `row.evidence?.where?.startsWith(...)`，保留可选链以避免畸形结构再次掩盖为致命异常，并由既有 `collectEvidence` 引用校验与 `text(evidence?.where)` 判据拒绝缺失出处。
+
+**边界**：仍是验证脚手架修正，业务代码未改；前两次空结果均不构成产品或 pack 失败。CN 未运行编译/测试/浏览器或 provider/QCA，修正版待用户复测。
