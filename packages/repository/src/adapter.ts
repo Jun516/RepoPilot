@@ -231,6 +231,8 @@ export function presetPackToLearningRepositoryView(
   }))
   const depEdges: RepositoryDependency[] = pack.depEdges.map((edge) => ({
     ...edge,
+    // 预置 pack 未保存原始导入字符串，规范化 specifier 使用已解析目标路径。
+    specifier: edge.to,
     resolution: known.has(edge.to) ? 'in-scope' : 'out-of-scope',
   }))
   const graph = buildStructuralGraph(files, depEdges)

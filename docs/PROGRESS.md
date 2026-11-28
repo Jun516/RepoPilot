@@ -2288,3 +2288,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`packages/repository/src/adapter.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改函数签名、工件契约、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复模块加载阻断，不构成 C-G1 验收通过；用户刷新页面后继续既定 C-G1 走查。
+
+## 169. V0.5C · C-G1R4 修复预置依赖缺少 specifier（2026-11-28，Qoder CN）
+
+**用户证据**：语法修复后应用不再显示 Vite 覆盖层，但首页进入“知识工件加载失败”，正文显示大量 `depEdges[].specifier` 的 `Required` 与 `invalid_type` Zod JSON。默认仓库为 zustand，错误发生在预置 pack 到 `LearningRepositoryView` 的适配阶段，尚未进入 BYOK 生成。
+
+**根因与修复**：冻结 `DepEdgeSchema` 只有 `from/to/kind/typeOnly`，规范 `RepositoryDependencySchema` 额外要求 `specifier`；`presetPackToLearningRepositoryView` 原样展开 pack 边，未补该字段。预置 pack 未保存原始 import 字符串，因此映射为 `specifier: edge.to`，明确表示已解析目标路径，不伪造相对路径或扩展名。浏览器 `RepoAnalysisArtifact` 路径仍使用 parser 提取的真实 specifier，不受影响。
+
+**变更文件**：`packages/repository/src/adapter.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改冻结 schema、pack 工件、分析器、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复预置仓库加载阻断，不构成 C-G1 验收通过；用户刷新页面后继续既定 C-G1 走查。
