@@ -595,6 +595,40 @@ GenerationUsage
 - BYOK 失败只保留已有结构或已完成语义批次，不自动回退 QCA。
 - 内容质量单独验收：引用有效不等于结论被证据支持。
 
+### 6A.5C 批次事件日志、幂等回放与部分结果（C-G2 设计口径）
+
+> 借鉴来源：Pi Coding Agent 的 Core/Runtime 分层与「事件日志是唯一事实、快照只是缓存」范式（2026-11-28 用户批准仅借鉴设计思路）。
+> 边界：只落方法，不引入 Pi SDK、不新增依赖、不建 `.agents/skills/` 或任何第三方目录、不改 AI SDK 7 选型、不放宽「执行方零编译零测试」纪律。
+
+六条范式与在本项目的对应形态：
+
+1. **追加式批次事件日志是唯一事实来源，工件与进度条只是它的缓存**。`GenerationJob` 的每个批次按
+   `batch_started → batch_finished(result: applied | gate-failed | truncated | provider-error | skipped-cache)`
+   追加记录（含 `sequence`、`moduleId`、`feature`、`cacheKey`、请求/用量增量、失败原因）；
+   语义工件、面板计数、缓存命中数都从日志重算得出，不得反过来让日志追认已写好的工件。
+   现有 `storage.ts` 的批次缓存是「已成功批次的复用手段」，不冒充事件日志。
+2. **回放必须幂等且单调**。同一 run 内 `sequence` 严格递增；重放/恢复只按 `cacheKey` + `sequence` 接受新事件，
+   迟到或乱序的旧响应不得覆盖较新状态（与 6A.6「迟到响应不得覆盖新任务」同源）。
+   已 applied 的批次重放不重复写工件、不重复计 usage；重复事件按 `sequence` 去重。
+   恢复前先重校验 `repoVersion/scopeHash/analysisHash/生成配置哈希`，不匹配就停并要求用户确认，而不是静默续跑。
+3. **`complete` 与 `partial` 必须显式区分，且部分结果要写清缺什么**。生成结束状态不能只有「成功/失败」：
+   `partial` 必须带 `missingMaterial`（缺哪个 feature、哪个模块、哪一批，以及是门禁剔除、预算暂停还是供应商截断），
+   页面据此显示「部分完成 · 缺 N 项」。预算护栏按设计暂停（`paused-budget` + `output-token-limit`）属于 `partial`，不是失败；
+   一步都不合格才是硬失败。任何情况下不得把半份结果当完整语义层发布（红线 6 同源）。
+   C-G1R8 的学习路径降级（`gate.structure = 'degraded'` + `features['knowledge-card'].reason`）是本条的第一个实例。
+4. **预算、取消与错误分类归 Runtime，端口只接指令**。`maxOutputTokens`/`maxRequests`/超时/重试在发送前判定（6A.5A 已有）；
+   AbortSignal 必须一路传入 provider 端口，取消能中断在途请求。provider 错误归一为「可重试 / 不可重试」两类：
+   网络与 5xx 可重试；认证、限流、预算、安全拦截、结构不合规不可重试且立即停止该批。重试次数计入请求与输出预算。
+   错误分类与 `finishReason === 'length'`（供应商截断）必须是不同 code，不能都并进「内容无效」。
+5. **无进展守卫（no-progress guard）为强制项**。连续一轮既没有新增 applied 批次、也没有新的可诊断事件、也没到达终态，即判定为空转并停止，
+   给出明确原因（如「同一批次反复被门禁剔除且原因未变」），不得无限重试消耗 credits。判定阈值与上限写进配置，不靠口头约定。
+6. **可追溯回答三问，但不把原始供应商事件当产品契约**：页面/日志要能回答「调了哪几批、为什么停在这里、花了多少」，
+   且三问的答案来自事件日志与真实 usage 记账（截断/空返回判定之前先记账，见 6A.5A）。
+   原始 SSE/SDK 事件、请求头、Key 一律不作为对外契约持久化，也不进导出包。
+
+**落地范围**：本节只描述 C-G2 的实现口径；具体检查点字段与存储形态在 `web/src/lib/generation/` 内部演进，
+不改 `packages/schema` 与 `SCHEMA_VERSION`；`packages/repository` 只做向后兼容的加法扩展（如枚举增值），旧工件须仍能解析。
+
 ### 6A.6 导入任务状态机
 
 ```text

@@ -2397,3 +2397,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`web/src/lib/generation/gates.ts`、`TASKS.md`（新增 V0.5C-G1R9 小节）、`docs/HANDOFF.md`（§1/§6/§7/§8.68/§9/§10/§11）、`docs/PROGRESS.md`。未改 `packages/schema`/`SCHEMA_VERSION`、`packages/repository` 契约、预算默认值（`types.ts:103`–`105` 仍 40,000/24）、依赖、数据库或平台资源；未触发 QCA；未读取 `pipeline/.env`；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧复验：① 用「指定模块」范围只跑 `shadow_memory.__main__`，确认错误行/芯片 `title` 同时给出知识卡批次的具体原因（截断 / keySymbols 无真实符号 / 引用越界等）并回传该文字；② 整仓库复跑前把输出上限调到 ≥ 300,000、最大请求数 ≥ 70；③ 确认成功批次不再被前一批旧消息误标为失败。C-G1 仍未验收。
+
+## 177. V0.5C · C-G2 检查点/恢复的六条事件日志范式落档（2026-11-28，Qoder CN，纯文档轮）
+
+**用户批准与输入**：用户先问两个本地 skill 包（`pi-coding-agent-skill.zip`、`fullstack-desktop-skills.zip`）能否用来优化本项目架构、会新增什么内容，再确认「你的意思是不用这些 skill 但是借鉴他们的设计思路吗？」，最后裁定「写吧，把六条范式落到 C-G2 小节」。
+
+**只读检查事实（未解包、未运行脚本、未安装）**：Pi 包 20 文件 ~83KB，`SKILL.md` + `references/`（sdk_doc×5、scenarios×5、usage、verification-log、folio-first-principles、source-fallback），钉 `@earendil-works/pi-coding-agent@0.84.2`，价值在 Core/Runtime 分层与运行契约方法而非可复用代码。fullstack 包 128 文件 ~400KB，router + vendored `typescript-pro`/`sql-pro`/`playwright-expert`/`vercel-react-best-practices`（70 规则/8 类）+ runtime-only electron/frontend-design；`scripts/install.sh` 只接受 `claude-code|codex|opencode` 并执行 `npx --yes skills add … --copy --yes`，会在项目里建 `.claude/skills/` 或 `.agents/skills/`。本仓库根 `package.json` dependencies 为空、devDependencies 只有 esbuild/puppeteer-core/typescript，无 Electron/SQLite/Playwright，也没有任何 skills 目录 → 两者均不安装。
+
+**落档位置**：`docs/ARCHITECTURE.md` 新增 `### 6A.5C 批次事件日志、幂等回放与部分结果（C-G2 设计口径）`（紧跟 6A.5B，位于 6A.6 导入任务状态机之前）；`TASKS.md` 的 `#### V0.5C-G2` 功能要求新增一条带六个子项的 6A.5C 引用，「验收」追加事件日志类额外判据。
+
+**六条范式（本项目形态）**：① 追加式批次事件日志（`batch_started`/`batch_finished`，含 `sequence`/`feature`/`moduleId`/`cacheKey`/结果枚举 `applied|gate-failed|truncated|provider-error|skipped-cache`/用量增量/失败原因）是进度与工件状态的事实来源，面板计数从日志重算，`storage.ts` 的批次缓存只是复用手段；② 回放幂等且单调，同 run `sequence` 严格递增、已 applied 不重复写工件或计 usage、迟到与乱序响应丢弃、恢复前重校验四类哈希不匹配即停下确认；③ 结束状态显式分 `complete`/`partial`/`failed`，`partial` 必须带 `missingMaterial`（缺哪个 feature/模块/批次 + 属门禁剔除、预算暂停还是供应商截断），预算暂停归 `partial` 不算失败，C-G1R8 的 `gate.structure='degraded'` 为第一实例；④ 预算、取消与错误分类归 Runtime，AbortSignal 传入 provider 端口，错误分可重试（网络/5xx）与不可重试（认证/限流/预算/安全/结构不合规），供应商截断与内容无效分开 code，重试计入请求与输出预算；⑤ 强制无进展守卫，一轮无新增 applied、无新可诊断事件、未到终态即判空转停止并给原因，防止无限重试烧 credits；⑥ 可追溯只回答「调了哪几批 / 为什么停在这里 / 花了多少」，来自事件日志与真实 usage（截断判定之前先记账），原始 SSE/SDK 事件、请求头、Key 不作契约持久化、不进导出包。
+
+**边界声明（写进文档，防后续轮误读为引入）**：仅借鉴方法——不引入 Pi SDK、不新增依赖、不建 `.agents/skills/`/`.claude/skills/`、不 vendor 第三方 skill 文档、不改 AI SDK 7 选型；`vercel-react-best-practices` 若要采纳只走「只读参考 + 单独前端性能小节」，需用户另行批准；实现只在 `web/src/lib/generation/` 内部演进，`packages/repository` 仅向后兼容加法，`packages/schema`/`SCHEMA_VERSION` 不动。
+
+**变更文件**：`docs/ARCHITECTURE.md`（新增 6A.5C）、`TASKS.md`（C-G2 功能要求 + 验收）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.69、§10 第 5 项、§11）、`docs/PROGRESS.md`。零代码改动、零新文件、零新依赖；未改预算默认值、批次提示词文本、契约、数据库或平台资源；因此**不造成缓存失效，也不新增供应商花费**。未触发 QCA、未读取 `pipeline/.env`、`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本轮为文档口径，无运行时验收项；C-G1 复验（指定模块定位知识卡根因、预算上调、降级芯片）与 C-G2 实现后的事件日志判据均待用户。C-G1/C-G2 均未验收。
