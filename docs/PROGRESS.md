@@ -2143,4 +2143,14 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 
 **第 17 项根因**：上一轮第 18 项已把同 reuseKey 的 53 文件完整快照写入 IndexedDB，因此本轮产品正确复用快照、raw=0，但第 17 项仍要求首次获取 raw=53。1RRR 在真实导入前只清理当前 zustand reuseKey 的 `sources`、`checkpoints` 与 `files` 记录，再验证 53 次 raw；第 18 项继续验证随后零 raw 复用。清理范围限定单个 reuseKey，不触碰其他真实导入。
 
-**修改范围与验证状态**：只改 `scripts/verify/v05c-r.console.js` 与台账；业务代码、20 项数量、真实 GitHub 输入和断言门槛未改。执行方与 CN 均未运行编译、测试或浏览器；待用户再次完整执行。完整通过仍须满足 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`。`.RepoPilot.qoder.site` 继续排除在提交外。
+**修改范围与验证状态**：只改 `scripts/verify/v05c-r.console.js` 与台账；业务代码、20 项数量、真实 GitHub 输入和断言门槛未改。执行方与 CN 均未运行编译、测试或浏览器；待用户再次完整执行。完整通过仍须满足 `passed:true`、`total:20`、`passedCount=20`、`failures:[]`。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+## 155. V0.5C · C-R1/R2 用户验收 20/20 通过并正式关闭（2026-11-28，Qoder CN）
+
+**用户最终验收**：完整 Console 输出 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`，末行 `V0.5C-C-R PASS`。20 项逐项 `ok:true`，无 fatal、空结果或外部失败。
+
+**真实 GitHub 证据**：搜索 query `zustand state management` 返回 4 条结果，`incomplete:false`，language/stars/size 过滤全部成立。zustand v5.1.0 锁定 commit `9fed2eb2f3af672da9f7bf694b996df3831fc207`；候选与导入均为 53 个文件（既有 51 个源码 + 根目录 `package.json`、`tsconfig.json`），344,161 字节、11,492 行；metadata/ref/tree 3 次 API + 53 次 raw。第二次相同 commit/scope 导入复用 IndexedDB，raw=0。合成 fixture 清理 4 个 reuseKey，未触碰真实导入。
+
+**关闭范围**：C-R1/R2 的 GitHub 搜索、链接/本地导入、元数据与范围预检、确定性过滤、commit 锁定、并发获取、超时/有限重试、取消/迟到响应、任务锁、检查点恢复、完整快照重验与复用正式关闭。`succeeded` 仍只表示源码快照持久化；parse/structure/semantic/gate、完整学习视图、四仓真实函数图准确性、手动本地目录/文件夹回退、双分辨率 UI、IndexedDB 配额拒绝与刷新后确认恢复不在本轮关闭范围。
+
+**验证状态**：执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收证据全部来自用户附件。零 SQL、零平台写、零 QCA credits、零新增依赖；`.RepoPilot.qoder.site` 不纳入提交。下一步按顺序进入 C-B1/B2。
