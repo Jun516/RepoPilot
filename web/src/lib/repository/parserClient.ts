@@ -45,7 +45,7 @@ const pending = new Map<string, PendingRequest>()
 function getWorker(): Worker {
   if (worker) return worker
   workerFailure = null
-  const instance = new Worker(new URL('../workers/parser.worker.ts', import.meta.url), { type: 'module' })
+  const instance = new Worker(new URL('../../workers/parser.worker.ts', import.meta.url), { type: 'module' })
   instance.onmessage = (event: MessageEvent) => {
     const message = event.data as {
       type: 'progress' | 'result' | 'error' | 'cancelled'

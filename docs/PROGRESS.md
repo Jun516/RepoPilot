@@ -2176,3 +2176,9 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **定点修复**：`scripts/copy-wasm.mjs` 分别从 `web-tree-sitter/tree-sitter.wasm` 复制核心、从 `tree-sitter-wasms/out` 复制四个 grammar；`web/vite.config.ts` 增加 `@repopilot/repository/browser` 与 `@repopilot/repository` 源码别名，使 Vite 不依赖 lockfile-only 安装尚未创建的工作区软链接。未改解析逻辑、契约或验收判据。
 
 **验证状态**：执行方与 CN 均未运行编译/测试/浏览器；待用户重跑 `npm run prepare:wasm`，重启已有 Vite dev 进程后再执行完整 `v05c-b1.console.js`。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。
+
+## 158. V0.5C · C-B1R2 修复 Worker 模块相对路径（2026-11-28，Qoder CN）
+
+**用户执行结果**：WASM 准备命令已通过，验收脚本动态导入时浏览器请求 `/src/lib/workers/parser.worker...` 并返回 HTML，模块加载失败；10 项验收尚未有效执行。根因是 `web/src/lib/repository/parserClient.ts` 使用 `../workers/parser.worker.ts`，从 `lib/repository` 只回到 `lib`，多退一层才能指向实际 `src/workers`。
+
+**定点修复**：仅改为 `../../workers/parser.worker.ts`。未改 Worker 协议、解析逻辑、契约或验收判据。执行方与 CN 未运行编译/测试/浏览器；用户刷新页面后可直接重跑完整脚本，无需再次复制 WASM。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。
