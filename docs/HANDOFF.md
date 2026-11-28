@@ -1733,6 +1733,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 9. 顺手发现
 
+- **台账里的 `orchestrator.ts:NNN` 行号引用会随轮次漂移**（2026-11-29 R14 期间发现，本轮不改）：§1/§7/§8 里多处引用形如 `orchestrator.ts:324`、`:75–81`、`:138–139`，本轮新增 `clip` 5 行就让它们各偏 5 行；历史轮次的引用按规矩不回填（`docs/PROGRESS.md` 只追加、不重写历史）。后续新写台账优先引**符号名 + 文件**（如 `orchestrator.ts` 的 `gateFailureText`）而不是行号，只有必须定位单次故障现场时才写行号并标注当时版本 commit。
 - **整仓库场景下能力边界模块不进语义地图**（2026-11-29 R13 期间确认，本轮不改）：`web/src/lib/mapLayout.ts:16`–`20` 的地图节点取自 `repository.modules`（即知识卡），而 `artifact.graph` 由 `moduleScopes` 生成，所以一个被记为能力边界的模块会有边引用却没有节点——`mapLayout.ts:100`/`:165` 有判空守卫，不会崩，但该模块在地图上不可点、不可见。仓库里已有现成的显示范式：`gates.ts:313` `semanticDemoSource` 对无卡 scope 合成「结构范围 · 尚无知识卡」占位卡（`layer: 'utility'`、`entry` 取真实符号或首个文件、不编造语义）。要不要让地图同样按 `moduleScopes` 兜底显示，属 UI 显示口径变更，需用户裁定；本轮只在功能与 reason 里说清事实，未动显示层。
 - **浏览器与 Node 两套符号提取的 TS kind 集合不一致**（2026-11-29 R12 期间发现，本轮不改）：`packages/repository/src/browser.ts:72–82` 的 `DECL_KIND` 含 `method_definition`/`method_signature`/`abstract_method_signature`（类方法按 `method` 收录），而 `pipeline/src/parse.ts:26–33` 的同名表**没有这三项**，Node 侧类方法不进符号表。两边 `PY_KIND` 完全一致，所以本条只影响 TS/JS：同一个仓库走浏览器结构层与走预置 pipeline 工件会得到不同符号数，`keySymbols` 的候选集合也随之不同。预置 pack 是已签字基线，补齐会改动覆盖率分母与既有工件；是否统一属口径裁定，只记不动。
 - **Python 带类型注解的模块级声明（`X: int = 1`）是否被收录未实测**（2026-11-29 R12 期间发现，本轮不改）：`browser.ts:127–132` 与 `parse.ts:105+` 都只认 `expression_statement` 的 firstNamedChild 类型为 `assignment`；若 tree-sitter 把注解赋值给成另一种节点名，这类常量就不进符号表。要证实需实跑一次 python grammar 解析，属用户验收动作，不在本轮零测试纪律内。
