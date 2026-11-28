@@ -2168,3 +2168,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **完成边界**：C-B1 尚未用户验收；C-B2 统一视图与免费结构体验、C-G 语义层/门禁、四仓真实函数图准确性均未完成。内存不可用、生产 WASM 路径、真实 50,000 行与四预置仓库回归仍待用户走查，不得把实现交付当成验收通过。
 
 **验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。仅同步 lockfile，未执行依赖审计修复。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
+
+## 157. V0.5C · C-B1R 修复 WASM 复制源与 Vite 工作区别名（2026-11-28，Qoder CN）
+
+**用户执行结果**：`npm run prepare:wasm` 报 `ENOENT`，缺失源为 `tree-sitter-wasms/out/tree-sitter.wasm`；页面同时报 Vite 无法解析 `@repopilot/repository`，验收脚本未进入有效用例。两项均为安装/解析配置错误，不是 C-B1 功能验收结果。
+
+**定点修复**：`scripts/copy-wasm.mjs` 分别从 `web-tree-sitter/tree-sitter.wasm` 复制核心、从 `tree-sitter-wasms/out` 复制四个 grammar；`web/vite.config.ts` 增加 `@repopilot/repository/browser` 与 `@repopilot/repository` 源码别名，使 Vite 不依赖 lockfile-only 安装尚未创建的工作区软链接。未改解析逻辑、契约或验收判据。
+
+**验证状态**：执行方与 CN 均未运行编译/测试/浏览器；待用户重跑 `npm run prepare:wasm`，重启已有 Vite dev 进程后再执行完整 `v05c-b1.console.js`。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。

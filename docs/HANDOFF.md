@@ -1408,7 +1408,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **完成边界**：C-B1 只交付静态解析、缓存和导入诊断；统一学习视图、免费地图/演示/文件级影响、真实 Agent 接线属 C-B2，语义层/门禁属 C-G，函数级调用图仍受准确性门控。内存 API 不可用是显式状态，不等于内存达标；真实 50,000 行、生产 preview 的 `/wasm` 路径与四预置仓库回归仍需用户走查。
 
-**验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA，未读取 `pipeline/.env`；验收待用户。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
+**验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA，未读取 `pipeline/.env`；验收待用户。首轮环境阻断（核心 WASM 复制源错误、Vite 缺工作区别名）已由 C-B1R 修复（PROGRESS §157），用户须重跑 `npm run prepare:wasm` 并重启 Vite 后执行。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
 
 ## 9. 顺手发现
 
@@ -1480,6 +1480,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 C-B1R 首轮环境阻断已修复（PROGRESS §157）**：核心 `tree-sitter.wasm` 来自 `web-tree-sitter`，四个 grammar 来自 `tree-sitter-wasms/out`，不能全部按后者复制。新增工作区包即使 tsconfig 有 paths，Vite 仍需独立 resolve alias；已补根入口与 browser 入口别名，避免 lockfile-only 安装缺软链接时无法启动。用户须重跑 `npm run prepare:wasm` 并重启 Vite 后再验收；此轮未运行编译/测试/浏览器。
 
 - **2026-11-28 C-B1 实现交付但未验收（PROGRESS §156）**：独立 `RepoAnalysisArtifact` 与浏览器 AST 遍历已落地，`sourceProvenance`/`sourceText` 定名；`.d.ts` 纳入并标声明文件，TSX/JSX 仅扩浏览器。Worker 复用、逐文件进度/取消/墙钟/50,000 行、错误计数、内存 unavailable 与静态缓存已接线；源码先落盘，解析失败不丢源码。WASM 必须按方案 A 用 `npm run prepare:wasm` 复制到忽略目录，web 不新增 tree-sitter 依赖、版本权威在 pipeline。用户完整执行 `v05c-b1.console.js` 10/10 后才关闭 C-B1，再进入 C-B2；当前不得声称已通过或完整学习视图已完成。
 

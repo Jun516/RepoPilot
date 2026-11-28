@@ -10,6 +10,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@schema': path.resolve(here, '../packages/schema/src/index.ts'),
+      '@repopilot/repository/browser': path.resolve(here, '../packages/repository/src/browser.ts'),
+      '@repopilot/repository': path.resolve(here, '../packages/repository/src/index.ts'),
     },
   },
   server: { port: 5173, host: '127.0.0.1' },
