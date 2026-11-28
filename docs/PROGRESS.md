@@ -1846,3 +1846,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **根因**：验证脚本在 `results.push` 的 `actionCounts` 汇总处使用 `actionKindsGlobal`，但该常量未在脚本顶层声明；`validateScene` 内的 `actionKinds` 处于另一函数作用域。首个仓库完成构建与校验后，汇总阶段抛出 `ReferenceError`，被外层 catch 记录，形成空结果。
 
 **修正**：完整修正版在脚本开头声明 `actionKindsGlobal`，并把每一类坏引用注入到全部 learningPath 引用；其余契约、坏引用和缺证据负例判据不变。此次失败只记为验证脚手架缺陷，业务代码未改；CN 未运行编译/测试/浏览器，也未调用 provider/QCA。
+
+## 130. V0.5C · 第二批 4 第一小段完整修正版仍为无效空结果（2026-11-28，Qoder CN）
+
+**用户证据**：完整修正版执行后截图仍为 `{ check: 'V0.5C-batch4-1', passed: false, results: Array(0) }` 与 `FAIL`，`failures` 仅显示折叠数组，未展示具体 fatal 文本。
+
+**判定**：修正版已经消除首轮已定位的汇总常量缺陷，但空结果表明首个仓库的 `results.push` 前仍有异常，或四仓循环尚未进入有效结果收集。当前截图不足以区分脚手架异常、输入读取异常或构建器异常，不登记产品失败，也不进入第二批 5。
+
+**下一步**：请用户展开 `globalThis.__REPOPILOT_BATCH4_1__.failures[0].fatal` 并回传具体文本；CN 依据真实堆栈定向修正，不继续盲改判据。业务代码、schema、依赖和平台均未改；CN 未运行编译/测试/浏览器或 provider/QCA。

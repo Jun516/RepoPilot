@@ -1224,9 +1224,9 @@ node scripts\verify\mobile-overflow-check.mjs
 **下一段（脚本随本轮回复交付，结果待回传）**：第二批 4「结构化演示生成」第一小段，只读现有本地演示数据，验证 `DemoScene` 契约、动作/面板/引用门禁与缺证据降级；不调用 BYOK/QCA，不派发业务实现。
 
 
-### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段待复测（2026-11-28，PROGRESS §128–§129）
+### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段诊断中（2026-11-28，PROGRESS §128–§130）
 
-**状态：首轮脚本执行无效，完整修正版已交付、待用户复测。** 用户截图显示 `{ check: 'V0.5C-batch4-1', passed: false, results: Array(0) }` 与 `FAIL`；CN 定位为验证脚本在首仓库汇总 `actionCounts` 时引用未声明的 `actionKindsGlobal`，触发 `ReferenceError`，尚未产出任何仓库级业务判据。完整修正版除补动作枚举常量外，还将每一类坏引用注入到全部 learningPath 引用，避免只改第一条导致 `evidenceOnly` 残留而误判。四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 的 `learningPath/modules/graph/symbols/depEdges/source` 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
+**状态：两次执行均为空结果，尚无可验收的仓库级判据。** 首轮截图 `{ passed: false, results: Array(0) }` 已定位为汇总常量漏声明；完整修正版复测仍得到相同空结果形态，说明首个仓库结果入表前仍有异常。需用户展开 `failures[0].fatal` 提供具体错误后才能定位，不将空结果解释为产品或数据失败。完整修正版已补动作枚举常量，并把每一类坏引用注入到全部 learningPath 引用。四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 的 `learningPath/modules/graph/symbols/depEdges/source` 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
 
 - **正例**：动态导入现有 `buildScene`，验证输入不变、步骤身份、唯一 focus、动作枚举与上限、模块/图边/符号闭集、panel 形状、action↔panel 证据配对、引用零错误与 capabilities/tier 一致。
 - **坏引用负例**：分别注入缺失 path、错误 repoVersion、越界行界、错误 anchor；要求 `evidenceOnly` 清零、步骤身份与 8 项 metrics 保留，剩余 scene 仍合法。
