@@ -1870,3 +1870,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **判定**：字段路径修正版已越过此前的空结果缺陷，四仓均进入完整判据；当前只能登记“验证未通过”，不能判定是脚本误判还是 `buildScene` 缺陷，也不能进入第二批 5或派发业务返修。
 
 **取证命令**：`console.log(JSON.stringify(globalThis.__REPOPILOT_BATCH4_1__.failures, null, 2))`。CN 将按真实错误文本区分契约判据错误、负例注入错误与构建器问题；业务代码、schema、依赖和平台均未改，CN 未运行编译/测试/浏览器或 provider/QCA。
+
+## 133. V0.5C · 第二批 4 第一小段自环断言属于验证脚本过度限制（2026-11-28，Qoder CN）
+
+**用户证据**：展开后的四仓 failures 中，所有正向与负例错误都仅为 `step[n]: flow self edge`。坏 path/repoVersion/range/anchor 四类注入均报告 `evidence=0、identity=true、metrics=true`；没有缺证据降级错误或其他契约错误。
+
+**代码事实**：`buildScene`  outgoing flow 的目标模块先排除当前模块，找不到时回退到任意拥有目标文件的模块，因而可能得到 `fromModuleId === toModuleId`。`scene.ts` 的 `flow` 契约只规定方向与端点，没有禁止自环。验证脚本额外加入的 `fromModuleId !== toModuleId` 不在本段验收口径内，导致所有仓库被误判。
+
+**修正与边界**：只从验证脚本删除自环禁止断言，保留模块闭集、in/out 方向和 graph edge 端点校验；不修改 `buildScene`，也不把同模块依赖解释为函数调用事实。修正版待用户复测；CN 未运行编译/测试/浏览器或 provider/QCA。

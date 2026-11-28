@@ -1224,9 +1224,9 @@ node scripts\verify\mobile-overflow-check.mjs
 **下一段（脚本随本轮回复交付，结果待回传）**：第二批 4「结构化演示生成」第一小段，只读现有本地演示数据，验证 `DemoScene` 契约、动作/面板/引用门禁与缺证据降级；不调用 BYOK/QCA，不派发业务实现。
 
 
-### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段错误诊断中（2026-11-28，PROGRESS §128–§132）
+### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段待复测（2026-11-28，PROGRESS §128–§133）
 
-**状态：已取得四仓有效执行结果，但均未通过，具体错误待展开。** 字段路径修正版截图显示 `results: Array(4)`，zustand/httpie/fastify/preact 的 `ok` 均为 false，错误数分别为 5/11/13/9，聚合 `passed:false`。这次不再是空结果，但截图未展开 `failures[*].errors`，尚不能区分验证脚本误判与 `buildScene` 真实缺陷。需用户打印 `JSON.stringify(globalThis.__REPOPILOT_BATCH4_1__.failures, null, 2)` 后逐条定位。四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
+**状态：四仓错误已全部定位为验证脚本过度限制，删去该断言后待复测。** 截图展开的 failures 显示，所有错误均为 `step[n]: flow self edge`；四类坏引用负例全部满足 `evidence=0、identity=true、metrics=true`，缺证据降级未产生错误。当前 `buildScene` 在目标文件没有其他模块归属时会回退到当前模块，形成同模块 flow；`DemoScene` 契约未禁止自环，验证脚本却额外断言 `fromModuleId !== toModuleId`，属于未经任务授权的过严判据。修正版只删除这条断言，继续校验 flow 的模块闭集、方向及 graph edge 端点。四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
 
 - **正例**：动态导入现有 `buildScene`，验证输入不变、步骤身份、唯一 focus、动作枚举与上限、模块/图边/符号闭集、panel 形状、action↔panel 证据配对、引用零错误与 capabilities/tier 一致。
 - **坏引用负例**：分别注入缺失 path、错误 repoVersion、越界行界、错误 anchor；要求 `evidenceOnly` 清零、步骤身份与 8 项 metrics 保留，剩余 scene 仍合法。
