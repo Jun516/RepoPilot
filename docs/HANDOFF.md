@@ -7,6 +7,8 @@
 >
 > **2026-11-28 V0.5C C-G1R6**：语义生成第二批附近报 `issues is not defined`，根因是 `validateLearningPath` 使用 `issues` 但遗漏局部声明；已补齐。刷新后继续 C-G1 真实 provider 验收，不将本次修复记为生成成功。
 >
+> **2026-11-28 V0.5C C-G1R7（CN 只读诊断轮，业务代码零改动）**：R6 修复后 maplemem 不再报 ReferenceError，但停在 `paused-budget · 14/92 批`、`停止原因 output-token-limit`，并出现 `bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁`。诊断出**两个互相独立的阻断**：① 默认预算 40,000 输出 token / 24 请求 对 92 批、估算输出 349,000 tokens 的整仓库计划本来就必然中断，属预算边界按设计暂停，不是失败；② 学习路径门禁只承认知识卡 `entry.path` + `keySymbols[].path`，而提示词把整个模块源码交给模型，加上任一步被剔除即整批失败、`featureIssues` 从不显示，导致三种不同根因（证据越界 / 缺卡 / JSON 被 3,000 输出上限截断）在页面上是同一句话。修复范围写成 C-G1R7 三条派发词（原因透传、截断可区分、证据口径对齐 scope filePaths），见 `TASKS.md` V0.5C-G1R7。门禁严格度是否改为 degraded 需用户裁定。本轮按分工不亲自实现，未运行编译/测试/浏览器/provider/QCA。
+>
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
 > **签字基线**：V0.1–V0.2、L10/L11 与第 4 仓库轮已签字；L11 基线 8588，preact 轮用户实测 13/13 脚本 PASS、ask-check 60/60，总数不猜。四条历史平台主题均不阻塞 V0.5C 本地验证/开发，真实待选择的是 V0.3B 发布与运行时遥测范围；本轮仅完成 C1 用户复验收口、骨架入库与台账关闭，零平台写、零 QCA、零发布。
@@ -14,6 +16,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.5C C-G1R7 诊断轮完成、修复待执行方（2026-11-28，PROGRESS §173）**：用户刷新重试 maplemem `abf3625`，R6 的 `issues is not defined` 不再出现，页面进入 `生成进度 · paused-budget`、`等待下一批请求 · 14/92 批`、`请求 19`、供应商输出 37,771、`停止原因：output-token-limit`，并显示 `bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁。`，三功能仍 failed。CN 只读定位到两个独立阻断：默认预算 `maxOutputTokens 40_000` / `maxRequests 24`（`web/src/lib/generation/types.ts:103`–`105`）与整仓库 92 批、估算输出 349,000 tokens 不匹配，`budgetStop()` 在发送前暂停属设计行为（`orchestrator.ts:75`–`81`、`138`–`139`），用户需上调预算或改用指定模块范围；学习路径门禁则确实过脆——有效证据文件只取知识卡 `entry.path` 与 `keySymbols[].path`（`gates.ts:177`–`178`），提示词却交付整模块源码（`planner.ts:144`–`152`），任一步被剔除即整批 false（`gates.ts:190`–`192` + `orchestrator.ts:251`），且 `orchestrator.ts:334` 只拼批次名、逐条 `featureIssues` 从不外露，path 批 3,000 输出上限造成的截断与证据越界在 UI 上无法区分。**本轮按 AGENTS.md 分工不亲自实现**，修复三条（原因透传 / 截断可区分 / 证据口径对齐 `SemanticModuleScope.filePaths`）已写成 `TASKS.md` 的 V0.5C-G1R7 派发词；「path 批次是否降级为 degraded」属门禁严格度变更，待用户裁定。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，C-G1 仍未验收。
 
 **V0.5C C-G1 BYOK 语义层生成器已实现、验收待用户（2026-11-28，PROGRESS §164）**：复用已有 `RepoAnalysisArtifact`，新增独立 `SemanticLayerArtifact` 与生成页；支持整仓库/指定模块/当前模块，按知识卡、机制演示、挑战单独生成。planner 以 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能/批次隔离 AI 缓存；orchestrator 在请求与重试前检查 token/请求/时长预算，支持独立模型、取消、有限重试与真实 usage。模块范围、卡片、符号、引用、学习路径、挑战答案和演示动作均过门禁后才发布；普通单批次失败不阻断其他功能，重新生成失败保留旧 ready 内容。地图/导览/模块面板/演示/挑战/进度/Agent 已按发布能力消费，未 ready 继续使用结构模式或明确空态。C-G1R1 修复语义存储语法；C-G1R2 补齐 repository 包根入口的适配器导出，修复 `store.ts` 启动白屏（PROGRESS §166–§167）。G2 的逐批检查点、刷新恢复、未知计费确认与完整六态仓库管理尚未实现。执行方与 CN 未运行编译/测试/浏览器/provider/QCA；C-G1 尚未验收。
 
@@ -445,6 +449,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - C-G1R5 生成错误透传修复（2026-11-28，PROGRESS §170）：普通批次分支此前只设置 `stopReason`，漏赋 `response.error`，供应商失败不会显示；本地异常又统一压缩为“生成流程失败”。现已透传供应商错误、在进度区显示稳定错误码，并保留本地异常消息前 240 字符。供应商原始响应体、请求头与 Key 仍不回显；本轮只恢复可诊断性，不判定 maplemem 的具体供应商根因。
 - V0.3A R7 问答截断与话题隔离修复（2026-11-28，PROGRESS §171）：`web/src/lib/agent/tool-loop.ts` 将 `finishReason=length/content-filter` 映射为可见的部分结论提示；`web/src/components/ask/ByokMode.tsx` 在新会话时清空输入框、立即使旧运行失效，并在工具初始化后复核 runId/取消信号；`docs/prompts/ask.md` 明确身份问题不调用仓库工具、新话题不主动重复旧内容，并默认控制回答长度。未更换 AI SDK 框架或新增依赖。
 - V0.5C C-G1R6 学习路径门禁修复（2026-11-28，PROGRESS §172）：`validateLearningPath` 缺少 `issues` 局部声明，导致语义生成在第二批附近抛 `issues is not defined`；已补齐 `SemanticGateIssue[]` 声明。只修本地运行时错误，不改模型、预算、缓存或门禁规则。
+- V0.5C C-G1R7 诊断轮（2026-11-28，PROGRESS §173，**纯文档/派发轮，业务代码零改动**）：按用户截图与只读代码定位，把「还是无法生成语义学习层」拆成预算阻断与门禁缺陷两条线，写入 `TASKS.md` 新增小节 `V0.5C-G1R7`（含三条派发词与用户验收清单）并更新 C-G1 交付状态段。涉及证据位置：`web/src/lib/generation/types.ts:103`–`105`、`orchestrator.ts:75`–`81`/`138`–`139`/`251`/`334`、`gates.ts:167`/`177`–`178`/`190`–`192`、`planner.ts:144`–`152`、`provider.ts:47`/`52`–`55`。本轮未修改 `gates.ts`、`planner.ts`、`provider.ts`、`orchestrator.ts` 任何一行——按 AGENTS.md 分工，实现交执行方。
 - 请求记账与容错：每次 provider 尝试只计一次请求；终态错误才结束重试循环，预算暂停原因与请求超时分别映射。语义缓存读取失败只降级为无语义工件，不阻断已持久化结构工件的免费打开。
 - `web/src/components/GenerationView.tsx`、`App.tsx`、`store.ts`、`styles.css`：新增生成页与导入首页入口；配置/范围/预算变化撤销确认，卸载取消请求。候选通过后一次应用到 store，失败保留旧 ready 功能；语义工件按 analysisHash 从 IndexedDB 恢复，迟到读取不覆盖新仓库。
 - `MapView`/`TourPanel`/`ModulePanel`/`HomeView`/`TopBar`：ready 知识卡使用 BYOK 语义地图，未 ready 保持结构地图；导览、模块证据、挑战计数、本机掌握度与进度环消费规范仓库数据。
@@ -559,8 +564,14 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **R7 未完成结束原因与话题边界（2026-11-28）**：`finishReason=length/content-filter` 必须作为部分结论显式展示，不能只凭没有 error 就标 done；新会话同时清空消息与输入框，并使旧 run 在发起请求前失效。身份问题固定零工具调用；新话题以最新用户问题为准，只有明确承接语才延续旧上下文。默认约 800 字是防截断与控费提示，不改变模型输出 token 参数或 Agent 预算。
 - **B4 示例数据口径（2026-11-27 落地）**：示例引用一律由真实 pack 派生（模块 entry + keySymbols，endLine 取 pack.symbols，anchor 取真实源码行），不手写行号；生成时按 checkCitation 等价逻辑自检 bad=0。每仓库 2 问、共 8 条；答案改写自已校验模块卡，标注 curated-example，无虚构统计/运行时量。preact 用 vdom-creation/component-scheduling 两模块，引用有效。
 - **B5 harness 口径（2026-11-27 落地）**：mock provider 按请求体 model 名路由场景（无需控制端点）；错误响应必须带 CORS 头，浏览器才能读到 401/429/400 状态码（否则退化为 cors 错误）。测试假 Key 用 `'s'+'k-…'` 拆分构造，遵循 scan-secrets 防自匹配约定（非真实凭证）。harness 用 preview(4173) 而非 dev（避免 HMR reload 清空内存会话，同 ask-check 裁定）；provider 端口 8788。run-all 默认不挂载。
+- **C-G1R7 两条线分开处理（2026-11-28，CN 裁定）**：预算暂停与门禁失败是两件事，不得混成「生成失败」一起返修。`paused-budget` + `output-token-limit` 属于设计行为，处理方式是用户上调「输出 token 上限 / 最大请求数」或改用指定模块范围，**不改 `types.ts` 默认预算**（默认值同时是费用护栏，放宽必须用户点头）；学习路径门禁才是代码缺陷，走 R7.1–R7.3 三条修复。
+- **门禁失败必须可诊断优先于门禁放宽（2026-11-28）**：先让页面说清「为什么被剔除」（R7.1 原因透传、R7.2 截断可区分），再谈校验规则调整。R7.3 只把证据允许集合对齐到提示词已经交给模型的事实（`SemanticModuleScope.filePaths`），`citationIssues` 的文件存在、版本一致、行号越界与 `checkCitation` 逐条保留，不以任何形式让无效引用通过。
+- **门禁严格度变更需用户裁定（2026-11-28）**：`path` 批次是否由「任一步被剔除即整批失败」改为「保留有效步骤 + 记 degraded」（与机制演示现有口径一致）属于验收口径变更，已写进 `TASKS.md` C-G1R7 的「需用户裁定后才做」，执行方不得自行决定。
+- **分工再确认（2026-11-28）**：本轮 CN 只做只读诊断与派发词，未修改任何业务代码。此前 R5/R6 轮 CN 直接改码属越界，后续 bug 修复交执行方，CN 交付诊断 + 任务条目 + 验收清单 + 台账。
 
 ## 8. 验证证据
+
+**V0.5C C-G1R7 诊断（2026-11-28，PROGRESS §173）**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户截图为唯一运行时证据：`paused-budget`、`14/92 批`、`请求 19`、耗时 141.1 秒、供应商输入 61,611 / 输出 37,771 / 总计 99,382、本地估算输入 52,843 / 输出 85,000、`停止原因：output-token-limit`、`bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁。`、三功能 failed、估算合计 758,305 tokens。CN 只做静态代码判读：预算线由默认 40,000/24 与 92 批估算输出 349,000 直接解释，属暂停而非失败；门禁线定位到 `gates.ts:177`–`178` 证据白名单窄于提示词事实、`gates.ts:167` 依赖同模块卡先通过、`orchestrator.ts:251` 整批失败、`orchestrator.ts:334` 丢弃明细、`provider.ts:47` 与 `planner.ts:152` 的 3,000 输出上限可造成截断。**具体命中哪一条尚未证实**——页面没有输出逐条 issue，这正是 R7.1 要先解决的；不将本轮记为 C-G1 通过。
 
 **V0.3A R7（2026-11-28，PROGRESS §171）**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户证据为 BYOK 问答截图：工具调用与多轮循环持续工作，但长回答中途停止且无提示；身份问题触发仓库检索；新话题仍出现旧内容。代码定位到未处理的 `finishReason=length/content-filter`、新会话未清输入框草稿与取消竞态；修复已交付，动态效果待用户刷新后复验，不标记通过。
 
@@ -1565,6 +1576,10 @@ node scripts\verify\mobile-overflow-check.mjs
 - **DB 目录 `stale=true` 在迁移后仍复现**：apply 后 refresh op `01a217f0…` succeeded、observed_at 12:59:44；执行方报 `stale=false`，CN 同时刻 plain read 仍读 `stale=true`，但六表/列/索引全部在。口径：`stale` 是目录新鲜度信号，不证明 schema 缺失；**Function 打包/下一次迁移前必须再次 `refresh:true` + 新 requestId 取新 `schemaRef`**，不复用本次或上次的 ref，也不因 `stale=true` 重放 apply。
 - **平台会把迁移 DDL 规范化**：PK 列补 `NOT NULL`、`DEFAULT`/`NOT NULL` 换序、索引补 `USING btree`、列内 `REFERENCES` 改表级 `FOREIGN KEY`、约束顺序调整。核对 plan 时按语义，不做文本全等。
 - **`index_count` 含 PK/UNIQUE 支撑索引**：六表读数为 2/3/1/2/2/1，不等于只有三个自建索引；三个契约索引名称/列顺序单独核对。
+- **`featureIssues` 只用于完整性判定、从不外露**（2026-11-28 C-G1R7 诊断发现，本轮不改）：`orchestrator.ts:125`/`228` 收集逐条门禁 issue，但 `:334` 的错误消息只拼 `batch.label`，`finish()` 也只把它当布尔用。更关键的是 `allHave()` 只对 `mechanism-demo` 传 `allowIssues=true`（`:169`），知识卡与挑战是零容忍——任何一个偶发被剔除步骤/题目都会让该功能永久无法 ready，而 G2 的检查点/局部重跑还没实现。可诊断性缺口已进 R7.1，零容忍口径需用户裁定。
+- **生成 provider 不读 `finishReason`**（2026-11-28 发现，不改）：`provider.ts:47` 把 `maxOutputTokens` 直接设成批次估算输出（`planner.ts:152` 的 path 批只有 3,000），`:52`–`55` 又不检查是否被截断，所以「输出被上限切掉」与「模型返回不合法 JSON」在页面是同一句话。估算偏小的批次会稳定截断。已进 R7.2。
+- **默认预算与中型仓库规模不匹配，且 UI 不给换算提示**（2026-11-28 发现，不改）：maplemem 92 批 / 估算输出 349,000 tokens，对上默认 `maxRequests 24`、`maxOutputTokens 40_000`（`types.ts:103`–`105`）注定停在约 1/6 进度，但页面只显示 `14/92 批`，没有任何一处告诉用户「跑完至少需要多少请求与输出预算」。建议在生成前确认区按当前计划求和给出下限提示，属产品体验项，未派发给执行方。
+- **卡片与路径共用一个功能粒度**（2026-11-28 发现，不改）：`planner.ts:151`–`152` 两个批次的 `feature` 都是 `knowledge-card`，所以「当前语义工件」三档状态无法区分是知识卡没过还是学习路径没过，`shadow_memory.__main__` 这类报错只能靠批次名推断。粒度拆分属 G2/工件契约讨论，不在 C-G1R7 范围。
 
 ## 10. 下一步
 
@@ -1572,7 +1587,7 @@ node scripts\verify\mobile-overflow-check.mjs
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
 4. **C-B2 已实现、待用户最小走查（§8.65、PROGRESS §163）**：先走通导入记录→真实文件地图→文件级影响→2.5D 结构演示→源码→无挑战空态→BYOK 结构问答，再回归四个预置仓库。C-B1 完整 10 项仍待执行；两项均未签字。
-5. **先复验 V0.3A R7 与 C-G1R6，再继续 C-G1 真实 provider 与页面走查（§8.66、PROGRESS §170–§172）**：R7 已修复输出上限/内容过滤未提示、身份问题误检索、新会话输入框旧草稿与取消竞态；C-G1R6 已修复 `validateLearningPath` 遗漏 `issues` 声明导致的第二批运行时失败。用户刷新后验证长回答有部分结论提示、“你是谁”零仓库工具调用、新会话消息与输入框均为空且旧运行不再发请求；随后重试 maplemem 最小生成，根据页面错误码/消息判定供应商根因；再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。
+5. **C-G1 当前两步并行（2026-11-28 更新，§8、PROGRESS §172–§173）**：**（a）用户侧立即可做**——把生成页「输出 token 上限」调到 ≥ 360,000、「最大请求数」调到 ≥ 100，或改用「指定模块」范围重试 maplemem，已缓存的 14 批会复用、不重复计费；`paused-budget` 是预算边界暂停，不是生成失败。**（b）执行侧待派发**——按 `TASKS.md` V0.5C-G1R7 三条修复（门禁原因透传、截断可区分、学习路径证据允许集合对齐 `SemanticModuleScope.filePaths`），完成后用户复验错误行是否给出具体 issue。**（c）需用户裁定**——`path` 批次是否改为保留有效步骤并记 degraded。此前的 V0.3A R7 复验项（长回答部分结论提示、身份问题零工具、新会话清空消息与输入框）仍待用户走查；C-G1R6 的 ReferenceError 已由本轮截图确认消失。全部通过后再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
 8. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
@@ -1589,6 +1604,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 V0.5C C-G1R7 语义生成两条阻断（PROGRESS §173）**：`paused-budget` + `停止原因：output-token-limit` 是预算护栏按设计暂停，不是生成失败——默认 `maxOutputTokens 40_000` / `maxRequests 24` 对 92 批、估算输出 349,000 tokens 的整仓库计划必然中断，处理方式是用户上调预算或改用指定模块范围，**不得擅自改默认值**（默认值是费用护栏）。学习路径门禁则是代码缺陷：`gates.ts` 只承认知识卡 `entry.path` + `keySymbols[].path` 作为证据文件，而 `planner.ts` 的 path 提示词把整模块源码交给模型；`orchestrator.ts` 任一步被剔除即整批失败、`featureIssues` 明细从不显示、path 批 3,000 输出上限可造成截断。判定顺序固定为「先补可诊断性，再谈放宽校验」，放宽必须保留 `citationIssues`/`checkCitation` 全部条件；门禁严格度从「整批失败」改「degraded」属验收口径变更，须用户裁定。分工口径：bug 修复交执行方，CN 只做只读诊断 + 任务条目 + 派发词 + 验收清单 + 台账，不亲自改业务代码（此前 R5/R6 轮 CN 直接改码属越界）。执行方与 CN 零编译测试浏览器/provider/QCA。
 
 - **2026-11-28 V0.3A R7 问答截断与话题边界（PROGRESS §171）**：项目已使用 AI SDK 7 `ToolLoopAgent`，工具循环本身不是主要故障点。`finishReason=length/content-filter` 必须映射为可见的部分结论，不能因没有 error 就标 done；新会话要同时清空 messages 与输入框草稿，并立即失效旧 run，工具初始化后再查 runId/取消信号。身份问题固定零仓库工具调用；新话题以最新问题为准，只有明确承接语才延续旧上下文；默认约 800 字用于控费与防截断，不改模型输出参数或 6 轮/30s/90s 预算。执行方与 CN 零编译测试浏览器/provider/QCA，验收待用户。
 

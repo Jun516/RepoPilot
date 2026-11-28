@@ -2328,3 +2328,18 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/gates.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改冻结 schema、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户刷新后重试 maplemem 语义生成；本次只修复确定的本地运行时错误，不宣称 C-G1 已生成成功或验收通过。
+
+## 173. V0.5C · C-G1R7 语义生成两条阻断诊断与派发（2026-11-28，Qoder CN，纯文档轮）
+
+**用户证据**：C-G1R6 修复后刷新重试 maplemem `abf3625`，`issues is not defined` 不再出现。页面进入 `生成进度 · paused-budget`、`等待下一批请求 · 14/92 批`，`请求 19`、耗时 141.1 秒、供应商输入 61,611 / 输出 37,771 / 总计 99,382，本地估算输入 52,843 / 输出 85,000，`停止原因：output-token-limit`，红色错误行 `bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁。`，当前语义工件「知识卡与学习路径 / 机制演示 / 学习挑战」三项仍 `failed`；生成前确认区显示待请求 78 批、缓存命中 14 批、本地估算输入 409,305 / 输出 349,000 / 合计 758,305 tokens。
+
+**CN 只读结论：两个互相独立的阻断，此前被用户感知为「还是无法生成」一件事。**
+
+1. **预算边界，属设计行为而非 bug**：默认预算 `maxOutputTokens: 40_000`、`maxRequests: 24`（`web/src/lib/generation/types.ts:103`–`105`）。第 19 次请求累计供应商输出 37,771，加上下一批估算输出 3,000 已越过 40,000，`budgetStop()`（`orchestrator.ts:75`–`81`）在下一次发送前返回 `output-token-limit`，`runBatch` 于 `:138`–`139` 直接停止并进入 `paused-budget`（`:201`–`203`）。这正是红线「预计超限即暂停，不先调用再记账」的兑现。整仓库 92 批 / 估算输出 349,000 tokens 与默认护栏相差近一个数量级，任何中型仓库按默认值都会停在约 1/6 进度。处理办法是用户上调「输出 token 上限 / 最大请求数」或改用指定模块范围，已缓存的 14 批复用、不重复计费。
+2. **学习路径门禁过脆且零可观测性**：`validateLearningPath` 的有效证据文件集合只取该模块**知识卡**的 `entry.path` 与 `keySymbols[].path`（`gates.ts:177`–`178`），而 `path` 批次提示词把整个模块的源码、符号与依赖都交给模型（`planner.ts:144`–`152`），模型引用同模块内其它文件即被剔为「没有模块范围内的有效源码证据」；`modules` 参数传入 `artifact.modules`（`orchestrator.ts:248`），同模块卡未先通过时全部步骤按「模块或步骤 id 未知」丢弃（`gates.ts:167`、`172`–`176`）；任一步被剔除即整批返回 false（`gates.ts:190`–`192` + `orchestrator.ts:251`）。同时 `orchestrator.ts:334` 的错误消息只拼 `batch.label`，逐条 `featureIssues` 从不写入工件或 UI，而 `provider.ts:47` 把该批 `maxOutputTokens` 设为估算输出（path 批 3,000）且 `:52`–`55` 不检查 `finishReason`——「证据越界」「缺卡」「JSON 被截断」三种根因在页面上是同一句话，因此本轮**无法判定 `shadow_memory.__main__` 具体命中哪一条**。
+
+**本轮产出（业务代码零改动，按 AGENTS.md 分工交执行方实现）**：`TASKS.md` 新增 `V0.5C-G1R7` 小节，含用户证据、两条阻断诊断、三条派发词（R7.1 门禁原因透传进 `error.message` 与 `featureState.reason`，复用既有字段；R7.2 provider 读取 `finishReason`，截断给出可区分消息且不落缓存；R7.3 证据允许集合对齐 `SemanticModuleScope.filePaths` 并在 path 提示词列出允许 path 清单，`citationIssues`/`checkCitation` 全部保留）、需用户裁定的 degraded 口径、以及由用户执行的验收清单；C-G1 交付状态段同步标注 R7 诊断结论。
+
+**变更文件**：`TASKS.md`、`docs/HANDOFF.md`（§1 此刻状态、§6 变更、§7 决策、§8 验证证据、§9 顺手发现、§10 下一步、§11 记忆更新）、`docs/PROGRESS.md`。未改 `gates.ts`、`planner.ts`、`provider.ts`、`orchestrator.ts`、`types.ts` 任何一行；未改冻结 `packages/schema`/`SCHEMA_VERSION`、依赖、数据库或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧可立即复验：预算调到输出 ≥ 360,000、请求 ≥ 100（或改指定模块范围）后重试，观察是否越过 `14/92` 并让错误行给出更具体的门禁信息。C-G1 仍未验收，本轮诊断不记为生成成功。

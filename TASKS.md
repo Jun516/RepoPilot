@@ -888,7 +888,7 @@ Commit 顺序与标题：
 
 #### V0.5C-G1 · BYOK 语义层生成器
 
-- **交付状态（2026-11-28）**：功能实现已交付、验收待用户。已覆盖独立语义工件、按范围/单功能生成、请求前预算检查、取消/有限重试、真实 usage 与独立缓存，缓存命中重过门禁、批次原子应用、失败重生成保留旧 ready 且不误报本轮完成，以及地图/演示/挑战/进度/语义 Agent 的消费接线；C-G2 的逐批检查点、刷新恢复与完整六态管理不在本轮完成范围。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，不得将实现交付记为验收通过。收口证据见 `docs/HANDOFF.md` §8.66、`docs/PROGRESS.md` §164–§165。C-G1R1 已修复语义存储模块 `createIndex` 参数语法错误；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复 `store.ts` 启动白屏；C-G1R3 已删除 `analysisArtifactToLearningRepositoryView` 末尾 `parse({ ... })` 的多余右括号，修复 Vite/esbuild 模块转换阻断；C-G1R4 已在预置 pack 适配中以 `edge.to` 补规范化 `specifier`，修复 Zod 依赖边校验失败且不冒充原始导入字符串；C-G1R5 已修复生成器漏传供应商错误与本地异常过度封装，页面显示稳定错误码和有界消息（PROGRESS §166–§170）；C-G1R6 已修复 `validateLearningPath` 遗漏 `issues` 声明导致生成在第二批附近失败的问题（PROGRESS §172），用户刷新后重试并继续验收。
+- **交付状态（2026-11-28）**：功能实现已交付、验收待用户。已覆盖独立语义工件、按范围/单功能生成、请求前预算检查、取消/有限重试、真实 usage 与独立缓存，缓存命中重过门禁、批次原子应用、失败重生成保留旧 ready 且不误报本轮完成，以及地图/演示/挑战/进度/语义 Agent 的消费接线；C-G2 的逐批检查点、刷新恢复与完整六态管理不在本轮完成范围。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，不得将实现交付记为验收通过。收口证据见 `docs/HANDOFF.md` §8.66、`docs/PROGRESS.md` §164–§165。C-G1R1 已修复语义存储模块 `createIndex` 参数语法错误；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复 `store.ts` 启动白屏；C-G1R3 已删除 `analysisArtifactToLearningRepositoryView` 末尾 `parse({ ... })` 的多余右括号，修复 Vite/esbuild 模块转换阻断；C-G1R4 已在预置 pack 适配中以 `edge.to` 补规范化 `specifier`，修复 Zod 依赖边校验失败且不冒充原始导入字符串；C-G1R5 已修复生成器漏传供应商错误与本地异常过度封装，页面显示稳定错误码和有界消息（PROGRESS §166–§170）；C-G1R6 已修复 `validateLearningPath` 遗漏 `issues` 声明导致生成在第二批附近失败的问题（PROGRESS §172），用户刷新后重试并继续验收；C-G1R6 复验结果：`issues is not defined` 已消失，但仍有两个独立阻断，CN 只读诊断与 C-G1R7 派发词见本节末「V0.5C-G1R7」。
 
 - **目标**：用用户自带 OpenAI 兼容 API，为已有结构工件生成与四个预置仓库同类的语义层和可被现有 2.5D 引擎消费的结构化机制演示。
 - **建议落点**：`packages/repository` 增加 `SemanticLayerArtifact`；`web/src/lib/generation/`；复用 `web/src/lib/agent/` 的 provider/config/错误映射，不复制 Key 管理。
@@ -908,6 +908,19 @@ Commit 顺序与标题：
 - **验收（控制）**：token/请求数/超时/取消/有限重试/预算暂停分别可触发；剩余额度检查发生在请求前；实际 usage 缺失显示未知；问答与生成的模型、预算、取消和错误互不串扰；Key 仍只存共享 session 内存。
 - **验收（缓存）**：静态与 AI 缓存可独立命中/失效；更换模型、生成配置或提示词版本不重复下载/解析，AI 工件来源字段完整；同功能同配置可复用，源结构或功能配置变化时旧 AI 结果不误用。
 - **验收（内容质量）**：引用全部通过 `checkCitation`；模块入口/关键符号存在；依赖关系不虚构；演示动作有对应证据；挑战答案可判伪且有人工抽检；引用位置有效仅证明位置，不证明语义正确，内容抽检与功能覆盖分别记录。
+
+#### V0.5C-G1R7 · 语义门禁失败可诊断化与学习路径证据口径（2026-11-28 CN 诊断，待派发执行方）
+
+- **用户证据**：maplemem `abf3625` 刷新重试后，`issues is not defined` 已消失；页面进入 `生成进度 · paused-budget`，`等待下一批请求 · 14/92 批`，`请求 19`、耗时 141.1 秒、供应商输入 61,611 / 输出 37,771 / 总计 99,382，`停止原因：output-token-limit`，红色错误行 `bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁。`，当前语义工件三功能仍 `failed`。
+- **CN 只读诊断（两个互相独立的阻断）**：
+  1. **预算口径，不是 bug**：默认预算 `maxOutputTokens: 40_000`、`maxRequests: 24`（`web/src/lib/generation/types.ts:103`–`105`），而 maplemem 整仓库计划估算输出 349,000 tokens / 92 批。第 19 次请求后累计输出 37,771，加上下一批估算 3,000 已超 40,000，`budgetStop()` 在下一次发送前返回 `output-token-limit`（`orchestrator.ts:75`–`81`、`138`–`139`），按红线「预计超限即暂停，不先调用再记账」正确停下。
+  2. **学习路径门禁过脆且零可观测性**：`validateLearningPath` 只接受该模块**知识卡**的 `entry.path` 与 `keySymbols[].path` 作为有效证据文件（`gates.ts:177`–`178`），而 `path` 批次提示词把整个模块的源码与符号清单都交给模型（`planner.ts:144`–`152`），模型引用同模块内其它文件即被判「没有模块范围内的有效源码证据」；同时 `artifact.modules` 缺该模块卡时全部步骤按「模块或步骤 id 未知」丢弃（`gates.ts:167`、`172`–`176`）；任一被剔除步骤都会让整批返回 false（`gates.ts:190`–`192` + `orchestrator.ts:251`）。此外 `provider.ts:47` 把该批 `maxOutputTokens` 设为估算输出（path 批 3,000），截断产生的半份 JSON 与证据不合法在页面上是同一句话，因为 `orchestrator.ts:334` 只拼 `batch.label`，逐条 `featureIssues` 从不写入工件或 UI。
+- **派发范围（只做这三条，逐条可回滚）**：
+  - **R7.1 门禁原因透传**：`applyBatch` 失败路径把该批次前 2 条 `issue.where: issue.message` 附进 `error.message` 与 `featureState(..., 'gate-failed', reason)`；`GenerationView` 现有错误行显示该 reason。复用 `SemanticFeatureState.reason` 既有字段，不改 `packages/repository` 契约、不新增工件字段、不改 UI 结构。
+  - **R7.2 截断可区分**：`requestGenerationBatch` 读取 AI SDK `result.finishReason`，值为 `length` 时在返回 error 中给出「模型输出达到该批上限被截断」的明确消息，并保证截断候选不写 AI 缓存（现有逻辑已不写，需断言保持）。不改 `maxOutputTokens` 取值、不改预算默认值、不新增依赖。
+  - **R7.3 证据口径对齐提示词**：`validateLearningPath` 的有效证据文件集合改为该模块 `SemanticModuleScope.filePaths`（需要把 scope 列表传入，函数内部签名可改），`citationIssues` 的文件存在、版本、行号越界与 `checkCitation` 全部保留不放宽；同时在 `planner.ts` 的 path 提示词里显式列出该模块允许引用的 path 清单。禁止以「放宽校验」方式让无效引用通过。
+- **需用户裁定后才做（不在本派发内）**：是否把 `path` 批次改成「保留通过校验的步骤、剔除项记为 degraded」而不是整批失败——现口径与机制演示的 `degraded` 处理不一致，改门禁严格度属于验收口径变更，须用户点头。
+- **验收清单（全部由用户执行）**：① 刷新后把「输出 token 上限」调到 ≥ 360,000、「最大请求数」调到 ≥ 100，或改用「指定模块」范围再生成；② 页面错误行出现具体门禁原因文字而非只有批次名；③ 若仍失败，把错误行与「当前语义工件」三功能状态截图回传 CN 判读；④ 生成成功时确认知识卡、学习路径、演示、挑战四视图消费同一工件，引用可跳转；⑤ 确认截断场景显示截断提示且该批未进缓存。执行方与 CN 均不运行编译/测试/浏览器/真实 provider/QCA。
 
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 
