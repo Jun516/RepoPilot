@@ -1890,3 +1890,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **未关闭边界**：只证明现有确定性构建器。当前不存在 `web/src/lib/generation/`、`packages/repository/`、独立 `SemanticLayerArtifact/demoScenes` 或生产候选演示门禁；AI 内容质量、真实 provider、预算/取消/usage、缓存、功能六态、检查点与原子发布均未实现或验收，C-G1/G2 未完成。
 
 **下一步**：推荐先派发 C-G1/G2 最小实现——纯候选演示校验、证据不足降级与 byok provenance，不接 provider/UI/存储；实现后再做第二批 4 第二小段 AI 候选输出验证。同步 `docs/HANDOFF.md` 顶部、§1、§6、§8.52、§10、§11，以及 `TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。本轮零业务代码、零 schema、零依赖、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+## 135. V0.5C · C-G1/G2-1 候选演示门禁最小实现（2026-11-28，订阅模型执行）
+
+**做了什么**：新增 `web/src/lib/generation/types.ts` 与 `demoGate.ts`，导出纯函数 `validateDemoCandidate(pack, candidate, expected)`。门禁链路：候选形状 → provenance 仅 byok 且六字段完整（拒 qca/mock）→ repoVersion/analysisHash 与 expected 一致、scene.repoCommit 与 pack 一致 → scene 运行时形状校验（不依赖 TS 断言）→ 步骤身份/唯一 focus/模块·图边·符号闭集/动作枚举/panel 枚举/引用 checkCitation → metrics 由 deriveMetrics 重算（不信任 AI 数值/运行时指标）→ 无效证据/无效 mechanism 动作删除对应动作与面板行、重算 tier/camera/duration/capabilities，允许整体或单步降 structural/narration → focus 模块缺失/无法形成合法步骤等不可修复返回 rejected。返回 ready/degraded/rejected 可判别联合，issues 稳定错误码，输入不变、确定性。
+
+**关键证据**：复用 scene.ts 契约、derive/metrics、derive/capabilities、@repopilot/evidence；不伪造 invoke/状态执行结果/调用关系；mechanism 面板行须与保留动作证据对齐（panel_orphan_mechanism）。当前只支持 PublicKnowledgePack，不声称支持 RepoAnalysisArtifact 或陌生导入仓库。未改 schema/SCHEMA_VERSION/既有 pack/call-graph/functions/.env，未新增依赖，未接 provider/UI/存储/IndexedDB/平台。导出 API/状态/错误码见 HANDOFF §8.53。
+
+**验证边界**：执行方未运行编译/测试/浏览器；验收待用户。正例/provenance 负例/版本负例/闭集与证据负例/确定性/输入不变待用户按 §8.53 编写脚本验证。
+
+**下一步**：C-G1/G2-1 已独立 commit，停下待用户验证。第二批 4 第二小段 AI 候选输出验证、provider/缓存/功能级原子发布与 C2+ 未派发，不继续。
