@@ -1481,6 +1481,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
+- **2026-11-28 C-B1R3 验收脚本 fatal 可诊断化（PROGRESS §159）**：外层 async IIFE 未捕获异常时，浏览器可能只显示空白 Error，且没有验收汇总，不能据此判断业务阶段。已补 `name/message/stack/string` 与 `window.__V05C_B1__.fatal`；待用户回传具体 fatal 后再定位，禁止猜修。业务代码与 10 项判据未改，本轮未运行编译/测试/浏览器。
+
 - **2026-11-28 C-B1R2 Worker 路径已修复（PROGRESS §158）**：`new URL` 的相对路径以 `import.meta.url` 所在文件为基准；`lib/repository/parserClient.ts` 到 `src/workers` 应为 `../../workers/parser.worker.ts`，少一个 `../` 会落到不存在的 `lib/workers`，Vite 回退 HTML 导致 Strict MIME type 错误。用户刷新页面即可重跑，无需重做 WASM 准备；本轮未运行编译/测试/浏览器。
 
 - **2026-11-28 C-B1R 首轮环境阻断已修复（PROGRESS §157）**：核心 `tree-sitter.wasm` 来自 `web-tree-sitter`，四个 grammar 来自 `tree-sitter-wasms/out`，不能全部按后者复制。新增工作区包即使 tsconfig 有 paths，Vite 仍需独立 resolve alias；已补根入口与 browser 入口别名，避免 lockfile-only 安装缺软链接时无法启动。用户须重跑 `npm run prepare:wasm` 并重启 Vite 后再验收；此轮未运行编译/测试/浏览器。

@@ -209,4 +209,22 @@
   window.__V05C_B1__ = summary
   console.log('V0.5C-C-B1', summary.passed ? 'PASS' : 'FAIL', JSON.stringify(summary, null, 2))
   return summary
-})()
+})().catch((error) => {
+  const detail = {
+    name: error?.name ?? null,
+    message: error?.message ?? null,
+    stack: error?.stack ?? null,
+    string: String(error),
+  }
+  const summary = {
+    passed: false,
+    total: 0,
+    passedCount: 0,
+    failures: [{ name: 'fatal', error: detail.message || detail.string || 'unknown error' }],
+    results: [],
+    fatal: detail,
+  }
+  window.__V05C_B1__ = summary
+  console.error('V0.5C-C-B1 FATAL', detail)
+  return summary
+})

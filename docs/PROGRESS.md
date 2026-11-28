@@ -2182,3 +2182,9 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **用户执行结果**：WASM 准备命令已通过，验收脚本动态导入时浏览器请求 `/src/lib/workers/parser.worker...` 并返回 HTML，模块加载失败；10 项验收尚未有效执行。根因是 `web/src/lib/repository/parserClient.ts` 使用 `../workers/parser.worker.ts`，从 `lib/repository` 只回到 `lib`，多退一层才能指向实际 `src/workers`。
 
 **定点修复**：仅改为 `../../workers/parser.worker.ts`。未改 Worker 协议、解析逻辑、契约或验收判据。执行方与 CN 未运行编译/测试/浏览器；用户刷新页面后可直接重跑完整脚本，无需再次复制 WASM。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。
+
+## 159. V0.5C · C-B1R3 为验收脚本补充 fatal 诊断（2026-11-28，Qoder CN）
+
+**用户执行结果**：Worker MIME 错误消失，但 Console 只显示空白 `Error`，没有 `window.__V05C_B1__` 汇总；现有证据无法判定是模块初始化、fixture 预检还是后续异步阶段失败。
+
+**修改**：只增强 `scripts/verify/v05c-b1.console.js` 外层异步诊断，捕获未处理异常并输出 `name/message/stack/string`，同时写 `window.__V05C_B1__.fatal`。业务代码、10 项判据和输入不变；不依据空白错误猜测或修改解析逻辑。执行方与 CN 未运行编译/测试/浏览器，待用户重新粘贴完整脚本并回传 fatal 详情。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。
