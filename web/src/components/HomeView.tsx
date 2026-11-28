@@ -18,6 +18,13 @@ const PATH_STEPS: { label: string; hint: string; view: 'map' | 'ask' | 'source' 
   { label: '挑战答题', hint: '基于证据的确定性判分', view: 'challenges' },
 ]
 
+const IMPORTED_SEMANTIC_PATH_STEPS: { label: string; hint: string; view: 'map' | 'demo' | 'source' | 'challenges' }[] = [
+  { label: '看语义学习地图', hint: 'BYOK 模块卡与真实文件依赖', view: 'map' },
+  { label: '看 2.5D 机制演示', hint: '仅播放已通过证据门禁的动作', view: 'demo' },
+  { label: '点引用跳源码', hint: '核对当前导入仓库的真实源码', view: 'source' },
+  { label: '挑战答题', hint: 'choice/judge 本地确定性判分', view: 'challenges' },
+]
+
 const STRUCTURAL_PATH_STEPS: { label: string; hint: string; view: 'map' | 'demo' | 'source' | 'ask' }[] = [
   { label: '看文件结构地图', hint: '真实文件、符号与范围内依赖', view: 'map' },
   { label: '看 2.5D 结构演示', hint: '真实文件与静态依赖，非运行追踪', view: 'demo' },
@@ -49,45 +56,49 @@ export function HomeView() {
 
   const currentStats = repository
     ? {
-        modules: pack?.modules.length ?? null,
-        challenges: pack?.challenges.length ?? null,
-        steps: pack?.learningPath?.steps.length ?? null,
+        modules: pack?.modules.length ?? repository.modules?.length ?? null,
+        challenges: pack?.challenges.length ?? repository.challenges?.length ?? null,
+        steps: pack?.learningPath?.steps.length ?? repository.learningPath?.steps.length ?? null,
         files: repository.files.length,
         symbols: repository.symbols.length,
-        edges: repository.graph.edges.length,
+        edges: repository.modules?.length ? repository.semanticGraph?.length ?? 0 : repository.graph.edges.length,
         commit: repository.repo.version,
       }
     : null
-  const pathSteps = pack ? PATH_STEPS : STRUCTURAL_PATH_STEPS
+  const semanticModules = pack?.modules ?? repository?.modules ?? []
+  const hasSemantic = semanticModules.length > 0
+  const pathSteps = pack ? PATH_STEPS : hasSemantic ? IMPORTED_SEMANTIC_PATH_STEPS : STRUCTURAL_PATH_STEPS
 
   const pathModuleIds = useMemo(() => {
-    const ids = pack?.learningPath?.steps.map((s) => s.moduleId) ?? pack?.modules.map((m) => m.id) ?? []
+    const ids = pack?.learningPath?.steps.map((s) => s.moduleId)
+      ?? repository?.learningPath?.steps.map((s) => s.moduleId)
+      ?? semanticModules.map((m) => m.id)
     return [...new Set(ids)]
-  }, [pack])
+  }, [pack, repository, semanticModules])
 
   const learning = useMemo(() => {
-    if (!pack || !learningProfile) return null
+    if (!hasSemantic || !learningProfile) return null
     const summary = summarizeMastery(learningProfile)
     const mastered = summary.mastered
     const learningCount = summary.learning
-    const unseen = Math.max(0, pack.modules.length - mastered - learningCount)
+    const unseen = Math.max(0, semanticModules.length - mastered - learningCount)
     const lastByChallenge = new Map<string, { moduleId: string; correct: boolean }>()
     for (const a of learningProfile.attempts) lastByChallenge.set(a.challengeId, { moduleId: a.moduleId, correct: a.correct })
     const pendingByModule = new Map<string, number>()
     for (const a of lastByChallenge.values()) {
       if (!a.correct) pendingByModule.set(a.moduleId, (pendingByModule.get(a.moduleId) ?? 0) + 1)
     }
-    const weak = pack.modules.filter((m) => {
+    const weak = semanticModules.filter((m) => {
       const p = getModuleProgress(learningProfile, m.id)
       return p.state === 'learning' || (pendingByModule.get(m.id) ?? 0) > 0
     })
     const recommendation = recommendNextModule(learningProfile, pathModuleIds)
-    const allMastered = pack.modules.length > 0 && mastered === pack.modules.length
+    const allMastered = semanticModules.length > 0 && mastered === semanticModules.length
     const hasData = learningProfile.attempts.length > 0
     return { mastered, learningCount, unseen, pending: summary.pendingMistakes, weak, recommendation, allMastered, hasData }
-  }, [pack, learningProfile, pathModuleIds])
+  }, [hasSemantic, learningProfile, pathModuleIds, semanticModules])
 
-  const moduleName = (id: string) => pack?.modules.find((m) => m.id === id)?.name ?? id
+  const moduleName = (id: string) => semanticModules.find((m) => m.id === id)?.name ?? id
 
   const gotoModule = (id: string) => {
     selectModule(id)
@@ -95,7 +106,7 @@ export function HomeView() {
   }
 
   const exportProfile = () => {
-    if (!pack || !learningProfile) return
+    if (!hasSemantic || !learningProfile) return
     const payload = {
       format: 'repopilot-learning-profile',
       version: ARCHIVE_VERSION,
@@ -138,10 +149,11 @@ export function HomeView() {
         {repository && !pack && (
           <section className="home-current-import" aria-label="当前导入仓库">
             <div>
-              <span className="home-semantic fixture">免费结构模式</span>
+              <span className={`home-semantic ${repository.provenance.semantic === 'byok' ? 'byok' : 'fixture'}`}>{repository.provenance.semantic === 'byok' ? 'BYOK 语义层 · 已校验' : '免费结构模式'}</span>
               <h2>{repository.repo.name}</h2>
               <p className="mono">{repository.repo.id} · {repository.repo.version.slice(0, 12)}</p>
               <p>{repository.scope.scopeRoot ? `局部分析：${repository.scope.scopeRoot}/；范围外依赖不生成虚假节点。` : '已分析预检纳入的源码与必要配置；不执行仓库代码。'}</p>
+              <button className="btn btn-primary" type="button" onClick={() => setView('generate')}>配置 BYOK 语义生成</button>
             </div>
             <dl className="home-stats">
               <div><dt>真实文件</dt><dd>{repository.files.length}</dd></div>
@@ -156,7 +168,7 @@ export function HomeView() {
         <section className="home-path" aria-label="30 秒评委快速体验路径">
           <div className="home-path-head">
             <h2>30 秒评委快速体验</h2>
-            <p>无需 Key、无需配置。{pack ? '选择仓库后依次走完五步。' : '当前为导入仓库，沿真实结构证据完成四步。'}</p>
+            <p>{pack || !hasSemantic ? '无需 Key、无需配置。选择仓库后依次走完体验路径。' : '当前导入仓库已发布 BYOK 语义层；请沿真实证据走完学习闭环。'}</p>
           </div>
           <ol className="home-path-steps">
             <li className="home-path-step">
@@ -202,7 +214,7 @@ export function HomeView() {
             {learningStorage === 'disabled' && <span className="home-storage-badge disabled">持久化已停用</span>}
           </div>
 
-          {!pack ? (
+          {!hasSemantic ? (
             <div className="view-empty">
               <h3>当前为免费结构模式</h3>
               <p>地图、演示、源码与只读取证 Agent 已就绪。语义学习路径、模块掌握度和挑战尚未生成，不会用结构数据冒充学习记录。</p>
@@ -256,7 +268,7 @@ export function HomeView() {
             </>
           )}
 
-          {pack && (
+          {hasSemantic && (
             <div className="home-profile-actions">
               <button className="btn" type="button" onClick={exportProfile} disabled={!learningProfile}>导出档案 JSON</button>
               {confirmClear ? (

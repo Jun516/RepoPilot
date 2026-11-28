@@ -1,6 +1,7 @@
-import type { PublicKnowledgePack, RepoSymbol } from '@schema'
+import type { RepoSymbol } from '@schema'
 import { checkCitation } from '@repopilot/evidence'
 import type { DemoEvidence, SymbolRef } from '../scene'
+import type { DemoGateSource } from '../../generation/types'
 
 function maskSource(source: string, python: boolean): string {
   const masked = source.split('')
@@ -46,7 +47,7 @@ export function symbolRef(symbol: RepoSymbol): SymbolRef {
   return { name: symbol.name, path: symbol.path, line: symbol.line, endLine: symbol.endLine }
 }
 
-export function createSourceReader(pack: PublicKnowledgePack) {
+export function createSourceReader(pack: DemoGateSource) {
   const cache = new Map<string, { lines: string[]; code: string[]; callables: RepoSymbol[] }>()
   const symbolsByPath = new Map<string, RepoSymbol[]>()
   for (const symbol of pack.symbols) {

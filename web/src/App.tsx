@@ -8,6 +8,7 @@ import { DemoView } from './components/DemoView'
 import { SourceView } from './components/SourceView'
 import { ChallengesView } from './components/ChallengesView'
 import { AskView } from './components/AskView'
+import { GenerationView } from './components/GenerationView'
 import { RefreshIcon } from './components/Icons'
 
 function LoadingState() {
@@ -74,6 +75,7 @@ export default function App() {
               {view === 'source' && <SourceView pack={pack ?? undefined} repository={repository} />}
               {view === 'challenges' && <ChallengesView pack={pack ?? undefined} repository={repository} />}
               {view === 'ask' && <AskView />}
+              {view === 'generate' && <GenerationView />}
             </motion.div>
           </AnimatePresence>
         )}

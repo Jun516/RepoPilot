@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import type { PublicKnowledgePack } from '@schema'
 import { LAYER_META, useApp } from '../store'
-import { computeLayout, relationsOf } from '../lib/mapLayout'
+import { computeLayout, relationsOf, repositorySemanticMapSource, type SemanticMapSource } from '../lib/mapLayout'
 import { CitationChip } from './CitationChip'
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, CodeIcon, TargetIcon, XIcon } from './Icons'
 
 export function TourPanel({ moduleId }: { moduleId: string }) {
-  const pack = useApp((s) => s.pack) as PublicKnowledgePack
+  const pack = useApp((s) => s.pack)
+  const repository = useApp((s) => s.repository)
   const tourStep = useApp((s) => s.tourStep)
   const gotoStep = useApp((s) => s.gotoStep)
   const nextStep = useApp((s) => s.nextStep)
@@ -16,13 +16,15 @@ export function TourPanel({ moduleId }: { moduleId: string }) {
   const openSource = useApp((s) => s.openSource)
   const openChallenges = useApp((s) => s.openChallenges)
 
-  const tour = useMemo(() => computeLayout(pack).tour, [pack])
-  const module = pack.modules.find((m) => m.id === moduleId)
-  if (!module) return null
+  const source = useMemo<SemanticMapSource | null>(() => pack ?? (repository ? repositorySemanticMapSource(repository) : null), [pack, repository])
+  const tour = useMemo(() => source ? computeLayout(source).tour : [], [source])
+  const module = source?.modules.find((m) => m.id === moduleId)
+  if (!source || !module) return null
   const meta = LAYER_META[module.layer]!
-  const relations = relationsOf(pack, module.id)
-  const nameOf = (id: string) => pack.modules.find((m) => m.id === id)?.name ?? id
-  const challengeCount = pack.challenges.filter((c) => c.moduleId === module.id).length
+  const relations = relationsOf(source, module.id)
+  const nameOf = (id: string) => source.modules.find((m) => m.id === id)?.name ?? id
+  const challengeCount = source.challenges.filter((c) => c.moduleId === module.id).length
+  const symbols = source.symbols
   const nextName = tour[tourStep + 1] ? nameOf(tour[tourStep + 1]!) : null
 
   return (
@@ -81,7 +83,7 @@ export function TourPanel({ moduleId }: { moduleId: string }) {
           <div className="panel-section-label">关键符号（tree-sitter 解析）</div>
           <div className="symbol-list">
             {module.keySymbols.map((ks) => {
-              const sym = pack.symbols.find((s) => s.name === ks.name && s.path === ks.path && s.line === ks.line)
+              const sym = symbols.find((s) => s.name === ks.name && s.path === ks.path && s.line === ks.line)
               return (
                 <button
                   key={`${ks.path}:${ks.line}:${ks.name}`}

@@ -18,6 +18,8 @@ import {
 } from '@repopilot/repository'
 import {
   GetDependenciesOutput,
+  GetModuleCardOutput,
+  GetArchitectureOutput,
   ReadSourceOutput,
   SearchCodeOutput,
   SearchSymbolsOutput,
@@ -95,9 +97,38 @@ export function createStructuralTools(input: LearningRepositoryView): ToolRegist
 
   const getModuleCard = defineStructuralTool(source, {
     name: 'get_module_card',
-    description: '读取语义模块卡；免费结构模式明确返回 semantic_unavailable，不用文件分组冒充。',
+    description: '读取已校验的 BYOK 模块知识卡；未生成语义卡时明确返回 semantic_unavailable。',
     inputSchema: GetModuleCardInput,
-    run: () => unavailable('模块知识卡'),
+    dataSchema: GetModuleCardOutput.shape.data.unwrap(),
+    run: ({ moduleId }) => {
+      if (!repository.modules?.length) return unavailable('模块知识卡')
+      const module = repository.modules.find((candidate) => candidate.id === moduleId)
+      if (!module) return failure('MODULE_NOT_FOUND', `模块不存在：${moduleId}`)
+      const symbolEvidence = module.keySymbols.map((keySymbol): Citation => {
+        const symbol = repository.symbols.find(
+          (candidate) => candidate.name === keySymbol.name
+            && candidate.path === keySymbol.path
+            && candidate.line === keySymbol.line,
+        )
+        return {
+          path: keySymbol.path,
+          startLine: keySymbol.line,
+          endLine: symbol?.endLine ?? keySymbol.line,
+          repoVersion: repository.repo.version,
+        }
+      })
+      return {
+        summary: [
+          `模块「${module.name}」（${module.id}，${module.layer}）：${module.tagline}`,
+          module.summary,
+          `关键事实：${module.details.join('；')}`,
+          `入口：${formatCitation(module.entry)}`,
+          `关键符号：${module.keySymbols.map((symbol) => `${symbol.name} ${symbol.path}:${symbol.line}`).join('，')}`,
+        ].join('\n'),
+        evidence: dedupeEvidence([module.entry, ...symbolEvidence]),
+        data: { module },
+      }
+    },
   })
 
   const searchSymbols = defineStructuralTool(source, {
@@ -239,9 +270,29 @@ export function createStructuralTools(input: LearningRepositoryView): ToolRegist
 
   const getArchitecture = defineStructuralTool(source, {
     name: 'get_architecture',
-    description: '读取语义模块架构；免费结构模式明确返回 semantic_unavailable，文件依赖请用 get_dependencies。',
+    description: '读取已校验的 BYOK 语义模块架构；未生成知识卡时明确返回 semantic_unavailable。',
     inputSchema: GetArchitectureInput,
-    run: () => unavailable('语义模块架构'),
+    dataSchema: GetArchitectureOutput.shape.data.unwrap(),
+    run: () => {
+      if (!repository.modules?.length || !repository.semanticGraph) return unavailable('语义模块架构')
+      const nodes = repository.modules.map((module) => ({
+        id: module.id,
+        moduleId: module.id,
+        name: module.name,
+        layer: module.layer,
+        entry: module.entry,
+      }))
+      const edges = repository.semanticGraph
+      return {
+        summary: [
+          `BYOK 语义架构共 ${nodes.length} 个模块、${edges.length} 条真实文件依赖聚合边。`,
+          ...nodes.map((node) => `${node.name} (${node.id}, ${node.layer}) ${formatCitation(node.entry)}`),
+          ...edges.map((edge) => `${edge.from} -> ${edge.to}${edge.typeOnly ? ' (typeOnly)' : ''}`),
+        ].join('\n'),
+        evidence: dedupeEvidence(nodes.map((node) => node.entry)),
+        data: { nodes, edges },
+      }
+    },
   })
 
   return {

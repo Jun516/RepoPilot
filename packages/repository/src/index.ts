@@ -134,6 +134,140 @@ export const RepoAnalysisArtifactSchema = z.object({
 })
 export type RepoAnalysisArtifact = z.infer<typeof RepoAnalysisArtifactSchema>
 
+export const SEMANTIC_ARTIFACT_VERSION = 1 as const
+export const SemanticFeatureSchema = z.enum(['knowledge-card', 'mechanism-demo', 'challenges'])
+export type SemanticFeature = z.infer<typeof SemanticFeatureSchema>
+export const SemanticFeatureStateSchema = z.enum(['pending', 'running', 'generated', 'gate-failed', 'ready', 'failed'])
+export type SemanticFeatureState = z.infer<typeof SemanticFeatureStateSchema>
+
+export const SemanticCitationSchema = z.object({
+  path: z.string().min(1),
+  startLine: z.number().int().positive(),
+  endLine: z.number().int().positive(),
+  repoVersion: z.string().min(1),
+  anchor: z.string().optional(),
+}).refine((cite) => cite.startLine <= cite.endLine, { message: '引用行区间倒置' })
+export type SemanticCitation = z.infer<typeof SemanticCitationSchema>
+
+export const SemanticModuleScopeSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  filePaths: z.array(z.string().min(1)).min(1),
+})
+export type SemanticModuleScope = z.infer<typeof SemanticModuleScopeSchema>
+
+export const SemanticModuleSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  tagline: z.string().min(1),
+  layer: z.enum(['core', 'binding', 'middleware', 'utility']),
+  summary: z.string().min(1),
+  details: z.array(z.string().min(1)).min(1),
+  entry: SemanticCitationSchema,
+  keySymbols: z.array(z.object({
+    name: z.string().min(1),
+    path: z.string().min(1),
+    line: z.number().int().positive(),
+  })).min(1),
+  fixture: z.literal(false),
+})
+export type SemanticModule = z.infer<typeof SemanticModuleSchema>
+
+export const SemanticGraphEdgeSchema = z.object({
+  id: z.string().min(1),
+  from: z.string().min(1),
+  to: z.string().min(1),
+  label: z.string().optional(),
+  typeOnly: z.boolean(),
+})
+export type SemanticGraphEdge = z.infer<typeof SemanticGraphEdgeSchema>
+
+export const SemanticLearningStepSchema = z.object({
+  id: z.string().min(1),
+  moduleId: z.string().min(1),
+  title: z.string().min(1),
+  relationEdgeIds: z.array(z.string().min(1)),
+  evidence: z.array(SemanticCitationSchema).min(1),
+})
+export const SemanticLearningPathSchema = z.object({
+  steps: z.array(SemanticLearningStepSchema).min(1),
+})
+export type SemanticLearningPath = z.infer<typeof SemanticLearningPathSchema>
+
+export const SemanticChallengeSchema = z.object({
+  id: z.string().min(1),
+  moduleId: z.string().min(1),
+  type: z.enum(['choice', 'judge']),
+  prompt: z.string().min(1),
+  options: z.array(z.object({ id: z.string().min(1), text: z.string().min(1) })).optional(),
+  difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  evidence: z.array(SemanticCitationSchema).min(1),
+  answer: z.string().min(1),
+  explanation: z.string().min(1),
+  fixture: z.literal(false),
+})
+export type SemanticChallenge = z.infer<typeof SemanticChallengeSchema>
+
+export const SemanticUsageSchema = z.object({
+  estimatedInputTokens: z.number().int().nonnegative(),
+  estimatedOutputTokens: z.number().int().nonnegative(),
+  providerInputTokens: z.number().int().nonnegative().nullable(),
+  providerOutputTokens: z.number().int().nonnegative().nullable(),
+  providerTotalTokens: z.number().int().nonnegative().nullable(),
+})
+export type SemanticUsage = z.infer<typeof SemanticUsageSchema>
+
+export const SemanticProvenanceSchema = z.object({
+  kind: z.literal('byok'),
+  providerHost: z.string().min(1),
+  model: z.string().min(1),
+  generationConfigHash: z.string().min(1),
+  promptVersion: z.string().min(1),
+  artifactVersion: z.string().min(1),
+  granularity: SemanticFeatureSchema,
+  generatedAt: z.string().min(1),
+})
+export type SemanticProvenance = z.infer<typeof SemanticProvenanceSchema>
+
+export const SemanticLayerArtifactSchema = z.object({
+  schemaVersion: z.literal(SEMANTIC_ARTIFACT_VERSION),
+  repoId: z.string().min(1),
+  repoVersion: z.string().min(1),
+  scopeHash: z.string().min(1),
+  analysisHash: z.string().min(1),
+  provenance: SemanticProvenanceSchema,
+  featureProvenance: z.record(SemanticFeatureSchema, SemanticProvenanceSchema.nullable()),
+  moduleScopes: z.array(SemanticModuleScopeSchema),
+  modules: z.array(SemanticModuleSchema),
+  graph: z.array(SemanticGraphEdgeSchema),
+  learningPath: SemanticLearningPathSchema.optional(),
+  challenges: z.array(SemanticChallengeSchema),
+  answerKey: z.record(z.object({ answer: z.string().min(1), explanation: z.string().min(1) })),
+  demoScenes: z.array(z.unknown()),
+  features: z.record(SemanticFeatureSchema, z.object({
+    state: SemanticFeatureStateSchema,
+    reason: z.string().optional(),
+    updatedAt: z.string().optional(),
+  })),
+  generation: z.object({
+    status: z.enum(['idle', 'running', 'completed', 'partial', 'failed', 'paused-budget', 'cancelled']),
+    completedFeatures: z.array(SemanticFeatureSchema),
+    failedFeatures: z.array(SemanticFeatureSchema),
+    requests: z.number().int().nonnegative(),
+    durationMs: z.number().int().nonnegative(),
+    stopReason: z.string().nullable(),
+    usage: SemanticUsageSchema,
+  }),
+  gate: z.object({
+    structure: z.enum(['passed', 'failed', 'not-run']),
+    citations: z.enum(['passed', 'failed', 'not-run']),
+    dependencies: z.enum(['passed', 'failed', 'not-run']),
+    challenges: z.enum(['passed', 'failed', 'not-run']),
+    demo: z.enum(['passed', 'degraded', 'failed', 'not-run']),
+  }),
+})
+export type SemanticLayerArtifact = z.infer<typeof SemanticLayerArtifactSchema>
+
 export const StructuralGroupSchema = z.object({
   id: z.string(),
   label: z.string(),
@@ -160,6 +294,20 @@ export const StructuralGraphSchema = z.object({
 })
 export type StructuralGraph = z.infer<typeof StructuralGraphSchema>
 
+export const RepositoryChallengeSchema = SemanticChallengeSchema.omit({
+  answer: true,
+  explanation: true,
+  fixture: true,
+}).extend({ fixture: z.boolean() })
+export type RepositoryChallenge = z.infer<typeof RepositoryChallengeSchema>
+export const RepositoryAnswerKeySchema = z.record(
+  z.string(),
+  z.object({
+    answer: z.string().min(1),
+    explanation: z.string().min(1),
+  }),
+)
+
 export const LearningRepositoryViewSchema = z.object({
   repo: z.object({
     id: z.string(),
@@ -174,9 +322,12 @@ export const LearningRepositoryViewSchema = z.object({
   sourceText: z.record(z.string()),
   groups: z.array(StructuralGroupSchema),
   graph: StructuralGraphSchema,
-  learningPath: z.unknown().optional(),
-  challenges: z.unknown().optional(),
-  answerKey: z.record(z.unknown()).optional(),
+  moduleScopes: z.array(SemanticModuleScopeSchema).optional(),
+  modules: z.array(SemanticModuleSchema).optional(),
+  semanticGraph: z.array(SemanticGraphEdgeSchema).optional(),
+  learningPath: SemanticLearningPathSchema.optional(),
+  challenges: z.array(RepositoryChallengeSchema).optional(),
+  answerKey: RepositoryAnswerKeySchema.optional(),
   demoScenes: z.array(z.unknown()).optional(),
   callgraph: z.unknown().optional(),
   capabilities: z.record(CapabilitySchema, z.boolean()),

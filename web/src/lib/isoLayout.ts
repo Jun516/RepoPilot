@@ -88,6 +88,53 @@ export function computeIsoLayout(pack: PublicKnowledgePack): IsoLayout {
   return { width: ISO_VIEW_WIDTH, height: ISO_VIEW_HEIGHT, nodes, nodeById, edges }
 }
 
+export function computeSemanticIsoLayout(repository: LearningRepositoryView, selectedIds?: string[]): IsoLayout {
+  const modules = repository.modules?.length ? repository.modules : repository.moduleScopes ?? []
+  const moduleIds = new Set(modules.map((module) => module.id))
+  const pathIds = [...new Set(repository.learningPath?.steps.map((step) => step.moduleId).filter((id) => moduleIds.has(id)) ?? [])]
+  const pathSet = new Set(pathIds)
+  const orderedIds = [...pathIds, ...modules.map((module) => module.id).filter((id) => !pathSet.has(id))]
+  const selected = selectedIds ? new Set(selectedIds) : null
+  const columns = Math.max(1, Math.ceil(Math.sqrt(orderedIds.length * 1.35)))
+  const nodes = orderedIds
+    .map((id, index) => ({ id, index }))
+    .filter(({ id }) => !selected || selected.has(id))
+    .map(({ id, index }, stepIndex) => {
+      const row = Math.floor(index / columns)
+      const slot = index % columns
+      const column = row % 2 === 0 ? slot : columns - 1 - slot
+      const x = ORIGIN_X + (column - row) * COLUMN_X
+      const y = ORIGIN_Y + (column + row) * ROW_Y
+      const point = (dx: number, dy: number) => `${x + dx},${y + dy}`
+      return {
+        id,
+        stepIndex,
+        x,
+        y,
+        top: `${point(0, -22)} ${point(94, 0)} ${point(0, 22)} ${point(-94, 0)}`,
+        left: `${point(-94, 0)} ${point(0, 22)} ${point(0, 36)} ${point(-94, 14)}`,
+        right: `${point(94, 0)} ${point(0, 22)} ${point(0, 36)} ${point(94, 14)}`,
+      }
+    })
+  const nodeById = Object.fromEntries(nodes.map((node) => [node.id, node]))
+  const edges = (repository.semanticGraph ?? []).flatMap((edge) => {
+    const source = nodeById[edge.from]
+    const target = nodeById[edge.to]
+    if (!source || !target) return []
+    const sourceY = source.y - 20
+    const targetY = target.y - 20
+    const bend = Math.max(36, Math.abs(target.x - source.x) * 0.42)
+    const direction = target.x >= source.x ? 1 : -1
+    return [{
+      id: edge.id,
+      path: `M ${source.x} ${sourceY} C ${source.x + bend * direction} ${sourceY}, ${target.x - bend * direction} ${targetY}, ${target.x} ${targetY}`,
+      labelX: (source.x + target.x) / 2,
+      labelY: (sourceY + targetY) / 2 - 8,
+    }]
+  })
+  return { width: ISO_VIEW_WIDTH, height: ISO_VIEW_HEIGHT, nodes, nodeById, edges }
+}
+
 export function computeStructuralIsoLayout(repository: LearningRepositoryView, selectedPaths?: string[]): IsoLayout {
   const selected = selectedPaths ? new Set(selectedPaths) : null
   const nodes = repository.graph.nodes

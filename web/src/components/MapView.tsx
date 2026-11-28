@@ -22,7 +22,7 @@ import { analyzeFileImpact } from '../lib/analysis/fileImpact'
 import type { MasteryState, ModuleCard, PublicKnowledgePack } from '@schema'
 import { getModuleProgress } from '@repopilot/mastery'
 import { LAYER_META, useApp } from '../store'
-import { computeLayout, neighborhood, NODE_W, type Band, type EdgeRoute } from '../lib/mapLayout'
+import { computeLayout, neighborhood, NODE_W, repositorySemanticMapSource, type Band, type EdgeRoute, type SemanticMapSource } from '../lib/mapLayout'
 import { CompassIcon, FitIcon, PlayIcon, RouteIcon, TargetIcon } from './Icons'
 import { ModulePanel } from './ModulePanel'
 import { TourPanel } from './TourPanel'
@@ -203,7 +203,7 @@ function layerHex(layer: string): string {
   }
 }
 
-function MapInner({ pack }: { pack: PublicKnowledgePack }) {
+function MapInner({ pack }: { pack: SemanticMapSource }) {
   const selectedModuleId = useApp((s) => s.selectedModuleId)
   const hoveredModuleId = useApp((s) => s.hoveredModuleId)
   const mapMode = useApp((s) => s.mapMode)
@@ -395,7 +395,7 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
         </button>
       </div>
 
-      {guided && <StepTimeline tour={layout.tour} pack={pack} />}
+      {guided && <StepTimeline tour={layout.tour} modules={pack.modules} />}
       {guided && activeId && <TourPanel moduleId={activeId} />}
       {!guided && selectedModuleId && <ModulePanel moduleId={selectedModuleId} />}
     </div>
@@ -582,9 +582,10 @@ function StructuralMapInner({ repository }: { repository: LearningRepositoryView
 }
 
 export function MapView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+  const semanticSource = useMemo(() => repository ? repositorySemanticMapSource(repository) : null, [repository])
   return (
     <ReactFlowProvider>
-      {pack ? <MapInner pack={pack} /> : repository ? <StructuralMapInner repository={repository} /> : <div className="view-empty">仓库结构工件不可用。</div>}
+      {pack ? <MapInner pack={pack} /> : semanticSource ? <MapInner pack={semanticSource} /> : repository ? <StructuralMapInner repository={repository} /> : <div className="view-empty">仓库结构工件不可用。</div>}
     </ReactFlowProvider>
   )
 }

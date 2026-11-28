@@ -2,10 +2,13 @@ import { create } from 'zustand'
 import { CallGraphArtifactSchema } from '@repopilot/callgraph'
 import {
   analysisArtifactToLearningRepositoryView,
+  applySemanticLayerToLearningRepositoryView,
   presetPackToLearningRepositoryView,
   type LearningRepositoryView,
+  type SemanticLayerArtifact,
 } from '@repopilot/repository'
 import { getImportAnalysis } from './lib/import/storage'
+import { getSemanticArtifact } from './lib/generation/storage'
 import {
   AnswerKeySchema,
   PublicKnowledgePackSchema,
@@ -23,7 +26,7 @@ import {
   type StorageStatus,
 } from './lib/learning/profileStore'
 
-export type View = 'home' | 'map' | 'demo' | 'source' | 'challenges' | 'ask'
+export type View = 'home' | 'map' | 'demo' | 'source' | 'challenges' | 'ask' | 'generate'
 export type MapMode = 'free' | 'guided'
 
 export interface SourceTarget {
@@ -51,6 +54,8 @@ interface AppState {
   error: string | null
   pack: PublicKnowledgePack | null
   repository: LearningRepositoryView | null
+  semanticLayer: SemanticLayerArtifact | null
+  importReuseKey: string | null
   answerKey: AnswerKey | null
   repoId: string
   repos: RepoEntry[]
@@ -74,6 +79,7 @@ interface AppState {
   learningStorage: StorageStatus
   load: (repoId?: string) => Promise<void>
   openImport: (reuseKey: string) => Promise<boolean>
+  applySemanticLayer: (artifact: SemanticLayerArtifact) => void
   switchRepo: (id: string) => void
   setView: (v: View) => void
   selectModule: (id: string | null) => void
@@ -104,6 +110,8 @@ export const useApp = create<AppState>((set, get) => ({
   error: null,
   pack: null,
   repository: null,
+  semanticLayer: null,
+  importReuseKey: null,
   answerKey: null,
   repoId: 'zustand',
   repos: [],
@@ -159,6 +167,8 @@ export const useApp = create<AppState>((set, get) => ({
       set({
         pack,
         repository,
+        semanticLayer: null,
+        importReuseKey: null,
         answerKey,
         repos,
         loadState: 'ready',
@@ -182,13 +192,25 @@ export const useApp = create<AppState>((set, get) => ({
       const analysis = await getImportAnalysis(reuseKey)
       if (!analysis) throw new Error('未找到该版本与范围的结构工件，请重新导入。')
       if (request !== repositoryRequest) return false
-      const repository = analysisArtifactToLearningRepositoryView(analysis.artifact, { semantic: null })
+      let semanticLayer: SemanticLayerArtifact | null = null
+      try {
+        semanticLayer = await getSemanticArtifact(analysis.artifact.analysisHash)
+      } catch {
+        semanticLayer = null
+      }
+      if (request !== repositoryRequest) return false
+      const repository = analysisArtifactToLearningRepositoryView(analysis.artifact, {
+        semantic: null,
+        semanticLayer,
+      })
       const learningProfile = getOrCreateProfile(repository.repo.id, repository.repo.version)
       set({
         repoId: repository.repo.id,
         pack: null,
         repository,
-        answerKey: null,
+        semanticLayer,
+        importReuseKey: reuseKey,
+        answerKey: repository.answerKey ?? null,
         loadState: 'ready',
         error: null,
         learningProfile,
@@ -216,6 +238,26 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
+  applySemanticLayer: (artifact) => set((state) => {
+    if (!state.repository
+      || artifact.repoId !== state.repository.repo.id
+      || artifact.repoVersion !== state.repository.repo.version
+      || artifact.analysisHash !== state.repository.provenance.analysis) return state
+    const repository = applySemanticLayerToLearningRepositoryView(state.repository, artifact)
+    const challengesChanged = JSON.stringify(repository.challenges ?? []) !== JSON.stringify(state.repository.challenges ?? [])
+      || JSON.stringify(repository.answerKey ?? null) !== JSON.stringify(state.answerKey ?? null)
+    return {
+      repository,
+      answerKey: repository.answerKey ?? null,
+      semanticLayer: artifact,
+      ...(challengesChanged ? { answers: {}, challengeFilter: 'all', reviewOnly: false } : {}),
+      selectedModuleId: state.selectedModuleId && (artifact.modules.some((module) => module.id === state.selectedModuleId)
+        || artifact.moduleScopes.some((module) => module.id === state.selectedModuleId))
+        ? state.selectedModuleId
+        : null,
+    }
+  }),
+
   switchRepo: (id) => {
     if (id !== get().repoId) void get().load(id)
   },
@@ -227,7 +269,10 @@ export const useApp = create<AppState>((set, get) => ({
   startTour: () => set({ mapMode: 'guided', tourStep: 0, selectedModuleId: null, replayNonce: get().replayNonce + 1 }),
   exitTour: () => set({ mapMode: 'free', selectedModuleId: null }),
   gotoStep: (i) => {
-    const n = get().pack?.modules.length ?? 0
+    const n = get().pack?.modules.length
+      ?? get().repository?.learningPath?.steps.length
+      ?? get().repository?.modules?.length
+      ?? 0
     if (n === 0) return
     set({ mapMode: 'guided', tourStep: Math.max(0, Math.min(n - 1, i)), selectedModuleId: null, replayNonce: get().replayNonce + 1 })
   },
@@ -246,11 +291,12 @@ export const useApp = create<AppState>((set, get) => ({
     set({ view: 'challenges', challengeFilter: moduleId ?? 'all' }),
 
   answer: (challengeId, selected) => {
-    const { answers, answerKey, pack, learningProfile, repoId } = get()
+    const { answers, answerKey, pack, repository, learningProfile, repoId } = get()
     if (!answerKey || answers[challengeId]?.graded) return
     set({ answers: { ...answers, [challengeId]: { selected, graded: true } } })
     // V0.4 A2：客观题首次判分追加一次 attempt（时间戳由调用方传入）；retry 不删历史，开放题不计入。
     const challenge = pack?.challenges.find((c) => c.id === challengeId)
+      ?? repository?.challenges?.find((c) => c.id === challengeId)
     const key = answerKey[challengeId]
     if (challenge && key && learningProfile) {
       const next = recordAttempt(learningProfile, {

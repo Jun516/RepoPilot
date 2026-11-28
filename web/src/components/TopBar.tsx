@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useApp, type View } from '../store'
-import { CodeIcon, HomeIcon, InfoIcon, MapIcon, PlayIcon, TargetIcon } from './Icons'
+import { CodeIcon, HomeIcon, InfoIcon, MapIcon, PlayIcon, TargetIcon, ZapIcon } from './Icons'
 
 const TABS: { id: View; label: string; icon: typeof MapIcon }[] = [
   { id: 'home', label: '首页', icon: HomeIcon },
@@ -9,16 +9,19 @@ const TABS: { id: View; label: string; icon: typeof MapIcon }[] = [
   { id: 'source', label: '源码浏览', icon: CodeIcon },
   { id: 'challenges', label: '学习挑战', icon: TargetIcon },
   { id: 'ask', label: '问答', icon: InfoIcon },
+  { id: 'generate', label: '语义生成', icon: ZapIcon },
 ]
 
 function ProgressRing() {
   const pack = useApp((s) => s.pack)
+  const repository = useApp((s) => s.repository)
   const answers = useApp((s) => s.answers)
   const answerKey = useApp((s) => s.answerKey)
-  const total = pack?.challenges.length ?? 0
+  const challenges = pack?.challenges ?? repository?.challenges ?? []
+  const total = challenges.length
   let correct = 0
-  if (pack && answerKey) {
-    for (const ch of pack.challenges) {
+  if (answerKey) {
+    for (const ch of challenges) {
       const rec = answers[ch.id]
       if (rec?.graded && answerKey[ch.id]?.answer === rec.selected) correct++
     }
@@ -95,7 +98,7 @@ export function TopBar() {
       </div>
 
       <nav className="tabs" aria-label="主导航">
-        {TABS.map(({ id, label, icon: Icon }) => (
+        {TABS.filter((tab) => tab.id !== 'generate' || Boolean(repository && !pack)).map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             className={`tab${view === id ? ' active' : ''}`}
@@ -143,9 +146,9 @@ export function TopBar() {
           </div>
         )}
         {repository && !pack && (
-          <div className="fixture-badge fixture" title="真实源码、符号和文件级依赖已就绪；语义层与挑战尚未生成。">
+          <div className={`fixture-badge ${repository.provenance.semantic === 'byok' ? 'byok' : 'fixture'}`} title={repository.provenance.semantic === 'byok' ? '语义层由你的 BYOK 服务商生成，并通过结构、引用与演示门禁。' : '真实源码、符号和文件级依赖已就绪；语义层与挑战尚未生成。'}>
             <span className="fixture-dot" />
-            <span>免费结构模式</span>
+            <span>{repository.provenance.semantic === 'byok' ? 'BYOK 语义层 · 已校验' : '免费结构模式'}</span>
           </div>
         )}
         {semantic && (
@@ -154,7 +157,7 @@ export function TopBar() {
             <span>{semantic.label}</span>
           </div>
         )}
-        {pack && <ProgressRing />}
+        {repository && <ProgressRing />}
       </div>
     </header>
   )

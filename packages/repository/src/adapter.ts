@@ -3,8 +3,10 @@ import {
   type Capability,
   type CapabilityStatus,
   LearningRepositoryViewSchema,
+  SemanticLayerArtifactSchema,
   type LearningRepositoryView,
   type RepoAnalysisArtifact,
+  type SemanticLayerArtifact,
   type RepositoryDependency,
   type RepositoryFile,
   type RepositoryLanguage,
@@ -24,6 +26,7 @@ export interface PresetPackInput {
 export interface ArtifactViewOptions {
   name?: string
   semantic?: string | null
+  semanticLayer?: SemanticLayerArtifact | null
   callgraph?: unknown
 }
 
@@ -99,6 +102,54 @@ function passedCallgraph(value: unknown, id: string, version: string): boolean {
     && artifact.status === 'complete' && artifact.gate?.status === 'passed'
 }
 
+export function applySemanticLayerToLearningRepositoryView(
+  view: LearningRepositoryView,
+  input: SemanticLayerArtifact | null,
+): LearningRepositoryView {
+  if (!input) return view
+  const parsed = SemanticLayerArtifactSchema.safeParse(input)
+  if (!parsed.success
+    || parsed.data.repoId !== view.repo.id
+    || parsed.data.repoVersion !== view.repo.version
+    || parsed.data.scopeHash !== view.scope.scopeHash
+    || parsed.data.analysisHash !== view.provenance.analysis) return view
+  const semantic = parsed.data
+  const cardsReady = semantic.features['knowledge-card'].state === 'ready' && semantic.modules.length > 0
+  const demoReady = semantic.features['mechanism-demo'].state === 'ready' && semantic.demoScenes.length > 0
+  const challengesReady = semantic.features.challenges.state === 'ready' && semantic.challenges.length > 0
+  const modules = cardsReady ? semantic.modules : undefined
+  const semanticGraph = cardsReady || demoReady ? semantic.graph : undefined
+  return LearningRepositoryViewSchema.parse({
+    ...view,
+    moduleScopes: semantic.moduleScopes,
+    modules,
+    semanticGraph,
+    learningPath: cardsReady ? semantic.learningPath : undefined,
+    challenges: challengesReady ? semantic.challenges.map(({ answer: _answer, explanation: _explanation, ...challenge }) => challenge) : [],
+    answerKey: challengesReady ? semantic.answerKey : undefined,
+    demoScenes: demoReady ? semantic.demoScenes : [],
+    capabilities: {
+      ...view.capabilities,
+      semanticDemo: demoReady,
+      challenges: challengesReady,
+      agent: view.capabilities.agent,
+    },
+    capabilityStatus: {
+      ...view.capabilityStatus,
+      semanticDemo: demoReady
+        ? { state: 'ready', reason: 'BYOK 机制演示已通过演示门禁' }
+        : { state: semantic.features['mechanism-demo'].state === 'failed' ? 'failed' : 'not-generated', reason: semantic.features['mechanism-demo'].reason ?? '尚未生成通过的 BYOK 机制演示' },
+      challenges: challengesReady
+        ? { state: 'ready', reason: 'BYOK 挑战已通过结构与引用门禁' }
+        : { state: semantic.features.challenges.state === 'failed' ? 'failed' : 'not-generated', reason: semantic.features.challenges.reason ?? '尚未生成通过的 BYOK 挑战' },
+      agent: cardsReady
+        ? { state: 'ready', reason: '结构工具与 BYOK 模块语义工具可用' }
+        : view.capabilityStatus.agent,
+    },
+    provenance: { ...view.provenance, semantic: 'byok' },
+  })
+}
+
 export function analysisArtifactToLearningRepositoryView(
   artifact: RepoAnalysisArtifact,
   options: ArtifactViewOptions = {},
@@ -107,7 +158,7 @@ export function analysisArtifactToLearningRepositoryView(
   const graph = buildStructuralGraph(artifact.files, artifact.depEdges)
   const structuralReady = artifact.files.length > 0
   const functionReady = passedCallgraph(options.callgraph, artifact.repo.id, artifact.repo.version)
-  return LearningRepositoryViewSchema.parse({
+  const view = LearningRepositoryViewSchema.parse({
     repo: {
       id: artifact.repo.id,
       name: options.name ?? artifact.repo.id.split('/').at(-1) ?? artifact.repo.id,
@@ -153,7 +204,8 @@ export function analysisArtifactToLearningRepositoryView(
       semantic,
       callgraph: functionReady ? artifact.repo.version : null,
     },
-  })
+  }))
+  return applySemanticLayerToLearningRepositoryView(view, options.semanticLayer ?? null)
 }
 
 export function presetPackToLearningRepositoryView(

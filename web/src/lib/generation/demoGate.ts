@@ -1,4 +1,4 @@
-import type { Citation, DepEdge, GraphEdge, ModuleCard, PublicKnowledgePack, RepoKnowledgePack } from '@schema'
+import type { Citation, DepEdge, GraphEdge, ModuleCard } from '@schema'
 import { checkCitation } from '@repopilot/evidence'
 import type { DemoAction, DemoEvidence, DemoScene, DemoStep, DemoTier, PanelRow, SymbolRef } from '../demo/scene'
 import { deriveMetricsForSequence } from '../demo/derive/metrics'
@@ -13,11 +13,12 @@ import type {
   DemoGateIssue,
   DemoGateIssueCode,
   DemoGateResult,
+  DemoGateSource,
 } from './types'
 
 // V0.5C C-G1/G2-1RR · 候选演示门禁（纯函数，定点返修）。
 // 只校验/降级/拒绝 BYOK 候选演示，不接 provider/UI/存储/IndexedDB/平台；输入不变、确定性。
-// 当前只支持 PublicKnowledgePack；不声称支持 RepoAnalysisArtifact 或陌生导入仓库。
+// 证据源可以是预置 pack 或 analysis + semantic 的只读适配，不依赖数据来源。
 // 任何实际裁剪/删除/重算/规范化都发稳定 issue；ready 必须 issues.length === 0。
 // 不伪造 invoke、状态执行结果、调用关系或运行时指标。
 
@@ -58,10 +59,10 @@ interface ClosedSets {
   symbolKeys: Set<string>
   filesOf: Map<string, Set<string>>
   reader: ReturnType<typeof createSourceReader>
-  evidencePack: RepoKnowledgePack
+  evidencePack: DemoGateSource
 }
 
-function buildClosedSets(pack: PublicKnowledgePack): ClosedSets {
+function buildClosedSets(pack: DemoGateSource): ClosedSets {
   return {
     moduleIds: new Set(pack.modules.map((m) => m.id)),
     moduleById: new Map(pack.modules.map((m) => [m.id, m])),
@@ -127,7 +128,7 @@ function panelOrderKey(value: unknown): string {
 }
 
 function flowEvidence(
-  pack: PublicKnowledgePack,
+  pack: DemoGateSource,
   sets: ClosedSets,
   moduleId: string,
   relationEdgeIds: string[],
@@ -187,7 +188,7 @@ interface StepOutcome {
 }
 
 function sanitizeStep(
-  pack: PublicKnowledgePack,
+  pack: DemoGateSource,
   raw: unknown,
   index: number,
   moduleIds: string[],
@@ -654,7 +655,7 @@ function sanitizeStep(
 }
 
 export function validateDemoCandidate(
-  pack: PublicKnowledgePack,
+  pack: DemoGateSource,
   candidate: DemoCandidate,
   expected: DemoGateExpected,
 ): DemoGateResult {

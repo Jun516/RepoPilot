@@ -1,9 +1,21 @@
 import type { DemoScene } from '../demo/scene'
+import type { AgentError } from '../agent/types'
+import type { SemanticFeature, SemanticLayerArtifact, SemanticUsage } from '@repopilot/repository'
+import type { DepEdge, GraphEdge, ModuleCard, RepoSymbol } from '@schema'
 
-// V0.5C C-G1/G2-1 · 候选演示门禁类型（纯函数，不接 provider/UI/存储/IndexedDB/平台）。
-// 当前只支持 PublicKnowledgePack 候选；不声称支持 RepoAnalysisArtifact 或陌生导入仓库。
+export type { SemanticFeature }
 
-// 候选来源：仅接受 byok，记录完整 provenance；不得为 qca/mock。
+export interface DemoGateSource {
+  repo: { commit: string }
+  files: Array<{ path: string; lineCount: number }>
+  source: Record<string, string>
+  symbols: RepoSymbol[]
+  depEdges: DepEdge[]
+  modules: ModuleCard[]
+  graph: { edges: GraphEdge[] }
+  learningPath?: { steps: Array<{ moduleId: string }> }
+}
+
 export interface DemoCandidateProvenance {
   kind: 'byok'
   providerHost: string
@@ -62,3 +74,101 @@ export type DemoGateResult =
   | { status: 'ready'; scene: DemoScene; issues: DemoGateIssue[] }
   | { status: 'degraded'; scene: DemoScene; issues: DemoGateIssue[] }
   | { status: 'rejected'; issues: DemoGateIssue[] }
+
+export type GenerationScopeKind = 'repository' | 'module' | 'current'
+
+export interface GenerationScope {
+  kind: GenerationScopeKind
+  moduleId?: string
+}
+
+export interface GenerationBudget {
+  maxInputTokens: number
+  maxOutputTokens: number
+  maxTotalTokens: number
+  maxRequests: number
+  requestTimeoutMs: number
+  totalTimeoutMs: number
+  maxRetries: number
+}
+
+export interface GenerationConfig {
+  model?: string
+  providerHost?: string
+  budget: GenerationBudget
+}
+
+export const DEFAULT_GENERATION_BUDGET: GenerationBudget = {
+  maxInputTokens: 120_000,
+  maxOutputTokens: 40_000,
+  maxTotalTokens: 160_000,
+  maxRequests: 24,
+  requestTimeoutMs: 60_000,
+  totalTimeoutMs: 15 * 60_000,
+  maxRetries: 1,
+}
+
+export type GenerationStopReason =
+  | 'completed'
+  | 'cancelled'
+  | 'request-limit'
+  | 'input-token-limit'
+  | 'output-token-limit'
+  | 'total-token-limit'
+  | 'request-timeout'
+  | 'total-timeout'
+  | 'paused-budget'
+  | 'failed'
+
+export interface GenerationUsage extends SemanticUsage {
+  requests: number
+  durationMs: number
+  stopReason: GenerationStopReason | null
+}
+
+export interface GenerationBatchPlan {
+  cacheKey: string
+  feature: SemanticFeature
+  moduleId?: string
+  kind: 'discover' | 'cards' | 'path' | 'demo' | 'challenges'
+  cached?: boolean
+  label: string
+  prompt: string
+  estimatedInputTokens: number
+  estimatedOutputTokens: number
+}
+
+export interface GenerationPlan {
+  batches: GenerationBatchPlan[]
+  estimatedInputTokens: number
+  estimatedOutputTokens: number
+  cacheHits: number
+}
+
+export interface GenerationProgress {
+  status: 'idle' | 'preparing' | 'running' | 'paused-budget' | 'completed' | 'failed' | 'cancelled'
+  completedBatches: number
+  totalBatches: number
+  currentLabel: string | null
+  usage: GenerationUsage
+  error?: AgentError
+  message?: string
+}
+
+export interface GenerationResult {
+  artifact: SemanticLayerArtifact
+  usage: GenerationUsage
+  error?: AgentError
+  cachedBatches: number
+}
+
+export const EMPTY_GENERATION_USAGE: GenerationUsage = {
+  estimatedInputTokens: 0,
+  estimatedOutputTokens: 0,
+  providerInputTokens: null,
+  providerOutputTokens: null,
+  providerTotalTokens: null,
+  requests: 0,
+  durationMs: 0,
+  stopReason: null,
+}

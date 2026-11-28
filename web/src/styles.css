@@ -158,6 +158,9 @@ input, select { font-family: inherit; }
 .fixture-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--violet); animation: pulse 2.4s infinite; }
 .fixture-badge.qca { color: var(--teal); background: var(--teal-soft); border-color: rgba(13, 148, 136, 0.3); }
 .fixture-badge.qca .fixture-dot { background: var(--teal); animation: none; }
+.fixture-badge.byok { color: var(--green); background: var(--green-soft); border-color: rgba(22, 163, 74, 0.28); }
+.fixture-badge.byok .fixture-dot { background: var(--green); animation: none; }
+.home-semantic.byok { background: var(--green-soft); color: var(--green); }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 .repo-switch {
@@ -998,6 +1001,7 @@ input, select { font-family: inherit; }
 .home-semantic { align-self: flex-start; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
 .home-semantic.qca { background: var(--green-soft); color: var(--green); }
 .home-semantic.fixture { background: var(--honey-soft); color: var(--honey-deep); }
+.home-semantic.byok { background: var(--green-soft); color: var(--green); }
 .home-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
 .home-stats div { display: flex; flex-direction: column; gap: 1px; }
 .home-stats dt { font-size: 10.5px; color: var(--ink-3); }
@@ -1166,4 +1170,36 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   .home-path { padding: 14px; }
   .home-profile { padding: 14px; }
   .home-profile-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ============ BYOK 语义生成（C-G1） ============ */
+.generation-view { flex: 1; min-height: 0; overflow-y: auto; width: min(1220px, 100%); margin: 0 auto; padding: 28px 24px 64px; display: flex; flex-direction: column; gap: 18px; }
+.generation-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.generation-head h1 { margin: 8px 0 6px; font-size: clamp(22px, 3vw, 32px); letter-spacing: -0.03em; }
+.generation-head p { margin: 0; color: var(--ink-3); font-size: 13px; line-height: 1.7; }
+.generation-head > svg { width: 44px; height: 44px; color: var(--green); flex: none; }
+.generation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.generation-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 18px 20px; box-shadow: var(--shadow-1); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.generation-card h2 { margin: 0; font-size: 15px; }
+.generation-features { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.generation-check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+.generation-check input { accent-color: var(--honey-deep); }
+.generation-confirm { padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); line-height: 1.5; }
+.generation-hint { margin: 0; color: var(--ink-3); font-size: 11.5px; line-height: 1.65; }
+.generation-budget-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.generation-estimate { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--honey-soft); color: var(--honey-deep); border-radius: var(--radius-sm); font-size: 12px; line-height: 1.55; }
+.generation-warning { margin: 0; padding-left: 10px; border-left: 3px solid var(--honey); color: var(--ink-2); font-size: 11.5px; line-height: 1.7; }
+.generation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.generation-actions svg { width: 15px; height: 15px; }
+.generation-notice { margin: 0; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; }
+.generation-usage { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2); }
+.generation-feature-state { padding: 4px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; }
+@media (max-width: 900px) {
+  .generation-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .generation-view { padding: 18px 12px 48px; }
+  .generation-card { padding: 14px; }
+  .generation-budget-grid { grid-template-columns: 1fr; }
+  .generation-head > svg { display: none; }
 }

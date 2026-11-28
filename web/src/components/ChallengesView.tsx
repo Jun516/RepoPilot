@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { LearningRepositoryView } from '@repopilot/repository'
-import type { PublicChallenge, PublicKnowledgePack } from '@schema'
+import type { ModuleCard, PublicChallenge, PublicKnowledgePack } from '@schema'
 import { getPendingMistakeIds } from '@repopilot/mastery'
 import { LAYER_META, isCorrect, useApp } from '../store'
 import { OPEN_FIXTURES, gradeOpen, type OpenChallenge } from '../lib/openChallenges'
@@ -18,13 +18,13 @@ function Difficulty({ level }: { level: number }) {
   )
 }
 
-function ChallengeCard({ ch, pack }: { ch: PublicChallenge; pack: PublicKnowledgePack }) {
+function ChallengeCard({ ch, modules }: { ch: PublicChallenge; modules: Array<Pick<ModuleCard, 'id' | 'name' | 'layer'>> }) {
   const answers = useApp((s) => s.answers)
   const answerKey = useApp((s) => s.answerKey)
   const answer = useApp((s) => s.answer)
   const retry = useApp((s) => s.retry)
 
-  const module = pack.modules.find((m) => m.id === ch.moduleId)
+  const module = modules.find((m) => m.id === ch.moduleId)
   const meta = LAYER_META[module?.layer ?? 'core']!
   const rec = answers[ch.id]
   const verdict = isCorrect(answerKey, ch.id, rec)
@@ -233,7 +233,9 @@ function OpenChallengeCard({ ch, pack }: { ch: OpenChallenge; pack: PublicKnowle
   )
 }
 
-function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
+function RepositoryChallengesView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+  const challenges = pack?.challenges ?? repository?.challenges ?? []
+  const modules = pack?.modules ?? repository?.modules ?? []
   const filter = useApp((s) => s.challengeFilter)
   const openChallenges = useApp((s) => s.openChallenges)
   const answers = useApp((s) => s.answers)
@@ -253,17 +255,17 @@ function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
 
   const modulesWithChallenges = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const ch of pack.challenges) counts.set(ch.moduleId, (counts.get(ch.moduleId) ?? 0) + 1)
-    return pack.modules.filter((m) => counts.has(m.id)).map((m) => ({ module: m, count: counts.get(m.id)! }))
-  }, [pack])
+    for (const ch of challenges) counts.set(ch.moduleId, (counts.get(ch.moduleId) ?? 0) + 1)
+    return modules.filter((m) => counts.has(m.id)).map((m) => ({ module: m, count: counts.get(m.id)! }))
+  }, [challenges, modules])
 
   // reviewOnly 开启时只显示 pending mistake 题卡；关闭恢复原模块筛选。
   const visible = reviewOnly
-    ? pack.challenges.filter((c) => pendingSet.has(c.id))
-    : filter === 'all' ? pack.challenges : pack.challenges.filter((c) => c.moduleId === filter)
+    ? challenges.filter((c) => pendingSet.has(c.id))
+    : filter === 'all' ? challenges : challenges.filter((c) => c.moduleId === filter)
 
   // L3：本地 fixture 开放题，默认收起；展开后跟随模块筛选，但不混入真实题列表与得分统计
-  const openFixtures = OPEN_FIXTURES[repoId]
+  const openFixtures = pack ? OPEN_FIXTURES[repoId] : undefined
   const openVisible =
     openFixtureEnabled && openFixtures && !reviewOnly
       ? filter === 'all'
@@ -273,7 +275,7 @@ function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
 
   let correct = 0
   let wrong = 0
-  for (const ch of pack.challenges) {
+  for (const ch of challenges) {
     const v = isCorrect(answerKey, ch.id, answers[ch.id])
     if (v === true) correct++
     else if (v === false) wrong++
@@ -300,7 +302,7 @@ function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
               <div className="score-label">答错</div>
             </div>
             <div className="score-item">
-              <div className="score-num honey">{pack.challenges.length - answered}</div>
+              <div className="score-num honey">{challenges.length - answered}</div>
               <div className="score-label">未答</div>
             </div>
           </div>
@@ -323,7 +325,7 @@ function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
 
         <div className="filter-bar" role="tablist" aria-label="按模块筛选">
           <button className={`filter-pill${filter === 'all' ? ' active' : ''}`} onClick={() => openChallenges()}>
-            全部 <span className="cnt">{pack.challenges.length}</span>
+            全部 <span className="cnt">{challenges.length}</span>
           </button>
           {modulesWithChallenges.map(({ module, count }) => (
             <button
@@ -357,13 +359,13 @@ function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
         )}
 
         {visible.map((ch) => (
-          <ChallengeCard key={ch.id} ch={ch} pack={pack} />
+          <ChallengeCard key={ch.id} ch={ch} modules={modules} />
         ))}
 
         {openVisible.length > 0 && (
           <section className="open-fixture-section" aria-label="开放题本地示例">
             {openVisible.map((ch) => (
-              <OpenChallengeCard key={ch.id} ch={ch} pack={pack} />
+              <OpenChallengeCard key={ch.id} ch={ch} pack={pack!} />
             ))}
           </section>
         )}
@@ -378,7 +380,7 @@ function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
 }
 
 export function ChallengesView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
-  if (pack) return <PresetChallengesView pack={pack} />
+  if (pack || repository?.capabilities.challenges) return <RepositoryChallengesView pack={pack} repository={repository} />
   return (
     <div className="view challenges-view">
       <div className="challenges-inner">

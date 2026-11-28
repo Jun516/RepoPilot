@@ -38,8 +38,9 @@ function budgetOutput(result: ToolResult): AgentToolOutput {
 
 export async function createAgentTools(input: PublicKnowledgePack | LearningRepositoryView): Promise<ToolSet> {
   const { tool } = await import('ai')
-  const registry = 'modules' in input ? createPublicTools(input) : createStructuralTools(input)
-  const repoVersion = 'modules' in input ? input.repo.commit : input.repo.version
+  const structural = 'sourceText' in input
+  const registry = structural ? createStructuralTools(input) : createPublicTools(input)
+  const repoVersion = structural ? input.repo.version : input.repo.commit
   const context: ToolContext = {
     repoVersion,
     budget: { maxToolRounds: DEFAULT_BUDGET.maxToolRounds },

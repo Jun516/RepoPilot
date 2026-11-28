@@ -1,11 +1,17 @@
-import type { Citation, RepoKnowledgePack } from '@repopilot/schema'
+import type { Citation } from '@repopilot/schema'
+
+export interface CitationSource {
+  repo: { commit: string }
+  files: Array<{ path: string; lineCount: number }>
+  source: Record<string, string>
+}
 
 export interface EvidenceIssue {
   where: string
   message: string
 }
 
-export function checkCitation(cite: Citation, where: string, pack: RepoKnowledgePack): EvidenceIssue[] {
+export function checkCitation(cite: Citation, where: string, pack: CitationSource): EvidenceIssue[] {
   const issues: EvidenceIssue[] = []
   const file = pack.files.find((candidate) => candidate.path === cite.path)
   if (!file) {

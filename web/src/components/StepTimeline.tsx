@@ -1,13 +1,13 @@
 import { useEffect } from 'react'
-import type { PublicKnowledgePack } from '@schema'
+import type { ModuleCard } from '@schema'
 import { useApp } from '../store'
 
-export function StepTimeline({ tour, pack }: { tour: string[]; pack: PublicKnowledgePack }) {
+export function StepTimeline({ tour, modules }: { tour: string[]; modules: ModuleCard[] }) {
   const tourStep = useApp((s) => s.tourStep)
   const gotoStep = useApp((s) => s.gotoStep)
   const nextStep = useApp((s) => s.nextStep)
   const prevStep = useApp((s) => s.prevStep)
-  const nameOf = (id: string) => pack.modules.find((m) => m.id === id)?.name ?? id
+  const nameOf = (id: string) => modules.find((m) => m.id === id)?.name ?? id
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PublicKnowledgePack } from '@schema'
 import type { LearningRepositoryView } from '@repopilot/repository'
 import { CitationChip } from '../../components/CitationChip'
-import { computeIsoLayout, computeStructuralIsoLayout } from '../isoLayout'
+import { computeIsoLayout, computeSemanticIsoLayout, computeStructuralIsoLayout } from '../isoLayout'
 import { fitCanvasHeight, fitViewport } from './camera'
 import type { DemoAction, DemoStep } from './scene'
 
@@ -118,9 +118,10 @@ function ActionCard({ action, moduleName, structural = false }: { action: BandAc
   </article>
 }
 
-export function DemoEngine({ pack, repository, step, stepIndex, playing, showContext, onStep, stepIndices }: {
+export function DemoEngine({ pack, repository, semantic = false, step, stepIndex, playing, showContext, onStep, stepIndices }: {
   pack?: PublicKnowledgePack
   repository?: LearningRepositoryView
+  semantic?: boolean
   step: DemoStep
   stepIndex: number
   playing: boolean
@@ -130,13 +131,20 @@ export function DemoEngine({ pack, repository, step, stepIndex, playing, showCon
 }) {
   const focus = step.actions.find((action) => action.kind === 'focus')
   const visibleIds = new Set([step.moduleId, ...(focus?.neighbors ?? [])])
-  const layout = useMemo(() => repository
-    ? computeStructuralIsoLayout(repository, showContext ? undefined : [...visibleIds].map((id) => id.slice(5)))
-    : computeIsoLayout(pack!), [repository, pack, showContext, step])
-  const graph = repository?.graph ?? pack!.graph
-  const presentationById = useMemo(() => repository
-    ? new Map(repository.graph.nodes.map((node) => [node.id, { name: node.label, tagline: node.path, fixture: false }]))
-    : new Map(pack!.modules.map((module) => [module.id, module])), [repository, pack])
+  const layout = useMemo(() => semantic
+    ? computeSemanticIsoLayout(repository!, showContext ? undefined : [...visibleIds])
+    : repository
+      ? computeStructuralIsoLayout(repository, showContext ? undefined : [...visibleIds].map((id) => id.slice(5)))
+      : computeIsoLayout(pack!), [semantic, repository, pack, showContext, step])
+  const graph = semantic ? { edges: repository?.semanticGraph ?? [] } : repository?.graph ?? pack!.graph
+  const presentationById = useMemo(() => semantic
+    ? new Map((repository?.modules?.length
+      ? repository.modules
+      : (repository?.moduleScopes ?? []).map((scope) => ({ ...scope, tagline: '结构范围 · 尚无知识卡' })))
+      .map((module) => [module.id, { name: module.name, tagline: module.tagline, fixture: false }]))
+    : repository
+      ? new Map(repository.graph.nodes.map((node) => [node.id, { name: node.label, tagline: node.path, fixture: false }]))
+      : new Map(pack!.modules.map((module) => [module.id, module])), [semantic, repository, pack])
   const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<SVGGElement>(null)
@@ -303,7 +311,7 @@ export function DemoEngine({ pack, repository, step, stepIndex, playing, showCon
                     <rect className="demo-node-accent" x={node.x - 82} y={node.y - 112}
                       width={5} height={80} rx={2.5} />
                     <text className="demo-node-step" x={node.x - 66} y={node.y - 91}
-                      style={{ fontSize: '9.5px' }}>{repository ? 'FILE' : `STEP ${String(node.stepIndex + 1).padStart(2, '0')}`}</text>
+                      style={{ fontSize: '9.5px' }}>{semantic ? 'MODULE' : repository ? 'FILE' : `STEP ${String(node.stepIndex + 1).padStart(2, '0')}`}</text>
                     <text className="demo-node-name" x={node.x - 66} y={node.y - 70}
                       style={{ fontSize: '12.5px' }}>{lines[0]}</text>
                     {lines[1] && <text className="demo-node-name" x={node.x - 66} y={node.y - 53}
@@ -330,11 +338,11 @@ export function DemoEngine({ pack, repository, step, stepIndex, playing, showCon
           </div>
         </section>}
         {structuralCards.length > 0 && <section className="demo-mechanism-group" data-group-kind="structural">
-          <div className="demo-mechanism-head"><strong>结构展开</strong><span>{repository ? '来自真实符号索引与文件依赖' : '来自模块关键符号与真实依赖'} · 非运行追踪</span></div>
+          <div className="demo-mechanism-head"><strong>结构展开</strong><span>{semantic ? '来自 BYOK 模块范围与真实符号索引' : repository ? '来自真实符号索引与文件依赖' : '来自模块关键符号与真实依赖'} · 非运行追踪</span></div>
           <div className="demo-mechanism-cards">
             {structuralCards.map((action, index) => <ActionCard key={`${step.id}-structural-${index}`} action={action}
               moduleName={presentationById.get(action.kind === 'expand' ? action.moduleId : step.moduleId)?.name ?? step.title}
-              structural={Boolean(repository)} />)}
+              structural={Boolean(repository) && !semantic} />)}
           </div>
         </section>}
       </div>}

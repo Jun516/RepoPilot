@@ -6,6 +6,7 @@ import { deriveCalls, deriveBranches } from './calls'
 import { deriveMetrics } from './metrics'
 import { deriveStateEvents } from './stateEvents'
 import { createSourceReader, symbolRef } from './source'
+import type { DemoGateSource } from '../../generation/types'
 
 function resolveJsImport(from: string, specifier: string, known: Set<string>): string | undefined {
   if (!specifier.startsWith('.')) return undefined
@@ -34,7 +35,7 @@ function resolvePythonImport(from: string, specifier: string, known: Set<string>
 }
 
 export function dependencyEvidence(
-  pack: PublicKnowledgePack,
+  pack: DemoGateSource,
   reader: ReturnType<typeof createSourceReader>,
   edge: DepEdge,
 ): DemoEvidence | undefined {

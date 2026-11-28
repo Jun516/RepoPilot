@@ -6,11 +6,12 @@ import { ArrowRightIcon, CodeIcon, TargetIcon, XIcon } from './Icons'
 
 export function ModulePanel({ moduleId }: { moduleId: string }) {
   const pack = useApp((s) => s.pack)
+  const repository = useApp((s) => s.repository)
   const selectModule = useApp((s) => s.selectModule)
   const openSource = useApp((s) => s.openSource)
   const openChallenges = useApp((s) => s.openChallenges)
 
-  const module = pack?.modules.find((m) => m.id === moduleId)
+  const module = pack?.modules.find((m) => m.id === moduleId) ?? repository?.modules?.find((m) => m.id === moduleId)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && selectModule(null)
@@ -20,7 +21,9 @@ export function ModulePanel({ moduleId }: { moduleId: string }) {
 
   if (!module) return null
   const meta = LAYER_META[module.layer]!
-  const challengeCount = pack?.challenges.filter((c) => c.moduleId === module.id).length ?? 0
+  const challengeCount = pack?.challenges.filter((c) => c.moduleId === module.id).length
+    ?? repository?.challenges.filter((c) => c.moduleId === module.id).length ?? 0
+  const symbols = pack?.symbols ?? repository?.symbols ?? []
 
   return (
     <motion.aside
@@ -60,7 +63,7 @@ export function ModulePanel({ moduleId }: { moduleId: string }) {
         <div className="panel-section-label">关键符号（tree-sitter 解析）</div>
         <div className="symbol-list">
           {module.keySymbols.map((ks) => {
-            const sym = pack?.symbols.find((s) => s.name === ks.name && s.path === ks.path && s.line === ks.line)
+            const sym = symbols.find((s) => s.name === ks.name && s.path === ks.path && s.line === ks.line)
             return (
               <button
                 key={`${ks.path}:${ks.line}:${ks.name}`}
@@ -79,9 +82,11 @@ export function ModulePanel({ moduleId }: { moduleId: string }) {
         </div>
 
         <div className="panel-fixture-note">
-          {module.fixture
-            ? '本模块讲解为手工 fixture，已逐条对照源码并通过引用校验。符号与行号来自真实 tree-sitter 解析。'
-            : '本模块讲解由 QCA 从真实源码生成，入口引用与关键符号均经程序校验。符号与行号来自真实 tree-sitter 解析。'}
+          {repository?.provenance.semantic === 'byok'
+            ? '本模块讲解由你的 BYOK 服务商生成，入口引用与关键符号均通过程序校验；未自动回退 QCA。'
+            : module.fixture
+              ? '本模块讲解为手工 fixture，已逐条对照源码并通过引用校验。符号与行号来自真实 tree-sitter 解析。'
+              : '本模块讲解由 QCA 从真实源码生成，入口引用与关键符号均经程序校验。符号与行号来自真实 tree-sitter 解析。'}
         </div>
       </div>
 

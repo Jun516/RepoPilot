@@ -881,6 +881,8 @@ Commit 顺序与标题：
 
 #### V0.5C-G1 · BYOK 语义层生成器
 
+- **交付状态（2026-11-28）**：功能实现已交付、验收待用户。已覆盖独立语义工件、按范围/单功能生成、请求前预算检查、取消/有限重试、真实 usage 与独立缓存，缓存命中重过门禁、批次原子应用、失败重生成保留旧 ready 且不误报本轮完成，以及地图/演示/挑战/进度/语义 Agent 的消费接线；C-G2 的逐批检查点、刷新恢复与完整六态管理不在本轮完成范围。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，不得将实现交付记为验收通过。收口证据见 `docs/HANDOFF.md` §8.66、`docs/PROGRESS.md` §164–§165。
+
 - **目标**：用用户自带 OpenAI 兼容 API，为已有结构工件生成与四个预置仓库同类的语义层和可被现有 2.5D 引擎消费的结构化机制演示。
 - **建议落点**：`packages/repository` 增加 `SemanticLayerArtifact`；`web/src/lib/generation/`；复用 `web/src/lib/agent/` 的 provider/config/错误映射，不复制 Key 管理。
 - **功能要求**：

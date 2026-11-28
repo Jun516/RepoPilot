@@ -1,4 +1,31 @@
-import type { PublicKnowledgePack } from '@schema'
+import type { GraphEdge, LearningPath, ModuleCard, RepoSymbol } from '@schema'
+import type { LearningRepositoryView } from '@repopilot/repository'
+
+export interface SemanticMapSource {
+  repo: { name: string; tag?: string }
+  modules: ModuleCard[]
+  graph: { nodes: Array<{ id: string; moduleId: string; x: number; y: number }>; edges: GraphEdge[] }
+  learningPath?: LearningPath
+  symbols: RepoSymbol[]
+  files: Array<{ lineCount: number }>
+  challenges: Array<{ id: string; moduleId: string }>
+}
+
+export function repositorySemanticMapSource(repository: LearningRepositoryView): SemanticMapSource | null {
+  if (!repository.modules?.length) return null
+  return {
+    repo: { name: repository.repo.name, tag: repository.repo.version.slice(0, 12) },
+    modules: repository.modules,
+    graph: {
+      nodes: repository.modules.map((module) => ({ id: module.id, moduleId: module.id, x: 0, y: 0 })),
+      edges: repository.semanticGraph ?? [],
+    },
+    learningPath: repository.learningPath,
+    symbols: repository.symbols,
+    files: repository.files,
+    challenges: repository.challenges ?? [],
+  }
+}
 
 export const NODE_W = 252
 const NODE_H = 124
@@ -57,7 +84,7 @@ function labelWidth(label: string): number {
 }
 
 function routeEdges(
-  pack: PublicKnowledgePack,
+  pack: SemanticMapSource,
   positions: Record<string, { x: number; y: number }>,
   width: number,
 ): Record<string, EdgeRoute> {
@@ -124,7 +151,7 @@ function routeEdges(
   return routes
 }
 
-export function computeLayout(pack: PublicKnowledgePack): MapLayout {
+export function computeLayout(pack: SemanticMapSource): MapLayout {
   const byLayer = new Map<string, string[]>()
   const degree = new Map<string, number>()
   const layerOf = new Map(pack.modules.map((m) => [m.id, m.layer]))
@@ -221,7 +248,7 @@ export interface Neighborhood {
   edges: Set<string>
 }
 
-export function neighborhood(pack: PublicKnowledgePack, id: string): Neighborhood {
+export function neighborhood(pack: SemanticMapSource, id: string): Neighborhood {
   const nodes = new Set<string>([id])
   const edges = new Set<string>()
   for (const e of pack.graph.edges) {
@@ -242,7 +269,7 @@ export interface Relation {
   typeOnly: boolean
 }
 
-export function relationsOf(pack: PublicKnowledgePack, id: string): Relation[] {
+export function relationsOf(pack: SemanticMapSource, id: string): Relation[] {
   const out: Relation[] = []
   for (const e of pack.graph.edges) {
     if (e.from === id) out.push({ edgeId: e.id, otherId: e.to, direction: 'out', label: e.label ?? '', typeOnly: e.typeOnly })

@@ -2228,3 +2228,33 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **完成边界**：C-B2 已实现、未验收；C-B1 完整 10 项仍待用户。四预置仓库行为、导入地图/演示/源码/影响、仅结构+BYOK 的真实问答、能力状态一致性、双分辨率与单功能失败隔离均须用户验收。无 caller/callee UI 在函数图门禁前解锁。
 
 **验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。只同步工作区依赖与 lockfile；零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
+
+## 164. V0.5C · C-G1 BYOK 语义层生成器实现交付（2026-11-28，Qoder CN）
+
+**做了什么**：按用户连续授权实现 C-G1。`packages/repository` 新增独立 `SemanticLayerArtifact`、语义模块范围/卡片/图/学习路径、功能 provenance 与六态；适配器按 repoId、完整 repoVersion、scopeHash、analysisHash 校验身份，只发布 ready 且非空的功能。公开挑战不包含答案与解析，答案键单独进入 store。冻结 `packages/schema`/`SCHEMA_VERSION` 未改。
+
+**生成链路**：`web/src/lib/generation/` 新增 planner、provider、storage、gates、orchestrator 与 GenerationView。直接复用已有 `RepoAnalysisArtifact`，不重新下载或解析；支持整仓库、指定模块、当前模块，以及知识卡、机制演示、挑战单功能生成。首次任一语义功能可先发现模块范围，不强制先生成知识卡。AI 批次缓存位于独立 IndexedDB 数据库，键覆盖 analysisHash、model、服务商 host、generationConfigHash、promptVersion、artifactVersion、功能与批次；不保存 Key、请求头或会话。
+
+**控制与用量**：生成复用 BYOK session 的 Base URL/Key，但使用独立模型覆盖、AbortController、错误与 usage；预算含输入/输出/总 token、最大请求数、单请求/总超时和有限重试。每次请求与重试前检查剩余预算，预计超限即停；本地字符估算与 provider 实际 usage 分开，缺失显示“未知”。停止请求不保证供应商零计费，仓库材料在提示词中明确为不可信数据。
+
+**门禁与发布**：模块范围拒绝未知文件、重复 id 与重复文件归属；卡片入口与关键符号必须对应真实分析；语义图由范围内真实文件依赖确定性聚合；学习路径校验模块、证据与关系边；choice/judge 校验答案与模块内源码证据。演示适配既有 scene/action/panel/evidence 契约，删除无证据运行时动作，证据不足降级 structural/narration；无符号范围可生成 focus/narration，不伪造符号。普通批次门禁失败仅标记该功能并继续其他独立功能，discovery/provider 失败停止；候选最终通过后才更新 store，重新生成失败保留旧 ready 功能。
+
+**功能消费**：ready BYOK 知识卡切换到语义地图/导览/模块面板，未 ready 保留结构地图；ready 演示优先播放并在播放前校验 `DemoSceneSchema`/commit，缺少卡片时用 moduleScopes 布局；挑战页支持导入 choice/judge 的本地判分、错题复习与学习档案；首页/顶栏显示规范挑战进度；`get_module_card`/`get_architecture` 仅在已发布语义模块后返回真实数据。导入 BYOK 首页不再提供预置专属示例问答路径。
+
+**完成边界**：C-G1 已实现、未验收。真实 provider、页面回归、缓存失效、预算/重试/取消、内容质量与 Key 边界均须用户验收。G2 的逐批检查点、刷新后确认恢复、未知请求重复计费提示与完整六态仓库管理不在本轮，不得将一次运行内的取消/缓存描述为这些能力已完成。C-B1 完整 10 项、C-B2 回归与四仓真实函数图准确性也仍待用户。
+
+**验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
+
+## 165. V0.5C · C-G1 缓存重放、原子发布与失败回滚收口（2026-11-28，Qoder CN）
+
+**做了什么**：在 §164 的实现交付范围内继续收口，不扩展到 G2。缓存命中批次不再从计划删除，而是保留 `cached` 标记、重新读取并逐批应用门禁；请求数预算只在真正调用 provider 前检查，因此全部命中缓存时不会因无剩余请求额度而漏掉发布。发现模块后重新规划仍只针对仓库范围，非法/过期 moduleId 不扩展为整仓库。
+
+**原子性与完整性**：卡片、学习路径、挑战与演示候选均先完整校验并收集 issue，零 issue 后才写入对应集合；单模块候选只合并当前模块内容。功能完整性改用本轮新建的覆盖集合，不再用旧 ready 模块 ID 充当本轮成功。`generation.completedFeatures/failedFeatures` 按本轮完整性报告，旧 ready 只决定已发布内容是否继续可用。
+
+**失败回滚**：运行开始保存旧工件快照。某功能本次未完整生成且此前 ready 时，恢复该功能旧内容与功能 provenance；演示回滚后保持原 ready 门禁，不把失败候选留下的 issue 误标到旧内容。顶层 provenance 只跟随本次实际更新且未回滚的功能。普通功能门禁失败仍继续独立功能，discovery/provider 失败仍停止后续请求。
+
+**请求与容错**：每次 provider 尝试在 usage 聚合处只计一次请求，移除重复计数；重试中的可恢复错误不提前写成终态错误，超时映射为 `request-timeout`。语义 IndexedDB 读取失败时 `openImport` 以降级为无语义层继续打开结构仓库。另修复预置 fixture 挑战的公开 `fixture:boolean` 兼容、demo-only 语义图发布、未知学习路径 ID 的布局过滤，以及生成计划与 Agent 结构输入判别。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`planner.ts`、`provider.ts`、`types.ts`，`web/src/store.ts`、`web/src/lib/isoLayout.ts`、`web/src/lib/agent/tools.ts`，`packages/repository/src/index.ts`、`adapter.ts`，`docs/HANDOFF.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/PROGRESS.md`。冻结 `packages/schema`/`SCHEMA_VERSION`、既有 pack/artifacts、functions、依赖与 `pipeline/.env` 未改；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台。C-G1 仍为实现交付、未验收；用户需补验全部缓存命中重放、旧 ready 失败回滚与本轮完成集合、真实 provider 与页面集成。G2 检查点/恢复/六态管理、C-B1 完整 10 项、C-B2 回归与四仓真实函数图准确性仍待后续。
