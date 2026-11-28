@@ -1224,9 +1224,9 @@ node scripts\verify\mobile-overflow-check.mjs
 **下一段（脚本随本轮回复交付，结果待回传）**：第二批 4「结构化演示生成」第一小段，只读现有本地演示数据，验证 `DemoScene` 契约、动作/面板/引用门禁与缺证据降级；不调用 BYOK/QCA，不派发业务实现。
 
 
-### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段待复测（2026-11-28，PROGRESS §128–§131）
+### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段错误诊断中（2026-11-28，PROGRESS §128–§132）
 
-**状态：两次空结果均已定位为验证脚本缺陷，字段路径修正版待用户复测。** 首轮为 `actionKindsGlobal` 漏声明；完整修正版复测的空结果已由 `failures[0].fatal` 定位为 `evidenceRows.every` 内读取 `row.where.startsWith`，而 `DemoEvidence` 的出处实际位于 `row.evidence.where`，触发 `TypeError`。修正版改为 `row.evidence?.where?.startsWith(...)`。两次空结果都不构成产品或 pack 失败。四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 的 `learningPath/modules/graph/symbols/depEdges/source` 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
+**状态：已取得四仓有效执行结果，但均未通过，具体错误待展开。** 字段路径修正版截图显示 `results: Array(4)`，zustand/httpie/fastify/preact 的 `ok` 均为 false，错误数分别为 5/11/13/9，聚合 `passed:false`。这次不再是空结果，但截图未展开 `failures[*].errors`，尚不能区分验证脚本误判与 `buildScene` 真实缺陷。需用户打印 `JSON.stringify(globalThis.__REPOPILOT_BATCH4_1__.failures, null, 2)` 后逐条定位。四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
 
 - **正例**：动态导入现有 `buildScene`，验证输入不变、步骤身份、唯一 focus、动作枚举与上限、模块/图边/符号闭集、panel 形状、action↔panel 证据配对、引用零错误与 capabilities/tier 一致。
 - **坏引用负例**：分别注入缺失 path、错误 repoVersion、越界行界、错误 anchor；要求 `evidenceOnly` 清零、步骤身份与 8 项 metrics 保留，剩余 scene 仍合法。

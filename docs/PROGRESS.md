@@ -1862,3 +1862,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **根因与修正**：`evidenceOnly` 是 `PanelRow`，其证据对象在 `row.evidence`，出处字段是 `row.evidence.where`；脚本错误读取 `row.where`。完整脚本改为 `row.evidence?.where?.startsWith(...)`，保留可选链以避免畸形结构再次掩盖为致命异常，并由既有 `collectEvidence` 引用校验与 `text(evidence?.where)` 判据拒绝缺失出处。
 
 **边界**：仍是验证脚手架修正，业务代码未改；前两次空结果均不构成产品或 pack 失败。CN 未运行编译/测试/浏览器或 provider/QCA，修正版待用户复测。
+
+## 132. V0.5C · 第二批 4 第一小段取得四仓结果、断言错误待展开（2026-11-28，Qoder CN）
+
+**用户证据**：修正版截图显示 `results: Array(4)`、`failures: Array(4)`、`passed:false`；zustand/httpie/fastify/preact 均完成 11/12/11/12 步并产出 capabilities/actionCounts，但 `ok` 全为 false，errors 数量分别为 5/11/13/9。截图中的 failures 与 negatives 均折叠，未展示错误文本。
+
+**判定**：字段路径修正版已越过此前的空结果缺陷，四仓均进入完整判据；当前只能登记“验证未通过”，不能判定是脚本误判还是 `buildScene` 缺陷，也不能进入第二批 5或派发业务返修。
+
+**取证命令**：`console.log(JSON.stringify(globalThis.__REPOPILOT_BATCH4_1__.failures, null, 2))`。CN 将按真实错误文本区分契约判据错误、负例注入错误与构建器问题；业务代码、schema、依赖和平台均未改，CN 未运行编译/测试/浏览器或 provider/QCA。
