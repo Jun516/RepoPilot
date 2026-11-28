@@ -2194,3 +2194,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **用户执行结果**：fatal 的 `name/message/stack` 均为空，仍不能确定失败发生在模块导入还是 fixture 预检；现有证据不支持修改业务代码。
 
 **修改**：验收脚本增加 `window.__V05C_B1_TRACE__` 与 Console 阶段标记（逐模块导入、导入完成、preflightLocal、preflight 完成），fatal 追加 `type/prototype/keys/raw/trace`，尽量保留非 Error 抛出值。10 项业务判据、fixture 和产品代码不变。执行方与 CN 未运行编译/测试/浏览器；待用户重新执行并回传 fatal 的 `trace/raw`。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。
+
+## 161. V0.5C · C-B1R5 修复 grammar WASM 缓冲区类型（2026-11-28，Qoder CN）
+
+**用户实测**：模块导入与本地预检正常，最小真实导入进入 parse 阶段后失败，错误为 `need to see wasm magic number`；浏览器直接读取 5 个 WASM 均为 HTTP 200、`application/wasm`、正确大小且头部为 `00 61 73 6d 01 00 00 00`，排除文件缺失、HTTP 路径、MIME 和文件头损坏。
+
+**根因**：当前 `web-tree-sitter@0.25.10` 的 `Language.load(input)` 仅把 `Uint8Array` 识别为二进制；其他值在浏览器中按 URL 字符串交给 `fetch`。Worker 原先把 `ArrayBuffer` 直接传入，grammar 被字符串化为 URL 后取回非 WASM 内容，最终在动态链接元数据检查中触发 magic number 错误。核心 `Parser.init` 使用编译后的 `WebAssembly.Module`，不是此次错误路径。
+
+**定点修复**：`web/src/workers/parser.worker.ts` 将四份 grammar `ArrayBuffer` 分别包装为 `new Uint8Array(...)` 后传给 `Language.load`。未改 WASM 文件、加载路径、协议、契约、解析遍历或验收判据，未新增依赖。
+
+**验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；用户只需先重跑最小两文件导入，成功后再执行 C-B1 完整验收。C-B1 仍为已实现、未验收，C-B2 未开始。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不提交。

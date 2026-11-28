@@ -43,10 +43,10 @@ async function initialize(wasm: Record<Grammar, ArrayBuffer>): Promise<void> {
     parserReady = (async () => {
       await Parser.init({ locateFile: () => new URL('/wasm/tree-sitter.wasm', self.location.origin).href })
       languages = {
-        typescript: await Language.load(wasm.typescript),
-        tsx: await Language.load(wasm.tsx),
-        javascript: await Language.load(wasm.javascript),
-        python: await Language.load(wasm.python),
+        typescript: await Language.load(new Uint8Array(wasm.typescript)),
+        tsx: await Language.load(new Uint8Array(wasm.tsx)),
+        javascript: await Language.load(new Uint8Array(wasm.javascript)),
+        python: await Language.load(new Uint8Array(wasm.python)),
       }
     })().catch((error: unknown) => {
       parserReady = null

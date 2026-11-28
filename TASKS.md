@@ -843,7 +843,7 @@ Commit 顺序与标题：
 
 #### V0.5C-B1 · Web Worker/WASM 解析与独立结构工件
 
-- **状态（2026-11-28）**：实现已交付，用户验收待执行。独立工件、浏览器遍历、Worker 复用/进度/取消/超时、逐文件 grammar（含 TSX/JSX 与 `.d.ts` 声明标记）、静态缓存和导入诊断已落地；源码先持久化再解析。用户先运行 `npm run prepare:wasm`，再执行 `scripts/verify/v05c-b1.console.js` 10 项，完整通过后才关闭。详见 HANDOFF §8.63 / PROGRESS §156。
+- **状态（2026-11-28）**：实现已交付，R5 grammar 装载类型阻断已修复，用户验收待执行。独立工件、浏览器遍历、Worker 复用/进度/取消/超时、逐文件 grammar（含 TSX/JSX 与 `.d.ts` 声明标记）、静态缓存和导入诊断已落地；源码先持久化再解析。用户先运行 `npm run prepare:wasm`，重跑最小两文件导入确认 parse 成功后，再执行 `scripts/verify/v05c-b1.console.js` 10 项，完整通过后才关闭。详见 HANDOFF §8.63–§8.64 / PROGRESS §156–§161。
 
 - **目标**：在浏览器 Worker 中复用 tree-sitter AST 能力，生成范围明确、可验证且不依赖模型的结构工件。
 - **建议落点**：新建 `packages/repository/`（@repopilot/repository）与 `web/src/workers/parser.worker.ts`；Vite 增加 WASM 资产处理；复用 pipeline 的 AST 遍历思路但不 import Node CLI。

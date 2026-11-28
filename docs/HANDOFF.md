@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C C-B1 实现已交付，验收待用户**）：新增独立 `@repopilot/repository` 结构契约与浏览器遍历、可复用 Worker/WASM 解析、逐文件语法错误计数、静态分析缓存和导入任务接线；源码先持久化再解析，解析失败可复用源码重试。`.d.ts` 已裁定纳入索引并标记声明文件；TSX/JSX 仅扩浏览器侧。**下一步由用户执行 `scripts/verify/v05c-b1.console.js` 的 10 项验收，通过后再进入 C-B2**。C-R1/R2 已由用户完整 20/20 关闭；C-B1 未验收前不得称解析能力已通过，导入仓库仍不能进入完整学习视图。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C C-B1 实现已交付，R5 运行时阻断已修复，验收待用户**）：新增独立 `@repopilot/repository` 结构契约与浏览器遍历、可复用 Worker/WASM 解析、逐文件语法错误计数、静态分析缓存和导入任务接线；源码先持久化再解析，解析失败可复用源码重试。`.d.ts` 已裁定纳入索引并标记声明文件；TSX/JSX 仅扩浏览器侧。R5 已修复 grammar `ArrayBuffer` 未转为 `Uint8Array` 导致的 `need to see wasm magic number`。**下一步由用户先重跑最小两文件导入，成功后再执行 `scripts/verify/v05c-b1.console.js` 的 10 项验收，通过后再进入 C-B2**。C-R1/R2 已由用户完整 20/20 关闭；C-B1 未验收前不得称解析能力已通过，导入仓库仍不能进入完整学习视图。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,7 @@
 
 ## 1. 此刻状态
 
-**V0.5C C-B1 实现已交付、验收待用户（2026-11-28，PROGRESS §156）**：独立 `RepoAnalysisArtifact` 保存源码文本与来源元数据（分别命名 `sourceText`/`sourceProvenance`）、scope/覆盖率、文件/符号/import 依赖、解析质量、内存观测与确定性 `analysisHash`，不改冻结 schema。浏览器 Worker 按文件分派 TS/TSX/JS/JSX/Python，`.d.ts` 纳入并标 `declarationFile:true`；取消、进度、墙钟超时、50,000 行硬顶、错误计数与内存不可用均有显式路径。IndexedDB v2 将源码快照与静态分析缓存分开，先保存源码再解析，失败重试不重复下载；WASM 按已批准方案 A 由 `npm run prepare:wasm` 复制到 `web/public/wasm/`，该目录不入库，版本权威仍在 pipeline。验收脚本 `scripts/verify/v05c-b1.console.js` 覆盖 10 项；执行方与 CN 未运行编译/测试/浏览器，C-B1 尚未验收，C-B2 未开始。
+**V0.5C C-B1 实现已交付、R5 运行时阻断已修复、验收待用户（2026-11-28，PROGRESS §156–§161）**：独立 `RepoAnalysisArtifact` 保存源码文本与来源元数据（分别命名 `sourceText`/`sourceProvenance`）、scope/覆盖率、文件/符号/import 依赖、解析质量、内存观测与确定性 `analysisHash`，不改冻结 schema。浏览器 Worker 按文件分派 TS/TSX/JS/JSX/Python，`.d.ts` 纳入并标 `declarationFile:true`；取消、进度、墙钟超时、50,000 行硬顶、错误计数与内存不可用均有显式路径。IndexedDB v2 将源码快照与静态分析缓存分开，先保存源码再解析，失败重试不重复下载；WASM 按已批准方案 A 由 `npm run prepare:wasm` 复制到 `web/public/wasm/`，该目录不入库，版本权威仍在 pipeline。R1–R4 已分别修复 WASM 复制源、Vite 别名、Worker 相对路径与验收脚本 fatal 诊断；R5 将四份 grammar `ArrayBuffer` 转为 `Uint8Array` 后调用 `Language.load`，修复用户最小真实导入的 `need to see wasm magic number`。验收脚本 `scripts/verify/v05c-b1.console.js` 覆盖 10 项；执行方与 CN 未运行编译/测试/浏览器，C-B1 尚未验收，C-B2 未开始。
 
 **V0.5C C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（2026-11-28，PROGRESS §155）**：仓库首页新增「导入其他仓库」入口，弹窗支持 GitHub 搜索、仓库链接和本地文件夹；预检锁定完整 commit 或本地内容哈希、scope 与过滤/解析配置，获取阶段支持并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消、检查点恢复、完整快照字节/SHA-256 重验和迟到响应保护。用户最终 Console 输出 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`、`V0.5C-C-R PASS`。真实 zustand v5.1.0 锁定 commit `9fed2eb2f3af672da9f7bf694b996df3831fc207`，导入 53 个候选文件（51 个既有源码 + 根目录 `package.json`、`tsconfig.json`）、344,161 字节、11,492 行，metadata/ref/tree 3 次 API + 53 次 raw；第二次相同导入 raw=0。C-R 的 `succeeded` 只表示源码快照已写入 IndexedDB；`parse/structure/semantic/gate` 尚未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收证据来自用户附件。下一步进入 C-B1/B2。
 
@@ -425,6 +425,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - `web/src/components/ImportDialog.tsx`：成功状态显示结构工件统计、错误/缺失节点、耗时、内存指标与局部分析提示，明确语义层和门禁尚未生成。
 - `scripts/verify/v05c-b1.console.js`：新增 10 项用户 Console 验收，结果写 `window.__V05C_B1__`；覆盖 schema、grammar/声明文件、依赖分类、确定性、源码/分析缓存、取消与 Worker 复用、墙钟超时、50,000 行、缓存篡改和 scope/覆盖元数据。
 - `scripts/verify/v05c-r.console.js`：适配 IndexedDB v2，按当前版本打开并清理 analyses store，保持 C-R 既有 20 项判据。
+- `web/src/workers/parser.worker.ts`（C-B1R5）：四份 grammar 的 `ArrayBuffer` 在 `Language.load` 前包装为 `Uint8Array`；`web-tree-sitter@0.25.10` 不会把 `ArrayBuffer` 当二进制，修复最小真实导入的 WASM magic number 阻断。
 - `docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`：同步 C-B1 实现、字段定名、验收入口与未验收边界。执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台；`.RepoPilot.qoder.site` 继续排除在提交外。
 
 **已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收，不伪装成已通过。
@@ -435,6 +436,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **双模式**：免费结构模式默认可用；BYOK 完整模式可选。免费模式明确标注 structure-only，不伪造语义卡、挑战或运行时数据。
 - **统一适配层**：新增 `@repopilot/repository`，预置 pack 与导入工件都映射为 `LearningRepositoryView`，页面按 capabilities 渲染，避免两套前端。
 - **C-B1 字段与声明文件（2026-11-28）**：`sourceProvenance` 记录来源，`sourceText` 记录源码，避免同名字段冲突；`.d.ts` 纳入索引并标 `declarationFile:true`，但不得称为运行时实现。
+- **C-B1 grammar 装载类型（2026-11-28 R5）**：`web-tree-sitter@0.25.10` 的 `Language.load` 只把 `Uint8Array` 识别为二进制；`ArrayBuffer` 会进入 URL 字符串分支。因此 Worker 必须显式包装为 `new Uint8Array(buffer)`，不能仅凭 HTTP 200 或 WASM 文件头正确推断装载参数正确。
 - **C-B1 内存（2026-11-28 实现选择，待实测）**：优先 `performance.measureUserAgentSpecificMemory()`，不可用时明确返回 `metric:'unavailable'`；只有实际取得字节数才执行内存上限，不把未知当达标或失败。
 - **C-B1 解析与缓存顺序（2026-11-28）**：源码快照先持久化，再执行 Worker 解析；独立 analyses store 只缓存静态工件，未来语义生成不得触发源码下载或重复解析。
 - **独立工件**：`RepoAnalysisArtifact` 保存静态结构，`SemanticLayerArtifact` 保存 BYOK 语义；`CallGraphArtifact` 继续独立。冻结 `packages/schema` 不修改。
@@ -1410,6 +1412,14 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA，未读取 `pipeline/.env`；验收待用户。首轮环境阻断（核心 WASM 复制源错误、Vite 缺工作区别名）已由 C-B1R 修复（PROGRESS §157），用户须重跑 `npm run prepare:wasm` 并重启 Vite 后执行。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
 
+### 8.64 V0.5C C-B1R5 grammar WASM 装载类型修复（2026-11-28，PROGRESS §161）
+
+**用户实测阻断**：最小真实导入已完成 preflight/fetch/filter，在 parse 阶段报 `need to see wasm magic number`。用户浏览器直接读取 5 个 WASM 均为 HTTP 200、`application/wasm`、大小与磁盘一致且魔数正确；模块导入与本地预检也正常。
+
+**根因与修复**：当前 `web-tree-sitter@0.25.10` 的 `Language.load` 只接受 `Uint8Array` 二进制或 URL 字符串。Worker 传入 `ArrayBuffer` 后走 URL 分支，取回内容不是有效 grammar，动态链接元数据检查才报 magic number。四份 grammar 已分别包装为 `new Uint8Array(...)`；未改 WASM 文件、加载路径、协议、遍历或验收判据。
+
+**复验顺序**：用户先重跑之前的最小两文件导入；只有 parse 阶段成功后再执行完整 10 项 C-B1 脚本，避免再次用长脚本定位局部运行时问题。执行方与 CN 未运行编译/测试/浏览器；C-B1 仍未验收，C-B2 未开始。
+
 ## 9. 顺手发现
 
 - **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 已于 C-B1 裁定纳入浏览器索引并标记声明文件（2026-11-28）。
@@ -1462,7 +1472,7 @@ node scripts\verify\mobile-overflow-check.mjs
 1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
-4. **C-B1 待用户验收，随后 C-B2**：C-B1 结构与 Worker 接线已实现，用户运行 `npm run prepare:wasm` 后执行 `v05c-b1.console.js` 10 项；完整通过才关闭。C-B2 再实现统一能力视图、免费结构地图/演示/源码/Agent/文件级影响，未过调用图门禁仅文件级；四个预置仓库行为不得回退。
+4. **C-B1R5 已修复，待用户最小导入复验与完整验收，随后 C-B2**：用户先重跑最小两文件导入确认 parse 成功，再执行 `v05c-b1.console.js` 10 项；完整通过才关闭。C-B2 再实现统一能力视图、免费结构地图/演示/源码/Agent/文件级影响，未过调用图门禁仅文件级；四个预置仓库行为不得回退。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
@@ -1480,6 +1490,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 C-B1R5 grammar 装载类型（PROGRESS §161）**：`web-tree-sitter@0.25.10` 的 `Language.load` 仅把 `Uint8Array` 识别为二进制；传 `ArrayBuffer` 会进入 fetch(URL) 分支并最终报 `need to see wasm magic number`。Worker 必须显式 `new Uint8Array(buffer)`。HTTP 200、MIME 与文件头正确不能排除调用参数类型错误。用户先复验最小导入，再跑完整 10 项；C-B1 仍未验收，C-B2 未开始。本轮未运行编译/测试/浏览器。
 
 - **2026-11-28 C-B1R4 fatal 追踪（PROGRESS §160）**：R3 显示 name/message/stack 全空，仍无法定位。验收脚本现增加逐模块/preflight 阶段 trace 及非 Error 的 type/prototype/keys/raw 序列化；产品代码未改。待用户回传 `window.__V05C_B1__.fatal.trace/raw` 后再定位，不猜修；本轮未运行编译/测试/浏览器。
 
