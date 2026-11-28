@@ -1,9 +1,18 @@
 ;(async () => {
+  const trace = []
+  window.__V05C_B1_TRACE__ = trace
+  const step = (name) => { trace.push(name); console.debug('V0.5C-C-B1 step', name) }
+  step('import preflight')
   const { preflightLocal } = await import('/src/lib/import/preflight.ts')
+  step('import job')
   const { startImportJob } = await import('/src/lib/import/job.ts')
+  step('import analyzeImport')
   const { getOrAnalyzeImport, RepoAnalysisArtifactSchema, parseAnalysisCacheRecord } = await import('/src/lib/repository/analyzeImport.ts')
+  step('import parserClient')
   const { analyzeRepositoryStructure } = await import('/src/lib/repository/parserClient.ts')
+  step('import storage')
   const { saveImportAnalysis, getImportAnalysis, deleteImportAnalysis } = await import('/src/lib/import/storage.ts')
+  step('imports complete')
 
   const results = []
   const failures = []
@@ -40,7 +49,9 @@
     { path: 'outside.ts', source: `export const outside = '${fixtureId}'\n` },
   ].map((file) => ({ ...file, bytes: bytes(file.source) }))
 
+  step('preflightLocal')
   const preflight = await preflightLocal({ name: `b1-${fixtureId}`, files, scopeRoot: 'src' })
+  step('preflight complete')
   assert(preflight.status === 'ready', `fixture preflight blocked: ${JSON.stringify(preflight.issues)}`)
   assert(preflight.candidatePaths.length === 9, `expected 9 scoped files, got ${preflight.candidatePaths.length}`)
   let firstJob = null
@@ -210,11 +221,22 @@
   console.log('V0.5C-C-B1', summary.passed ? 'PASS' : 'FAIL', JSON.stringify(summary, null, 2))
   return summary
 })().catch((error) => {
+  let raw = null
+  try {
+    raw = JSON.stringify(error, Object.getOwnPropertyNames(error ?? {}))
+  } catch {
+    raw = Object.getOwnPropertyNames(error ?? {}).map((key) => [key, String(error[key])])
+  }
   const detail = {
     name: error?.name ?? null,
     message: error?.message ?? null,
     stack: error?.stack ?? null,
     string: String(error),
+    type: typeof error,
+    prototype: error == null ? null : Object.getPrototypeOf(error)?.constructor?.name ?? null,
+    keys: error == null ? [] : Object.getOwnPropertyNames(error),
+    raw,
+    trace,
   }
   const summary = {
     passed: false,

@@ -2188,3 +2188,9 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **用户执行结果**：Worker MIME 错误消失，但 Console 只显示空白 `Error`，没有 `window.__V05C_B1__` 汇总；现有证据无法判定是模块初始化、fixture 预检还是后续异步阶段失败。
 
 **修改**：只增强 `scripts/verify/v05c-b1.console.js` 外层异步诊断，捕获未处理异常并输出 `name/message/stack/string`，同时写 `window.__V05C_B1__.fatal`。业务代码、10 项判据和输入不变；不依据空白错误猜测或修改解析逻辑。执行方与 CN 未运行编译/测试/浏览器，待用户重新粘贴完整脚本并回传 fatal 详情。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。
+
+## 160. V0.5C · C-B1R4 增加 fatal 阶段追踪与原始异常信息（2026-11-28，Qoder CN）
+
+**用户执行结果**：fatal 的 `name/message/stack` 均为空，仍不能确定失败发生在模块导入还是 fixture 预检；现有证据不支持修改业务代码。
+
+**修改**：验收脚本增加 `window.__V05C_B1_TRACE__` 与 Console 阶段标记（逐模块导入、导入完成、preflightLocal、preflight 完成），fatal 追加 `type/prototype/keys/raw/trace`，尽量保留非 Error 抛出值。10 项业务判据、fixture 和产品代码不变。执行方与 CN 未运行编译/测试/浏览器；待用户重新执行并回传 fatal 的 `trace/raw`。零 schema、零 SQL、零平台写、零 QCA；`.RepoPilot.qoder.site` 不提交。
