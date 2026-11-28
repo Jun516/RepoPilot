@@ -1,13 +1,15 @@
 import type { PublicKnowledgePack } from '@schema'
 import type { PanelRow } from '../scene'
 
-export function deriveMetrics(pack: PublicKnowledgePack, stepIndex: number): PanelRow[] {
-  const steps = pack.learningPath?.steps ?? []
-  const current = steps[stepIndex]
-  const module = pack.modules.find((item) => item.id === current?.moduleId)
+// 按调用方传入的模块序列计算 8 项结构指标（V0.5C C-G1/G2-1R）。
+// 当前模块取 moduleIds[stepIndex]，前缀取 moduleIds[0..stepIndex]；
+// 候选演示重排/删步/增步/换模块时仍按候选自身序列现算，不依赖 pack.learningPath。
+export function deriveMetricsForSequence(pack: PublicKnowledgePack, moduleIds: string[], stepIndex: number): PanelRow[] {
+  const currentId = moduleIds[stepIndex]
+  const module = pack.modules.find((item) => item.id === currentId)
   if (!module) return []
   const files = new Set([module.entry.path, ...module.keySymbols.map((symbol) => symbol.path)])
-  const prefixIds = new Set(steps.slice(0, stepIndex + 1).map((step) => step.moduleId))
+  const prefixIds = new Set(moduleIds.slice(0, stepIndex + 1))
   const visitedFiles = new Set(pack.modules.filter((item) => prefixIds.has(item.id))
     .flatMap((item) => [item.entry.path, ...item.keySymbols.map((symbol) => symbol.path)]))
 
@@ -22,4 +24,10 @@ export function deriveMetrics(pack: PublicKnowledgePack, stepIndex: number): Pan
     { kind: 'metrics', label: '累计激活符号', value: pack.symbols.filter((symbol) => visitedFiles.has(symbol.path)).length, cumulative: true },
     { kind: 'metrics', label: '累计走过的依赖边', value: pack.depEdges.filter((edge) => visitedFiles.has(edge.from) || visitedFiles.has(edge.to)).length, cumulative: true },
   ]
+}
+
+// 既有入口：行为不变，从 pack.learningPath 取模块序列后委托同一实现。
+export function deriveMetrics(pack: PublicKnowledgePack, stepIndex: number): PanelRow[] {
+  const steps = pack.learningPath?.steps ?? []
+  return deriveMetricsForSequence(pack, steps.map((step) => step.moduleId), stepIndex)
 }

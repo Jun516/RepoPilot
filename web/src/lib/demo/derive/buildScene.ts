@@ -33,7 +33,7 @@ function resolvePythonImport(from: string, specifier: string, known: Set<string>
   return [`${base}.py`, `${base}/__init__.py`].find((candidate) => known.has(candidate))
 }
 
-function dependencyEvidence(
+export function dependencyEvidence(
   pack: PublicKnowledgePack,
   reader: ReturnType<typeof createSourceReader>,
   edge: DepEdge,

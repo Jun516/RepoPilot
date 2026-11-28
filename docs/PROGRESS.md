@@ -1918,3 +1918,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **本轮决定**：先派发 C-G1/G2-1R 定点返修，暂不交付 `V0.5C-batch4-2` 用户脚本；返修提交后 CN 只读复核，复核可接受才交付完整脚本。返修只改 `web/src/lib/generation/` 与确有必要的 `derive/metrics.ts`；如需复用 `dependencyEvidence`，仅允许从 `buildScene.ts` 无行为变更导出。不改 schema/pack/call-graph/functions，不新增依赖，不接 provider/UI/存储/IndexedDB/平台。
 
 **同步文件**：`docs/HANDOFF.md` 顶部、§1、§6、§8.53–§8.54、§9、§10、§11；`TASKS.md` 顶部与第二批 4 条目；`docs/ROADMAP.md`、`docs/ARCHITECTURE.md` 技术验证表；本节。执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台操作，未消耗 credits。AI 内容质量、真实 provider、缓存、预算/usage、六态、检查点与原子发布仍未开始或验收。
+
+## 137. V0.5C · C-G1/G2-1R 候选演示门禁定点返修（2026-11-28，订阅模型执行）
+
+**做了什么**：按 CN 复核（§136）六类缺口定点返修 `web/src/lib/generation/demoGate.ts`/`types.ts`，并最小改动 `derive/metrics.ts`（新增 deriveMetricsForSequence，deriveMetrics 行为不变）与 `derive/buildScene.ts`（仅无行为变更导出 dependencyEvidence）。
+
+**六类缺口逐项对应**：
+1. metrics 候选上下文：`deriveMetricsForSequence(pack, moduleIds, index)` 按候选 scene.steps 序列取当前模块与前缀，规范固定 8 行置首；缺失/额外/顺序/位置/数值/cumulative 不一致发 metrics_recomputed。
+2. 派生字段统一重算：tier 按最终 actions；camera 固定 `[moduleId,...focus.neighbors]`/zoom 1；duration 固定 `1600+actions.length*420`；capabilities 用 detectCapabilities(pack,finalSteps)；合法但不等也发 camera_recomputed/duration_recomputed/tier_corrected/capabilities_recomputed。
+3. focus/flow/expand 结构关联：focus.relationEdgeIds 须存在且 edge.from/to 关联当前模块，neighbors 由最终 relationEdgeIds 确定性派生（不一致规范化发 action_closed_set_violation）；flow direction in/out、out from===moduleId、in to===moduleId、edgeId 端点一致、保留同模块自环；expand.moduleId===step.moduleId 且 symbols 来自当前模块 keySymbols 精确匹配 pack.symbols。
+4. mechanism 源码语义证据：createSourceReader + deriveCalls/deriveStateEvents/deriveBranches 精确匹配 invoke(caller/callee/at.cite)、stateDelta(symbol/from/to/init.cite/update.cite)、branch(at.cite 落在真实条件行 + arms 非空)；calls/ops/structure/events 文案须等于引用起点源码原文，stateDelta 文案确定性生成，evidenceOnly.text 规范为 step.title；不匹配删除。
+5. action↔panel 双向配对：每保留 invoke/stateDelta/branch 恰一条 calls/stateDelta/ops，每 flow/expand symbol 恰一条 structure；缺面板删动作发 action_evidence_invalid，多余机制行发 panel_orphan_mechanism、多余 structure 发 panel_orphan_structure；flow 配真实 depEdge 证据（dependencyEvidence）并确定性重算 payloadLabel；narration 仅留 focus+8 metrics+有效 evidenceOnly。
+6. 动作数量上限：out-flow≤4/in-flow≤4/invoke≤2/stateDelta≤2/branch≤1/expand 累计 symbols≤3，按候选顺序裁剪发 action_limit_exceeded，多 expand 不绕过累计上限。
+
+**新增稳定码**：action_limit_exceeded、capabilities_recomputed、panel_orphan_structure（已同步 types.ts 与 HANDOFF §8.53）。ready 必须 issues.length===0；输入不变、确定性；只支持 PublicKnowledgePack。
+
+**验证边界**：执行方未运行编译/测试/浏览器/provider/QCA/平台；验收待用户。未改 schema/SCHEMA_VERSION/既有 pack/call-graph/functions/.env/依赖/构建配置。
+
+**下一步**：1R 已独立 commit，停下待 CN 只读复核并交付完整 V0.5C-batch4-2 用户脚本。不继续 provider/缓存/六态编排/检查点/原子发布/第二批 5/C2+。

@@ -41,13 +41,16 @@ export type DemoGateIssueCode =
   | 'action_kind_invalid'
   | 'action_closed_set_violation'
   | 'action_evidence_invalid'
+  | 'action_limit_exceeded'
   | 'panel_kind_invalid'
   | 'panel_evidence_invalid'
   | 'panel_orphan_mechanism'
+  | 'panel_orphan_structure'
   | 'metrics_recomputed'
   | 'tier_corrected'
   | 'camera_recomputed'
   | 'duration_recomputed'
+  | 'capabilities_recomputed'
 
 export interface DemoGateIssue {
   code: DemoGateIssueCode
