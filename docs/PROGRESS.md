@@ -1900,3 +1900,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行编译/测试/浏览器；验收待用户。正例/provenance 负例/版本负例/闭集与证据负例/确定性/输入不变待用户按 §8.53 编写脚本验证。
 
 **下一步**：C-G1/G2-1 已独立 commit，停下待用户验证。第二批 4 第二小段 AI 候选输出验证、provider/缓存/功能级原子发布与 C2+ 未派发，不继续。
+
+## 136. V0.5C · C-G1/G2-1 CN 只读复核与 C-G1/G2-1R 定点返修准备（2026-11-28，Qoder CN，纯文档轮）
+
+**交付核对**：`git show --stat --oneline 930504d` 仅含 `docs/HANDOFF.md`、`docs/PROGRESS.md`、`web/src/lib/generation/demoGate.ts`、`web/src/lib/generation/types.ts`。冻结 schema/SCHEMA_VERSION、四个 pack、call-graph、functions、`pipeline/.env`、依赖与构建配置零改动；`.RepoPilot.qoder.site` 仍为既有未跟踪文件，不纳入提交。
+
+**已确认成立**：候选形状、byok provenance 六字段、repoVersion/analysisHash/scene commit 比对、scene/step 运行时形状、唯一 focus、动作/panel 枚举、`checkCitation`、ready/degraded/rejected、稳定 issue 结构与输入不变主链路存在。该结论来自只读源码与提交范围核对，不是用户验收。
+
+**六类返修项**：
+1. metrics 错用原 `learningPath` 索引上下文，候选重排/删步/增步/换模块会算错；候选缺失 metrics 不发 issue。改为按候选 `scene.steps` 序列现算并规范为 8 行。
+2. tier 已重算，但 camera/duration 仅非法时重算，capabilities 静默覆盖；合法错误值可 ready。四项派生字段统一重算，实际修正均发 issue。
+3. focus neighbors/relationEdgeIds、flow edgeId/方向/端点、expand 模块与符号归属只做 ID 存在性检查；补结构关联校验，保留同模块 flow 自环。
+4. invoke/stateDelta/branch 未证明源码语义，空 branch.arms 可通过；用现有 source reader 与 derive 规则核对，不匹配删除。
+5. action↔panel 仅机制面板→动作单向核对；补机制动作→面板、flow/expand→structure、真实 depEdge 证据、声明位置与源码文案配对，清理孤儿行。narration 已正确过滤 structure，不误报。
+6. 缺 out-flow4/in-flow4/invoke2/state2/branch1/expand 累计 symbols3 上限；超限确定性裁剪并清理面板、发 issue。
+
+**本轮决定**：先派发 C-G1/G2-1R 定点返修，暂不交付 `V0.5C-batch4-2` 用户脚本；返修提交后 CN 只读复核，复核可接受才交付完整脚本。返修只改 `web/src/lib/generation/` 与确有必要的 `derive/metrics.ts`；如需复用 `dependencyEvidence`，仅允许从 `buildScene.ts` 无行为变更导出。不改 schema/pack/call-graph/functions，不新增依赖，不接 provider/UI/存储/IndexedDB/平台。
+
+**同步文件**：`docs/HANDOFF.md` 顶部、§1、§6、§8.53–§8.54、§9、§10、§11；`TASKS.md` 顶部与第二批 4 条目；`docs/ROADMAP.md`、`docs/ARCHITECTURE.md` 技术验证表；本节。执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台操作，未消耗 credits。AI 内容质量、真实 provider、缓存、预算/usage、六态、检查点与原子发布仍未开始或验收。
