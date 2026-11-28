@@ -947,6 +947,16 @@ Commit 顺序与标题：
 - **成本**：失败批次不写 AI 缓存，知识卡与学习路径两批本来就要重跑；本轮改动不改变 cacheKey，用户按「指定模块」复跑仍是约 2 次真实请求（输入 ~1.7k / 输出 ~3.4k tokens 量级）。
 - **验收清单（全部由用户执行）**：① 用「指定模块」范围只跑 `shadow_memory.__main__`，把新的错误行文字回传——现在应显示形如 `modules[0]形状无效：layer: 取值只能是 core|binding|middleware|utility，实际收到 …（收到字段：id/name/tagline/…）` 或 `entry: 期望 string，实际收到 undefined（字段缺失）` 的具体原因；② 确认机制演示与学习挑战芯片仍为 `ready`（缓存未失效）；③ 回传后再裁定是「代码层归一化」还是「门禁放宽」——放宽（如扩 `layer` 枚举）属验收口径变更，须用户点头。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
+#### V0.5C-G1R11 · 知识卡死批次的能力边界跳过与候选符号计数（2026-11-28 CN 诊断并直接实现，验收待用户）
+
+- **用户证据（R10 复跑，指定模块 · `shadow_memory.__main__`）**：`生成进度 · failed`、`2/4 批`、`请求 2`、耗时 7.7 秒、供应商输入 802 / 输出 902、`停止原因：completed`；错误行 `bad_request · 2 批未通过语义门禁：生成知识卡 · shadow_memory.__main__未通过语义门禁：modules[0]: 模块卡形状无效：keySymbols: array不足，至少需要 1 项（收到字段：id/name/tagline/layer/summary/details/entry/keySymbols/fixture）；返回的知…；最近一批：组织学习路径 · …learningPath.steps[0]: 该模块知识卡未通过门禁：shadow-memory-main；learningPath: 没有通过校验的学习步骤`；芯片 `知识卡与学习路径：failed`、`机制演示：ready`、`学习挑战：ready`。
+- **诊断结论**：
+  1. **与工具调用无关**：语义生成每批是一次性 `generateText`，没有 function calling / 工具循环，因此不存在「工具函数出错」这一类原因。
+  2. **zod 与 schema 没有出错，而是正常工作**：R10 的字段级原因把失败精确到 `keySymbols: array不足，至少需要 1 项`，同时「收到字段」证明九个字段全部存在——即模型完整按声明结构返回，只是 `keySymbols` 给了空数组。`SemanticModuleSchema.keySymbols` 的 `.min(1)` 与门禁「必须与 `analysis.symbols` 的 name+path+line 完全一致」是既有事实边界，不得为了通过而放宽。
+  3. **剩余唯一未知是「模型有没有候选可用」**：`planner.ts` 的 cards 提示词只把 `analysis.symbols.filter(symbol => module.filePaths.includes(symbol.path))` 交给模型。若该模块（Python `__main__.py` 这类入口文件）在结构层就没提取到符号，则这一批是**按构造必然失败**的死批次：无论重跑多少次都会返回空 `keySymbols`，每跑一次花一次钱；若有候选而模型没用，则属模型输出质量问题。
+- **实现（已落地，仅 `web/src/lib/generation/orchestrator.ts`）**：① 新增 `scopeSymbolCount(scope)`（与提示词同一过滤口径）；② 主循环在**缓存未命中**时先判定：`cards` 批若 `scopeSymbolCount === 0`，改为 `recordGateFailure` 记「按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0）…本批未发起请求。若该模块确有函数或类，属符号提取缺口，需回结构层排查」并 `continue`——**不再为该批发起供应商请求**；已缓存的成功批仍照常从缓存应用，不受影响。③ 知识卡未通过时的下游消息追加「本批提示词含 N 个候选符号」，把「模型偷懒」与「无候选可用」在页面上一眼分开。未改提示词文本、未改校验条件、未改契约、未新增依赖。
+- **验收清单（全部由用户执行）**：① 仍以「指定模块 · `shadow_memory.__main__`」复跑：若新错误行显示「按能力边界跳过…SYMBOLS=0」且**请求数为 0**，说明该模块在结构层没有符号，属符号提取缺口（下一步查 `parser.worker.ts` 对 Python 入口文件的符号提取，而不是继续重跑生成）；若仍发起请求并失败，错误行会显示「本批提示词含 N 个候选符号」，N>0 即模型未使用候选；② 确认演示/挑战仍 `ready`、缓存仍命中 2 批；③ 回传该行文字。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
+
 
 
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁

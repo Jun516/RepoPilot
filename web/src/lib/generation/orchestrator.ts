@@ -249,6 +249,9 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     return { artifact, usage: { ...usage, durationMs: Date.now() - startedAt, stopReason }, error, cachedBatches }
   }
 
+  const scopeSymbolCount = (scope: { filePaths: string[] }): number =>
+    options.analysis.symbols.filter((symbol) => scope.filePaths.includes(symbol.path)).length
+
   const applyBatch = (batch: GenerationBatchPlan, raw: unknown): boolean => {
     const value = asObject(parseValue(raw))
     const issues = featureIssues.get(batch.feature)!
@@ -275,7 +278,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       const result = validateSemanticModules(value.modules, options.analysis, artifact.moduleScopes)
       report(result.issues)
       const module = result.modules.find((candidate) => candidate.id === scope.id)
-      if (!module) report([`返回的知识卡缺少模块 ${scope.id}`])
+      if (!module) report([`返回的知识卡缺少模块 ${scope.id}（本批提示词含 ${scopeSymbolCount(scope)} 个候选符号）`])
       if (!module || result.issues.length > 0) return false
       artifact.modules = mergeById(artifact.modules, [module])
       cardIds.add(module.id)
@@ -374,11 +377,15 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         index = -1
         continue
       }
+      const cardsScope = batch.kind === 'cards' ? artifact.moduleScopes.find((module) => module.id === batch.moduleId) : undefined
       let raw = await getGenerationBatch(batch.cacheKey)
       let applied = false
       if (raw) {
         cachedBatches += 1
         applied = applyBatch(batch, raw)
+      } else if (cardsScope && scopeSymbolCount(cardsScope) === 0) {
+        recordGateFailure(batch.feature, `${batch.label}按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0），知识卡的 keySymbols 门禁不可能通过，本批未发起请求。若该模块确有函数或类，属符号提取缺口，需回结构层排查。`)
+        continue
       } else {
         const response = await runBatch(batch)
         if (stopReason) break

@@ -2427,3 +2427,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/gates.ts`（+61/−5）、`TASKS.md`（新增 `#### V0.5C-G1R10` 小节）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.70、§10 第 5 项、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以同样「指定模块」范围再跑一次（成本与上次相同）并回传新的错误行文字；拿到字段级原因后才裁定走代码层归一化、提示词措辞调整，还是扩 `layer` 枚举（后者属验收口径变更，须用户批准）。C-G1 仍未验收。
+
+## 179. V0.5C · C-G1R11 知识卡死批次的能力边界跳过与候选符号计数（2026-11-28，Qoder CN）
+
+**用户证据**：R10 复跑（指定模块 · `shadow_memory.__main__`）为 `生成进度 · failed`、`2/4 批`、`请求 2`、耗时 7.7 秒、供应商输入 802 / 输出 902 / 总计 1,704、`停止原因：completed`；错误行 `modules[0]: 模块卡形状无效：keySymbols: array不足，至少需要 1 项（收到字段：id/name/tagline/layer/summary/details/entry/keySymbols/fixture）`，下游为 `learningPath.steps[0]: 该模块知识卡未通过门禁：shadow-memory-main；learningPath: 没有通过校验的学习步骤`；芯片 `知识卡与学习路径：failed`、`机制演示：ready`、`学习挑战：ready`。用户问：是不是工具调用的相关函数出错了，或者是工具函数、zod、schema 之类的？
+
+**回答（三条都否定，附依据）**：① **与工具调用无关**——语义生成每批是一次性 `generateText`（`provider.ts`，`maxRetries: 0`），没有 function calling、没有工具循环，「工具函数出错」在这条路径上不存在；问答侧 `ToolLoopAgent` 与此无关。② **zod 与 schema 没有出错**——它们正是给出这条精确信息的机制：九个声明字段全部存在，唯一不合的是 `keySymbols` 空数组，触发 `SemanticModuleSchema.keySymbols` 的 `.min(1)`。③ **门禁没有 bug**——要求至少 1 个真实符号、且符号必须与 `analysis.symbols` 的 name+path+line 完全一致，是「不许编造符号」的产品事实边界，不能为了让批次通过而放宽。
+
+**剩余未知与处置**：模型为什么给空数组，取决于它手上有没有候选——`planner.ts:146` 只把 `analysis.symbols.filter((symbol) => module.filePaths.includes(symbol.path))` 写进提示词。若 `shadow_memory/__main__.py` 这类入口文件在浏览器结构层没提取到符号，该批属**按构造必然失败**：每次重跑都花同样的钱、都得同样的空数组。因此本轮把「能不能过门禁」的判断移到发请求之前。
+
+**实现（仅 `web/src/lib/generation/orchestrator.ts`）**：① 新增 `scopeSymbolCount(scope)`，与提示词同一过滤口径；② 主循环在缓存未命中时先判定，`cards` 批候选为 0 则不调用供应商，改走 `recordGateFailure(batch.feature, …)` 记「按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0），知识卡的 keySymbols 门禁不可能通过，本批未发起请求。若该模块确有函数或类，属符号提取缺口，需回结构层排查」并 `continue`；已缓存的成功批仍从缓存应用，不改既有语义；③ 知识卡未通过时的下游消息由 `返回的知识卡缺少模块 X` 改为 `返回的知识卡缺少模块 X（本批提示词含 N 个候选符号）`，把「模型没用候选」与「根本没有候选」在页面上一眼分开。
+
+**未做的事**：未改 `planner.ts` 任何提示词文本（缓存不失效）、未放宽 `.min(1)` 与符号精确匹配、未改 `packages/repository` 契约与 `packages/schema`/`SCHEMA_VERSION`、未动预算默认值、未新增依赖或修改锁文件、未触发 QCA、未读取 `pipeline/.env`。
+
+**顺手发现（记入 HANDOFF §9，本轮不改）**：`validateSemanticModules` 的 `keySymbols` 真实符号校验分母是整个 `analysis.symbols` 而非当前 scope 内的符号，与「按模块范围生成」口径不一致；收紧或明确记录都属校验条件变更，需用户裁定。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`TASKS.md`（新增 `#### V0.5C-G1R11`）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.71、§9、§10 第 5 项、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以同样「指定模块」范围再跑一次分流：显示「按能力边界跳过」且请求数为 0 → 转结构层符号提取排查；显示「本批提示词含 N 个候选符号」且 N>0 → 属模型输出质量问题，再裁定提示词措辞或门禁放宽。C-G1 仍未验收。
