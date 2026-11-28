@@ -127,11 +127,16 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const boundaryModules = new Map<string, string>()
   const featureIssues = new Map<SemanticFeature, string[]>(options.features.map((feature) => [feature, []]))
   const gateFailures = new Map<SemanticFeature, string[]>()
+  const clip = (text: string, max: number) => {
+    // 诊断信息在句子尾部（如候选符号计数），只切头部会让它整段消失。
+    if (text.length <= max) return text
+    return `${text.slice(0, max - 61)}…${text.slice(-60)}`
+  }
   const gateFailureText = (feature: SemanticFeature) => {
     const messages = gateFailures.get(feature) ?? []
     if (messages.length === 0) return ''
     if (messages.length === 1) return messages[0]!
-    return `${messages.length} 批未通过语义门禁：${messages[0]!.slice(0, 160)}；最近一批：${messages[messages.length - 1]!.slice(0, 160)}`
+    return `${messages.length} 批未通过语义门禁：${clip(messages[0]!, 160)}；最近一批：${clip(messages[messages.length - 1]!, 160)}`
   }
   const recordGateFailure = (feature: SemanticFeature, message: string) => {
     gateFailures.set(feature, [...(gateFailures.get(feature) ?? []), message])

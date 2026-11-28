@@ -2495,3 +2495,27 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`TASKS.md`（新增 `#### V0.5C-G1R13`）、`docs/HANDOFF.md`（头部说明与最后更新行、§1、§6、§7、§8.73、§9、§10 第 5 项 (h)、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以「指定模块 · `shadow_memory.__main__`」复跑，确认芯片 `知识卡与学习路径：ready（降级）`、`gate.structure=degraded`、无红色 `bad_request` 行、请求数不含被跳过的两批、结束提示出现能力边界说明，并打开该仓库地图确认走结构模式；整仓库场景另需确认其余模块不受影响。C-G1 仍未验收。
+
+## 182. V0.5C · C-G1R14 门禁失败消息保留尾部诊断计数 + 零花费离线复验（2026-11-29，Qoder CN）
+
+**触发**：用户要求「跑一下 `shadow_memory.__main__` 复验」。真实那一步 CN 做不了——BYOK Key 按红线 9 只存页面内存、刷新即清；`maplemem` 的结构工件在用户浏览器 IndexedDB；分工把浏览器与真实 provider 验收归用户。可做的替代是**零花费的本地离线代码路径验证**，用来回答「R13 的分支代码本身对不对」，把用户的浏览器时间只花在显示层。
+
+**复验方式（零供应商请求、零 credits、零 IndexedDB、零浏览器、未读 `.env`）**：仓库外临时目录写两个脚本——`build.mjs` 用 `node_modules/esbuild` 的 JS API 以 `web/src/lib/generation` 为 stdin `resolveDir` 把真实 `orchestrator.ts` 打成 esm/node 包（别名 `@schema`/`@repopilot/repository`/`@repopilot/repository/browser`/`@repopilot/evidence` 对齐 `web/vite.config.ts`；插件把 `./provider`/`./storage`/`./demoGate` 换成内存 stub，provider 只记录调用次数并回固定 usage）；`entry.ts` 构造两文件 fixture（`shadow_memory/__main__.py` 零符号 + `shadow_memory/core.py` 一个 `run@3`）与三条场景。Windows 下 esbuild 必须 `import(pathToFileURL(...).href)` 动态加载，静态绝对路径 import 会被当 URL scheme。脚本运行完即删，不入库、不进 `scripts/verify`。
+
+**结果 12/12（首轮 11/12）**：
+
+| 场景 | 判据 | 首轮 |
+|---|---|---|
+| S1 指定模块 `shadow-memory-main`（responder 被调用即抛错） | 请求 0、`cardState=ready`、`gate.structure=degraded`、`status=completed`、reason 含「能力边界」、`error===null` | 6/6 PASS |
+| S2 整仓库范围 + 合法卡与路径 | 请求 2、`ready` + `passed`、modules 1、steps 1 | 3/3 PASS |
+| S3 同范围但 `keySymbols: []` | 仍 `gate-failed`/`failed`、`structure=failed`、不标 degraded、消息带候选计数 | 2/3 PASS |
+
+**由唯一 FAIL 定位的既有缺陷（非 R13 引入）**：`gateFailureText` 在 `messages.length > 1` 时对每条消息 `slice(0, 160)`。真实故障恰是 cards + path 两批同时挂，首条消息 = 批次标签 + 「未通过语义门禁：」+ R10 的字段级原因（含「收到字段：…」近 100 字符）+ R11 的「本批提示词含 1 个候选符号」→ 句尾整段被吃掉，而这正是用户分流「符号提取缺口 vs 模型输出质量」需要的数字。
+
+**修复**：`orchestrator.ts` 新增内部 `clip(text, max)`（`<= max` 原样返回，否则头部 `max-61` + `…` + 原文末 60 字符），`gateFailureText` 首/末两条改走 `clip(…, 160)`；`failureReason` 的 420 总预算与其它 160 处不变。修复后 S3 实测输出 `…（收到字段：id/name/tag…ls/entry/keySymbols/fixture）；返回的知识卡缺少模块 core（本批提示词含 1 个候选符号）`，12/12 PASS。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`（+6/−1）、`TASKS.md`（新增 `#### V0.5C-G1R14`）、`docs/HANDOFF.md`（头部说明与最后更新行、§1、§6、§7、§8.74、§10 第 5 项 (i)、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**未做的事**：未改 R13 的边界判定与 `recordBoundary`、未改 `planner.ts` 提示词文本、`gates.ts`/`provider.ts` 校验与请求逻辑、`packages/repository` 契约、`packages/schema`/`SCHEMA_VERSION`、UI 组件、预算默认值、依赖与锁文件；未新增 `scripts/verify` 条目；未触发 QCA；未读取 `pipeline/.env`；未做浏览器实测。
+
+**验证状态**：离线 harness 只证明代码路径形状，**不构成 C-G1 验收**。待用户在浏览器以「指定模块 · `shadow_memory.__main__`」复跑，确认芯片 `ready（降级）`、`gate.structure=degraded`、无红色 `bad_request` 行、请求数不含被跳过的两批、结束提示含「能力边界：1 个模块…」，且地图走结构模式；若仍出现门禁失败，错误行末段应带「本批提示词含 N 个候选符号」。C-G1 仍未验收。
