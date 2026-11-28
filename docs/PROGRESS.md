@@ -1936,3 +1936,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证边界**：执行方未运行编译/测试/浏览器/provider/QCA/平台；验收待用户。未改 schema/SCHEMA_VERSION/既有 pack/call-graph/functions/.env/依赖/构建配置。
 
 **下一步**：1R 已独立 commit，停下待 CN 只读复核并交付完整 V0.5C-batch4-2 用户脚本。不继续 provider/缓存/六态编排/检查点/原子发布/第二批 5/C2+。
+
+## 138. V0.5C · C-G1/G2-1R CN 只读复核未通过与 1RR 定点返修准备（2026-11-28，Qoder CN，纯文档轮）
+
+**复核对象**：commit `9527b5f`，仅含 `demoGate.ts`、`types.ts`、`derive/metrics.ts`、`derive/buildScene.ts` 与 HANDOFF/PROGRESS。`git diff --check` 无输出；冻结 schema/SCHEMA_VERSION、既有 pack、call-graph、functions、`.env`、依赖与构建配置零改动；`.RepoPilot.qoder.site` 仍为既有未跟踪文件，不纳入提交。
+
+**已确认成立**：候选序列 metrics、tier/camera/duration/capabilities 重算、focus/flow/expand 结构关联、mechanism 源码语义匹配、action↔panel 双向配对、动作上限六类主路径存在。该结论来自只读源码与提交范围核对，不是用户验收。
+
+**残留阻断（1RR 范围）**：
+1. narration 最终分支静默删除 expand 与 events；若 duration 等字段按删除后的 focus-only 计算，候选可仍返回 ready。必须在净化前执行最终 tier 的动作/面板白名单，任何删除均发 issue；合法 focus-only narration 保持 ready。
+2. flow.payloadLabel 未比较候选原值即被规范文案覆盖，必须对实际规范化发 issue。
+3. focus.neighbors 排序比较放过错误顺序；relationEdgeIds 重复被静默去重；非字符串邻居成员被静默过滤。必须按 relationEdgeIds 精确顺序派生 neighbors，并对重复、非法成员、顺序/闭集错误发 issue。
+4. invoke/stateDelta/branch 的 `at.where`/`init.where`/`update.where` 被派生值替换，面板按动作顺序静默重排；候选 evidence where 与面板顺序不一致必须发 issue。
+
+**结论**：`9527b5f` 尚未达到可交付用户脚本的标准，先派 C-G1/G2-1RR，仅修上述残留，不扩大范围、不改变六类主路径正确行为、保留同模块 flow 自环。CN 复核可接受前不交付 `V0.5C-batch4-2`。
+
+**同步文件**：HANDOFF 顶部、§1、§6、§8、§8.55、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。CN 未改业务代码、未运行编译/测试/浏览器/provider/QCA/平台，未消耗 credits。provider/缓存/六态/检查点/原子发布/第二批 5/C2+ 均未派发。
