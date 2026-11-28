@@ -133,9 +133,18 @@ function flowEvidence(
   from: string,
   to: string,
   direction: 'in' | 'out',
+  preferredLabel: unknown,
+  rawPanel: unknown[],
 ): { evidence: DemoEvidence; edge: DepEdge } | undefined {
   const moduleFiles = sets.filesOf.get(moduleId)
   if (!moduleFiles) return undefined
+  const structureCitations = new Set<string>()
+  for (const row of rawPanel) {
+    if (isObject(row) && row.kind === 'structure' && isObject(row.evidence) && isCitationShape(row.evidence.cite)) {
+      structureCitations.add(citationKey(row.evidence.cite))
+    }
+  }
+  const matches: { evidence: DemoEvidence; edge: DepEdge; label: string; citation: string }[] = []
   for (const edge of pack.depEdges) {
     if (direction === 'out') {
       if (!moduleFiles.has(edge.from) || !sets.filesOf.get(to)?.has(edge.to)) continue
@@ -143,9 +152,16 @@ function flowEvidence(
       if (!moduleFiles.has(edge.to) || !sets.filesOf.get(from)?.has(edge.from)) continue
     }
     const evidence = dependencyEvidence(pack, sets.reader, edge)
-    if (evidence) return { evidence, edge }
+    if (!evidence) continue
+    const label = direction === 'out'
+      ? `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实`
+      : `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实`
+    matches.push({ evidence, edge, label, citation: citationKey(evidence.cite) })
   }
-  return undefined
+  return matches.find((match) => match.label === preferredLabel && structureCitations.has(match.citation))
+    ?? matches.find((match) => match.label === preferredLabel)
+    ?? matches.find((match) => structureCitations.has(match.citation))
+    ?? matches[0]
 }
 
 interface StepOutcome {
@@ -274,7 +290,7 @@ function sanitizeStep(
         note('action_limit_exceeded', aat, `incoming flow 超过 ${LIMIT_IN_FLOW}，已裁剪`)
         continue
       }
-      const matched = flowEvidence(pack, sets, moduleId, from as string, to as string, direction as 'in' | 'out')
+      const matched = flowEvidence(pack, sets, moduleId, from as string, to as string, direction as 'in' | 'out', rawAction.payloadLabel, raw.panel)
       if (!matched) {
         note('action_evidence_invalid', aat, 'flow 无真实 depEdge 源码证据，已删除')
         continue
@@ -314,8 +330,9 @@ function sanitizeStep(
         const callerKey = symbolKey(caller)
         const calleeKey = symbolKey(callee)
         const atKey = citationKey(at.cite)
-        matched = derivedInvokes.find((d) => symbolKey(d.caller) === callerKey
+        const semanticMatches = derivedInvokes.filter((d) => symbolKey(d.caller) === callerKey
           && symbolKey(d.callee) === calleeKey && citationKey(d.at.cite) === atKey)
+        matched = semanticMatches.find((d) => d.at.where === at.where) ?? semanticMatches[0]
       }
       if (!matched) {
         note('action_evidence_invalid', aat, 'invoke 与源码派生调用不精确匹配，已删除')
@@ -345,8 +362,9 @@ function sanitizeStep(
         const to = rawAction.to
         const initKey = citationKey(init.cite)
         const updateKey = citationKey(update.cite)
-        matched = derivedStates.find((d) => d.symbol === symbol && d.from === from && d.to === to
+        const semanticMatches = derivedStates.filter((d) => d.symbol === symbol && d.from === from && d.to === to
           && citationKey(d.init.cite) === initKey && citationKey(d.update.cite) === updateKey)
+        matched = semanticMatches.find((d) => d.init.where === init.where && d.update.where === update.where) ?? semanticMatches[0]
       }
       if (!matched) {
         note('action_evidence_invalid', aat, 'stateDelta 与源码派生赋值不精确匹配，已删除')
@@ -377,7 +395,8 @@ function sanitizeStep(
       let matched: Extract<DemoAction, { kind: 'branch' }> | undefined
       if (armsOk && isObject(at) && isCitationShape(at.cite)) {
         const atKey = citationKey(at.cite)
-        matched = derivedBranches.find((d) => citationKey(d.at.cite) === atKey)
+        const semanticMatches = derivedBranches.filter((d) => citationKey(d.at.cite) === atKey)
+        matched = semanticMatches.find((d) => d.at.where === at.where) ?? semanticMatches[0]
       }
       if (!matched) {
         note('action_evidence_invalid', aat, 'branch 非真实条件行或 arms 为空，已删除')

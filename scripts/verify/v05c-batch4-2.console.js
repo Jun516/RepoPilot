@@ -1,7 +1,8 @@
 ;(async () => {
-  const [{ validateDemoCandidate }, { buildScene }] = await Promise.all([
+  const [{ validateDemoCandidate }, { buildScene }, { detectCapabilities }] = await Promise.all([
     import('/src/lib/generation/demoGate.ts'),
     import('/src/lib/demo/derive/buildScene.ts'),
+    import('/src/lib/demo/derive/capabilities.ts'),
   ])
 
   const repos = ['zustand', 'httpie', 'fastify', 'preact']
@@ -84,13 +85,26 @@
     }
     throw new Error(`No step with ${minimum} non-metrics rows`)
   }
-  const findNarration = () => {
-    for (const repo of repos) {
-      for (const step of candidates[repo].scene.steps) {
-        if (step.tier === 'narration') return { repo, pack: packs[repo], candidate: candidates[repo], step }
-      }
+  const narrationCandidate = () => {
+    const pack = packs.zustand
+    const source = candidates.zustand.scene.steps[0]
+    const focus = clone(source.actions.find((item) => item.kind === 'focus'))
+    const step = {
+      id: source.id,
+      moduleId: source.moduleId,
+      title: '合成 narration 负例基线',
+      tier: 'narration',
+      actions: [focus],
+      panel: clone(source.panel.filter((row) => row.kind === 'metrics' || row.kind === 'evidenceOnly'))
+        .map((row) => row.kind === 'evidenceOnly' ? { ...row, text: '合成 narration 负例基线' } : row),
+      camera: { focusModuleIds: [source.moduleId, ...focus.neighbors], zoom: 1 },
+      durationMs: 1600 + 420,
     }
-    throw new Error('No narration step found')
+    const scene = { repoCommit: pack.repo.commit, steps: [step], capabilities: [] }
+    scene.capabilities = detectCapabilities(pack, scene.steps)
+    const candidate = candidateFor(pack, scene)
+    expectReady(candidate, pack)
+    return { candidate, pack, step }
   }
   const firstCitation = (pack) => {
     for (const step of pack.learningPath?.steps ?? []) {
@@ -305,7 +319,7 @@
     assert(result.scene.steps.find((item) => item.id === step.id).actions.filter((item) => item.kind === 'branch').length <= 1, 'branch limit not enforced')
   })
   run('narration: events removed with issue', () => {
-    const { candidate, pack, step } = findNarration()
+    const { candidate, pack, step } = narrationCandidate()
     const changed = clone(candidate)
     const target = changed.scene.steps.find((item) => item.id === step.id)
     const cite = firstCitation(pack)
@@ -315,7 +329,7 @@
     assert(result.scene.steps.find((item) => item.id === step.id).panel.every((row) => row.kind !== 'events'), 'narration events were not removed')
   })
   run('narration: expand removed with issue', () => {
-    const { candidate, pack, step } = findNarration()
+    const { candidate, pack, step } = narrationCandidate()
     const changed = clone(candidate)
     const target = changed.scene.steps.find((item) => item.id === step.id)
     const { action, row } = validExpand(pack, target)

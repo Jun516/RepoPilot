@@ -1976,3 +1976,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **覆盖范围**：四仓 ready、确定性、输入不变；provenance 与版本负例；候选步骤重排 metrics；幽灵模块/边、flow 方向、跨模块 expand；invoke/stateDelta/branch 源码语义；动作面板配对与孤儿行；out/in flow、invoke、stateDelta、branch、expand 累计上限；narration events/expand 删除；payloadLabel、focus 邻居顺序/重复边、机制证据 where、面板顺序规范化；坏 evidenceOnly 路径。
 
 **执行状态**：CN 未运行该脚本、编译、测试或浏览器；等待用户执行并回传 `__V05C_BATCH4_2__` 汇总与截图。脚本失败不等于产品失败，须先区分脚本 fatal/空结果与真实断言失败。
+
+## 141. V0.5C · C-G1/G2-1RR 首轮验收 40/46 与 1RR2 定点修复（2026-11-28，Qoder CN）
+
+**用户实测结果**：`V0.5C-batch4-2` 共 46 项，`passedCount:40`、`passed:false`。四个 `buildScene candidate is ready` 均 degraded，出现 flow payloadLabel/structure 配对、invoke.where、duration 重算等 issue；两项 narration 负例报 `No narration step found`。其余 40 项通过，覆盖确定性、输入不变、provenance/版本、metrics、结构、语义、动作面板配对、上限、payloadLabel、focus、where、面板顺序与坏引用负例。
+
+**四仓正例根因**：
+1. `flowEvidence` 此前返回第一个满足模块端点的 depEdge；`buildScene` 的 payloadLabel 与 structure 证据来自候选实际 edge。多个 depEdge 端点相同时，门禁会选错并规范化掉正确候选。
+2. `deriveCalls` 的证据 where 含 `match.index`；同一行多次相同调用可共享 citation 但 where 不同。门禁此前只按 caller/callee/citation 取首项，可能选错 invoke 证据。
+
+**1RR2 修改文件**：`web/src/lib/generation/demoGate.ts`、`scripts/verify/v05c-batch4-2.console.js`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。
+
+**修复内容**：flow 优先选择同时匹配候选 payloadLabel 与 structure citation 的 depEdge，再按 label、citation、首项依次回退；invoke 改为精确 `at.where` 优先、同 caller/callee/citation 语义候选回退；stateDelta 的 init/update where 与 branch.at.where 采用同一两阶段规则。narration 负例改为从合法步骤合成 focus-only narration，同步 tier/duration/capabilities 并先断言 ready，再注入 events/expand。未新增 issue code，未改 1R/1RR 主路径、同模块 flow 自环、冻结 schema 或既有工件。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR2 待用户重跑完整 `V0.5C-batch4-2`。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。真实 AI 输出、provider/缓存/六态/检查点/原子发布仍未实现或验收。
+
+**同步文件**：HANDOFF 顶部、§1、§6、§7、§8、§8.57、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。
