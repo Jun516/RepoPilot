@@ -888,7 +888,7 @@ Commit 顺序与标题：
 
 #### V0.5C-G1 · BYOK 语义层生成器
 
-- **交付状态（2026-11-28）**：功能实现已交付、验收待用户。已覆盖独立语义工件、按范围/单功能生成、请求前预算检查、取消/有限重试、真实 usage 与独立缓存，缓存命中重过门禁、批次原子应用、失败重生成保留旧 ready 且不误报本轮完成，以及地图/演示/挑战/进度/语义 Agent 的消费接线；C-G2 的逐批检查点、刷新恢复与完整六态管理不在本轮完成范围。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，不得将实现交付记为验收通过。收口证据见 `docs/HANDOFF.md` §8.66、`docs/PROGRESS.md` §164–§165。C-G1R1 已修复语义存储模块 `createIndex` 参数语法错误；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复 `store.ts` 启动白屏；C-G1R3 已删除 `analysisArtifactToLearningRepositoryView` 末尾 `parse({ ... })` 的多余右括号，修复 Vite/esbuild 模块转换阻断；C-G1R4 已在预置 pack 适配中以 `edge.to` 补规范化 `specifier`，修复 Zod 依赖边校验失败且不冒充原始导入字符串；C-G1R5 已修复生成器漏传供应商错误与本地异常过度封装，页面显示稳定错误码和有界消息（PROGRESS §166–§170）；C-G1R6 已修复 `validateLearningPath` 遗漏 `issues` 声明导致生成在第二批附近失败的问题（PROGRESS §172），用户刷新后重试并继续验收；C-G1R6 复验结果：`issues is not defined` 已消失，但仍有两个独立阻断，CN 只读诊断与 C-G1R7 派发词见本节末「V0.5C-G1R7」。
+- **交付状态（2026-11-28）**：功能实现已交付、验收待用户。已覆盖独立语义工件、按范围/单功能生成、请求前预算检查、取消/有限重试、真实 usage 与独立缓存，缓存命中重过门禁、批次原子应用、失败重生成保留旧 ready 且不误报本轮完成，以及地图/演示/挑战/进度/语义 Agent 的消费接线；C-G2 的逐批检查点、刷新恢复与完整六态管理不在本轮完成范围。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，不得将实现交付记为验收通过。收口证据见 `docs/HANDOFF.md` §8.66、`docs/PROGRESS.md` §164–§165。C-G1R1 已修复语义存储模块 `createIndex` 参数语法错误；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复 `store.ts` 启动白屏；C-G1R3 已删除 `analysisArtifactToLearningRepositoryView` 末尾 `parse({ ... })` 的多余右括号，修复 Vite/esbuild 模块转换阻断；C-G1R4 已在预置 pack 适配中以 `edge.to` 补规范化 `specifier`，修复 Zod 依赖边校验失败且不冒充原始导入字符串；C-G1R5 已修复生成器漏传供应商错误与本地异常过度封装，页面显示稳定错误码和有界消息（PROGRESS §166–§170）；C-G1R6 已修复 `validateLearningPath` 遗漏 `issues` 声明导致生成在第二批附近失败的问题（PROGRESS §172），用户刷新后重试并继续验收；C-G1R6 复验结果：`issues is not defined` 已消失，但仍有两个独立阻断，CN 只读诊断与 C-G1R7 派发词见本节末「V0.5C-G1R7」。C-G1R7 已按诊断落地（门禁失败原因透传、供应商截断可区分并补记 usage、学习路径证据口径对齐提示词），并按用户 2026-11-28 裁定追加 R7.4「学习路径保留合格步骤 + `gate.structure` 标记 `degraded`」（PROGRESS §174–§175）。
 
 - **目标**：用用户自带 OpenAI 兼容 API，为已有结构工件生成与四个预置仓库同类的语义层和可被现有 2.5D 引擎消费的结构化机制演示。
 - **建议落点**：`packages/repository` 增加 `SemanticLayerArtifact`；`web/src/lib/generation/`；复用 `web/src/lib/agent/` 的 provider/config/错误映射，不复制 Key 管理。
@@ -911,7 +911,7 @@ Commit 顺序与标题：
 
 #### V0.5C-G1R7 · 语义门禁失败可诊断化与学习路径证据口径（2026-11-28 CN 诊断并直接实现，验收待用户）
 
-- **交付状态（2026-11-28）**：R7.1/R7.2/R7.3 已实现，未运行编译/测试/浏览器/真实 provider。按用户 2026-11-28 裁定（已写入 `AGENTS.md` 分工节）：除 V0.5A/V0.5B 仍门控外，本地实现类工作由本会话直接完成，不再写派发词转交执行方。
+- **交付状态（2026-11-28）**：R7.1/R7.2/R7.3/R7.4 已实现，未运行编译/测试/浏览器/真实 provider。按用户 2026-11-28 裁定（已写入 `AGENTS.md` 分工节）：除 V0.5A/V0.5B 仍门控外，本地实现类工作由本会话直接完成，不再写派发词转交执行方。
 
 - **用户证据**：maplemem `abf3625` 刷新重试后，`issues is not defined` 已消失；页面进入 `生成进度 · paused-budget`，`等待下一批请求 · 14/92 批`，`请求 19`、耗时 141.1 秒、供应商输入 61,611 / 输出 37,771 / 总计 99,382，`停止原因：output-token-limit`，红色错误行 `bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁。`，当前语义工件三功能仍 `failed`。
 - **CN 只读诊断（两个互相独立的阻断）**：
@@ -921,9 +921,9 @@ Commit 顺序与标题：
   - **R7.1 门禁原因透传**：`orchestrator.ts` 新增按批次重置的 `batchIssues` 与 `report()`，discover/cards/path/demo/challenges 的门禁明细同时进 `featureIssues`（判定用）与批次明细（展示用）；原先静默 `return false` 的四处（模块范围缺失、知识卡缺该模块、学习路径步骤不属于该模块、演示步骤不属于该模块）现在都带具体文字。失败消息为 `${batch.label}未通过语义门禁：${前 2 条明细}`（截断 200 字符），并写入既有 `featureState(..., 'gate-failed', reason)`；discover 的结构门禁消息同样带明细。`GenerationView.tsx:195` 既有 `code · message` 行直接显示，未改 UI 结构、未新增工件字段、未改 `packages/repository` 契约。
   - **R7.2 截断可区分**：`provider.ts` 读取 `result.finishReason === 'length'`，以新增的 `truncated` 标记返回而不是塞进 error，保持「provider 真错误停跑」原口径；真实 usage 赋值移到截断/空返回判定之前，使被截断的请求也记到供应商实际 token（此前该路径 usage 全为 null，等于漏记账）。`orchestrator.ts` 普通批次遇 `truncated` 记 `gate-failed` 并继续下一批，discover 批次遇 `truncated` 停跑（模块范围不可用时继续无意义）。截断候选不写 AI 缓存。
   - **R7.3 证据口径对齐提示词**：`validateLearningPath` 新增 `scopes: SemanticModuleScope[]` 参数，有效证据文件集合改为 `scope.filePaths ∪ card.entry.path ∪ card.keySymbols[].path`——只放宽到提示词早已交给模型的事实，不引入新来源；`citationIssues` 的文件存在、版本一致、行号越界与 `checkCitation` 逐条保留。证据被清空时的消息由笼统的「没有模块范围内的有效源码证据」改为区分「证据文件不在模块范围内：path」「该条引用的具体校验失败原因」「没有给出源码证据」；「模块或步骤 id 未知/重复」拆成「步骤 id 重复」与「该模块知识卡未通过门禁：id」。`planner.ts` 的 path 提示词补一句只允许引用 `MODULE.filePaths` 中的路径。
+  - **R7.4 学习路径保留合格步骤并标记降级（2026-11-28 用户裁定后实现）**：`path` 批次不再因个别步骤不合格整批作废——`orchestrator.ts` 把通过 `validateLearningPath` 且属于该模块的步骤照常 `mergeById` 合并进 `artifact.learningPath`，被剔除步骤只计入新增的 `pathDegradations`（不进 `featureIssues`，因此不再阻断 `knowledge-card` 的 `ready` 判定）；只有该模块**一步都不合格**时才沿用 R7.1 的明细消息判为门禁失败。降级落点：`pathDegradations` 前 3 条写入既有 `features['knowledge-card'].reason`（不新增工件字段），`gate.structure` 由 `passed` 改为 `degraded`——`packages/repository` 的 `SemanticLayerArtifactSchema.gate.structure` 枚举由三项扩为 `passed/degraded/failed/not-run`，与既有 `gate.demo` 的 `degraded` 对齐，属向后兼容的加法扩展，旧工件的 `passed` 仍可解析。UI：`GenerationView.tsx` 知识卡芯片显示「…：ready（降级）」并带 `title` 明细，运行结束 notice 把降级说明与既有预算暂停提示并列。知识卡与挑战的零容忍口径不变，`citationIssues`/`checkCitation` 未放宽任何一条。
 - **副作用（须告知用户）**：path 批次提示词文本变化会改变该批 cacheKey，**旧的学习路径 AI 缓存不再命中**，重跑会重新请求这些批次；知识卡/演示/挑战的缓存不受影响。
-- **需用户裁定后才做（不在本派发内）**：是否把 `path` 批次改成「保留通过校验的步骤、剔除项记为 degraded」而不是整批失败——现口径与机制演示的 `degraded` 处理不一致，改门禁严格度属于验收口径变更，须用户点头。
-- **验收清单（全部由用户执行）**：① 刷新后把「输出 token 上限」调到 ≥ 360,000、「最大请求数」调到 ≥ 100，或改用「指定模块」范围再生成；② 页面错误行出现具体门禁原因文字而非只有批次名；③ 若出现「被供应商按该批输出上限 … 截断」，说明该批确实被 3,000 token 卡住，可只对该模块缩小范围重跑；仍失败则把错误行与「当前语义工件」三功能状态截图回传判读；④ 生成成功时确认知识卡、学习路径、演示、挑战四视图消费同一工件，引用可跳转；⑤ 确认截断场景显示截断提示且该批未进缓存。执行方与 CN 均不运行编译/测试/浏览器/真实 provider/QCA。
+- **验收清单（全部由用户执行）**：① 刷新后把「输出 token 上限」调到 ≥ 360,000、「最大请求数」调到 ≥ 100，或改用「指定模块」范围再生成；② 页面错误行出现具体门禁原因文字而非只有批次名；③ 若出现「被供应商按该批输出上限 … 截断」，说明该批确实被 3,000 token 卡住，可只对该模块缩小范围重跑；仍失败则把错误行与「当前语义工件」三功能状态截图回传判读；④ 生成成功时确认知识卡、学习路径、演示、挑战四视图消费同一工件，引用可跳转；⑤ 确认截断场景显示截断提示且该批未进缓存；⑥ 部分学习路径步骤被剔除时，确认芯片出现「ready（降级）」、`gate.structure` 为 `degraded`、学习路径视图只展示合格步骤且每步仍可跳转，且不再因个别步骤把整功能判 `failed`。执行方与 CN 均不运行编译/测试/浏览器/真实 provider/QCA。
 
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 

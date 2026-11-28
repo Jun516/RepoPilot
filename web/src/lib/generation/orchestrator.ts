@@ -123,6 +123,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const pathModuleIds = new Set<string>()
   const challengeModuleIds = new Set<string>()
   const demoModuleIds = new Set<string>()
+  const pathDegradations: string[] = []
   const featureIssues = new Map<SemanticFeature, string[]>(options.features.map((feature) => [feature, []]))
   const emit = (status: GenerationProgress['status'], label: string | null, message?: string) => {
     options.onProgress?.({
@@ -162,9 +163,16 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         artifact.learningPath = previousArtifact.learningPath
         artifact.featureProvenance['knowledge-card'] = previousArtifact.featureProvenance['knowledge-card']
       }
-      featureState(artifact, 'knowledge-card', ready ? 'ready' : stopReason ? 'failed' : 'gate-failed', ready ? undefined : '模块卡或学习路径未完整通过门禁')
-      if (ready) artifact.gate.structure = 'passed'
-      else artifact.gate.structure = 'failed'
+      const pathDegraded = complete && pathDegradations.length > 0
+      featureState(
+        artifact,
+        'knowledge-card',
+        ready ? 'ready' : stopReason ? 'failed' : 'gate-failed',
+        ready
+          ? pathDegraded ? `学习路径已降级：${pathDegradations.slice(0, 3).join('；')}` : undefined
+          : '模块卡或学习路径未完整通过门禁',
+      )
+      artifact.gate.structure = ready ? (pathDegraded ? 'degraded' : 'passed') : 'failed'
     }
     if (options.features.includes('mechanism-demo')) {
       const complete = artifact.moduleScopes.length > 0 && allHave(demoModuleIds, 'mechanism-demo', true)
@@ -258,11 +266,16 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     }
     if (batch.kind === 'path') {
       const result = validateLearningPath(value, options.analysis, artifact.modules, artifact.moduleScopes, artifact.graph)
-      report(result.issues)
-      if (!result.path) return false
-      const steps = result.path.steps.filter((step) => step.moduleId === scope.id)
-      if (steps.length === 0) report([`返回的步骤都不属于模块 ${scope.id}`])
-      if (steps.length === 0 || result.issues.length > 0) return false
+      const steps = result.path?.steps.filter((step) => step.moduleId === scope.id) ?? []
+      if (steps.length === 0) {
+        report(result.issues.length > 0 ? result.issues : [`返回的步骤都不属于模块 ${scope.id}`])
+        return false
+      }
+      if (result.issues.length > 0) {
+        const texts = result.issues.map((issue) => `${issue.where}: ${issue.message}`)
+        batchIssues.push(...texts)
+        pathDegradations.push(`${scope.name}：保留 ${steps.length} 步，剔除 ${result.issues.length} 步（${texts[0]!.slice(0, 120)}）`)
+      }
       artifact.learningPath = { steps: mergeById(artifact.learningPath?.steps ?? [], steps) }
       steps.forEach((step) => pathModuleIds.add(step.moduleId))
       return true

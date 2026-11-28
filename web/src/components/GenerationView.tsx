@@ -121,7 +121,13 @@ export function GenerationView() {
       onProgress: setProgress,
     })
     if (!run.signal.aborted) applySemanticLayer(result.artifact)
-    setNotice(result.error?.message ?? (result.artifact.generation.status === 'paused-budget' ? '已达到预算边界，未继续发起请求。' : null))
+    const degradeNote = result.artifact.gate.structure === 'degraded'
+      ? result.artifact.features['knowledge-card'].reason ?? '学习路径部分步骤未通过门禁，已保留合格步骤并标记降级。'
+      : null
+    setNotice(result.error?.message ?? ([
+      result.artifact.generation.status === 'paused-budget' ? '已达到预算边界，未继续发起请求。' : null,
+      degradeNote,
+    ].filter(Boolean).join(' ') || null))
     controller.current = null
   }
 
@@ -194,7 +200,7 @@ export function GenerationView() {
         {progress.usage.stopReason && <p>停止原因：{progress.usage.stopReason}</p>}
         {progress.error && <p className="agent-field-error">{progress.error.code} · {progress.error.message}</p>}
       </section>}
-      {semanticLayer && <section className="generation-card"><h2>当前语义工件</h2><p>模型 {semanticLayer.provenance.model} · 服务商 {semanticLayer.provenance.providerHost} · 生成于 {semanticLayer.provenance.generatedAt}</p><div className="generation-features">{(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <span className="generation-feature-state" key={feature}>{FEATURE_LABELS[feature]}：{semanticLayer.features[feature].state}</span>)}</div></section>}
+      {semanticLayer && <section className="generation-card"><h2>当前语义工件</h2><p>模型 {semanticLayer.provenance.model} · 服务商 {semanticLayer.provenance.providerHost} · 生成于 {semanticLayer.provenance.generatedAt}</p><div className="generation-features">{(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <span className="generation-feature-state" key={feature} title={semanticLayer.features[feature].reason}>{FEATURE_LABELS[feature]}：{semanticLayer.features[feature].state}{feature === 'knowledge-card' && semanticLayer.gate.structure === 'degraded' ? '（降级）' : ''}</span>)}</div></section>}
     </div>
   )
 }

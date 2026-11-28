@@ -2359,3 +2359,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`provider.ts`、`gates.ts`、`planner.ts`、`TASKS.md`、`AGENTS.md`（分工节）、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改冻结 `packages/schema`/`SCHEMA_VERSION`、预算默认值（`types.ts:103`–`105` 保持 40,000/24）、依赖、数据库或平台资源；未触发 QCA；`pipeline/.env` 未读取；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧复验：① 预算调到输出 ≥ 360,000、请求 ≥ 100（或改指定模块范围）后重试；② 门禁失败时错误行必须出现具体 issue 文字而非只有批次名；③ 若出现「被供应商按该批输出上限 … 截断」则该批确实被 3,000 token 卡住，应缩小范围重跑；④ 成功时确认四视图消费同一工件且引用可跳转。仍未裁定项：`path` 批次是否改为保留有效步骤并记 degraded。C-G1 尚未验收。
+
+## 175. V0.5C · C-G1R8 学习路径保留合格步骤并标记降级（2026-11-28，Qoder CN）
+
+**裁定依据**：用户 2026-11-28 就 §174 遗留的待裁定项给出决定——「学习路径改成保留合格步骤标记降级」。本轮据此把 `path` 批次从「任一步被剔除即整批失败」改为「保留通过门禁的步骤 + 记 `degraded`」，与机制演示既有口径对齐；知识卡与挑战的零容忍不在裁定范围，保持不变。
+
+**orchestrator 路径分支（`web/src/lib/generation/orchestrator.ts:267`–`282`）**：先取 `result.path` 中属于该模块的存活步骤。`steps.length === 0` 仍是硬失败，沿用 R7.1 的明细消息（无 issue 时给「返回的步骤都不属于模块 id」）；有存活步骤时把 `result.issues` 只写进新增的 `pathDegradations` 与 `batchIssues`，**不写 `featureIssues`**，随后照常 `mergeById` 合并 `artifact.learningPath` 并记录 `pathModuleIds`。这一条是本轮的关键：若剔除项继续进 `featureIssues`，`allHave(cardIds, 'knowledge-card', allowIssues=false)`（`:155`–`156`）会把「有剔除」重新判成整功能失败，降级就形同虚设。新增 `const pathDegradations: string[] = []`（`:126`）。
+
+**降级判定与落点（`finish()`，`:166`–`175`）**：`pathDegraded = complete && pathDegradations.length > 0`；`features['knowledge-card'].reason` 在 ready 且降级时写「学习路径已降级：前 3 条明细」，否则沿用原有未完整通过文案；`artifact.gate.structure = ready ? (pathDegraded ? 'degraded' : 'passed') : 'failed'`。中断运行（预算/取消，`complete=false`）不标 degraded，避免把半成品说成已通过门禁；不新增工件字段，明细复用既有 `reason`。
+
+**契约（`packages/repository/src/index.ts:262`）**：`SemanticLayerArtifactSchema.gate.structure` 由 `['passed','failed','not-run']` 扩为 `['passed','degraded','failed','not-run']`，与既有 `gate.demo` 的 `degraded` 一致，属向后兼容的枚举加法——历史工件的 `passed` 照常解析，无需迁移。改动前已确认读取点只有 `orchestrator.ts` 与 `gates.ts`（`GenerationView.tsx` 本轮新增一处只读比较），冻结的 `packages/schema` 与 `SCHEMA_VERSION` 未触碰。
+
+**UI（`web/src/components/GenerationView.tsx`）**：「当前语义工件」知识卡芯片在 `gate.structure === 'degraded'` 时追加「（降级）」并带 `title={features['knowledge-card'].reason}` 明细；运行结束 notice 把降级说明与既有「已达到预算边界」提示并列（二者可同屏出现）。未改 DOM 结构或类名，既有 verify 脚本的选择器不受影响。
+
+**顺手补修一处自身语法风险**：本轮新写的 `setNotice(result.error?.message ?? [...].filter(Boolean).join(' ') || null)` 把 `??` 与 `||` 无括号混用，属 JS 语法错误，会像 R1/R3/R6 一样在用户刷新时才由 Vite/esbuild 暴露；已加括号为 `?? ([...] || null)`。同时 grep 复查了 `web/src/lib/generation/*.ts` 与本页其余 `??`/`||` 组合，仅两处已带括号。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`web/src/components/GenerationView.tsx`、`packages/repository/src/index.ts`、`TASKS.md`、`docs/HANDOFF.md`（§1/§6/§7/§8.67/§9/§10）、`docs/PROGRESS.md`。未改预算默认值（`types.ts:103`–`105` 仍 40,000/24）、提示词、依赖、数据库或平台资源；未触发 QCA；未读取 `pipeline/.env`；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧复验：① 部分学习路径步骤被剔除时，芯片应显示「知识卡与学习路径：ready（降级）」、`gate.structure` 为 `degraded`、`reason` 带明细；② 学习路径视图只展示合格步骤且每步仍可跳转源码；③ 不再因个别步骤把整个 `knowledge-card` 判 `failed`；④ 某模块一步都不合格时该批仍报带明细的门禁失败；⑤ 预算中断时不应出现 degraded。C-G1 仍未验收。

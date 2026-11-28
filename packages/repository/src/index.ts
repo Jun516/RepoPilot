@@ -259,7 +259,7 @@ export const SemanticLayerArtifactSchema = z.object({
     usage: SemanticUsageSchema,
   }),
   gate: z.object({
-    structure: z.enum(['passed', 'failed', 'not-run']),
+    structure: z.enum(['passed', 'degraded', 'failed', 'not-run']),
     citations: z.enum(['passed', 'failed', 'not-run']),
     dependencies: z.enum(['passed', 'failed', 'not-run']),
     challenges: z.enum(['passed', 'failed', 'not-run']),
