@@ -189,7 +189,9 @@ export function validateLearningPath(
     }
     const module = moduleById.get(step.moduleId)
     if (!module) {
-      issues.push({ where, message: `该模块知识卡未通过门禁：${step.moduleId}` })
+      issues.push({ where, message: scopeById.has(step.moduleId)
+        ? `该模块知识卡未通过门禁：${step.moduleId}`
+        : `moduleId 不在模块范围内：${step.moduleId}` })
       return []
     }
     const files = new Set([

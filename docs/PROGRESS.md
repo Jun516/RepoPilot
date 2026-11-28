@@ -2377,3 +2377,23 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`web/src/components/GenerationView.tsx`、`packages/repository/src/index.ts`、`TASKS.md`、`docs/HANDOFF.md`（§1/§6/§7/§8.67/§9/§10）、`docs/PROGRESS.md`。未改预算默认值（`types.ts:103`–`105` 仍 40,000/24）、提示词、依赖、数据库或平台资源；未触发 QCA；未读取 `pipeline/.env`；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧复验：① 部分学习路径步骤被剔除时，芯片应显示「知识卡与学习路径：ready（降级）」、`gate.structure` 为 `degraded`、`reason` 带明细；② 学习路径视图只展示合格步骤且每步仍可跳转源码；③ 不再因个别步骤把整个 `knowledge-card` 判 `failed`；④ 某模块一步都不合格时该批仍报带明细的门禁失败；⑤ 预算中断时不应出现 degraded。C-G1 仍未验收。
+
+## 176. V0.5C · C-G1R9 门禁失败原因聚合与「慢/agent 循环」判读（2026-11-28，Qoder CN）
+
+**用户证据**：maplemem 复跑停在 `paused-budget · 26/92 批`，`请求 19`、耗时 175.0 秒、供应商输出 37,052、`停止原因：output-token-limit`，错误行首次带上明细 `组织学习路径 · shadow_memory.__main__未通过语义门禁：learningPath.steps[0]: 该模块知识卡未通过门禁：shadow-memory-main；learningPath.steps[1]: …`，三功能仍 `failed`；页面预算显示最大请求数 24、输入/总上限 1,000,000，估算「待请求 66 批 / 缓存命中 26 批 / 本地估算输出 295,000」。用户问「为什么会这样，生成进度很慢，是 agent 循环设置有问题吗」。
+
+**判读一：不是 agent 循环问题**。语义生成路径里没有工具循环——`web/src/lib/generation/provider.ts` 每批一次 `generateText`（`maxRetries: 0`，重试由 orchestrator 外层控制），`orchestrator.ts:324` 的 for 循环逐批 `await` 串行执行。19 请求 / 175 秒 ≈ 9.2 秒/请求，是 deepseek-flash 的正常延迟，maplemem 整仓库 92 批推算 10–15 分钟。V0.3A 问答侧的 `ToolLoopAgent` 与这条路径无关。并发化可提速，但会改变预算记账、缓存写入与「失败继续其他功能」的时序语义，属范围变更，须用户裁定后才做，本轮不动。
+
+**判读二：暂停仍是预算边界，且默认值未改**。`budgetStop()`（`orchestrator.ts:72`–`84`）用 `providerOutputTokens ?? estimatedOutputTokens` 加下一批估算输出与 `maxOutputTokens` 比较：37,052 + 3,000 = 40,052 > 40,000，故在发送前暂停——页面「输出 token 上限」仍是默认 40,000（用户只放宽输入/总上限），「最大请求数」仍是 24。跑完需输出 ≥ 300,000、请求 ≥ 70。
+
+**判读三：学习路径失败是下游结果**。批次标签取自 `module.name`（`shadow_memory.__main__`），issue 里的 `moduleId` 取自模型返回值（`shadow-memory-main`），两者格式差异不构成 id 出错的证据；真实含义是 `artifact.modules` 中没有该模块的知识卡，即**知识卡批次先失败**，路径步骤因此全部被剔除，按 R7.4 属硬失败。而知识卡为什么失败看不到，是因为 `error` 与 `features[feature].reason` 都只保留最后一次赋值，被后一批覆盖。
+
+**实现（`web/src/lib/generation/orchestrator.ts`）**：新增 `gateFailures: Map<SemanticFeature, string[]>`、`gateFailureText(feature)`（1 批时原样返回，多批时「N 批未通过语义门禁：首条明细；最近一批：末条明细」，各截 160 字符）与 `recordGateFailure(feature, message)`（累积 + 设置 `error` + 写 `featureState(..., 'gate-failed', reason)`）。普通批次的门禁失败与供应商截断两处改走 `recordGateFailure`；`finish()` 新增 `failureReason(feature, summary)`，功能未 ready 时把聚合明细追加进知识卡/机制演示/挑战各自的 `reason`（总长 420 上限），页面芯片 `title` 因此可显示知识卡批次的真实失败原因。discover 分支保持「停跑 + 单条消息」语义不变。
+
+**实现（`web/src/lib/generation/gates.ts`）**：`validateLearningPath` 用 `scopeById.has(step.moduleId)` 把消息拆成「该模块知识卡未通过门禁：id」与「moduleId 不在模块范围内：id」，模型自造 id 与卡片失败不再共用一句话。
+
+**成本与缓存**：失败批次不写 AI 缓存（仅 `applied` 时 `putGenerationBatch`），重跑该模块知识卡批会产生一次真实请求；本轮**未改任何批次提示词文本**，26 个已缓存批次继续命中，不像 R7.3 那样额外造成缓存失效。建议先用「指定模块」只跑 `shadow_memory.__main__`（约 4 批）定位知识卡根因。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`web/src/lib/generation/gates.ts`、`TASKS.md`（新增 V0.5C-G1R9 小节）、`docs/HANDOFF.md`（§1/§6/§7/§8.68/§9/§10/§11）、`docs/PROGRESS.md`。未改 `packages/schema`/`SCHEMA_VERSION`、`packages/repository` 契约、预算默认值（`types.ts:103`–`105` 仍 40,000/24）、依赖、数据库或平台资源；未触发 QCA；未读取 `pipeline/.env`；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户侧复验：① 用「指定模块」范围只跑 `shadow_memory.__main__`，确认错误行/芯片 `title` 同时给出知识卡批次的具体原因（截断 / keySymbols 无真实符号 / 引用越界等）并回传该文字；② 整仓库复跑前把输出上限调到 ≥ 300,000、最大请求数 ≥ 70；③ 确认成功批次不再被前一批旧消息误标为失败。C-G1 仍未验收。

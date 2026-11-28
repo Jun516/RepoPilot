@@ -125,6 +125,19 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const demoModuleIds = new Set<string>()
   const pathDegradations: string[] = []
   const featureIssues = new Map<SemanticFeature, string[]>(options.features.map((feature) => [feature, []]))
+  const gateFailures = new Map<SemanticFeature, string[]>()
+  const gateFailureText = (feature: SemanticFeature) => {
+    const messages = gateFailures.get(feature) ?? []
+    if (messages.length === 0) return ''
+    if (messages.length === 1) return messages[0]!
+    return `${messages.length} 批未通过语义门禁：${messages[0]!.slice(0, 160)}；最近一批：${messages[messages.length - 1]!.slice(0, 160)}`
+  }
+  const recordGateFailure = (feature: SemanticFeature, message: string) => {
+    gateFailures.set(feature, [...(gateFailures.get(feature) ?? []), message])
+    const reason = gateFailureText(feature)
+    error = { code: 'bad_request', message: reason }
+    featureState(artifact, feature, 'gate-failed', reason)
+  }
   const emit = (status: GenerationProgress['status'], label: string | null, message?: string) => {
     options.onProgress?.({
       status, completedBatches, totalBatches, currentLabel: label,
@@ -154,6 +167,10 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     const expectedModules = requestedModules(artifact, options.scope)
     const allHave = (ids: Set<string>, feature: SemanticFeature, allowIssues = false) => expectedModules.length > 0 && expectedModules.every((id) => ids.has(id))
       && (allowIssues || (featureIssues.get(feature)?.length ?? 0) === 0)
+    const failureReason = (feature: SemanticFeature, summary: string) => {
+      const detail = gateFailureText(feature)
+      return detail ? `${summary}（${detail}）`.slice(0, 420) : summary
+    }
     if (options.features.includes('knowledge-card')) {
       const complete = artifact.moduleScopes.length > 0 && allHave(cardIds, 'knowledge-card') && expectedModules.every((id) => pathModuleIds.has(id))
       generatedReady.set('knowledge-card', complete)
@@ -170,7 +187,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         ready ? 'ready' : stopReason ? 'failed' : 'gate-failed',
         ready
           ? pathDegraded ? `学习路径已降级：${pathDegradations.slice(0, 3).join('；')}` : undefined
-          : '模块卡或学习路径未完整通过门禁',
+          : failureReason('knowledge-card', '模块卡或学习路径未完整通过门禁'),
       )
       artifact.gate.structure = ready ? (pathDegraded ? 'degraded' : 'passed') : 'failed'
     }
@@ -182,7 +199,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         artifact.demoScenes = previousArtifact.demoScenes
         artifact.featureProvenance['mechanism-demo'] = previousArtifact.featureProvenance['mechanism-demo']
       }
-      featureState(artifact, 'mechanism-demo', ready ? 'ready' : stopReason ? 'failed' : 'gate-failed', ready ? undefined : '机制演示未完整通过动作与证据门禁')
+      featureState(artifact, 'mechanism-demo', ready ? 'ready' : stopReason ? 'failed' : 'gate-failed', ready ? undefined : failureReason('mechanism-demo', '机制演示未完整通过动作与证据门禁'))
       artifact.gate.demo = ready ? (complete && (featureIssues.get('mechanism-demo')?.length ?? 0) > 0 ? 'degraded' : 'passed') : 'failed'
     }
     if (options.features.includes('challenges')) {
@@ -194,7 +211,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         artifact.answerKey = previousArtifact.answerKey
         artifact.featureProvenance.challenges = previousArtifact.featureProvenance.challenges
       }
-      featureState(artifact, 'challenges', ready ? 'ready' : stopReason ? 'failed' : 'gate-failed', ready ? undefined : '挑战未完整通过答案与引用门禁')
+      featureState(artifact, 'challenges', ready ? 'ready' : stopReason ? 'failed' : 'gate-failed', ready ? undefined : failureReason('challenges', '挑战未完整通过答案与引用门禁'))
       artifact.gate.challenges = ready ? 'passed' : 'failed'
     }
     const updatedProvenance = options.features
@@ -367,8 +384,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         if (stopReason) break
         if (response?.error) { error = response.error; stopReason = response.error.code === 'timeout' ? 'request-timeout' : 'failed'; break }
         if (response?.truncated) {
-          error = { code: 'bad_request', message: `${batch.label}被供应商按该批输出上限 ${batch.estimatedOutputTokens} tokens 截断，本批未采用。可缩小生成范围或提高输出上限。` }
-          featureState(artifact, batch.feature, 'gate-failed', error.message)
+          recordGateFailure(batch.feature, `${batch.label}被供应商按该批输出上限 ${batch.estimatedOutputTokens} tokens 截断，本批未采用。可缩小生成范围或提高输出上限。`)
           continue
         }
         raw = response?.value
@@ -377,8 +393,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       }
       if (!applied) {
         const detail = batchIssues.slice(0, 2).join('；').slice(0, 200)
-        error = { code: 'bad_request', message: detail ? `${batch.label}未通过语义门禁：${detail}` : `${batch.label}未通过语义门禁。` }
-        featureState(artifact, batch.feature, 'gate-failed', error.message)
+        recordGateFailure(batch.feature, detail ? `${batch.label}未通过语义门禁：${detail}` : `${batch.label}未通过语义门禁。`)
         continue
       }
       artifact.featureProvenance[batch.feature] = { ...provenance, granularity: batch.feature, generatedAt: new Date().toISOString() }
