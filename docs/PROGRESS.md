@@ -2078,3 +2078,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **口径更正**：PROGRESS §147 保留历史原文；本节明确其“`pack.source` 有 51 个文件”的记载错误。冻结 pack 的 16 项与 GitHub 全仓 51 文件是两个不同范围，不得互相冒充。合成 fixture 的 1/1/1 仍只证明有限标注样本；四仓 not-run 与无人工 gold 的函数级锁定不变。
 
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；待用户重跑完整 20 项并回传 `__V05C_BATCH5__`。复验通过前第二批 5 不关闭。同步 HANDOFF 顶部、§1、§6、§8.61、§9、§10、§11；TASKS 顶部与第二批 5 条目；ROADMAP/ARCHITECTURE 技术验证表。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA；`.RepoPilot.qoder.site` 不纳入提交。
+
+## 149. V0.5C · 第二批 5 三轮复验 19/20 与 3RR1 离线真实源码输入（2026-11-28，Qoder CN）
+
+**用户复验结果**：完整脚本产出 `total:20`、`passedCount:19`、`passed:false`；唯一失败为 `zustand: real 51-file Worker analysis stays off function capability`，错误文本是 `Failed to fetch`。fixture 为 17 nodes / 13 edges / 5 unresolved，人工 gold 门禁 `status=passed`、precision/recall/locatableRate 均为 1。其余分析器、门禁正负例、适配器、确定性与四仓 not-run 降级均通过；`metrics:null`，因此真实 51 文件性能数字仍未取得。
+
+**根因**：3RR 为修正输入范围而临时让最后一个用例访问 GitHub trees+raw；外部网络/CORS 波动污染了本可离线复现的验收。失败文本本身不能归因于 Worker、调用图语义或适配器，也不能把前 19 项通过扩大为完整 20 项通过。
+
+**3RR1 修改**：核对本地 `pipeline/.cache/zustand` 的 tracked HEAD 与冻结 pack commit 均为 `9fed2eb2f3af672da9f7bf694b996df3831fc207`；新增 `web/public/data/zustand/callgraph-source-51.json`，显式标记 `fixture:true`，包含同 commit 的 51 个真实公开 TS/JS 源码文件、376021 bytes。`loadZustandFiles` 改为读取同源静态 JSON，并校验 fixture 标记、commit 与 pack 一致、files 为数组且恰有 51 项，不再发起 GitHub 请求。分析器、门禁阈值、适配器与 20 项判据均未放宽。
+
+**证据边界**：离线 fixture 是验收输入而不是语义工件，不得冒充 QCA/BYOK 产物。fixture 门禁 1/1/1 仍只证明有限标注样本；真实 zustand Worker 产物仍需保持 `gate.not-evaluated` 并回退文件级；四仓仍无人工 gold，真实函数级调用图与 C2+ 未完成。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台，未读 `pipeline/.env`；待用户重新完整执行 20 项。同步 HANDOFF 顶部、§1、§6、§8.61、§9、§10、§11；TASKS 顶部与第二批 5 条目；ROADMAP/ARCHITECTURE 技术验证表。零 schema、零既有 pack/call-graph、零 functions、零依赖、零平台写、零 QCA；`.RepoPilot.qoder.site` 不纳入提交。

@@ -37,28 +37,13 @@
     python: await loadWasm(callGraphWasmUrls.python),
   }
   const loadZustandFiles = async (pack) => {
-    const treeUrl = `https://api.github.com/repos/${pack.repo.owner}/${pack.repo.name}/git/trees/${pack.repo.commit}?recursive=1`
-    const treeResponse = await fetch(treeUrl)
-    if (!treeResponse.ok) throw new Error(`zustand tree fetch failed: ${treeResponse.status} ${treeUrl}`)
-    const tree = await treeResponse.json()
-    assert(tree.truncated === false, 'zustand recursive tree is truncated')
-    const paths = tree.tree.filter((entry) => entry.type === 'blob' && entry.mode !== '120000'
-      && /\.(ts|tsx|js|jsx|mjs|cjs|py)$/.test(entry.path)).map((entry) => entry.path)
-    assert(paths.length === 51, `expected 51 zustand source files, got ${paths.length}`)
-    const files = new Array(paths.length)
-    let nextIndex = 0
-    const fetchBatch = async () => {
-      while (nextIndex < paths.length) {
-        const index = nextIndex++
-        const path = paths[index]
-        const rawUrl = `https://raw.githubusercontent.com/${pack.repo.owner}/${pack.repo.name}/${pack.repo.commit}/${path.split('/').map(encodeURIComponent).join('/')}`
-        const response = await fetch(rawUrl)
-        if (!response.ok) throw new Error(`zustand source fetch failed: ${response.status} ${rawUrl}`)
-        files[index] = { path, source: await response.text() }
-      }
-    }
-    await Promise.all(Array.from({ length: 8 }, fetchBatch))
-    return files
+    const response = await fetch('/data/zustand/callgraph-source-51.json')
+    if (!response.ok) throw new Error(`zustand source fixture fetch failed: ${response.status}`)
+    const fixture = await response.json()
+    assert(fixture.fixture === true, 'zustand source fixture is not explicitly labelled')
+    assert(fixture.repo.commit === pack.repo.commit, 'zustand source fixture commit mismatch')
+    assert(Array.isArray(fixture.files) && fixture.files.length === 51, 'expected 51 zustand source fixture files')
+    return fixture.files
   }
   const runWorker = (repo, files) => new Promise((resolve, reject) => {
     const worker = new Worker('/src/lib/callgraph/callgraph.worker.ts', { type: 'module' })
