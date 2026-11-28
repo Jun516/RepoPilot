@@ -2090,3 +2090,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **证据边界**：离线 fixture 是验收输入而不是语义工件，不得冒充 QCA/BYOK 产物。fixture 门禁 1/1/1 仍只证明有限标注样本；真实 zustand Worker 产物仍需保持 `gate.not-evaluated` 并回退文件级；四仓仍无人工 gold，真实函数级调用图与 C2+ 未完成。
 
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台，未读 `pipeline/.env`；待用户重新完整执行 20 项。同步 HANDOFF 顶部、§1、§6、§8.61、§9、§10、§11；TASKS 顶部与第二批 5 条目；ROADMAP/ARCHITECTURE 技术验证表。零 schema、零既有 pack/call-graph、零 functions、零依赖、零平台写、零 QCA；`.RepoPilot.qoder.site` 不纳入提交。
+
+## 150. V0.5C · 第二批 5 完整 20/20 用户验收通过与正式关闭（2026-11-28，Qoder CN）
+
+**用户实测结果**：附件中的完整 Console 输出为 `{ check:'V0.5C-batch5', passed:true, total:20, passedCount:20, failures:[] }`，末行 `V0.5C-batch5 PASS`。20 项逐项 `ok:true`，无 fatal、空结果或外部 fetch 失败。
+
+**权威指标**：合成标注 fixture 为 17 nodes / 13 edges / 5 unresolved，人工 gold 门禁 `status=passed`、precision/recall/locatableRate 均为 1；真实 zustand 离线输入为 51 files / 295 nodes / 443 edges / 366 unresolved，Worker 端到端 `durationMs=338`，主线程 `maxFrameGap=6.2ms`。真实 Worker 产物仍为 `gate.not-evaluated`，适配后保持 file fallback，未解锁函数级能力；所有边 basis 为 `tree-sitter`。
+
+**关闭范围**：第二批 5 的浏览器候选静态分析、人工 gold 准确性门禁、适配器身份/节点/边/位置/统计拒绝、确定性指纹、四仓 not-run 显式降级，以及 51 个真实源码文件的离线 Worker 性能与主线程响应均完成用户验收，正式关闭。此结论不扩大为四仓真实函数图准确性达标：四个预置仓库仍无人工 gold、仍为 not-run，ts-morph/Jelly/PyCG/Pyright、生产 UI 接线与 C2+ 仍未完成。
+
+**本轮产出**：纯台账收口，未改业务代码、验收脚本或 fixture。同步 HANDOFF 顶部、§1、§6、§8.61、§9、§10、§11；TASKS 顶部与第二批 5 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。CN 未运行编译/测试/浏览器/provider/QCA/平台，零 schema、零 pack/call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA；`.RepoPilot.qoder.site` 继续排除在提交外。下一阶段为 C-R1/R2 获取与预检业务实现。
