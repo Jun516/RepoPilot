@@ -973,6 +973,17 @@ Commit 顺序与标题：
 - **顺手发现（只记不改，见 `docs/HANDOFF.md` §9）**：浏览器 `DECL_KIND` 含 `method_definition`/`method_signature`/`abstract_method_signature` 而 `pipeline/src/parse.ts` 不含——同一 TS/JS 仓库两侧符号数不同（Python 不受影响）；Python 带类型注解的模块级声明是否被收录未实测。
 - **验收清单（全部由用户执行）**：① 以「指定模块 · `shadow_memory.__main__`」复跑，应显示「按能力边界跳过…SYMBOLS=0（范围文件：…）」且请求数为 0；若显示「本批提示词含 N 个候选符号」且 N>0，则转模型输出质量路线；② 演示/挑战仍 `ready`、缓存仍命中；③ 就零符号模块的处置三选一拍板：保持跳过 / 并入相邻模块范围 / 放宽 `keySymbols` 为「文件 + 行区间」引用（第三项属门禁变更，须明确批准）。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
+#### V0.5C-G1R13 · 零符号模块按能力边界记降级，不再判知识卡失败（2026-11-29 CN 直接实现，验收待用户）
+
+- **要解决的问题**：R11/R12 确认入口文件可以合法零符号，但该模块的知识卡批次被跳过后，`allHave(cardIds, …)` 的「每个期望模块都必须有卡」判定仍把整个 `knowledge-card` 功能判 `failed`，并在页面留下红色错误行与 `generation.status = partial/failed`。事实边界是「这个模块没有可引用符号」，不是生成失败。
+- **口径（沿用 R8「保留合格产出 + 标记降级」的同一原则）**：能证明按构造不可生成的模块记为**能力边界**，不阻断功能 ready；`gate.structure = degraded`，明细写进既有 `features['knowledge-card'].reason`；不新增契约字段、不新增枚举值、不改批次提示词文本。
+- **实现（仅 `web/src/lib/generation/orchestrator.ts`）**：
+  1. 新增 `boundaryModules: Map<moduleId, moduleName>`；`cards` 批缓存未命中且 `scopeSymbolCount === 0` 时改为登记边界并走 `recordBoundary`（**不再** `recordGateFailure`，因此不写 `error`、不把功能置为 `gate-failed`），批次计入 `completedBatches` 以免进度停在 x/y 不一致。
+  2. 同一模块的 `path` 批在缓存未命中且该模块已被判边界时同样**不发起请求**——`validateLearningPath` 对无卡模块的每一步都会给「该模块知识卡未通过门禁」，步骤必被全部剔除，属另一类按构造必失败批。
+  3. `finish()`：`allHave(..., exempt)` 增加豁免集合；`knowledge-card` 的 complete 判定改为「每张卡或每个边界模块」+「每条路径或边界」；`ready` 时若存在边界模块则 `gate.structure = degraded`，reason 为「能力边界：N 个模块范围内没有可引用的真实符号，未生成知识卡与学习路径（名称，≤3 条）」，并与既有学习路径降级说明并列合并展示。
+- **下游表现（依既有代码推导，未实测）**：单模块边界场景 `artifact.modules` 为空 → `packages/repository/src/adapter.ts:117` 的 `cardsReady = state === 'ready' && modules.length > 0` 为 false → 地图与模块面板回落结构模式，入口模块仍可按文件浏览；整仓库场景其余模块照常出语义地图，边界模块不成为节点（`mapLayout.ts:100`/`165` 对缺失节点有 `if (!a || !b) continue` 与 `layerOf` 判空守卫，不会崩）。
+- **验收清单（全部由用户执行）**：① 「指定模块 · `shadow_memory.__main__`」复跑：芯片应为 `知识卡与学习路径：ready（降级）`、无红色 `bad_request` 行、`停止原因：completed`、**请求数不含被跳过的 cards/path 批**；② 「当前语义工件」的 `gate.structure` 显示 `degraded`，芯片 `title` 与结束 notice 出现「能力边界：1 个模块范围内没有可引用的真实符号…」；③ 打开该仓库地图确认入口模块走结构模式显示，不出现空白节点；④ 整仓库跑一次确认其余模块的知识卡/地图/导览不受影响；⑤ 对照：若某模块有候选符号但模型仍返回空 `keySymbols`，错误行照旧显示「本批提示词含 N 个候选符号」且功能仍判失败——边界豁免只对 `SYMBOLS=0` 生效。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
+
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 
 - **目标**：支持整仓库、模块及单功能增量生成，基础结构就绪后立即学习；每个功能独立生成、校验和发布，AI 失败可局部恢复且不阻塞其他功能。

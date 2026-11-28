@@ -2471,3 +2471,27 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`TASKS.md`（新增 `#### V0.5C-G1R12`）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.72、§9、§10 第 5 项、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以「指定模块 · `shadow_memory.__main__`」复跑确认跳过文案与请求数为 0，并就零符号模块的处置三选一（保持跳过 / 并入相邻模块 / 放宽 `keySymbols` 为文件+行区间引用）拍板。C-G1 仍未验收。
+
+## 181. V0.5C · C-G1R13 零符号模块按能力边界记降级（2026-11-29，Qoder CN）
+
+**触发**：§180 的结论是「Python 入口文件受结构层支持，零符号属文件内容属性」。用户回复「就按照你的建议执行吧」，据此在三条待裁定路线（放宽 `keySymbols` / 模块并入相邻范围 / 维持跳过）中选定第三条，并补上它缺失的表达能力。
+
+**要修的矛盾**：R11 的跳过虽然不花钱，但仍调用 `recordGateFailure` → 页面把它说成知识卡功能 `failed`、红色 `bad_request` 行、`generation.status` 非 `completed`，而 `artifact.moduleScopes` 与结构数据其实完好。一条「该模块没有可引用符号」的事实边界被渲染成了生成失败。
+
+**采用的原则**：与 2026-11-28 用户已裁定的 C-G1R8「保留合格步骤 + 标记降级」同构——能证明按构造不可生成的部分不阻断功能 ready，改由 `gate.structure='degraded'` + `features[feature].reason` 承载明细。零契约改动（`degraded` 是 R8 已加的枚举值）、零提示词改动、零 UI 改动。
+
+**实现（`web/src/lib/generation/orchestrator.ts`，+22/−5）**：
+
+- 新增 `boundaryModules: Map<moduleId, moduleName>` 与 `recordBoundary(batch, message)`：后者只做 `completedBatches += 1` 与 `emit('running', batch.label, message)`，**不写 `error`、不置 `gate-failed`**——因为 `GenerationView.tsx:127` 的 `setNotice(result.error?.message ?? 降级说明)` 会让错误行盖掉降级说明。
+- `cards` 批缓存未命中且 `scopeSymbolCount === 0`：先 `boundaryModules.set(...)`，再 `recordBoundary` 给出沿用 R12 的「范围文件 + 结构层可提取构造」说明，`continue`。
+- 同一模块的 `path` 批在缓存未命中且 `boundaryModules.has(moduleId)` 时同样免请求跳过，消息写明依据：`gates.ts:246` 对无卡模块的每一步都判「该模块知识卡未通过门禁」，剔除后必为零合格步骤，属另一类按构造必失败批。
+- `finish()`：`allHave` 增加第 4 参 `exempt?: Set<string>`；`boundaryIds` = 边界模块 ∩ 本次期望模块；`knowledge-card` 的 complete 改为 `allHave(cardIds, 'knowledge-card', false, boundaryIds) && expectedModules.every((id) => pathModuleIds.has(id) || boundaryModules.has(id))`；`degradedNote` 把既有学习路径降级说明与新增「能力边界：N 个模块范围内没有可引用的真实符号，未生成知识卡与学习路径（名称 ≤3 条）；这些模块仍按结构层展示。」合并成一条 reason；`gate.structure = ready ? (pathDegraded || boundaryDegraded ? 'degraded' : 'passed') : 'failed'`。
+- 边界豁免只认 `SYMBOLS=0`：有候选符号却仍返回空 `keySymbols` 的模块照旧走 `recordGateFailure`，错误行继续显示「本批提示词含 N 个候选符号」。
+
+**下游表现（按代码推导，未实测）**：单模块边界 → `artifact.modules` 为空 → `packages/repository/src/adapter.ts:117` 的 `cardsReady = state === 'ready' && semantic.modules.length > 0` 为 false → `mapLayout.ts:14` 返回 null → `MapView.tsx:588` 回落 `StructuralMapInner`，入口模块仍按文件可见可点。整仓库边界 → 其余模块照常出语义地图，边界模块不成为节点；`mapLayout.ts:100`（`if (!a || !b) continue`）与 `:165`（`layerOf` 双侧判空）保证引用它的边被安全跳过，不产生 NaN 坐标。显示缺口只记入 HANDOFF §9，是否用 `gates.ts:313` `semanticDemoSource` 的「结构范围 · 尚无知识卡」占位卡范式补齐地图，属 UI 范围变更待用户裁定。
+
+**未做的事**：未改 `planner.ts` 任何提示词文本（已缓存批次不失效、不新增花费）、未放宽 `keySymbols.min(1)` 与符号精确匹配、未改 `gates.ts` 判定条件、未改 `packages/repository` 契约与枚举、未动 `packages/schema`/`SCHEMA_VERSION`、未改 UI 组件与 DOM、未新增依赖、未触发 QCA、未读取 `pipeline/.env`。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`TASKS.md`（新增 `#### V0.5C-G1R13`）、`docs/HANDOFF.md`（头部说明与最后更新行、§1、§6、§7、§8.73、§9、§10 第 5 项 (h)、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以「指定模块 · `shadow_memory.__main__`」复跑，确认芯片 `知识卡与学习路径：ready（降级）`、`gate.structure=degraded`、无红色 `bad_request` 行、请求数不含被跳过的两批、结束提示出现能力边界说明，并打开该仓库地图确认走结构模式；整仓库场景另需确认其余模块不受影响。C-G1 仍未验收。

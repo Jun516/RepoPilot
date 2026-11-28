@@ -124,6 +124,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const challengeModuleIds = new Set<string>()
   const demoModuleIds = new Set<string>()
   const pathDegradations: string[] = []
+  const boundaryModules = new Map<string, string>()
   const featureIssues = new Map<SemanticFeature, string[]>(options.features.map((feature) => [feature, []]))
   const gateFailures = new Map<SemanticFeature, string[]>()
   const gateFailureText = (feature: SemanticFeature) => {
@@ -137,6 +138,10 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     const reason = gateFailureText(feature)
     error = { code: 'bad_request', message: reason }
     featureState(artifact, feature, 'gate-failed', reason)
+  }
+  const recordBoundary = (batch: GenerationBatchPlan, message: string) => {
+    completedBatches += 1
+    emit('running', batch.label, message)
   }
   const emit = (status: GenerationProgress['status'], label: string | null, message?: string) => {
     options.onProgress?.({
@@ -165,14 +170,16 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const finish = async (): Promise<GenerationResult> => {
     const generatedReady = new Map<SemanticFeature, boolean>()
     const expectedModules = requestedModules(artifact, options.scope)
-    const allHave = (ids: Set<string>, feature: SemanticFeature, allowIssues = false) => expectedModules.length > 0 && expectedModules.every((id) => ids.has(id))
+    const boundaryIds = new Set([...boundaryModules.keys()].filter((id) => expectedModules.includes(id)))
+    const allHave = (ids: Set<string>, feature: SemanticFeature, allowIssues = false, exempt?: Set<string>) => expectedModules.length > 0 && expectedModules.every((id) => ids.has(id) || exempt?.has(id))
       && (allowIssues || (featureIssues.get(feature)?.length ?? 0) === 0)
     const failureReason = (feature: SemanticFeature, summary: string) => {
       const detail = gateFailureText(feature)
       return detail ? `${summary}（${detail}）`.slice(0, 420) : summary
     }
     if (options.features.includes('knowledge-card')) {
-      const complete = artifact.moduleScopes.length > 0 && allHave(cardIds, 'knowledge-card') && expectedModules.every((id) => pathModuleIds.has(id))
+      const complete = artifact.moduleScopes.length > 0 && allHave(cardIds, 'knowledge-card', false, boundaryIds)
+        && expectedModules.every((id) => pathModuleIds.has(id) || boundaryModules.has(id))
       generatedReady.set('knowledge-card', complete)
       const ready = complete || previousStates.get('knowledge-card') === 'ready'
       if (!complete && previousStates.get('knowledge-card') === 'ready') {
@@ -181,15 +188,21 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         artifact.featureProvenance['knowledge-card'] = previousArtifact.featureProvenance['knowledge-card']
       }
       const pathDegraded = complete && pathDegradations.length > 0
+      const boundaryDegraded = complete && boundaryIds.size > 0
+      const boundaryNote = boundaryDegraded
+        ? `能力边界：${boundaryIds.size} 个模块范围内没有可引用的真实符号，未生成知识卡与学习路径（${[...boundaryIds].map((id) => boundaryModules.get(id) ?? id).slice(0, 3).join('、')}${boundaryIds.size > 3 ? ' 等' : ''}）；这些模块仍按结构层展示。`
+        : null
+      const degradedNote = [pathDegraded ? `学习路径已降级：${pathDegradations.slice(0, 3).join('；')}` : null, boundaryNote]
+        .filter((note): note is string => note !== null).join(' ') || undefined
       featureState(
         artifact,
         'knowledge-card',
         ready ? 'ready' : stopReason ? 'failed' : 'gate-failed',
         ready
-          ? pathDegraded ? `学习路径已降级：${pathDegradations.slice(0, 3).join('；')}` : undefined
+          ? degradedNote
           : failureReason('knowledge-card', '模块卡或学习路径未完整通过门禁'),
       )
-      artifact.gate.structure = ready ? (pathDegraded ? 'degraded' : 'passed') : 'failed'
+      artifact.gate.structure = ready ? (pathDegraded || boundaryDegraded ? 'degraded' : 'passed') : 'failed'
     }
     if (options.features.includes('mechanism-demo')) {
       const complete = artifact.moduleScopes.length > 0 && allHave(demoModuleIds, 'mechanism-demo', true)
@@ -385,7 +398,11 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         applied = applyBatch(batch, raw)
       } else if (cardsScope && scopeSymbolCount(cardsScope) === 0) {
         const scopeFiles = cardsScope.filePaths.slice(0, 6).join('、') + (cardsScope.filePaths.length > 6 ? ` 等 ${cardsScope.filePaths.length} 个文件` : '')
-        recordGateFailure(batch.feature, `${batch.label}按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0；范围文件：${scopeFiles}），结构层能提取的 Python 构造只有 def/class/模块级赋值，纯 import 加调用的入口文件本就无符号，知识卡的 keySymbols 门禁不可能通过，本批未发起请求。若这些文件里确实有函数或类，才属符号提取缺口，需回结构层排查。`)
+        if (batch.moduleId) boundaryModules.set(batch.moduleId, cardsScope.name)
+        recordBoundary(batch, `${batch.label}按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0；范围文件：${scopeFiles}），结构层能提取的 Python 构造只有 def/class/模块级赋值，纯 import 加调用的入口文件本就无符号，知识卡的 keySymbols 门禁不可能通过，本批未发起请求。该模块的知识卡与学习路径按能力边界记降级；若这些文件里确实有函数或类，才属符号提取缺口，需回结构层排查。`)
+        continue
+      } else if (batch.kind === 'path' && batch.moduleId && boundaryModules.has(batch.moduleId)) {
+        recordBoundary(batch, `${batch.label}按能力边界跳过：该模块的知识卡因范围内无符号未生成，学习路径步骤会因缺少卡片被全部剔除，本批未发起请求。`)
         continue
       } else {
         const response = await runBatch(batch)
