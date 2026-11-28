@@ -2445,3 +2445,29 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`TASKS.md`（新增 `#### V0.5C-G1R11`）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.71、§9、§10 第 5 项、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以同样「指定模块」范围再跑一次分流：显示「按能力边界跳过」且请求数为 0 → 转结构层符号提取排查；显示「本批提示词含 N 个候选符号」且 N>0 → 属模型输出质量问题，再裁定提示词措辞或门禁放宽。C-G1 仍未验收。
+
+## 180. V0.5C · C-G1R12 结构层对 Python 入口文件的符号支持核查（2026-11-29，Qoder CN）
+
+**背景**：§179 把「按构造必然失败」的 cards 批次改为请求前跳过，并在消息里留了分流线索——「若该模块确有函数或类，属符号提取缺口，需回结构层排查」。本轮按用户指示执行这条排查：查结构层符号提取对 Python 入口文件（`__main__.py`）的支持。
+
+**结论**：**支持**。`__main__.py` 零符号是文件内容属性（只含 import 与顶层调用），不是解析缺陷；R11 的跳过分支就是为这种情况准备的正确处置。
+
+**证据（只读源码 + 已入库预置工件数据；未运行编译/测试/浏览器/dev/真实 provider）**：
+
+- 浏览器侧 `packages/repository/src/browser.ts`：`:84–87` `PY_KIND` 只映射 `function_definition → function`、`class_definition → class`（tree-sitter-python 里 `async def` 同样是 `function_definition`，无需额外映射）；`:110–113` 遇 `decorated_definition` 取 `definition` 字段继续收，装饰器不影响；`:127–132` 把 python `expression_statement → assignment` 记为 `variable`；`:134` 递归全部 namedChildren，所以 `if __name__ == "__main__":`、`try` 块乃至函数体里的赋值都会被收。`:62–70` `isPublicPythonSymbol` 只决定 `exported`，不会丢符号。
+- Node 侧 `pipeline/src/parse.ts`：`:23` `.py → python`、`:36–37`、`:58–66`、`:71–75`、`:105+` 与浏览器侧一一对应，两条链路 python 行为一致。
+- Worker 侧 `web/src/workers/parser.worker.ts`：`:8` grammar 联合类型含 `python`、`:49` 加载 `tree-sitter-python.wasm`、`:106–111` 按 `file.language` 分派并把 `tree.rootNode` 交给 `analyzeParsedRepository`；符号逻辑不在 worker 内，无需怀疑 grammar 未加载。
+- 导入侧 `web/src/lib/import/types.ts:5–7` 支持扩展名含 `.py`，`EXCLUDED_DIRECTORIES` 只有 `.git/node_modules/dist/build/coverage/.next/vendor`；`web/src/lib/import/preflight.ts:41–53` `isSourcePath` 不按文件名排除，`:16` `PARSER_CONFIG` 含 `py`。→ `shadow_memory/__main__.py` 必然被抓取并解析。
+- 正向实证：`artifacts/httpie/2105caa/pack.json`（预置静态工件）里 `httpie/__main__.py` 有 `function main`（第 6 行）与两行 `variable exit_status`（第 9、12 行），全仓 1563 符号 / 78 个 `.py` 文件——同一套 python 符号提取在真实入口文件上确实产出符号。
+- 排除另一条怀疑：模块 `filePaths` 被模型写成点号模块名（`shadow_memory.__main__`）导致与符号 `path` 永不相等——`web/src/lib/generation/gates.ts:91` `validateModuleScopes` 要求每个路径 ∈ `analysis.files`，否则整条范围判「模块 id/name/filePaths 无效或包含未知文件」并被丢弃；既然 R10/R11 已进入 cards 批，路径格式是对的。
+- 因果链闭合：`planner.ts:146` 只把 `analysis.symbols.filter(s => module.filePaths.includes(s.path))` 交给模型；`packages/repository/src/index.ts:159` 要求 `keySymbols` `.min(1)` 且门禁要求与真实符号 name+path+line 完全一致。因此纯 import 入口文件的 cards 批次**按构造必失败**，跳过它既不花钱也不掩盖事实。
+
+**代码改动（唯一一处）**：`web/src/lib/generation/orchestrator.ts` 的 R11 跳过文案补强——加入「范围文件：…（最多 6 条，超出写「等 N 个文件」）」与「结构层能提取的 Python 构造只有 def/class/模块级赋值；纯 import 加调用的入口文件本就无符号」，把「能力边界」与「解析缺口」的判读依据直接放到页面上。该文案只进 `recordGateFailure`，不进 `batchIdentity`/cacheKey，因此不使任何已缓存批次失效。
+
+**未做的事**：未改 `planner.ts` 提示词文本、未放宽 `keySymbols`/`.min(1)`/符号精确匹配、未改 `browser.ts`/`parse.ts` 的提取逻辑、未改 `packages/repository` 契约与 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未触发 QCA、未读取 `pipeline/.env`、未自行扩大范围实现在等裁定的「零符号模块处置」方案。
+
+**顺手发现（记入 HANDOFF §9，本轮不改）**：① 浏览器 `DECL_KIND`（`browser.ts:72–82`）含 `method_definition`/`method_signature`/`abstract_method_signature`，而 Node `parse.ts:26–33` 不含——同一 TS/JS 仓库两侧符号数不同（Python 不受影响，`PY_KIND` 一致）；② python 带类型注解的模块级声明（`X: int = 1`）是否走 `assignment` 节点未实测，故不能断言其一定进符号表。
+
+**变更文件**：`web/src/lib/generation/orchestrator.ts`、`TASKS.md`（新增 `#### V0.5C-G1R12`）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.72、§9、§10 第 5 项、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。待用户以「指定模块 · `shadow_memory.__main__`」复跑确认跳过文案与请求数为 0，并就零符号模块的处置三选一（保持跳过 / 并入相邻模块 / 放宽 `keySymbols` 为文件+行区间引用）拍板。C-G1 仍未验收。

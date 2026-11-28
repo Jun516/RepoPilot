@@ -959,6 +959,20 @@ Commit 顺序与标题：
 
 
 
+#### V0.5C-G1R12 · 结构层对 Python 入口文件的符号支持核查与跳过文案补强（2026-11-29 CN 只读排查 + 一行文案，验收待用户）
+
+- **要回答的问题（R11 遗留）**：`shadow_memory.__main__` 的知识卡死批次，究竟是「结构层没提取到 Python 入口文件的符号」还是「该文件本就无符号」。
+- **结论**：**结构层支持 Python 入口文件**，零符号属内容属性（纯 import + 调用的入口），不是解析缺陷。
+- **证据（全部只读，零编译/测试/浏览器/provider）**：
+  1. 符号种类：`packages/repository/src/browser.ts:84–87` 的 `PY_KIND` 收 `function_definition`/`class_definition`（`async def` 在 tree-sitter 里同为 `function_definition`）；`:110–113` 解包 `decorated_definition`；`:127–132` 把 python `expression_statement → assignment` 记为 `variable`，`:134` 递归整棵树，所以函数体与 `if __name__` 块里的赋值也收录。`pipeline/src/parse.ts:36–37`/`71–75`/`105+` 与之逐条对称。
+  2. 可见性规则不丢符号：`browser.ts:62–70`、`parse.ts:58–66` 的 `_` 前缀与嵌套判断只决定 `exported`。
+  3. 收录范围：`web/src/lib/import/types.ts:5–7` 含 `.py`，排除目录只有 `.git/node_modules/dist/build/coverage/.next/vendor`；`web/src/lib/import/preflight.ts:41–53` 不按文件名排除；`web/src/workers/parser.worker.ts:8`/`49` 加载并分派 python grammar。
+  4. 正向实证：预置工件 `artifacts/httpie/2105caa/pack.json` 里 `httpie/__main__.py` 有 `function main`（第 6 行）与 `variable exit_status`（第 9、12 行），全仓 1563 符号 / 78 个 `.py`。
+  5. 排除「路径格式对不上」：`web/src/lib/generation/gates.ts:91` `validateModuleScopes` 要求 `filePaths` 必须命中 `analysis.files` 的真实路径，否则整个范围被判「包含未知文件」——既然能进 cards 批，说明不是点号模块名问题。
+- **实现（已落地，仅 `web/src/lib/generation/orchestrator.ts` 一条展示文案）**：R11 的跳过消息补上「范围文件：…（最多 6 条，超出写「等 N 个文件」）」与「结构层能提取的 Python 构造只有 def/class/模块级赋值」，让用户一眼分辨「纯 import 入口」与「解析缺口」；该文案不进 `batchIdentity`/cacheKey，**批次提示词、校验条件、契约、依赖均未改动**。
+- **顺手发现（只记不改，见 `docs/HANDOFF.md` §9）**：浏览器 `DECL_KIND` 含 `method_definition`/`method_signature`/`abstract_method_signature` 而 `pipeline/src/parse.ts` 不含——同一 TS/JS 仓库两侧符号数不同（Python 不受影响）；Python 带类型注解的模块级声明是否被收录未实测。
+- **验收清单（全部由用户执行）**：① 以「指定模块 · `shadow_memory.__main__`」复跑，应显示「按能力边界跳过…SYMBOLS=0（范围文件：…）」且请求数为 0；若显示「本批提示词含 N 个候选符号」且 N>0，则转模型输出质量路线；② 演示/挑战仍 `ready`、缓存仍命中；③ 就零符号模块的处置三选一拍板：保持跳过 / 并入相邻模块范围 / 放宽 `keySymbols` 为「文件 + 行区间」引用（第三项属门禁变更，须明确批准）。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
+
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 
 - **目标**：支持整仓库、模块及单功能增量生成，基础结构就绪后立即学习；每个功能独立生成、校验和发布，AI 失败可局部恢复且不阻塞其他功能。

@@ -384,7 +384,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         cachedBatches += 1
         applied = applyBatch(batch, raw)
       } else if (cardsScope && scopeSymbolCount(cardsScope) === 0) {
-        recordGateFailure(batch.feature, `${batch.label}按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0），知识卡的 keySymbols 门禁不可能通过，本批未发起请求。若该模块确有函数或类，属符号提取缺口，需回结构层排查。`)
+        const scopeFiles = cardsScope.filePaths.slice(0, 6).join('、') + (cardsScope.filePaths.length > 6 ? ` 等 ${cardsScope.filePaths.length} 个文件` : '')
+        recordGateFailure(batch.feature, `${batch.label}按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0；范围文件：${scopeFiles}），结构层能提取的 Python 构造只有 def/class/模块级赋值，纯 import 加调用的入口文件本就无符号，知识卡的 keySymbols 门禁不可能通过，本批未发起请求。若这些文件里确实有函数或类，才属符号提取缺口，需回结构层排查。`)
         continue
       } else {
         const response = await runBatch(batch)
