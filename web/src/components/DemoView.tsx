@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PublicKnowledgePack } from '@schema'
+import type { LearningRepositoryView } from '@repopilot/repository'
 import { buildScene } from '../lib/demo/derive/buildScene'
+import { buildStructuralScene } from '../lib/demo/derive/buildStructuralScene'
 import { DemoEngine } from '../lib/demo/engine'
 import { DemoPanel } from '../lib/demo/panel'
 import { useApp } from '../store'
@@ -11,9 +13,9 @@ function PauseIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M8 5v14M16 5v14" /></svg>
 }
 
-export function DemoView({ pack }: { pack: PublicKnowledgePack }) {
-  const scene = useMemo(() => buildScene(pack), [pack])
-  const steps = scene.steps
+export function DemoView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+  const scene = useMemo(() => repository ? buildStructuralScene(repository) : pack ? buildScene(pack) : null, [pack, repository])
+  const steps = scene?.steps ?? []
   const setView = useApp((s) => s.setView)
   const exitTour = useApp((s) => s.exitTour)
   const [stepIndex, setStepIndex] = useState(0)
@@ -43,7 +45,7 @@ export function DemoView({ pack }: { pack: PublicKnowledgePack }) {
   }, [exitTour, setView])
 
   useEffect(() => { exitTour() }, [exitTour])
-  useEffect(() => { setStepIndex(0); setPlaying(false); setShowContext(false) }, [pack])
+  useEffect(() => { setStepIndex(0); setPlaying(false); setShowContext(false) }, [pack, repository])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -69,7 +71,9 @@ export function DemoView({ pack }: { pack: PublicKnowledgePack }) {
     if (track && current) track.scrollTo({ left: current.offsetLeft - track.clientWidth / 2 + current.clientWidth / 2, behavior: 'smooth' })
   }, [stepIndex])
 
-  if (!activeStep) return <div className="demo-empty">当前工件没有可演示的学习路径。</div>
+  if (!scene || !activeStep) return <div className="demo-empty">当前工件没有可演示的结构。</div>
+  const stepIndices = Object.fromEntries(scene.steps.map((item, index) => [item.moduleId, index]))
+  const repoName = repository?.repo.name ?? pack?.repo.name ?? '仓库'
 
   return (
     <div className="demo-view" data-playing={playing} data-step-index={stepIndex} data-step-id={activeStep.id} data-module-id={activeStep.moduleId} data-tier={activeStep.tier} data-full-context={showContext}>
@@ -77,8 +81,8 @@ export function DemoView({ pack }: { pack: PublicKnowledgePack }) {
         <div className="demo-stage-head">
           <div>
             <p className="demo-eyebrow">Architecture in focus</p>
-            <h2 className="demo-stage-title">结构演示 · {pack.repo.name}</h2>
-            <p className="demo-stage-subtitle">沿学习路径探索结构，非仓库运行追踪。</p>
+            <h2 className="demo-stage-title">结构演示 · {repoName}</h2>
+            <p className="demo-stage-subtitle">{repository ? '聚焦真实文件、符号与静态依赖，非仓库运行追踪。' : '沿学习路径探索结构，非仓库运行追踪。'}</p>
           </div>
           <span className="demo-live"><span className="demo-live-dot" />{playing ? 'PLAYING' : 'PAUSED'}</span>
         </div>
@@ -86,10 +90,10 @@ export function DemoView({ pack }: { pack: PublicKnowledgePack }) {
           <label><input type="checkbox" className="demo-context-toggle" checked={showContext} onChange={(event) => setShowContext(event.target.checked)} />显示完整上下文</label>
           <span>{showContext ? '全图概览' : '仅当前模块与 1 跳邻居'}</span>
         </div>
-        <DemoEngine pack={pack} step={activeStep} stepIndex={stepIndex} playing={playing} showContext={showContext} onStep={goTo} />
+        <DemoEngine pack={pack} repository={repository} step={activeStep} stepIndex={stepIndex} playing={playing} showContext={showContext} onStep={goTo} stepIndices={stepIndices} />
         <div className="demo-stage-foot"><span>当前聚焦 <strong>{activeStep.title}</strong></span></div>
       </section>
-      <DemoPanel pack={pack} scene={scene} step={activeStep} stepIndex={stepIndex} onStep={goTo} />
+      <DemoPanel pack={pack} repository={repository} scene={scene} step={activeStep} stepIndex={stepIndex} onStep={goTo} />
       <section className="demo-controls" aria-label="演示播放控制">
         <div className="demo-control-head">
           <div className="demo-control-buttons">

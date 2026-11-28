@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import type { LearningRepositoryView } from '@repopilot/repository'
 import type { PublicChallenge, PublicKnowledgePack } from '@schema'
 import { getPendingMistakeIds } from '@repopilot/mastery'
 import { LAYER_META, isCorrect, useApp } from '../store'
@@ -232,7 +233,7 @@ function OpenChallengeCard({ ch, pack }: { ch: OpenChallenge; pack: PublicKnowle
   )
 }
 
-export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
+function PresetChallengesView({ pack }: { pack: PublicKnowledgePack }) {
   const filter = useApp((s) => s.challengeFilter)
   const openChallenges = useApp((s) => s.openChallenges)
   const answers = useApp((s) => s.answers)
@@ -370,6 +371,21 @@ export function ChallengesView({ pack }: { pack: PublicKnowledgePack }) {
         <div className="challenges-footnote">
           <InfoIcon />
           判分在浏览器本地完成（确定性比对，同答案同结果）；答案键与题目分离存储。开放题仅参考答案对照与用户自评，不做 AI 判分，不计客观题掌握度。
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function ChallengesView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+  if (pack) return <PresetChallengesView pack={pack} />
+  return (
+    <div className="view challenges-view">
+      <div className="challenges-inner">
+        <div className="challenges-head"><div><h2 className="challenges-title">学习挑战</h2><div className="challenges-sub">挑战属于语义层，不会用结构工件冒充题库。</div></div></div>
+        <div className="view-empty">
+          <h3>该仓库尚未生成学习挑战</h3>
+          <p>{repository?.capabilityStatus.challenges.reason ?? '当前仓库没有可用的挑战工件。'}免费结构模式仍可使用地图、演示、源码和只读取证 Agent。</p>
         </div>
       </div>
     </div>

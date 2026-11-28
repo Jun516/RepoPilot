@@ -1,8 +1,8 @@
 # TASKS — RepoPilot 当前任务与验收目录
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
-> **当前状态（2026-11-28）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 第一批 1/2/3、第二批 4 两小段与第二批 5 关键技术验证均已通过；候选演示门禁完整 Console 复验 46/46、调用图浏览器适配完整 Console 复验 20/20，均 `failures:[]`、`PASS`，**第二批 4/5 正式关闭**。**C-R1/R2 已由用户完整 20/20 验收通过并正式关闭；真实 zustand 导入 53 文件 / 344,161 字节 / 11,492 行，第二次复用 raw=0。当前按顺序进入 C-B1/B2。** C-R 成功只代表源码快照持久化，解析/结构/语义/调用图尚未执行。四仓 not-run 仍为文件级，真实四仓无人工 gold，C2+ 真实分析器仍未派发。
-> **当前阶段 = V0.5C C-R1/R2 用户验收**。验收通过后再进入 C-B1/B2 业务实现；V0.5B 仍由订阅模型负责。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。第二批 5（HANDOFF §8.61 / PROGRESS §145–§150）：完整 20/20 通过，zustand 51 文件 / 295 nodes / 443 edges / 366 unresolved，Worker 338ms、最大帧间隔 6.2ms；真实产物仍保持 file fallback。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。2026-11-28 用户批准 `docs/ARCHITECTURE.md` 逐段改法：C-R 定案树+raw、删除 ZIP 与 Function 代理、`provider: 'github' | 'local'`、git 树与本地文件夹确定性过滤；`ROADMAP.md` 与 R2 的 `filter`/`tree.ts`/`content.ts` 口径已同步。
+> **当前状态（2026-11-28）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 第一批 1/2/3、第二批 4 两小段与第二批 5 关键技术验证均已通过；候选演示门禁完整 Console 复验 46/46、调用图浏览器适配完整 Console 复验 20/20，均 `failures:[]`、`PASS`，**第二批 4/5 正式关闭**。**C-R1/R2 已由用户完整 20/20 验收通过并正式关闭；真实 zustand 导入 53 文件 / 344,161 字节 / 11,492 行，第二次复用 raw=0。C-B1 最小两文件真实导入已复验成功（succeeded / 2 files / 2 symbols / persist），C-B2 统一适配层与免费结构体验已实现；两项完整验收待用户，当前按顺序准备 C-G1。** C-R 成功只代表源码快照持久化，解析/结构/语义/调用图尚未执行。四仓 not-run 仍为文件级，真实四仓无人工 gold，C2+ 真实分析器仍未派发。
+> **当前阶段 = V0.5C C-B1/C-B2 用户验收**。C-B1 最小 smoke 已通过，C-B2 已实现；完整验收后进入 C-G1 业务实现；V0.5B 仍由订阅模型负责。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。第二批 5（HANDOFF §8.61 / PROGRESS §145–§150）：完整 20/20 通过，zustand 51 文件 / 295 nodes / 443 edges / 366 unresolved，Worker 338ms、最大帧间隔 6.2ms；真实产物仍保持 file fallback。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。2026-11-28 用户批准 `docs/ARCHITECTURE.md` 逐段改法：C-R 定案树+raw、删除 ZIP 与 Function 代理、`provider: 'github' | 'local'`、git 树与本地文件夹确定性过滤；`ROADMAP.md` 与 R2 的 `filter`/`tree.ts`/`content.ts` 口径已同步。
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 
 ## 历史派发 — V0.3A 示例 + BYOK Agent（已交付，保留审计）
@@ -865,7 +865,7 @@ Commit 顺序与标题：
   - 评估导入仓库的浏览器函数调用图适配；若可用，仍走独立 `CallGraphArtifact` 与准确性门禁；未通过则仅文件级并显式提示。AI 生成的调用/机制描述不得写入静态 callgraph。
 - **验收**：同一快照 + 同 scope + 同过滤/配置得到确定结构；局部范围、分母、跳过原因和 scope 外依赖可见；文件/符号/依赖/源码互相一致；Worker 不阻塞 UI；内存/时间超限有确定失败路径；WASM 失败可恢复；静态缓存与 AI 缓存可独立命中/失效，AI 重生成不触发源码下载或 Worker 解析；无模型、无 QCA、无 AI 静态调用边。
 
-#### V0.5C-B2 · 统一适配层与免费结构体验
+#### V0.5C-B2 · 统一适配层与免费结构体验（已实现，2026-11-28；验收待用户）
 
 - **目标**：让预置 pack 与导入结构工件进入同一套地图、演示、源码、Agent、完成度和影响分析界面。
 - **建议落点**：`packages/repository/src/adapter.ts`；`packages/tools` 新增结构工件入口；`web/src/lib/demo/derive/buildStructuralScene.ts`；`web/src/lib/analysis/fileImpact.ts`；`SourceView.tsx`、`store.ts`、`MapView.tsx`、`DemoView.tsx` 做能力驱动适配。
@@ -877,6 +877,7 @@ Commit 顺序与标题：
   - Agent 复用现有 provider/session/tool-loop；免费模式暴露 `search_symbols/search_code/read_source/get_dependencies`，语义工具按对应功能工件是否 ready 独立返回结果或 `semantic_unavailable`。只要源码、索引、本地工具和用户 BYOK 模型可用，真实 Agent 问答即可开始，不等待知识卡、演示、挑战或全仓库生成完成。
   - 源码默认路径改为工件入口或首个文件，移除 `src/vanilla.ts` 写死；无 challenges 时显示明确空态；无 callgraph gate 时不显示 caller/callee。
 - **验收**：免费模式至少可用真实源码、文件/符号索引、基础依赖地图、2.5D 结构演示、文件级静态影响；仅结构+BYOK 可用时即可真实问答；单个 AI 功能失败不关闭其他 ready 功能或本地 Agent 工具；能力状态与事实来源一致；四个预置仓库行为不回退；不出现两套前端；无语义冒充、函数调用冒充或运行时指标。
+- **交付状态（2026-11-28）**：规范适配器、结构地图/演示/源码/文件影响、六态能力、结构 Agent 工具、导入打开入口与统一 App 壳已实现；C-B1 最小真实导入 smoke 已通过。C-B1 完整 10 项、C-B2 页面走查与真实 BYOK 仍待用户；未运行编译/测试/浏览器，不标记验收通过。实现与边界见 `docs/HANDOFF.md` §8.65、`docs/PROGRESS.md` §163。
 
 #### V0.5C-G1 · BYOK 语义层生成器
 

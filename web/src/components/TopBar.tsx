@@ -71,6 +71,7 @@ export function TopBar() {
   const view = useApp((s) => s.view)
   const setView = useApp((s) => s.setView)
   const pack = useApp((s) => s.pack)
+  const repository = useApp((s) => s.repository)
   const repoId = useApp((s) => s.repoId)
   const repos = useApp((s) => s.repos)
   const switchRepo = useApp((s) => s.switchRepo)
@@ -111,7 +112,7 @@ export function TopBar() {
       </nav>
 
       <div className="topbar-right">
-        {repos.length > 1 && (
+        {pack && repos.length > 1 && (
           <select
             className="repo-switch"
             value={repoId}
@@ -135,13 +136,25 @@ export function TopBar() {
             </span>
           </div>
         )}
+        {repository && !pack && (
+          <div className="repo-badge">
+            <a href={repository.repo.url} target="_blank" rel="noreferrer">{repository.repo.name}</a>
+            <span className="mono">{repository.repo.version.slice(0, 7)}{repository.scope.scopeRoot ? ` · ${repository.scope.scopeRoot}` : ''}</span>
+          </div>
+        )}
+        {repository && !pack && (
+          <div className="fixture-badge fixture" title="真实源码、符号和文件级依赖已就绪；语义层与挑战尚未生成。">
+            <span className="fixture-dot" />
+            <span>免费结构模式</span>
+          </div>
+        )}
         {semantic && (
           <div className={`fixture-badge ${semantic.cls}`} title={semantic.title}>
             <span className="fixture-dot" />
             <span>{semantic.label}</span>
           </div>
         )}
-        <ProgressRing />
+        {pack && <ProgressRing />}
       </div>
     </header>
   )

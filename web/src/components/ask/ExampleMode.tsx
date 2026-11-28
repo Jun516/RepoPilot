@@ -8,9 +8,23 @@ import { openCitation, toAskCitations } from '../../lib/askCitations'
 
 export function ExampleMode() {
   const repoId = useApp((s) => s.repoId)
+  const pack = useApp((s) => s.pack)
   const examples = getExamples(repoId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const active = examples.find((c) => c.id === selectedId) ?? examples[0]
+
+  if (!pack) {
+    return (
+      <div className="ask-view">
+        <section className="ask-main">
+          <div className="ask-empty">
+            <h3>导入仓库暂无 curated 示例</h3>
+            <p>示例问答只覆盖预置仓库。请切换到 BYOK Agent；它只会读取当前导入仓库的真实结构工件，不会伪造语义答案。</p>
+          </div>
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="ask-view">

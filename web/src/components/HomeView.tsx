@@ -18,10 +18,19 @@ const PATH_STEPS: { label: string; hint: string; view: 'map' | 'ask' | 'source' 
   { label: '挑战答题', hint: '基于证据的确定性判分', view: 'challenges' },
 ]
 
+const STRUCTURAL_PATH_STEPS: { label: string; hint: string; view: 'map' | 'demo' | 'source' | 'ask' }[] = [
+  { label: '看文件结构地图', hint: '真实文件、符号与范围内依赖', view: 'map' },
+  { label: '看 2.5D 结构演示', hint: '真实文件与静态依赖，非运行追踪', view: 'demo' },
+  { label: '点符号读源码', hint: '直接定位已导入的真实源码', view: 'source' },
+  { label: '问只读取证 Agent', hint: 'BYOK 仅基于当前结构工件回答', view: 'ask' },
+]
+
 export function HomeView() {
   const repos = useApp((s) => s.repos)
   const repoId = useApp((s) => s.repoId)
   const pack = useApp((s) => s.pack)
+  const repository = useApp((s) => s.repository)
+  const openImport = useApp((s) => s.openImport)
   const switchRepo = useApp((s) => s.switchRepo)
   const setView = useApp((s) => s.setView)
   const load = useApp((s) => s.load)
@@ -38,17 +47,18 @@ export function HomeView() {
     setView('map')
   }
 
-  const currentStats = pack
+  const currentStats = repository
     ? {
-        modules: pack.modules.length,
-        challenges: pack.challenges.length,
-        steps: pack.learningPath?.steps.length ?? 0,
-        files: pack.files.length,
-        symbols: pack.symbols.length,
-        edges: pack.graph.edges.length,
-        commit: pack.repo.commit,
+        modules: pack?.modules.length ?? null,
+        challenges: pack?.challenges.length ?? null,
+        steps: pack?.learningPath?.steps.length ?? null,
+        files: repository.files.length,
+        symbols: repository.symbols.length,
+        edges: repository.graph.edges.length,
+        commit: repository.repo.version,
       }
     : null
+  const pathSteps = pack ? PATH_STEPS : STRUCTURAL_PATH_STEPS
 
   const pathModuleIds = useMemo(() => {
     const ids = pack?.learningPath?.steps.map((s) => s.moduleId) ?? pack?.modules.map((m) => m.id) ?? []
@@ -125,10 +135,28 @@ export function HomeView() {
           </div>
         </header>
 
+        {repository && !pack && (
+          <section className="home-current-import" aria-label="当前导入仓库">
+            <div>
+              <span className="home-semantic fixture">免费结构模式</span>
+              <h2>{repository.repo.name}</h2>
+              <p className="mono">{repository.repo.id} · {repository.repo.version.slice(0, 12)}</p>
+              <p>{repository.scope.scopeRoot ? `局部分析：${repository.scope.scopeRoot}/；范围外依赖不生成虚假节点。` : '已分析预检纳入的源码与必要配置；不执行仓库代码。'}</p>
+            </div>
+            <dl className="home-stats">
+              <div><dt>真实文件</dt><dd>{repository.files.length}</dd></div>
+              <div><dt>真实符号</dt><dd>{repository.symbols.length}</dd></div>
+              <div><dt>范围内依赖</dt><dd>{repository.graph.edges.length}</dd></div>
+              <div><dt>语义层</dt><dd>{repository.capabilityStatus.semanticDemo.state}</dd></div>
+              <div><dt>函数级影响</dt><dd>{repository.capabilityStatus.functionImpact.state}</dd></div>
+            </dl>
+          </section>
+        )}
+
         <section className="home-path" aria-label="30 秒评委快速体验路径">
           <div className="home-path-head">
             <h2>30 秒评委快速体验</h2>
-            <p>无需 Key、无需配置。选择仓库后依次走完五步。</p>
+            <p>无需 Key、无需配置。{pack ? '选择仓库后依次走完五步。' : '当前为导入仓库，沿真实结构证据完成四步。'}</p>
           </div>
           <ol className="home-path-steps">
             <li className="home-path-step">
@@ -151,7 +179,7 @@ export function HomeView() {
                 </div>
               </div>
             </li>
-            {PATH_STEPS.map((step, i) => (
+            {pathSteps.map((step, i) => (
               <li key={step.view} className="home-path-step">
                 <span className="home-step-no">{i + 2}</span>
                 <div className="home-step-body">
@@ -169,11 +197,18 @@ export function HomeView() {
           <div className="home-profile-head">
             <h2>本机学习档案</h2>
             {pack && <span className="home-profile-repo mono">{repoId}@{pack.repo.commit.slice(0, 7)}</span>}
+            {repository && !pack && <span className="home-profile-repo mono">{repository.repo.id}@{repository.repo.version.slice(0, 7)}</span>}
             {learningStorage === 'memory' && <span className="home-storage-badge memory">仅本次页面有效</span>}
             {learningStorage === 'disabled' && <span className="home-storage-badge disabled">持久化已停用</span>}
           </div>
 
-          {!learning || !learning.hasData ? (
+          {!pack ? (
+            <div className="view-empty">
+              <h3>当前为免费结构模式</h3>
+              <p>地图、演示、源码与只读取证 Agent 已就绪。语义学习路径、模块掌握度和挑战尚未生成，不会用结构数据冒充学习记录。</p>
+              <button className="btn btn-primary" type="button" onClick={() => setView('map')}>查看结构地图</button>
+            </div>
+          ) : !learning || !learning.hasData ? (
             <div className="view-empty">
               <h3>暂无学习数据</h3>
               <p>到挑战页答题后，这里会记录掌握度、待复习错题与下一步推荐。档案只存本机，按仓库版本隔离。</p>
@@ -221,18 +256,20 @@ export function HomeView() {
             </>
           )}
 
-          <div className="home-profile-actions">
-            <button className="btn" type="button" onClick={exportProfile} disabled={!learningProfile}>导出档案 JSON</button>
-            {confirmClear ? (
-              <span className="home-clear-confirm">
-                <span>确认清空当前仓库版本档案？其他仓库不受影响。</span>
-                <button className="btn home-clear-yes" type="button" onClick={doClear}>确认清空</button>
-                <button className="btn" type="button" onClick={() => setConfirmClear(false)}>取消</button>
-              </span>
-            ) : (
-              <button className="btn" type="button" onClick={() => setConfirmClear(true)} disabled={!learningProfile}>清空当前档案</button>
-            )}
-          </div>
+          {pack && (
+            <div className="home-profile-actions">
+              <button className="btn" type="button" onClick={exportProfile} disabled={!learningProfile}>导出档案 JSON</button>
+              {confirmClear ? (
+                <span className="home-clear-confirm">
+                  <span>确认清空当前仓库版本档案？其他仓库不受影响。</span>
+                  <button className="btn home-clear-yes" type="button" onClick={doClear}>确认清空</button>
+                  <button className="btn" type="button" onClick={() => setConfirmClear(false)}>取消</button>
+                </span>
+              ) : (
+                <button className="btn" type="button" onClick={() => setConfirmClear(true)} disabled={!learningProfile}>清空当前档案</button>
+              )}
+            </div>
+          )}
           {learningStorage === 'disabled' && (
             <p className="home-profile-note">检测到损坏或未来版本档案，已停用持久化以保护原值；本次会话仍可学习，但不会写入本机存储。</p>
           )}
@@ -284,7 +321,7 @@ export function HomeView() {
           示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。QCA 为可选平台路径，默认关闭。当前仓库统计来自已加载的真实工件，其他仓库切换后查看；不含访问量、耗时、命中率等运行时量。
         </p>
       </div>
-      {importOpen && <ImportDialog onClose={closeImport} />}
+      {importOpen && <ImportDialog onClose={closeImport} onOpen={openImport} />}
     </div>
   )
 }

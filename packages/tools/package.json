@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@repopilot/repository": "*",
     "@repopilot/schema": "*",
     "zod": "^3.24.1"
   },

@@ -15,7 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.1.0",
     "@repopilot/evidence": "*",
     "@repopilot/mastery": "*",
-    "@repopilot/repository": "*",
+    "@repopilot/callgraph": "*",
     "@repopilot/repository": "*",
     "@repopilot/schema": "*",
     "@repopilot/tools": "*",

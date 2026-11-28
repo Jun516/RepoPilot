@@ -44,6 +44,7 @@ export default function App() {
   const loadState = useApp((s) => s.loadState)
   const error = useApp((s) => s.error)
   const pack = useApp((s) => s.pack)
+  const repository = useApp((s) => s.repository)
   const view = useApp((s) => s.view)
   const load = useApp((s) => s.load)
 
@@ -57,7 +58,7 @@ export default function App() {
       <main className="app-body">
         {loadState === 'loading' && <LoadingState />}
         {loadState === 'error' && <ErrorState message={error ?? '未知错误'} onRetry={() => void load()} />}
-        {loadState === 'ready' && pack && (
+        {loadState === 'ready' && repository && (
           <AnimatePresence mode="wait">
             <motion.div
               key={view}
@@ -68,10 +69,10 @@ export default function App() {
               transition={{ duration: 0.18 }}
             >
               {view === 'home' && <HomeView />}
-              {view === 'map' && <MapView pack={pack} />}
-              {view === 'demo' && <DemoView pack={pack} />}
-              {view === 'source' && <SourceView pack={pack} />}
-              {view === 'challenges' && <ChallengesView pack={pack} />}
+              {view === 'map' && <MapView pack={pack ?? undefined} repository={repository} />}
+              {view === 'demo' && <DemoView pack={pack ?? undefined} repository={repository} />}
+              {view === 'source' && <SourceView pack={pack ?? undefined} repository={repository} />}
+              {view === 'challenges' && <ChallengesView pack={pack ?? undefined} repository={repository} />}
               {view === 'ask' && <AskView />}
             </motion.div>
           </AnimatePresence>

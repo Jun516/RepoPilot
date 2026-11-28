@@ -151,6 +151,7 @@ export const StructuralGraphSchema = z.object({
     kind: z.enum(['file', 'directory']),
   })),
   edges: z.array(z.object({
+    id: z.string(),
     from: z.string(),
     to: z.string(),
     kind: z.enum(['import', 'reexport']),

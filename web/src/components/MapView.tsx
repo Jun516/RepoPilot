@@ -17,6 +17,8 @@ import ReactFlow, {
   type NodeProps,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
+import type { LearningRepositoryView, RepositoryFile } from '@repopilot/repository'
+import { analyzeFileImpact } from '../lib/analysis/fileImpact'
 import type { MasteryState, ModuleCard, PublicKnowledgePack } from '@schema'
 import { getModuleProgress } from '@repopilot/mastery'
 import { LAYER_META, useApp } from '../store'
@@ -400,10 +402,189 @@ function MapInner({ pack }: { pack: PublicKnowledgePack }) {
   )
 }
 
-export function MapView({ pack }: { pack: PublicKnowledgePack }) {
+interface StructuralNodeData {
+  file: RepositoryFile
+  symbolCount: number
+  selected: boolean
+  focus: FocusState
+}
+
+const StructuralFileNode = memo(({ data }: NodeProps<StructuralNodeData>) => {
+  const selectModule = useApp((s) => s.selectModule)
+  const setHovered = useApp((s) => s.setHovered)
+  const name = data.file.path.slice(data.file.path.lastIndexOf('/') + 1)
+  const directory = data.file.path.includes('/') ? data.file.path.slice(0, data.file.path.lastIndexOf('/')) : '.'
+  return (
+    <div
+      className={`module-node structural-file-node focus-${data.focus}${data.selected ? ' selected' : ''}`}
+      style={{ '--layer-color': '#0d8a72', '--layer-soft': 'var(--teal-soft)' } as React.CSSProperties}
+      onClick={() => selectModule(data.file.path)}
+      onMouseEnter={() => setHovered(data.file.path)}
+      onMouseLeave={() => setHovered(null)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => event.key === 'Enter' && selectModule(data.file.path)}
+    >
+      <div className="module-node-head"><span className="layer-chip">源码文件</span><span className="mono">{data.file.language}</span></div>
+      <div className="module-node-name" title={data.file.path}>{name}</div>
+      <div className="module-node-tag" title={data.file.path}>{directory}/</div>
+      <div className="module-node-foot"><span className="node-entry">{data.file.lineCount} 行</span><span className="node-symbols">{data.symbolCount} 符号</span></div>
+    </div>
+  )
+})
+StructuralFileNode.displayName = 'StructuralFileNode'
+
+interface StructuralEdgeData {
+  typeOnly: boolean
+  kind: 'import' | 'reexport'
+}
+
+function StructuralEdge(props: EdgeProps<StructuralEdgeData>) {
+  const [path] = getSmoothStepPath({
+    sourceX: props.sourceX, sourceY: props.sourceY, sourcePosition: props.sourcePosition,
+    targetX: props.targetX, targetY: props.targetY, targetPosition: props.targetPosition,
+    borderRadius: 8,
+  })
+  return <BaseEdge id={props.id} path={path} label={props.data?.kind} labelStyle={{ fontSize: 9, fill: '#8a7c69' }}
+    style={{ stroke: props.data?.typeOnly ? '#a8987f' : '#0d8a72', strokeWidth: props.data?.typeOnly ? 1.2 : 1.6, strokeDasharray: props.data?.typeOnly ? '5 4' : undefined }}
+    markerEnd={props.markerEnd} />
+}
+
+const structuralNodeTypes = { file: StructuralFileNode }
+const structuralEdgeTypes = { dependency: StructuralEdge }
+
+function StructuralMapInner({ repository }: { repository: LearningRepositoryView }) {
+  const selectedPath = useApp((s) => s.selectedModuleId)
+  const hoveredPath = useApp((s) => s.hoveredModuleId)
+  const selectModule = useApp((s) => s.selectModule)
+  const openSource = useApp((s) => s.openSource)
+  const setView = useApp((s) => s.setView)
+  const { fitView } = useReactFlow()
+
+  const symbolCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const symbol of repository.symbols) counts.set(symbol.path, (counts.get(symbol.path) ?? 0) + 1)
+    return counts
+  }, [repository])
+  const positions = useMemo(() => {
+    const directories = [...new Set(repository.files.map((file) => file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '.'))].sort()
+    const offsets = new Map<string, number>()
+    const result: Record<string, { x: number; y: number }> = {}
+    for (const file of [...repository.files].sort((a, b) => a.path.localeCompare(b.path))) {
+      const directory = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '.'
+      const group = directories.indexOf(directory)
+      const offset = offsets.get(directory) ?? 0
+      offsets.set(directory, offset + 1)
+      result[`file:${file.path}`] = { x: (group % 4) * 310 + (offset % 2) * 130, y: Math.floor(group / 4) * 420 + Math.floor(offset / 2) * 160 }
+    }
+    return result
+  }, [repository])
+  const activePath = selectedPath ?? hoveredPath
+  const neighbors = useMemo(() => {
+    if (!activePath) return null
+    const id = `file:${activePath}`
+    const related = repository.graph.edges.filter((edge) => edge.from === id || edge.to === id)
+    return { nodes: new Set([id, ...related.flatMap((edge) => [edge.from, edge.to])]), edges: new Set(related.map((edge) => edge.id)) }
+  }, [repository, activePath])
+  const nodes = useMemo<Node<StructuralNodeData>[]>(() => repository.graph.nodes.map((node) => ({
+    id: node.id,
+    type: 'file',
+    position: positions[node.id] ?? { x: 0, y: 0 },
+    data: {
+      file: repository.files.find((file) => file.path === node.path)!,
+      symbolCount: symbolCounts.get(node.path) ?? 0,
+      selected: selectedPath === node.path,
+      focus: !neighbors ? 'none' : node.id === `file:${activePath}` ? 'active' : neighbors.nodes.has(node.id) ? 'neighbor' : 'dim',
+    },
+  })), [repository, positions, symbolCounts, selectedPath, neighbors, activePath])
+  const edges = useMemo<Edge<StructuralEdgeData>[]>(() => repository.graph.edges.map((edge) => ({
+    id: edge.id, source: edge.from, target: edge.to, type: 'dependency',
+    label: edge.kind,
+    data: { typeOnly: edge.typeOnly, kind: edge.kind },
+    style: { opacity: neighbors && !neighbors.edges.has(edge.id) ? 0.12 : 1 },
+    markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: edge.typeOnly ? '#a8987f' : '#0d8a72' },
+  })), [repository, neighbors])
+  const selectedFile = repository.files.find((file) => file.path === selectedPath)
+  const impact = selectedFile ? analyzeFileImpact(selectedFile.path, repository.files, repository.depEdges) : null
+  const selectedSymbols = selectedFile ? repository.symbols.filter((symbol) => symbol.path === selectedFile.path) : []
+
+  return (
+    <div className="map-view">
+      <div className="map-canvas">
+        <ReactFlow nodes={nodes} edges={edges} nodeTypes={structuralNodeTypes} edgeTypes={structuralEdgeTypes}
+          fitView fitViewOptions={{ padding: 0.16 }} minZoom={0.15} maxZoom={1.6}
+          onPaneClick={() => selectModule(null)} nodesConnectable={false} elementsSelectable={false}>
+          <Background variant={BackgroundVariant.Dots} gap={26} size={1.6} color="#d8cbb4" />
+          <Controls showInteractive={false} position="bottom-right" />
+          <MiniMap position="bottom-left" pannable zoomable nodeColor="#0d8a72" nodeStrokeWidth={0}
+            maskColor="rgba(246, 241, 231, 0.75)" style={{ width: 150, height: 100 }} />
+        </ReactFlow>
+      </div>
+      <div className="map-hud">
+        <div className="hud-card">
+          <div className="hud-title"><h2>{repository.repo.name} 结构地图</h2><span className="mono">{repository.repo.version.slice(0, 12)}</span></div>
+          <div className="hud-stats">
+            <span className="hud-stat"><b>{repository.files.length}</b> 文件</span>
+            <span className="hud-stat"><b>{repository.symbols.length}</b> 符号</span>
+            <span className="hud-stat"><b>{repository.graph.edges.length}</b> 范围内依赖</span>
+            <span className="hud-stat"><b>{repository.groups.length}</b> 目录节点</span>
+          </div>
+          <div className="hud-hint">文件节点与 import / reexport 边均来自真实路径；范围外依赖不画成节点。点击文件查看反向影响。</div>
+        </div>
+        <div className="hud-card legend">
+          <div className="legend-row"><span className="legend-swatch" style={{ background: '#0d8a72' }} />真实源码文件</div>
+          <div className="legend-row"><span className="legend-line" />静态 import / reexport</div>
+          <div className="legend-row"><span className="legend-line dashed" />类型-only / reexport</div>
+          <div className="legend-row">语义层：{repository.capabilityStatus.semanticDemo.state}</div>
+          <div className="legend-row">函数影响：{repository.capabilityStatus.functionImpact.state}</div>
+        </div>
+      </div>
+      <div className="map-actions">
+        <button className="icon-btn" onClick={() => setView('demo')}><PlayIcon /> 结构演示</button>
+        <button className="icon-btn" onClick={() => setView('source')}><CompassIcon /> 源码浏览</button>
+        <button className="icon-btn" onClick={() => fitView({ padding: 0.16, duration: 500 })}><FitIcon /> 重置视图</button>
+      </div>
+      {selectedFile && impact && (
+        <aside className="module-panel" aria-label={`文件结构：${selectedFile.path}`}>
+          <div className="vars" style={{ '--layer-color': '#0d8a72', '--layer-soft': 'var(--teal-soft)' } as React.CSSProperties}>
+            <div className="panel-head"><div className="panel-head-top"><span className="layer-chip">文件结构</span><button className="panel-close" onClick={() => selectModule(null)} aria-label="关闭文件面板">×</button></div>
+              <h3 className="panel-title">{selectedFile.path}</h3><div className="panel-tagline">{selectedFile.language} · {selectedFile.lineCount} 行 · {selectedFile.bytes} B</div>
+            </div>
+            <div className="panel-body">
+              <div className="panel-section-label">反向文件影响</div>
+              <p className="panel-summary">直接 {impact.direct.length} · 间接 {impact.transitive.length}{impact.excludedScopeOut > 0 ? ` · 范围外 ${impact.excludedScopeOut}` : ''}</p>
+              <p className="panel-tagline">{impact.note}</p>
+              <div className="relation-list">
+                {[...impact.direct, ...impact.transitive].map((item) => <button key={item.path} className="relation-row" onClick={() => selectModule(item.path)}>
+                  <span className={`relation-dir ${item.distance === 1 ? 'in' : 'out'}`}>{item.distance === 1 ? '直接' : `${item.distance} 跳`}</span>
+                  <span className="relation-name">{item.path}</span><span className="relation-label">{item.typeOnly ? 'type-only' : '含运行时依赖'}</span>
+                </button>)}
+                {impact.direct.length + impact.transitive.length === 0 && <div className="relation-empty">已分析范围内没有反向依赖。</div>}
+              </div>
+              <div className="panel-section-label">文件符号 · tree-sitter</div>
+              <div className="symbol-list">{selectedSymbols.slice(0, 12).map((symbol) => <button key={`${symbol.name}:${symbol.line}`} className="symbol-row"
+                onClick={() => openSource({ path: symbol.path, startLine: symbol.line, endLine: symbol.endLine, label: `符号 ${symbol.name}` })}>
+                <span className={`symbol-kind ${symbol.kind}`}>{symbol.kind}</span><span className="symbol-name">{symbol.name}</span><span className="symbol-loc">L{symbol.line}</span>
+              </button>)}</div>
+              {selectedSymbols.length > 12 && <p className="panel-tagline">面板显示前 12 个符号；完整索引可通过 Agent 的 search_symbols 查询。</p>}
+              <div className="panel-section-label">能力与来源</div>
+              <p className="panel-summary">分析 {repository.provenance.analysis}</p>
+              <p className="panel-tagline">{repository.capabilityStatus.agent.reason}</p>
+              {repository.scope.partialAnalysis && <p className="panel-tagline">局部分析：scopeRoot = {repository.scope.scopeRoot || '.'}，未覆盖仓库其余文件。</p>}
+            </div>
+            <div className="panel-foot"><button className="btn btn-primary" style={{ flex: 1 }} onClick={() => openSource({ path: selectedFile.path })}>查看源码</button>
+              <button className="btn btn-honey" onClick={() => setView('challenges')}>挑战状态</button></div>
+          </div>
+        </aside>
+      )}
+    </div>
+  )
+}
+
+export function MapView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
   return (
     <ReactFlowProvider>
-      <MapInner pack={pack} />
+      {pack ? <MapInner pack={pack} /> : repository ? <StructuralMapInner repository={repository} /> : <div className="view-empty">仓库结构工件不可用。</div>}
     </ReactFlowProvider>
   )
 }

@@ -1,4 +1,5 @@
 import type { ModuleCard, PublicKnowledgePack } from '@schema'
+import type { LearningRepositoryView } from '@repopilot/repository'
 
 export const ISO_VIEW_WIDTH = 1200
 export const ISO_VIEW_HEIGHT = 620
@@ -84,6 +85,45 @@ export function computeIsoLayout(pack: PublicKnowledgePack): IsoLayout {
     }]
   })
 
+  return { width: ISO_VIEW_WIDTH, height: ISO_VIEW_HEIGHT, nodes, nodeById, edges }
+}
+
+export function computeStructuralIsoLayout(repository: LearningRepositoryView, selectedPaths?: string[]): IsoLayout {
+  const selected = selectedPaths ? new Set(selectedPaths) : null
+  const nodes = repository.graph.nodes
+    .filter((node) => !selected || selected.has(node.path))
+    .map((node, stepIndex) => {
+      const row = Math.floor(stepIndex / 4)
+      const column = row % 2 === 0 ? stepIndex % 4 : 3 - stepIndex % 4
+      const x = ORIGIN_X + (column - row) * COLUMN_X
+      const y = ORIGIN_Y + (column + row) * ROW_Y
+      const point = (dx: number, dy: number) => `${x + dx},${y + dy}`
+      return {
+        id: node.id,
+        stepIndex,
+        x,
+        y,
+        top: `${point(0, -22)} ${point(94, 0)} ${point(0, 22)} ${point(-94, 0)}`,
+        left: `${point(-94, 0)} ${point(0, 22)} ${point(0, 36)} ${point(-94, 14)}`,
+        right: `${point(94, 0)} ${point(0, 22)} ${point(0, 36)} ${point(94, 14)}`,
+      }
+    })
+  const nodeById = Object.fromEntries(nodes.map((node) => [node.id, node]))
+  const edges = repository.graph.edges.flatMap((edge) => {
+    const source = nodeById[edge.from]
+    const target = nodeById[edge.to]
+    if (!source || !target) return []
+    const sourceY = source.y - 20
+    const targetY = target.y - 20
+    const bend = Math.max(36, Math.abs(target.x - source.x) * 0.42)
+    const direction = target.x >= source.x ? 1 : -1
+    return [{
+      id: edge.id,
+      path: `M ${source.x} ${sourceY} C ${source.x + bend * direction} ${sourceY}, ${target.x - bend * direction} ${targetY}, ${target.x} ${targetY}`,
+      labelX: (source.x + target.x) / 2,
+      labelY: (sourceY + targetY) / 2 - 8,
+    }]
+  })
   return { width: ISO_VIEW_WIDTH, height: ISO_VIEW_HEIGHT, nodes, nodeById, edges }
 }
 

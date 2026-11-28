@@ -8,6 +8,7 @@ import { buildToolRegistry } from './core.ts'
 import type { ToolRegistry } from './contracts.ts'
 
 export * from './contracts.ts'
+export { createStructuralTools } from './structural.ts'
 
 // Function 侧入口：保留完整 pack 校验（含 challenges.min(1) 与答案字段）。
 export function createTools(packInput: RepoKnowledgePack): ToolRegistry {

@@ -81,8 +81,9 @@ const TOOL_STATUS_LABEL: Record<ToolCallRecord['status'], string> = {
 
 async function startRun(repoKey: string, prompt: string, reuseId?: string) {
   const config = getConfigSnapshot()
-  const pack = useApp.getState().pack
-  if (!isConfigReady(config) || !pack) return
+  const { pack, repository, repoId } = useApp.getState()
+  const version = repository?.repo.version
+  if (!isConfigReady(config) || !repository || !version || `${repoId}@${version}` !== repoKey) return
 
   const session = getSession(repoKey)
   const assistantId = reuseId ?? `byok-m${++seq}`
@@ -109,7 +110,8 @@ async function startRun(repoKey: string, prompt: string, reuseId?: string) {
       .map((m) => ({ role: m.role, text: m.text })),
   )
 
-  const tools = await createAgentTools(pack)
+  const tools = await createAgentTools(pack ?? repository)
+  if (activeRun?.id !== runId || useApp.getState().repository !== repository) return
   const result = await runToolLoop({
     config,
     messages: toModelMessages(history),
@@ -171,7 +173,9 @@ export function ByokMode() {
   useSyncExternalStore(subscribe, getSnapshot)
   const config = useSyncExternalStore(subscribeConfig, getConfigSnapshot)
   const repoId = useApp((s) => s.repoId)
-  const commit = useApp((s) => s.pack?.repo.commit ?? '')
+  const repository = useApp((s) => s.repository)
+  const pack = useApp((s) => s.pack)
+  const commit = repository?.repo.version ?? ''
   const repoKey = `${repoId}@${commit}`
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -234,6 +238,9 @@ export function ByokMode() {
             <div className="ask-empty">
               <h3>{ready ? '问一个关于这个仓库的问题' : '先配置你的模型服务'}</h3>
               <p>Agent 会自主调用本地只读工具取证，回答附可点击引用；源码片段会发送到你填写的服务商。</p>
+              {repository && !pack && (
+                <p>免费结构模式只提供真实文件、符号、源码和文件级依赖；语义模块卡与架构工具会返回 semantic_unavailable。</p>
+              )}
             </div>
           )}
           {session.messages.map((m) => (

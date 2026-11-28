@@ -2204,3 +2204,27 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **定点修复**：`web/src/workers/parser.worker.ts` 将四份 grammar `ArrayBuffer` 分别包装为 `new Uint8Array(...)` 后传给 `Language.load`。未改 WASM 文件、加载路径、协议、契约、解析遍历或验收判据，未新增依赖。
 
 **验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；用户只需先重跑最小两文件导入，成功后再执行 C-B1 完整验收。C-B1 仍为已实现、未验收，C-B2 未开始。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不提交。
+
+## 162. V0.5C · C-B1R5 最小两文件真实导入复验通过（2026-11-28，Qoder CN）
+
+**用户实测**：重跑之前的最小两文件导入，结果为 `status:"succeeded"`、`error:null`、`files:2`、`symbols:2`；`completedStages` 依次包含 `preflight/fetch/filter/parse/structure/persist`。这证明 C-B1R5 的 grammar `Uint8Array` 修复已消除真实产品导入的 WASM magic number 阻断，本地导入可完成源码持久化与结构分析。
+
+**关闭边界**：该 smoke 只覆盖最小输入的端到端成功路径，不代表 C-B1 完整 10 项验收。取消/超时/50,000 行/缓存篡改/scope/解析质量/内存指标等仍须由用户执行 `scripts/verify/v05c-b1.console.js`。C-B2 按用户连续授权继续实现，不因 C-B1 完整验收待办而停工。
+
+**验证状态**：执行方与 CN 均未运行编译、测试或浏览器；证据来自用户截图。零业务代码、零平台写、零真实 provider/QCA；`.RepoPilot.qoder.site` 不提交。
+
+## 163. V0.5C · C-B2 统一适配层与免费结构体验实现交付（2026-11-28，Qoder CN）
+
+**做了什么**：按用户连续授权实现 C-B2。`packages/repository/src/adapter.ts` 将预置 pack 与 `RepoAnalysisArtifact` 统一映射为 schema 校验后的 `LearningRepositoryView`；结构分组只从真实目录派生，结构节点使用 `file:${path}`，范围内 import/reexport 边使用确定性 `dep:${index}:${from}:${to}` ID。冻结 `packages/schema`/`SCHEMA_VERSION` 未改。
+
+**能力与事实边界**：source/symbolSearch/codeSearch/dependencies/structuralDemo/semanticDemo/agent/challenges/fileImpact/functionImpact 独立取六态。scope 外、external、unresolved 依赖不生成假目标节点；结构演示只复用现有 2.5D 引擎生成真实文件/符号/依赖的 focus/expand/flow，最多聚焦 12 个文件并显式列出剩余数。文件级影响为静态反向 BFS，区分直接/传递、type-only 与 scope 外计数，不冒充函数调用或运行时影响。callgraph 只有仓库 ID、完整版本、`status=complete`、`gate=passed` 同时成立才开放 functionImpact；四仓现有 not-run 仍锁定。
+
+**前端统一入口**：store 新增规范 `repository` 状态，`pack` 仅保留为预置语义展示输入；导入仓库保持 `pack=null`。首页导入成功记录与当前任务均可打开结构地图，App/顶栏按规范仓库身份渲染。MapView/DemoView/SourceView/ChallengesView 共用组件入口：导入模式使用真实文件图、结构演示、真实源码与明确无挑战空态；预置模式继续既有语义体验。
+
+**Agent 与引用**：`packages/tools` 新增 `createStructuralTools`，与预置 `createPublicTools` 共用六工具白名单、输入输出契约和上下文预算。结构模式真实提供 search_symbols/search_code/read_source/get_dependencies；get_module_card/get_architecture 独立返回 `semantic_unavailable`。浏览器工具按规范 repoVersion 隔离，迟到响应不污染当前仓库；引用校验改用规范 files/sourceText/version/lineCount/anchor，导入回答可跳真实源码。
+
+**关键修正**：结构图边 ID 进入独立视图 schema；演示依赖度按节点 ID 查询；空文件不产生 line-1 伪证据；直接平行依赖按路径去重并正确聚合 type-only；预置 provenance 不默认伪造成 fixture；可选 callgraph JSON 畸形不会拖垮预置加载；导入打开失败保留当前可用的预置页面并由弹窗显示真实错误。
+
+**完成边界**：C-B2 已实现、未验收；C-B1 完整 10 项仍待用户。四预置仓库行为、导入地图/演示/源码/影响、仅结构+BYOK 的真实问答、能力状态一致性、双分辨率与单功能失败隔离均须用户验收。无 caller/callee UI 在函数图门禁前解锁。
+
+**验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。只同步工作区依赖与 lockfile；零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。

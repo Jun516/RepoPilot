@@ -1,4 +1,5 @@
-import { createPublicTools, ToolNameSchema } from '@repopilot/tools'
+import { createPublicTools, createStructuralTools, ToolNameSchema } from '@repopilot/tools'
+import type { LearningRepositoryView } from '@repopilot/repository'
 import type { PublicKnowledgePack, ToolContext, ToolResult } from '@schema'
 import type { ToolSet } from 'ai'
 import { DEFAULT_BUDGET, type AgentToolOutput } from './types'
@@ -35,11 +36,12 @@ function budgetOutput(result: ToolResult): AgentToolOutput {
   }
 }
 
-export async function createAgentTools(pack: PublicKnowledgePack): Promise<ToolSet> {
+export async function createAgentTools(input: PublicKnowledgePack | LearningRepositoryView): Promise<ToolSet> {
   const { tool } = await import('ai')
-  const registry = createPublicTools(pack)
+  const registry = 'modules' in input ? createPublicTools(input) : createStructuralTools(input)
+  const repoVersion = 'modules' in input ? input.repo.commit : input.repo.version
   const context: ToolContext = {
-    repoVersion: pack.repo.commit,
+    repoVersion,
     budget: { maxToolRounds: DEFAULT_BUDGET.maxToolRounds },
   }
 

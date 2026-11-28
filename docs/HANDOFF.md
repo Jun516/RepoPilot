@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C C-B1 实现已交付，R5 运行时阻断已修复，验收待用户**）：新增独立 `@repopilot/repository` 结构契约与浏览器遍历、可复用 Worker/WASM 解析、逐文件语法错误计数、静态分析缓存和导入任务接线；源码先持久化再解析，解析失败可复用源码重试。`.d.ts` 已裁定纳入索引并标记声明文件；TSX/JSX 仅扩浏览器侧。R5 已修复 grammar `ArrayBuffer` 未转为 `Uint8Array` 导致的 `need to see wasm magic number`。**下一步由用户先重跑最小两文件导入，成功后再执行 `scripts/verify/v05c-b1.console.js` 的 10 项验收，通过后再进入 C-B2**。C-R1/R2 已由用户完整 20/20 关闭；C-B1 未验收前不得称解析能力已通过，导入仓库仍不能进入完整学习视图。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C C-B2 统一适配层与免费结构体验已实现，验收待用户**）：C-B1R5 的最小两文件真实导入已由用户复验成功（succeeded / 2 files / 2 symbols / persist）。C-B2 已把预置 pack 与导入结构工件统一为 `LearningRepositoryView`，接通结构地图、2.5D 演示、源码、文件级影响、六态能力、导入打开入口与结构 Agent 工具；调用图必须同时匹配仓库身份、完整版本、complete 与 gate passed 才开放函数级影响。**下一步由用户执行 C-B1 完整 10 项与 C-B2 最小走查；通过后进入 C-G1。** C-B1/C-B2 未完整验收前不得称免费学习体验已通过；四仓真实函数图准确性仍未完成。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,11 @@
 
 ## 1. 此刻状态
 
-**V0.5C C-B1 实现已交付、R5 运行时阻断已修复、验收待用户（2026-11-28，PROGRESS §156–§161）**：独立 `RepoAnalysisArtifact` 保存源码文本与来源元数据（分别命名 `sourceText`/`sourceProvenance`）、scope/覆盖率、文件/符号/import 依赖、解析质量、内存观测与确定性 `analysisHash`，不改冻结 schema。浏览器 Worker 按文件分派 TS/TSX/JS/JSX/Python，`.d.ts` 纳入并标 `declarationFile:true`；取消、进度、墙钟超时、50,000 行硬顶、错误计数与内存不可用均有显式路径。IndexedDB v2 将源码快照与静态分析缓存分开，先保存源码再解析，失败重试不重复下载；WASM 按已批准方案 A 由 `npm run prepare:wasm` 复制到 `web/public/wasm/`，该目录不入库，版本权威仍在 pipeline。R1–R4 已分别修复 WASM 复制源、Vite 别名、Worker 相对路径与验收脚本 fatal 诊断；R5 将四份 grammar `ArrayBuffer` 转为 `Uint8Array` 后调用 `Language.load`，修复用户最小真实导入的 `need to see wasm magic number`。验收脚本 `scripts/verify/v05c-b1.console.js` 覆盖 10 项；执行方与 CN 未运行编译/测试/浏览器，C-B1 尚未验收，C-B2 未开始。
+**V0.5C C-B2 统一适配层与免费结构体验已实现、验收待用户（2026-11-28，PROGRESS §163）**：新增 pack/analysis 两种入口的规范适配器，统一 files/symbols/depEdges/sourceText/groups/graph/capabilities/capabilityStatus/provenance；结构分组来自真实路径，文件图只使用范围内 import/reexport，稳定边 ID 为 `dep:${index}:${from}:${to}`。store 以 `repository` 为规范状态，`pack` 仅保留预置语义展示；导入仓库从 ImportDialog 或历史记录打开后进入同一 App 壳。MapView/DemoView/SourceView/ChallengesView 均按 pack/repository 能力分支，免费模式提供真实文件/符号索引、静态依赖地图、2.5D focus/expand/flow、真实源码与反向文件影响；无挑战、无语义卡时显示明确空态。Agent 新增 `createStructuralTools`，四个只读结构工具可独立工作，两个语义工具返回 `semantic_unavailable`，BYOK 会话与引用按规范版本隔离。functionImpact 仅在 callgraph 的 repo ID、完整版本、complete 与 gate passed 全部匹配时 ready。执行方与 CN 未运行编译/测试/浏览器/provider/QCA；C-B2 尚未验收。
+
+**V0.5C C-B1R5 最小两文件真实导入已复验通过、完整验收待用户（2026-11-28，PROGRESS §162）**：用户重跑最小输入，`status:"succeeded"`、`error:null`、`files:2`、`symbols:2`，阶段覆盖 `preflight/fetch/filter/parse/structure/persist`。这关闭 R5 的 WASM magic number 运行时阻断，但只覆盖最小成功路径；C-B1 的 10 项完整验收仍须执行 `scripts/verify/v05c-b1.console.js`，不得把 smoke 当成 C-B1 签字。
+
+**V0.5C C-B1 实现已交付、R5 运行时阻断已修复、完整验收待用户（2026-11-28，PROGRESS §156–§161）**：独立 `RepoAnalysisArtifact` 保存源码文本与来源元数据（分别命名 `sourceText`/`sourceProvenance`）、scope/覆盖率、文件/符号/import 依赖、解析质量、内存观测与确定性 `analysisHash`，不改冻结 schema。浏览器 Worker 按文件分派 TS/TSX/JS/JSX/Python，`.d.ts` 纳入并标 `declarationFile:true`；取消、进度、墙钟超时、50,000 行硬顶、错误计数与内存不可用均有显式路径。IndexedDB v2 将源码快照与静态分析缓存分开，先保存源码再解析，失败重试不重复下载；WASM 按已批准方案 A 由 `npm run prepare:wasm` 复制到 `web/public/wasm/`，该目录不入库，版本权威仍在 pipeline。R1–R4 已分别修复 WASM 复制源、Vite 别名、Worker 相对路径与验收脚本 fatal 诊断；R5 将四份 grammar `ArrayBuffer` 转为 `Uint8Array` 后调用 `Language.load`，修复用户最小真实导入的 `need to see wasm magic number`。验收脚本 `scripts/verify/v05c-b1.console.js` 覆盖 10 项；执行方与 CN 未运行编译/测试/浏览器，C-B1 尚未完整验收。
 
 **V0.5C C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（2026-11-28，PROGRESS §155）**：仓库首页新增「导入其他仓库」入口，弹窗支持 GitHub 搜索、仓库链接和本地文件夹；预检锁定完整 commit 或本地内容哈希、scope 与过滤/解析配置，获取阶段支持并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消、检查点恢复、完整快照字节/SHA-256 重验和迟到响应保护。用户最终 Console 输出 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`、`V0.5C-C-R PASS`。真实 zustand v5.1.0 锁定 commit `9fed2eb2f3af672da9f7bf694b996df3831fc207`，导入 53 个候选文件（51 个既有源码 + 根目录 `package.json`、`tsconfig.json`）、344,161 字节、11,492 行，metadata/ref/tree 3 次 API + 53 次 raw；第二次相同导入 raw=0。C-R 的 `succeeded` 只表示源码快照已写入 IndexedDB；`parse/structure/semantic/gate` 尚未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收证据来自用户附件。下一步进入 C-B1/B2。
 
@@ -416,7 +420,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5C C-B1 浏览器结构解析与独立工件实现交付**（2026-11-28，验收待用户）：
+本轮为 **V0.5C C-B1 浏览器结构解析与独立工件 + C-B2 统一适配层与免费结构体验实现交付**（2026-11-28，验收待用户）：
 
 - `packages/repository/`：新增独立 zod 契约、SHA-256/analysisHash 与浏览器 AST 遍历；字段定名 `sourceProvenance`/`sourceText`，文件保留 `errorCount`/`missingCount`/`declarationFile`，依赖区分 in-scope/out-of-scope/external/unresolved，不修改冻结 `packages/schema`/`SCHEMA_VERSION`。
 - `web/src/workers/parser.worker.ts`、`web/src/lib/repository/parserClient.ts`、`analyzeImport.ts`：逐文件 grammar 分派、Worker 复用与串行队列、逐文件进度、取消、墙钟超时、50,000 行硬顶、内存观测与显式失败；`.d.ts` 按 TypeScript 解析并标记，TSX/JSX 只在浏览器扩展。
@@ -427,6 +431,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - `scripts/verify/v05c-r.console.js`：适配 IndexedDB v2，按当前版本打开并清理 analyses store，保持 C-R 既有 20 项判据。
 - `web/src/workers/parser.worker.ts`（C-B1R5）：四份 grammar 的 `ArrayBuffer` 在 `Language.load` 前包装为 `Uint8Array`；`web-tree-sitter@0.25.10` 不会把 `ArrayBuffer` 当二进制，修复最小真实导入的 WASM magic number 阻断。
 - `docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`：同步 C-B1 实现、字段定名、验收入口与未验收边界。执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台；`.RepoPilot.qoder.site` 继续排除在提交外。
+- `packages/repository/src/adapter.ts`、`packages/repository/src/index.ts`：新增 pack/analysis 规范适配器；真实目录分组、`file:${path}` 节点与确定性依赖边 ID；十项能力与六态、provenance、callgraph 身份/版本/complete/gate 校验。冻结 schema 未改。
+- `web/src/lib/analysis/fileImpact.ts`、`web/src/lib/demo/derive/buildStructuralScene.ts`、`web/src/lib/isoLayout.ts`：静态反向文件影响、真实文件/符号/依赖结构场景与等轴测布局；最多聚焦 12 文件，空文件不造引用，不冒充运行时或函数调用。
+- `web/src/store.ts`、`App.tsx`、`HomeView.tsx`、`TopBar.tsx`、`ImportDialog.tsx`：新增规范 `repository` 状态与导入打开入口；预置保留 pack 语义展示，导入 pack=null；首页/顶栏显示真实身份、scope 与能力，打开失败不覆盖当前可用页面。
+- `web/src/components/MapView.tsx`、`DemoView.tsx`、`SourceView.tsx`、`ChallengesView.tsx`、`web/src/lib/demo/engine.tsx`、`panel.tsx`：同一组件入口按能力适配；导入模式提供真实地图、结构演示、源码、文件影响与明确无挑战态，预置语义路径保留。
+- `packages/tools/src/structural.ts`、`internal.ts`、`index.ts`、`web/src/lib/agent/tools.ts`：新增结构六工具入口，复用输入输出、只读证据与上下文预算；语义工具独立返回 `semantic_unavailable`，结构工具不等待语义层。
+- `web/src/components/ask/ByokMode.tsx`、`ExampleMode.tsx`、`AskView.tsx`、`web/src/lib/askCitations.ts`：导入仓库默认 BYOK、隐藏 QCA/curated 示例；会话按规范版本隔离，引用按真实 files/sourceText/lineCount/anchor 校验与跳转。
+- `packages/tools/package.json`、`web/package.json`、`package-lock.json`：补齐 repository/callgraph 工作区依赖并同步锁文件，未新增外部依赖。
 
 **已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收，不伪装成已通过。
 
@@ -436,6 +447,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **双模式**：免费结构模式默认可用；BYOK 完整模式可选。免费模式明确标注 structure-only，不伪造语义卡、挑战或运行时数据。
 - **统一适配层**：新增 `@repopilot/repository`，预置 pack 与导入工件都映射为 `LearningRepositoryView`，页面按 capabilities 渲染，避免两套前端。
 - **C-B1 字段与声明文件（2026-11-28）**：`sourceProvenance` 记录来源，`sourceText` 记录源码，避免同名字段冲突；`.d.ts` 纳入索引并标 `declarationFile:true`，但不得称为运行时实现。
+- **C-B2 规范状态与预置语义展示（2026-11-28）**：`LearningRepositoryView` 是前后端共享的仓库事实状态；`pack` 只保留为预置语义模块/挑战/路径的展示输入，导入仓库始终 `pack=null`。同一 App 壳与同一组件入口按 repository/pack 分支，不复制第二套前端，不用假语义模块填结构模式。
+- **C-B2 结构图身份（2026-11-28）**：节点 ID 固定 `file:${真实 path}`，边 ID 固定 `dep:${原 depEdges 索引}:${from}:${to}`；只有 resolution=in-scope 且两端都是已知文件的 import/reexport 才入图。scope 外/external/unresolved 只计数和诊断，不造目标节点。独立视图 schema 必须保留 edge.id，否则 zod parse 会静默剥离地图/演示需要的稳定身份。
+- **C-B2 能力独立（2026-11-28）**：十项能力独立取 ready/generating/partial/not-generated/unsupported/failed。源码、索引、依赖、结构演示与本地 Agent 工具不依赖语义层；语义工具按功能返回 `semantic_unavailable`。functionImpact 还须 repo ID + 完整 repoVersion + status=complete + gate=passed 四条件同时成立。
+- **C-B2 文件影响（2026-11-28）**：只对范围内文件依赖做静态反向 BFS，直接平行边按 dependent path 去重且 typeOnly 取逻辑与；传递关系保留最短距离和路径累计 type-only。scope 外依赖单独计数，不纳入已覆盖影响，不称函数调用或运行时影响。
+- **C-B2 结构演示（2026-11-28）**：复用现有 DemoScene/DemoEngine/DemoPanel 与 2.5D 视觉，仅生成 focus/expand/flow；按依赖度、符号数、路径确定性排序，最多聚焦 12 个真实文件，其余数量显式展示。空文件不产生 line-1 伪引用，动画不表示实际执行。
 - **C-B1 grammar 装载类型（2026-11-28 R5）**：`web-tree-sitter@0.25.10` 的 `Language.load` 只把 `Uint8Array` 识别为二进制；`ArrayBuffer` 会进入 URL 字符串分支。因此 Worker 必须显式包装为 `new Uint8Array(buffer)`，不能仅凭 HTTP 200 或 WASM 文件头正确推断装载参数正确。
 - **C-B1 内存（2026-11-28 实现选择，待实测）**：优先 `performance.measureUserAgentSpecificMemory()`，不可用时明确返回 `metric:'unavailable'`；只有实际取得字节数才执行内存上限，不把未知当达标或失败。
 - **C-B1 解析与缓存顺序（2026-11-28）**：源码快照先持久化，再执行 Worker 解析；独立 analyses store 只缓存静态工件，未来语义生成不得触发源码下载或重复解析。
@@ -1418,7 +1434,17 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **根因与修复**：当前 `web-tree-sitter@0.25.10` 的 `Language.load` 只接受 `Uint8Array` 二进制或 URL 字符串。Worker 传入 `ArrayBuffer` 后走 URL 分支，取回内容不是有效 grammar，动态链接元数据检查才报 magic number。四份 grammar 已分别包装为 `new Uint8Array(...)`；未改 WASM 文件、加载路径、协议、遍历或验收判据。
 
-**复验顺序**：用户先重跑之前的最小两文件导入；只有 parse 阶段成功后再执行完整 10 项 C-B1 脚本，避免再次用长脚本定位局部运行时问题。执行方与 CN 未运行编译/测试/浏览器；C-B1 仍未验收，C-B2 未开始。
+**复验顺序**：用户先重跑之前的最小两文件导入；只有 parse 阶段成功后再执行完整 10 项 C-B1 脚本，避免再次用长脚本定位局部运行时问题。执行方与 CN 未运行编译/测试/浏览器；C-B1 仍未完整验收。**用户随后已复验最小导入成功：succeeded / 2 files / 2 symbols / persist（PROGRESS §162），WASM 运行时阻断关闭；完整 10 项仍待执行。**
+
+### 8.65 V0.5C C-B2 统一适配层与免费结构体验实现交付（2026-11-28，PROGRESS §163）
+
+**用户最小走查**：在现有 dev 页面导入或打开同一版本结构记录，确认进入地图后显示真实文件节点与范围内 import/reexport 边；点击文件可看直接/传递影响、type-only、scope 外计数与真实符号。切到 2.5D 演示，确认步骤只出现 focus/expand/flow 且文案注明非运行追踪；切到源码，确认默认入口/首个真实文件、源码和符号来自当前工件。挑战页应明确“尚未生成”，问答切到 BYOK 后可问符号/源码/依赖；语义工具可返回 `semantic_unavailable`，不应阻断结构工具或触发 QCA。
+
+**回归走查**：四个预置仓库仍从 pack 展示语义地图/演示/挑战；导入仓库顶栏显示免费结构模式且不显示预置挑战进度；not-run callgraph 不出现 caller/callee 或函数级影响 ready。桌面 1440×900 与移动 390×844 均走查地图、演示、源码、问答和挑战空态。
+
+**完成边界**：C-B2 为实现交付、未验收；C-B1 完整 10 项也仍待用户。仅结构+BYOK 的真实 provider 回答、四仓回归、scope 外负例、平行 type-only 边、空文件证据、迟到会话与坏引用需用户按实际页面验证。不得把页面可打开当成 Agent 已真实回答，也不得把 smoke 或候选适配层当成完整 C-B1/C-B2 验收。
+
+**验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。零冻结 schema、零 SQL、零平台写、零 QCA credits；`.RepoPilot.qoder.site` 不纳入提交。
 
 ## 9. 顺手发现
 
@@ -1472,7 +1498,7 @@ node scripts\verify\mobile-overflow-check.mjs
 1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
-4. **C-B1R5 已修复，待用户最小导入复验与完整验收，随后 C-B2**：用户先重跑最小两文件导入确认 parse 成功，再执行 `v05c-b1.console.js` 10 项；完整通过才关闭。C-B2 再实现统一能力视图、免费结构地图/演示/源码/Agent/文件级影响，未过调用图门禁仅文件级；四个预置仓库行为不得回退。
+4. **C-B2 已实现、待用户最小走查（§8.65、PROGRESS §163）**：先走通导入记录→真实文件地图→文件级影响→2.5D 结构演示→源码→无挑战空态→BYOK 结构问答，再回归四个预置仓库。C-B1 完整 10 项仍待执行；两项均未签字。C-B2 验收后进入 C-G1，按功能生成语义卡、机制演示、学习路径与挑战，不重新导入或重复静态解析。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
@@ -1490,6 +1516,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 C-B2 已实现、未验收（PROGRESS §163）**：`LearningRepositoryView` 成为规范仓库状态，pack 只保留预置语义展示；导入仓库 pack=null。结构节点 `file:${path}`、边 `dep:${index}:${from}:${to}`，独立 schema 必须声明 edge.id。文件影响是静态反向 BFS，直接平行边去重且 typeOnly 取逻辑与；结构演示最多 12 文件且空文件不造引用。六工具结构入口与预置入口共享白名单/预算，语义工具独立 `semantic_unavailable`。functionImpact 必须 ID+完整版本+complete+gate passed；四仓 not-run 仍锁定。C-B1 最小 smoke 已过，但 C-B1 10 项与 C-B2 走查均未签字；执行方/CN 零编译测试浏览器。
 
 - **2026-11-28 C-B1R5 grammar 装载类型（PROGRESS §161）**：`web-tree-sitter@0.25.10` 的 `Language.load` 仅把 `Uint8Array` 识别为二进制；传 `ArrayBuffer` 会进入 fetch(URL) 分支并最终报 `need to see wasm magic number`。Worker 必须显式 `new Uint8Array(buffer)`。HTTP 200、MIME 与文件头正确不能排除调用参数类型错误。用户先复验最小导入，再跑完整 10 项；C-B1 仍未验收，C-B2 未开始。本轮未运行编译/测试/浏览器。
 

@@ -1,4 +1,11 @@
 import { create } from 'zustand'
+import { CallGraphArtifactSchema } from '@repopilot/callgraph'
+import {
+  analysisArtifactToLearningRepositoryView,
+  presetPackToLearningRepositoryView,
+  type LearningRepositoryView,
+} from '@repopilot/repository'
+import { getImportAnalysis } from './lib/import/storage'
 import {
   AnswerKeySchema,
   PublicKnowledgePackSchema,
@@ -43,6 +50,7 @@ interface AppState {
   loadState: 'loading' | 'ready' | 'error'
   error: string | null
   pack: PublicKnowledgePack | null
+  repository: LearningRepositoryView | null
   answerKey: AnswerKey | null
   repoId: string
   repos: RepoEntry[]
@@ -65,6 +73,7 @@ interface AppState {
   learningProfile: LearningProfile | null
   learningStorage: StorageStatus
   load: (repoId?: string) => Promise<void>
+  openImport: (reuseKey: string) => Promise<boolean>
   switchRepo: (id: string) => void
   setView: (v: View) => void
   selectModule: (id: string | null) => void
@@ -88,10 +97,13 @@ interface AppState {
   clearLearningProfile: () => void
 }
 
+let repositoryRequest = 0
+
 export const useApp = create<AppState>((set, get) => ({
   loadState: 'loading',
   error: null,
   pack: null,
+  repository: null,
   answerKey: null,
   repoId: 'zustand',
   repos: [],
@@ -112,24 +124,41 @@ export const useApp = create<AppState>((set, get) => ({
   learningStorage: 'persistent',
 
   load: async (repoId) => {
+    const request = ++repositoryRequest
     const id = repoId ?? get().repoId
-    const switching = id !== get().repoId
+    const switching = id !== get().repoId || Boolean(get().repository && !get().pack)
     set({ loadState: 'loading', error: null, repoId: id })
     try {
       const manifestRes = await fetch('/data/index.json')
       const repos: RepoEntry[] = manifestRes.ok ? ((await manifestRes.json()).repos ?? []) : []
-      const [packRes, keyRes] = await Promise.all([
+      const [packRes, keyRes, callgraphRes] = await Promise.all([
         fetch(`/data/${id}/pack.json`),
         fetch(`/data/${id}/answer-key.json`),
+        fetch(`/data/${id}/call-graph.json`),
       ])
       if (!packRes.ok || !keyRes.ok) throw new Error(`工件请求失败 (${packRes.status}/${keyRes.status})`)
       const pack = PublicKnowledgePackSchema.parse(await packRes.json())
       const answerKey = AnswerKeySchema.parse(await keyRes.json())
-      // 迟到响应守卫：异步期间若已切仓库，放弃本次结果，不污染新仓库。
-      if (get().repoId !== id) return
-      const learningProfile = getOrCreateProfile(id, pack.repo.commit)
+      let callgraph: unknown
+      if (callgraphRes.ok) {
+        try {
+          const parsed = CallGraphArtifactSchema.safeParse(await callgraphRes.json())
+          if (parsed.success && parsed.data.repo.id === pack.repo.name && parsed.data.repo.commit === pack.repo.commit) {
+            callgraph = parsed.data
+          }
+        } catch {
+          callgraph = undefined
+        }
+      }
+      if (request !== repositoryRequest || get().repoId !== id) return
+      const repository = presetPackToLearningRepositoryView(pack, {
+        semantic: pack.generator.semantic,
+        callgraph,
+      })
+      const learningProfile = getOrCreateProfile(id, repository.repo.version)
       set({
         pack,
+        repository,
         answerKey,
         repos,
         loadState: 'ready',
@@ -140,7 +169,50 @@ export const useApp = create<AppState>((set, get) => ({
           : {}),
       })
     } catch (e) {
-      set({ loadState: 'error', error: e instanceof Error ? e.message : String(e) })
+      if (request === repositoryRequest) {
+        set({ loadState: 'error', error: e instanceof Error ? e.message : String(e) })
+      }
+    }
+  },
+
+  openImport: async (reuseKey) => {
+    const request = ++repositoryRequest
+    set({ loadState: 'loading', error: null })
+    try {
+      const analysis = await getImportAnalysis(reuseKey)
+      if (!analysis) throw new Error('未找到该版本与范围的结构工件，请重新导入。')
+      if (request !== repositoryRequest) return false
+      const repository = analysisArtifactToLearningRepositoryView(analysis.artifact, { semantic: null })
+      const learningProfile = getOrCreateProfile(repository.repo.id, repository.repo.version)
+      set({
+        repoId: repository.repo.id,
+        pack: null,
+        repository,
+        answerKey: null,
+        loadState: 'ready',
+        error: null,
+        learningProfile,
+        learningStorage: getStorageStatus(),
+        answers: {},
+        openAnswers: {},
+        selectedModuleId: null,
+        hoveredModuleId: null,
+        mapMode: 'free',
+        tourStep: 0,
+        sourceTarget: null,
+        challengeFilter: 'all',
+        reviewOnly: false,
+        view: 'map',
+      })
+      return true
+    } catch (e) {
+      if (request === repositoryRequest) {
+        const message = e instanceof Error ? e.message : String(e)
+        const hasCurrentRepository = Boolean(get().repository)
+        set({ loadState: hasCurrentRepository ? 'ready' : 'error', error: hasCurrentRepository ? null : message })
+        if (hasCurrentRepository) throw e
+      }
+      return false
     }
   },
 
@@ -230,10 +302,10 @@ export const useApp = create<AppState>((set, get) => ({
   setMobileFiles: (mobileFilesOpen) => set({ mobileFilesOpen }),
 
   clearLearningProfile: () => {
-    const { repoId, pack } = get()
-    if (!pack) return
-    clearProfile(repoId, pack.repo.commit)
-    set({ learningProfile: createProfile(repoId, pack.repo.commit), learningStorage: getStorageStatus() })
+    const { repoId, repository } = get()
+    if (!repository) return
+    clearProfile(repoId, repository.repo.version)
+    set({ learningProfile: createProfile(repoId, repository.repo.version), learningStorage: getStorageStatus() })
   },
 }))
 

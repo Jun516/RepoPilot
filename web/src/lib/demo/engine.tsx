@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PublicKnowledgePack } from '@schema'
+import type { LearningRepositoryView } from '@repopilot/repository'
 import { CitationChip } from '../../components/CitationChip'
-import { computeIsoLayout } from '../isoLayout'
+import { computeIsoLayout, computeStructuralIsoLayout } from '../isoLayout'
 import { fitCanvasHeight, fitViewport } from './camera'
 import type { DemoAction, DemoStep } from './scene'
 
@@ -24,7 +25,7 @@ const CANVAS_MAX_HEIGHT_RATIO = 0.45
 const CANVAS_MIN_READABLE_HEIGHT_PX = 420
 const CANVAS_DESKTOP_HEIGHT_CAP_PX = 660
 
-function ActionCard({ action, moduleName }: { action: BandAction; moduleName: string }) {
+function ActionCard({ action, moduleName, structural = false }: { action: BandAction; moduleName: string; structural?: boolean }) {
   if (action.kind === 'flow') {
     return <article className="demo-action-card" data-action-kind="flow">
       <h3>flow · 源码依赖（结构）</h3>
@@ -102,7 +103,7 @@ function ActionCard({ action, moduleName }: { action: BandAction; moduleName: st
     <code className="demo-action-symbol">{moduleName}</code>
     <svg className="demo-action-svg" viewBox={`0 0 360 ${Math.max(106, action.symbols.length * 38 + 62)}`} role="img" aria-label={`${moduleName} 的源码符号列表`}>
       <rect vectorEffect="non-scaling-stroke" className="demo-mechanism-node" x="12" y="8" width="336" height="34" rx="8" />
-      <text className="demo-mechanism-label" x="180" y="30">模块 → 源码符号</text>
+      <text className="demo-mechanism-label" x="180" y="30">{structural ? '文件 → 源码符号' : '模块 → 源码符号'}</text>
       {action.symbols.map((symbol, index) => <g key={`${symbol.path}-${symbol.line}-${index}`} className="demo-expand-symbol" data-path={symbol.path} data-line={symbol.line} style={{ animationDelay: `${index * 120}ms` }}>
         <title>{symbol.name} · {symbol.path}:{symbol.line}</title>
         <path vectorEffect="non-scaling-stroke" className="demo-mechanism-link" d={`M28 42 V${index * 38 + 78} H48`} />
@@ -113,20 +114,29 @@ function ActionCard({ action, moduleName }: { action: BandAction; moduleName: st
     <ul className="demo-action-list demo-symbol-list">{action.symbols.map((symbol, index) => <li key={`${symbol.path}-${symbol.line}-${index}`} className="demo-expand-symbol" style={{ animationDelay: `${index * 120}ms` }}>
       <code>{symbol.name}</code><span>{symbol.path}:{symbol.line}–{symbol.endLine}</span>
     </li>)}</ul>
-    <p>来自模块关键符号与 pack.symbols；属结构层，不表示运行时对象展开。</p>
+    <p>{structural ? '来自结构工件的真实符号索引；不表示运行时对象展开。' : '来自模块关键符号与 pack.symbols；属结构层，不表示运行时对象展开。'}</p>
   </article>
 }
 
-export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep }: {
-  pack: PublicKnowledgePack
+export function DemoEngine({ pack, repository, step, stepIndex, playing, showContext, onStep, stepIndices }: {
+  pack?: PublicKnowledgePack
+  repository?: LearningRepositoryView
   step: DemoStep
   stepIndex: number
   playing: boolean
   showContext: boolean
   onStep: (index: number) => void
+  stepIndices?: Record<string, number>
 }) {
-  const layout = useMemo(() => computeIsoLayout(pack), [pack])
-  const moduleById = useMemo(() => new Map(pack.modules.map((module) => [module.id, module])), [pack])
+  const focus = step.actions.find((action) => action.kind === 'focus')
+  const visibleIds = new Set([step.moduleId, ...(focus?.neighbors ?? [])])
+  const layout = useMemo(() => repository
+    ? computeStructuralIsoLayout(repository, showContext ? undefined : [...visibleIds].map((id) => id.slice(5)))
+    : computeIsoLayout(pack!), [repository, pack, showContext, step])
+  const graph = repository?.graph ?? pack!.graph
+  const presentationById = useMemo(() => repository
+    ? new Map(repository.graph.nodes.map((node) => [node.id, { name: node.label, tagline: node.path, fixture: false }]))
+    : new Map(pack!.modules.map((module) => [module.id, module])), [repository, pack])
   const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<SVGGElement>(null)
@@ -155,8 +165,6 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
     observer.observe(svg)
     return () => observer.disconnect()
   }, [])
-  const focus = step.actions.find((action) => action.kind === 'focus')
-  const visibleIds = new Set([step.moduleId, ...(focus?.neighbors ?? [])])
   const flows = step.actions.filter((action) => action.kind === 'flow')
   const activeEdgeIds = new Set(focus?.relationEdgeIds ?? [])
   const flowEdgeIds = new Set(flows.flatMap((action) => action.edgeId === undefined ? [] : [action.edgeId]))
@@ -251,7 +259,7 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
             <g ref={contentRef} className="demo-canvas-content" data-demo-content>
             <g className="demo-edges" aria-label="工件结构关系，非调用事实">
               {layout.edges.map((route) => {
-                const edge = pack.graph.edges.find((item) => item.id === route.id)!
+                const edge = graph.edges.find((item) => item.id === route.id)!
                 const active = activeEdgeIds.has(edge.id)
                 const flowing = flowEdgeIds.has(edge.id)
                 const visible = showContext || (visibleIds.has(edge.from) && visibleIds.has(edge.to)
@@ -271,20 +279,21 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
             </g>
             <g className="demo-nodes">
               {layout.nodes.map((node) => {
-                const module = moduleById.get(node.id)!
+                const presentation = presentationById.get(node.id)!
                 const active = node.id === step.moduleId
                 const relation = active ? 'focus' : focus?.neighbors.includes(node.id) ? 'neighbor' : 'other'
                 const visible = showContext || visibleIds.has(node.id)
-                const lines = nameLines(module.name)
+                const lines = nameLines(presentation.name)
+                const targetStep = repository ? stepIndices?.[node.id] : node.stepIndex
                 return (
                   <g key={node.id} className={`demo-node ${active ? 'is-active' : relation === 'neighbor' ? 'is-neighbor' : 'is-other'}${node.stepIndex < stepIndex ? ' is-done' : ''}`}
                     data-module-id={node.id} data-active={active} data-relation={relation} data-step-index={node.stepIndex} data-visible={visible}
                     data-action-kind={active ? 'focus' : undefined} role="button" tabIndex={visible ? 0 : -1} aria-hidden={!visible}
-                    aria-label={`跳到第 ${node.stepIndex + 1} 步：${module.name}`} style={{ display: visible ? undefined : 'none' }}
-                    onClick={() => onStep(node.stepIndex)} onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onStep(node.stepIndex) }
+                    aria-label={targetStep === undefined ? presentation.name : `跳到结构步骤：${presentation.name}`} style={{ display: visible ? undefined : 'none' }}
+                    onClick={() => targetStep !== undefined && onStep(targetStep)} onKeyDown={(event) => {
+                      if ((event.key === 'Enter' || event.key === ' ') && targetStep !== undefined) { event.preventDefault(); onStep(targetStep) }
                     }}>
-                    <title>{module.name} · {module.tagline}</title>
+                    <title>{presentation.name} · {presentation.tagline}</title>
                     <polygon className="demo-node-halo" points={node.top} />
                     <polygon className="demo-node-side-left" points={node.left} />
                     <polygon className="demo-node-side-right" points={node.right} />
@@ -294,7 +303,7 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
                     <rect className="demo-node-accent" x={node.x - 82} y={node.y - 112}
                       width={5} height={80} rx={2.5} />
                     <text className="demo-node-step" x={node.x - 66} y={node.y - 91}
-                      style={{ fontSize: '9.5px' }}>STEP {String(node.stepIndex + 1).padStart(2, '0')}</text>
+                      style={{ fontSize: '9.5px' }}>{repository ? 'FILE' : `STEP ${String(node.stepIndex + 1).padStart(2, '0')}`}</text>
                     <text className="demo-node-name" x={node.x - 66} y={node.y - 70}
                       style={{ fontSize: '12.5px' }}>{lines[0]}</text>
                     {lines[1] && <text className="demo-node-name" x={node.x - 66} y={node.y - 53}
@@ -317,14 +326,15 @@ export function DemoEngine({ pack, step, stepIndex, playing, showContext, onStep
           <div className="demo-mechanism-head"><strong>源码机制</strong><span>源码启发式 · 非运行追踪</span></div>
           <div className="demo-mechanism-cards">
             {mechanismCards.map((action, index) => <ActionCard key={`${step.id}-mechanism-${index}`} action={action}
-              moduleName={moduleById.get(step.moduleId)?.name ?? step.title} />)}
+              moduleName={presentationById.get(step.moduleId)?.name ?? step.title} />)}
           </div>
         </section>}
         {structuralCards.length > 0 && <section className="demo-mechanism-group" data-group-kind="structural">
-          <div className="demo-mechanism-head"><strong>结构展开</strong><span>来自模块关键符号与真实依赖 · 非运行追踪</span></div>
+          <div className="demo-mechanism-head"><strong>结构展开</strong><span>{repository ? '来自真实符号索引与文件依赖' : '来自模块关键符号与真实依赖'} · 非运行追踪</span></div>
           <div className="demo-mechanism-cards">
             {structuralCards.map((action, index) => <ActionCard key={`${step.id}-structural-${index}`} action={action}
-              moduleName={moduleById.get(action.kind === 'expand' ? action.moduleId : step.moduleId)?.name ?? step.title} />)}
+              moduleName={presentationById.get(action.kind === 'expand' ? action.moduleId : step.moduleId)?.name ?? step.title}
+              structural={Boolean(repository)} />)}
           </div>
         </section>}
       </div>}

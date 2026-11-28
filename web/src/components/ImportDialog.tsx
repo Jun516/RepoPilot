@@ -51,7 +51,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function ImportDialog({ onClose }: { onClose: () => void }) {
+export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (reuseKey: string) => Promise<boolean> }) {
   const [tab, setTab] = useState<ImportTab>('search')
   const [query, setQuery] = useState('')
   const [language, setLanguage] = useState('')
@@ -73,6 +73,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [maxRepositoryMb, setMaxRepositoryMb] = useState(DEFAULT_IMPORT_FILTERS.maxRepositoryKb / 1024)
   const [existing, setExisting] = useState<Awaited<ReturnType<typeof listImportSources>>>([])
   const [job, setJob] = useState<ImportJobSnapshot | null>(null)
+  const [opening, setOpening] = useState(false)
   const searchAbort = useRef<AbortController | null>(null)
   const preflightAbort = useRef<AbortController | null>(null)
   const preflightToken = useRef(0)
@@ -311,6 +312,19 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const openRepository = async (reuseKey: string) => {
+    setOpening(true)
+    setActionError(null)
+    try {
+      if (await onOpen(reuseKey)) onClose()
+      else setActionError('无法打开该导入仓库，请确认本机分析工件仍存在。')
+    } catch (error) {
+      setActionError(messageOf(error))
+    } finally {
+      setOpening(false)
+    }
+  }
+
   const close = () => {
     jobRef.current?.cancel()
     onClose()
@@ -453,6 +467,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   {sameRepoExisting.slice(0, 4).map((record) => (
                     <span key={record.reuseKey} className="mono">
                       {record.snapshot.repoVersion.slice(0, 12)}{record.snapshot.scopeRoot ? ` · ${record.snapshot.scopeRoot}` : ' · 整个仓库'}
+                      <button className="btn btn-sm" type="button" disabled={opening} onClick={() => void openRepository(record.reuseKey)}>打开</button>
                     </span>
                   ))}
                   <span>相同版本、scope 与 parserConfig 会直接复用；更换 AI 模型不会重新下载。</span>
@@ -496,6 +511,9 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                       <span>{job.analysis.scope.partialAnalysis ? '局部分析：仅覆盖选定 scope。' : '范围分析：仅覆盖预检纳入的源码与必要配置。'} 语义层与门禁尚未生成。</span>
                     </>
                   )}
+                  <button className="btn btn-primary" type="button" disabled={opening} onClick={() => void openRepository(preflight.reuseKey)}>
+                    {opening ? '正在打开…' : '打开结构地图'}
+                  </button>
                 </div>
               )}
             </section>

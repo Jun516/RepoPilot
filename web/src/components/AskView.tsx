@@ -119,7 +119,7 @@ function startMockStream(sessionId: string, messageId: string, prompt: string) {
     try {
       const data = JSON.parse((ev as MessageEvent).data) as { citations?: unknown }
       if (Array.isArray(data.citations)) {
-        const commit = useApp.getState().pack?.repo.commit ?? ''
+        const commit = useApp.getState().repository?.repo.version ?? ''
         citations = data.citations.flatMap((raw, i) => {
           const c = raw as Partial<Citation>
           if (typeof c.path !== 'string' || typeof c.startLine !== 'number' || typeof c.endLine !== 'number') return []
@@ -446,10 +446,16 @@ function openCitation(sessionId: string, messageId: string, index: number) {
 export function AskView() {
   const snap = useSyncExternalStore(subscribe, getSnapshot)
   const repoId = useApp((s) => s.repoId)
+  const repository = useApp((s) => s.repository)
+  const pack = useApp((s) => s.pack)
   const [mode, setMode] = useState<AskMode>('example')
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const active = snap.sessions.find((s) => s.id === snap.activeId) ?? snap.sessions[0]
+
+  useEffect(() => {
+    if (repository && !pack) setMode('byok')
+  }, [repository, pack])
 
   useEffect(() => {
     if (!ASK_MOCK && mode === 'qca') void realLoadSessions(repoId)
@@ -593,7 +599,7 @@ export function AskView() {
   return (
     <div className="ask-shell">
       <div className="ask-modebar" role="tablist" aria-label="问答模式">
-        {MODES.map(({ id, label }) => (
+        {MODES.filter(({ id }) => pack || id !== 'qca').map(({ id, label }) => (
           <button
             key={id}
             type="button"
