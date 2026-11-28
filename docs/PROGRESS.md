@@ -2124,3 +2124,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **1R 修改**：仅将该行改为 `new Set()`。业务代码、20 项用例、断言、真实 GitHub 输入与缓存清理范围均未改动；未新增依赖，未改冻结 schema、工件或平台配置。
 
 **验证状态**：执行方与 CN 均未运行编译、测试或浏览器；待用户重新粘贴修复后的完整脚本并回传 `__V05C_CR__`。完整通过仍须满足 `passed:true`、`total:20`、`passedCount=20`、`failures:[]` 且无 fatal/空结果。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+## 153. V0.5C · C-R 验收首轮 16/20 与 1RR 脚本口径修复（2026-11-28，Qoder CN）
+
+**用户执行结果**：完整脚本产出 `passed:false`、`total:20`、`passedCount:16`。失败为第 5 项仓库体积阻断、第 15 项真实 GitHub 搜索、第 17 项 zustand 候选数量、第 18 项第二次真实导入复用；其余 16 项通过。该轮无 fatal，20 项均实际执行。
+
+**根因与 1RR 修改**：① 第 5 项负例使用 `sizeKb:201`，未超过默认 `maxRepositoryKb=200000`，改为 `DEFAULT_IMPORT_FILTERS.maxRepositoryKb + 1`，确保负例真正跨阈值。② 第 17 项仍沿用旧的 51 个纯源码文件口径；C-R 已批准过滤规则还会纳入 scope 根目录必要配置，因此 zustand 当前候选是既有 51 文件源码清单加 `package.json`、`tsconfig.json`，共 53。脚本改为校验本地同 commit 源码清单身份，逐路径核对 53 个候选，并断言导入文件/raw 请求均为 53。③ 第 18 项是第 17 项数量断言中止后的连带失败，同步改为验证完整 53 文件快照复用。④ 第 15 项真实搜索返回 `network_error`，当前日志不足以判定瞬时网络故障或产品缺陷，保留真实 GitHub 请求与过滤断言，待复跑确认。
+
+**修改范围**：只改 `scripts/verify/v05c-r.console.js` 与台账；业务代码、默认上限、20 项数量、真实 GitHub 输入和缓存清理范围均未改动。未新增依赖，未改冻结 schema、工件或平台配置。
+
+**验证状态**：执行方与 CN 均未运行编译、测试或浏览器；待用户重新执行完整脚本。完整通过仍须满足 `passed:true`、`total:20`、`passedCount=20`、`failures:[]`。`.RepoPilot.qoder.site` 继续排除在提交外。

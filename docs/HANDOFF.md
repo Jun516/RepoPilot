@@ -11,7 +11,7 @@
 
 ## 1. 此刻状态
 
-**V0.5C C-R1/R2 已实现，等待用户验收（2026-11-28）**：仓库首页新增「导入其他仓库」入口，弹窗支持 GitHub 搜索、仓库链接和本地文件夹；预检锁定完整 commit 或本地内容哈希、scope 与过滤/解析配置，获取阶段支持并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消、检查点恢复、完整快照字节/SHA-256 重验和迟到响应保护。20 项 Console 验收脚本位于 `scripts/verify/v05c-r.console.js`。C-R 的 `succeeded` 只表示源码快照已写入 IndexedDB；`parse/structure/semantic/gate` 尚未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收待用户。
+**V0.5C C-R1/R2 已实现，等待用户复验（2026-11-28）**：仓库首页新增「导入其他仓库」入口，弹窗支持 GitHub 搜索、仓库链接和本地文件夹；预检锁定完整 commit 或本地内容哈希、scope 与过滤/解析配置，获取阶段支持并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消、检查点恢复、完整快照字节/SHA-256 重验和迟到响应保护。20 项 Console 验收脚本位于 `scripts/verify/v05c-r.console.js`。用户首轮有效结果为 16/20：3 项验收脚本口径错误（仓库体积负例未超过默认上限、zustand 仍按旧 51 个纯源码文件而非当前 53 个候选文件断言、第二项连带失败）已由 1RR 修正；真实 GitHub 搜索当次报网络错误，待复跑确认。C-R 的 `succeeded` 只表示源码快照已写入 IndexedDB；`parse/structure/semantic/gate` 尚未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收待用户。
 
 **V0.5C 第二批 5 调用图浏览器适配已由用户完整 20/20 验收通过并正式关闭（2026-11-28，PROGRESS §145–§150）**：最终 `V0.5C-batch5` 为 `passed:true`、`total:20`、`passedCount=20`、`failures:[]`、末行 `PASS`。浏览器 tree-sitter 候选分析器、模块 Worker、独立调用图适配/准确性门禁和完整 Console 脚本完成验收；分析器只静态提取直接、别名与 namespace 调用，区分 resolved/possible/unresolved，解析错误文件整份排除并记录原因，shadowing、reexport、动态属性与回调参数不编造确定边。合成 fixture 为 17 nodes / 13 edges / 5 unresolved，人工 gold 门禁 precision/recall/locatableRate 均为 1；真实 zustand 51 个离线源码文件为 295 nodes / 443 edges / 366 unresolved，Worker 338ms、最大帧间隔 6.2ms，所有边 basis 为 `tree-sitter`，但仍为 `gate.not-evaluated` 并保持 file fallback。四仓 call-graph 仍为 not-run、没有人工 gold，不得因合成样本或真实 Worker 运行开放函数级能力。首轮 WASM 加载、二轮节点包装 identity、三轮行号/召回率/输入范围、三轮复验外部 fetch 四类问题均已修复；冻结 `pack.source` 实际只有 16 项，51 文件来自与 pack 同 commit 的完整仓库源码离线 fixture。**本轮纯台账收口；CN 未运行编译/测试/浏览器/provider/QCA/平台，验收证据来自用户附件。C-R1/R2 已随后实现交付，当前等待用户验收。**
 
@@ -420,7 +420,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - `web/src/lib/import/types.ts`：新增独立导入契约与默认上限（单文件 2MB、总源码 32MB、2,000 文件、50,000 行硬顶、仓库 200MB）；不修改冻结 `packages/schema`/`SCHEMA_VERSION`。
 - `web/src/lib/import/github.ts`、`preflight.ts`：实现搜索、root/tree/tag/commit 链接解析、metadata → 完整 commit → recursive tree → raw、兼容性/license/体积预检、确定性条目过滤、SHA-256 scope/filter/parserConfig/reuseKey 与本地内容版本。
 - `web/src/lib/import/content.ts`、`job.ts`、`local.ts`、`storage.ts`：实现并发 8、单文件 20 秒超时、有限重试、取消与迟到响应保护、IndexedDB 文件缓存/检查点/完整快照、缓存字节与内容哈希重验、同 `reuseKey` 任务锁和本地文件夹双入口。
-- `scripts/verify/v05c-r.console.js`：新增 20 项用户 Console 验收，结果写入 `window.__V05C_CR__`；覆盖确定性过滤与身份、上限、并发/进度/取消/重试/字节校验、任务锁/检查点/恢复/缓存重验、真实搜索与 zustand v5.1.0 的 51 文件导入。
+- `scripts/verify/v05c-r.console.js`：新增 20 项用户 Console 验收，结果写入 `window.__V05C_CR__`；覆盖确定性过滤与身份、上限、并发/进度/取消/重试/字节校验、任务锁/检查点/恢复/缓存重验、真实搜索与 zustand v5.1.0 的 53 个候选文件（51 个既有源码 + 根目录 `package.json`、`tsconfig.json`）导入。
 - `docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`：同步 C-R1/R2 实现状态、完成边界与验收入口。执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台；`.RepoPilot.qoder.site` 继续排除在提交外。
 
 **仍未收口的产品/契约裁定**：`.d.ts` 是否进入浏览器符号索引，留到 C-B1 派发词前确认；`RepoAnalysisArtifact` 的 `source` 同名字段须在正式契约编写前定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 实测与约 210ms 性能归属仍是技术验证缺口，不伪装成已通过。
@@ -1386,6 +1386,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **验证状态**：执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA，未读取 `pipeline/.env`；验收待用户。零冻结 schema、零 SQL、零平台写、零 QCA credits、零新增依赖；`.RepoPilot.qoder.site` 不纳入提交。
 
 **首次用户执行与 1R 修复（PROGRESS §152）**：附件显示脚本在 VM 第 59 行即报 `Uncaught SyntaxError: Unexpected token ')'`，尚未进入任何 `run` 用例，不能据此判断产品功能。根因是 `.js` Console 脚本残留 TypeScript 泛型 `new Set<string>()`；1R 改为纯 JavaScript `new Set()`，20 项判据与业务代码均未改动。执行方与 CN 仍未运行脚本，待用户重新粘贴完整脚本执行。
+
+**首轮有效结果与 1RR 修复（PROGRESS §153）**：用户完整执行得到 `passed:false`、`total:20`、`passedCount:16`。第 5 项把 201 KB 与默认 200,000 KB 上限比较，负例从未跨阈值，1RR 改为 `maxRepositoryKb + 1`；第 17 项仍要求旧口径 51 个纯源码文件，但已批准预检会纳入根目录 `package.json` 与 `tsconfig.json`，实际候选为 53，1RR 改为逐路径核对「既有 51 文件源码清单 + 2 个根配置」并断言 53；第 18 项是第 17 项中止后的连带失败，同步改为验证完整 53 文件快照复用。第 15 项真实 GitHub 搜索返回 `network_error`，没有证据表明搜索构造或过滤逻辑失败，保留真实请求判据，待复跑区分瞬时网络问题与持续故障。业务代码未改；执行方与 CN 未运行编译/测试/浏览器。
 
 ## 9. 顺手发现
 

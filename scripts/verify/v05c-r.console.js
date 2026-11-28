@@ -140,7 +140,7 @@
     emptySnapshot.tree.push({ path: 'README.md', mode: '100644', type: 'blob', size: 10 })
     const empty = await preflightLib.preflightGithub(emptySnapshot)
     assert(empty.status === 'blocked' && empty.issues.some((issue) => issue.code === 'no_sources'), 'no-source repository did not block')
-    const oversizedRepo = await preflightLib.preflightGithub(makeSnapshot(1, { repo: { sizeKb: 201 } }))
+    const oversizedRepo = await preflightLib.preflightGithub(makeSnapshot(1, { repo: { sizeKb: DEFAULT_IMPORT_FILTERS.maxRepositoryKb + 1 } }))
     assert(oversizedRepo.status === 'blocked' && oversizedRepo.issues.some((issue) => issue.code === 'repository_size_limit'), 'repository size limit did not block')
     const archived = await preflightLib.preflightGithub(makeSnapshot(1, { repo: { archived: true } }))
     assert(archived.status === 'ready' && archived.issues.some((issue) => issue.code === 'archived_repository' && issue.severity === 'warning'), 'archived repository warning is incorrect')
@@ -397,6 +397,13 @@
   })
 
   await run('real GitHub: zustand v5.1.0 locks the known commit and imports every candidate file', async () => {
+    const manifestResponse = await originalFetch('/data/zustand/callgraph-source-51.json')
+    assert(manifestResponse.ok, `zustand source manifest unavailable: HTTP ${manifestResponse.status}`)
+    const manifest = await manifestResponse.json()
+    assert(manifest.fixture === true && manifest.repo?.commit === '9fed2eb2f3af672da9f7bf694b996df3831fc207', 'zustand manifest identity mismatch')
+    assert(Array.isArray(manifest.files) && manifest.files.length === 51, 'zustand source manifest must contain the established 51 source files')
+    const requiredConfigs = ['package.json', 'tsconfig.json']
+    const expectedPaths = [...manifest.files.map((file) => file.path), ...requiredConfigs].sort((a, b) => a.localeCompare(b))
     let rawCalls = 0
     let apiCalls = 0
     globalThis.fetch = async (url, options) => {
@@ -408,13 +415,15 @@
     const snapshot = await github.prepareGithubSnapshot(link)
     assert(snapshot.commit === '9fed2eb2f3af672da9f7bf694b996df3831fc207', `unexpected zustand commit ${snapshot.commit}`)
     assert(!snapshot.truncated, 'zustand tree was truncated')
+    for (const path of requiredConfigs) assert(snapshot.tree.some((entry) => entry.path === path && entry.type === 'blob'), `required root config missing: ${path}`)
     const realPreflight = await preflightLib.preflightGithub(snapshot)
     assert(realPreflight.status === 'ready', `zustand preflight blocked: ${JSON.stringify(realPreflight.issues)}`)
-    assert(realPreflight.candidatePaths.length === 51, `expected 51 zustand candidates, got ${realPreflight.candidatePaths.length}`)
+    assert(realPreflight.candidatePaths.length === 53, `expected 53 zustand candidates (51 sources + 2 root configs), got ${realPreflight.candidatePaths.length}`)
+    assert(JSON.stringify(realPreflight.candidatePaths) === JSON.stringify(expectedPaths), 'zustand candidate paths differ from the established source manifest plus root configs')
     const progress = []
     const result = await jobLib.startImportJob({ preflight: realPreflight, onUpdate: (update) => progress.push(update) }).promise
     assert(result.status === 'succeeded', `real import failed: ${JSON.stringify(result.error)}`)
-    assert(result.result.files.length === 51 && rawCalls === 51, `real import file/raw mismatch ${result.result.files.length}/${rawCalls}`)
+    assert(result.result.files.length === 53 && rawCalls === 53, `real import file/raw mismatch ${result.result.files.length}/${rawCalls}`)
     assert(result.result.totalLines <= 50_000, 'real import exceeded the hard line ceiling')
     assert(progress.filter((update) => update.progress.stage === 'fetch').every((update) => update.progress.indeterminate), 'real raw fetch showed a determinate percentage')
     assert(apiCalls === 3, `expected metadata + ref + tree API calls, got ${apiCalls}`)
@@ -430,7 +439,7 @@
       return originalFetch(url, options)
     }
     const result = await jobLib.startImportJob({ preflight: realPreflight }).promise
-    assert(result.status === 'succeeded' && result.result?.files.length === 51, 'second real import did not reuse the snapshot')
+    assert(result.status === 'succeeded' && result.result?.files.length === 53, 'second real import did not reuse the complete 53-file snapshot')
     assert(rawCalls === 0, `second real import issued ${rawCalls} raw requests`)
     return { rawCalls }
   })
