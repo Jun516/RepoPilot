@@ -1838,3 +1838,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **负例**：对 learningPath 引用分别注入缺失 path、错误 repoVersion、越界行界、错误 anchor，要求 `evidenceOnly` 清零而步骤身份与 8 项 metrics 保留，剩余 scene 仍通过契约；再清空 symbols/source 与 learningPath evidence，要求动作仅 focus、tier/capabilities 降为 narration、步骤不丢失。该段不验证 AI 内容质量，也不调用 provider/QCA。
 
 **范围**：更新 `TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md` 与本节；零业务代码、零 schema、零依赖、零平台写、零 QCA。CN 未运行编译/测试/浏览器，脚本由用户执行。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+## 129. V0.5C · 第二批 4 第一小段首轮脚本失败与定向修正（2026-11-28，Qoder CN）
+
+**用户证据**：截图聚合为 `{ check: 'V0.5C-batch4-1', passed: false, results: Array(0) }`，末行 `FAIL`；没有仓库级结果，不能据此判定 `buildScene` 或四仓 pack 不合格。
+
+**根因**：验证脚本在 `results.push` 的 `actionCounts` 汇总处使用 `actionKindsGlobal`，但该常量未在脚本顶层声明；`validateScene` 内的 `actionKinds` 处于另一函数作用域。首个仓库完成构建与校验后，汇总阶段抛出 `ReferenceError`，被外层 catch 记录，形成空结果。
+
+**修正**：在 Console 历史脚本开头增加 `const actionKindsGlobal = new Set(['focus', 'flow', 'invoke', 'stateDelta', 'branch', 'expand'])` 后重跑；其余契约、坏引用和缺证据负例判据不变。此次失败只记为验证脚手架缺陷，业务代码未改；CN 未运行编译/测试/浏览器，也未调用 provider/QCA。

@@ -11,7 +11,7 @@
 
 ## 1. 此刻状态
 
-**V0.5C 第一批 3「统一数据适配」两段通过、第一批技术验证收口（2026-11-28，用户浏览器实测，PROGRESS §127）**：首段截图 `{ check: 'V0.5C-batch3-1', passed: true, results: Array(4) }` + `PASS`；第二段截图 `{ check: 'V0.5C-batch3-2', passed: true, results: Array(4) }` + `PASS`。结论覆盖四 pack 确定性/完整性、pack 与候选 `RepoAnalysisArtifact` 的公共结构字段收敛、语义卡与挑战独立解锁、门禁失败/版本/analysisHash 锁定、provenance 分离、semanticGraph 不混入文件图及 not-run 函数图锁定。**这只是候选适配层关键技术验证，不是 C-B2 业务实现、真实本地导入、语义内容质量或六态 UI 验收。** 下一小段为第二批 4 结构化演示契约验证，脚本本轮交付、结果待回传。本轮零业务代码、零编译/测试/浏览器、零平台写、零 QCA。
+**V0.5C 第一批 3「统一数据适配」两段通过、第一批技术验证收口（2026-11-28，用户浏览器实测，PROGRESS §127）**：首段截图 `{ check: 'V0.5C-batch3-1', passed: true, results: Array(4) }` + `PASS`；第二段截图 `{ check: 'V0.5C-batch3-2', passed: true, results: Array(4) }` + `PASS`。结论覆盖四 pack 确定性/完整性、pack 与候选 `RepoAnalysisArtifact` 的公共结构字段收敛、语义卡与挑战独立解锁、门禁失败/版本/analysisHash 锁定、provenance 分离、semanticGraph 不混入文件图及 not-run 函数图锁定。**这只是候选适配层关键技术验证，不是 C-B2 业务实现、真实本地导入、语义内容质量或六态 UI 验收。** 下一小段为第二批 4 结构化演示契约验证，首轮脚本因 CN 漏声明汇总常量而无效，已定向修正、待用户复测（PROGRESS §129 / HANDOFF §8.52）。本轮零业务代码、零编译/测试/浏览器、零平台写、零 QCA。
 
 **V0.5C 第一批 2「Worker/WASM 解析」用户浏览器实测通过（2026-11-28，纯验证轮，业务代码未改，PROGRESS §123）**：用户在 `http://127.0.0.1:5173` DevTools 控制台分四段脚本实测，CN 只做判读。核心结论：**同一套 tree-sitter WASM 在浏览器里能复现 Node pipeline 的确定性结构**——167 文件 / 29,800 行的行结构与冻结 pack `files[].lineCount` `mismatch=0`；zustand 4 个含语法错误节点的文件，其 65 个符号按 `kind name @line` 整串比对与工件逐条相同（`miss=0 extra=0`，行号也一致）。`tree-sitter-wasms@0.1.13` 对 zustand 的跨行泛型重载返回标注（`): Mutate<StoreApi<T>, Mos>` 等）有 12 处真实 `ERROR`，但**只啃类型标注子树，不影响声明节点与行号**，因此既有四仓库工件无需重生成、不消耗 QCA credits。性能：Worker 内总 491ms（解析 234ms + 遍历/通信约 210ms + grammar 加载约 46ms），三语言一致约 **8ms/千行**，50,000 行外推约 825ms；主线程最大帧间隔 **6ms**（完全不卡）；906KB 源码结构化克隆 **1ms**（分批只为进度，不为传输）；`terminate()` 在 150ms 中断时已发 27/167 条进度消息，取消后新建 Worker 58ms 正常完成。**实测缺口两项**：Worker 侧堆内存不可测（`performance.memory` 仅 window 有，实测 `undefined`）；`totalMs - parseMs = 210ms` 尚未拆清是遍历 226,251 个节点还是 168 次 `postMessage`。本轮另更正 CN 自己的两处测量缺陷：按仓库整体指定 grammar 使 preact 11 个 `.d.ts` 产生上千假 `ERROR`、耗时虚高 5 倍（该数据全部作废）；`blob:` Worker 内 `/@fs/` 绝对路径 specifier 解析失败。**执行方与 CN 均未运行编译/测试/浏览器/平台。**
 
@@ -1224,9 +1224,9 @@ node scripts\verify\mobile-overflow-check.mjs
 **下一段（脚本随本轮回复交付，结果待回传）**：第二批 4「结构化演示生成」第一小段，只读现有本地演示数据，验证 `DemoScene` 契约、动作/面板/引用门禁与缺证据降级；不调用 BYOK/QCA，不派发业务实现。
 
 
-### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段待测（2026-11-28，PROGRESS §128）
+### 8.52 V0.5C 第二批 4「结构化演示生成」第一小段待复测（2026-11-28，PROGRESS §128–§129）
 
-**状态：脚本随本轮回复交付，结果未回传。** 四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 的 `learningPath/modules/graph/symbols/depEdges/source` 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
+**状态：首轮脚本执行无效，修正后待用户复测。** 用户截图显示 `{ check: 'V0.5C-batch4-1', passed: false, results: Array(0) }` 与 `FAIL`；CN 定位为验证脚本在首仓库汇总 `actionCounts` 时引用未声明的 `actionKindsGlobal`，触发 `ReferenceError`，尚未产出任何仓库级业务判据。修正方式仅在脚本开头补动作枚举常量，其余判据不变。四预置仓库没有独立演示 JSON，现有 `web/src/lib/demo/derive/buildScene.ts` 从 pack 的 `learningPath/modules/graph/symbols/depEdges/source` 现场派生 `DemoScene`；权威类型在 `web/src/lib/demo/scene.ts`。
 
 - **正例**：动态导入现有 `buildScene`，验证输入不变、步骤身份、唯一 focus、动作枚举与上限、模块/图边/符号闭集、panel 形状、action↔panel 证据配对、引用零错误与 capabilities/tier 一致。
 - **坏引用负例**：分别注入缺失 path、错误 repoVersion、越界行界、错误 anchor；要求 `evidenceOnly` 清零、步骤身份与 8 项 metrics 保留，剩余 scene 仍合法。
