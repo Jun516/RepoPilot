@@ -161,6 +161,7 @@ export function validateLearningPath(
   modules: SemanticModule[],
   graph: SemanticGraphEdge[],
 ): { path?: SemanticLearningPath; issues: SemanticGateIssue[] } {
+  const issues: SemanticGateIssue[] = []
   const parsed = SemanticLearningPathSchema.safeParse(input)
   if (!parsed.success) return { issues: [{ where: 'learningPath', message: '学习路径形状无效' }] }
   const moduleById = new Map(modules.map((module) => [module.id, module]))

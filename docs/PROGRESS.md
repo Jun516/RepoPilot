@@ -2318,3 +2318,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/agent/types.ts`、`web/src/lib/agent/tool-loop.ts`、`web/src/components/ask/ByokMode.tsx`、`docs/prompts/ask.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未新增依赖，未改冻结 schema、六工具语义、Key 内存边界、QCA 回退或 Agent 6 轮/30s/90s 预算；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户刷新后复验：长回答达到输出上限时出现明确提示；身份问题不触发仓库工具；新会话消息与输入框均为空，旧运行不再发起请求或回写；普通仓库问答与引用行为不回退。未验收前不标记 R7 通过。
+
+## 172. V0.5C · C-G1R6 修复学习路径门禁未声明变量（2026-11-28，Qoder CN）
+
+**用户证据**：maplemem 语义生成在请求 2 后失败，进度显示 `停止原因 failed`，错误为 `unknown · 生成流程失败：issues is not defined`。此前连接测试与真实供应商调用均已发生，错误来自本地后续处理而非 API 响应。
+
+**根因与修复**：`web/src/lib/generation/gates.ts` 的 `validateLearningPath` 在 `flatMap` 回调中调用 `issues.push(...)`，但函数内未声明 `issues`，浏览器抛出 ReferenceError，被生成器外层 catch 转为 `unknown`。已在 `SemanticLearningPathSchema.safeParse(input)` 前补齐 `const issues: SemanticGateIssue[] = []`，恢复原有门禁逻辑；未改校验条件、提示词、模型、预算、缓存或工件契约。
+
+**变更文件**：`web/src/lib/generation/gates.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改冻结 schema、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。用户刷新后重试 maplemem 语义生成；本次只修复确定的本地运行时错误，不宣称 C-G1 已生成成功或验收通过。
