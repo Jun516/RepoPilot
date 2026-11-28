@@ -1816,3 +1816,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **发现的契约歧义**：`docs/ARCHITECTURE.md:418` 的 `source` 是来源元数据，`:421` 的 `source` 又是源码文本映射，同一 JSON 对象无法同时使用两种形状。脚本临时以 `sourceMeta` 指代元数据、`source` 指代源码映射；这是测试脚手架消歧，不是正式命名批准。C-B1 编写独立契约前须由用户/CN 确认该字段名。
 
 **本轮范围**：仅更新 `docs/HANDOFF.md` 与本节；零业务代码、零 schema、零依赖、零平台写、零 QCA。CN 未运行编译/测试/浏览器，第二段脚本由用户执行。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+## 127. V0.5C · 第一批 3「统一数据适配」第二段通过、第一批技术验证收口（2026-11-28，Qoder CN，纯验证判读与台账轮）
+
+**用户证据**：用户在本地页面 DevTools 执行第二批 3 第二段脚本后回传截图，聚合对象为 `{ check: 'V0.5C-batch3-2', passed: true, results: Array(4) }`，末行输出 `PASS`。逐仓库结果仍折叠，但聚合判据要求四仓库全部满足公共字段一致、analysis 工件确定性、候选形状自洽、语义独立解锁、结构不随语义注入改变、函数图锁定、provenance 分离与 semanticGraph 不混入，故 `passed:true` 即为第二段通过。
+
+**收口判定**：结合 PROGRESS §125，第一批 3 的关键技术验证通过——四个预置 pack 的确定性映射与输入完整性、pack/analysis 两种入口的公共结构字段收敛、语义卡与挑战的独立解锁/失败/版本与哈希锁定、provenance 分离、not-run 函数图锁定均成立。**这只是候选适配层验证，不是 C-B2 业务实现、真实本地文件夹导入、语义内容质量或六态 UI 的验收。**
+
+**未关闭边界**：`RepoAnalysisArtifact` 的 `source` 同名字段仍需正式定名；第二段语义注入是显式内存 fixture，未调用 provider；`generating/partial/unsupported` 的完整产品矩阵、真实导入与 IndexedDB、生产 WASM、50,000 行规模仍归后续实现/验收。
+
+**同步范围**：`docs/HANDOFF.md` 更新顶部快照、§1、§6、§8.51、§9、§10、§11；`TASKS.md` 更新顶部阶段与第一批 3 条目；`docs/ROADMAP.md`、`docs/ARCHITECTURE.md` 将第一批 3 标为候选适配层已通过。§126 及以前历史不重写。本轮零业务代码、零依赖、零 schema、零平台写、零 QCA；CN 未运行编译/测试/浏览器。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+**下一步**：进入第二批 4「结构化演示生成」第一小段，只读现有本地演示数据，验证 `DemoScene` 契约、动作/面板/引用门禁与缺证据降级；不调用 BYOK/QCA，不在结果回传前派发业务实现。
