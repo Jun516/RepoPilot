@@ -130,38 +130,55 @@ function flowEvidence(
   pack: PublicKnowledgePack,
   sets: ClosedSets,
   moduleId: string,
+  relationEdgeIds: string[],
+  direction: 'in' | 'out',
   from: string,
   to: string,
-  direction: 'in' | 'out',
+  edgeId: unknown,
   preferredLabel: unknown,
-  rawPanel: unknown[],
+  occurrence: number,
 ): { evidence: DemoEvidence; edge: DepEdge } | undefined {
   const moduleFiles = sets.filesOf.get(moduleId)
   if (!moduleFiles) return undefined
-  const structureCitations = new Set<string>()
-  for (const row of rawPanel) {
-    if (isObject(row) && row.kind === 'structure' && isObject(row.evidence) && isCitationShape(row.evidence.cite)) {
-      structureCitations.add(citationKey(row.evidence.cite))
-    }
-  }
-  const matches: { evidence: DemoEvidence; edge: DepEdge; label: string; citation: string }[] = []
-  for (const edge of pack.depEdges) {
+  const relationEdges = relationEdgeIds.flatMap((id) => {
+    const edge = sets.graphEdgeById.get(id)
+    return edge ? [edge] : []
+  })
+  const matches: { evidence: DemoEvidence; edge: DepEdge; label: string; from: string; to: string; edgeId?: string }[] = []
+  const sourceEdges = pack.depEdges.filter((edge) => direction === 'out' ? moduleFiles.has(edge.from) : moduleFiles.has(edge.to))
+  const candidateEdges = direction === 'out' ? sourceEdges.slice(0, 4) : sourceEdges
+  let incomingCount = 0
+  for (const edge of candidateEdges) {
+    let actionFrom: string
+    let actionTo: string
+    let actionEdgeId: string | undefined
+    let label: string
     if (direction === 'out') {
-      if (!moduleFiles.has(edge.from) || !sets.filesOf.get(to)?.has(edge.to)) continue
+      const target = pack.modules.find((module) => module.id !== moduleId && sets.filesOf.get(module.id)?.has(edge.to))
+        ?? pack.modules.find((module) => sets.filesOf.get(module.id)?.has(edge.to))
+      if (!target) continue
+      actionFrom = moduleId
+      actionTo = target.id
+      actionEdgeId = relationEdges.find((item) => item.from === moduleId && item.to === target.id)?.id
+      label = `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实`
     } else {
-      if (!moduleFiles.has(edge.to) || !sets.filesOf.get(from)?.has(edge.from)) continue
+      const graphEdge = relationEdges.find((item) => item.to === moduleId && sets.filesOf.get(item.from)?.has(edge.from))
+      if (!graphEdge) continue
+      actionFrom = graphEdge.from
+      actionTo = graphEdge.to
+      actionEdgeId = graphEdge.id
+      label = `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实`
     }
     const evidence = dependencyEvidence(pack, sets.reader, edge)
     if (!evidence) continue
-    const label = direction === 'out'
-      ? `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实`
-      : `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实`
-    matches.push({ evidence, edge, label, citation: citationKey(evidence.cite) })
+    if (direction === 'in') {
+      incomingCount += 1
+      if (incomingCount > 4) break
+    }
+    if (actionFrom !== from || actionTo !== to || actionEdgeId !== edgeId || label !== preferredLabel) continue
+    matches.push({ evidence, edge, label, from: actionFrom, to: actionTo, ...(actionEdgeId !== undefined ? { edgeId: actionEdgeId } : {}) })
   }
-  return matches.find((match) => match.label === preferredLabel && structureCitations.has(match.citation))
-    ?? matches.find((match) => match.label === preferredLabel)
-    ?? matches.find((match) => structureCitations.has(match.citation))
-    ?? matches[0]
+  return matches[occurrence]
 }
 
 interface StepOutcome {
@@ -248,6 +265,7 @@ function sanitizeStep(
   let stateCount = 0
   let branchCount = 0
   let expandSymbols = 0
+  const flowOccurrences = new Map<string, number>()
 
   for (const [ai, rawAction] of raw.actions.entries()) {
     const aat = `${at}.actions[${ai}]`
@@ -290,7 +308,21 @@ function sanitizeStep(
         note('action_limit_exceeded', aat, `incoming flow 超过 ${LIMIT_IN_FLOW}，已裁剪`)
         continue
       }
-      const matched = flowEvidence(pack, sets, moduleId, from as string, to as string, direction as 'in' | 'out', rawAction.payloadLabel, raw.panel)
+      const flowKey = JSON.stringify([direction, from, to, edgeId, rawAction.payloadLabel])
+      const occurrence = flowOccurrences.get(flowKey) ?? 0
+      flowOccurrences.set(flowKey, occurrence + 1)
+      const matched = flowEvidence(
+        pack,
+        sets,
+        moduleId,
+        relationEdgeIds,
+        direction as 'in' | 'out',
+        from as string,
+        to as string,
+        edgeId,
+        rawAction.payloadLabel,
+        occurrence,
+      )
       if (!matched) {
         note('action_evidence_invalid', aat, 'flow 无真实 depEdge 源码证据，已删除')
         continue

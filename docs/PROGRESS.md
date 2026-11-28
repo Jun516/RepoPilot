@@ -1992,3 +1992,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR2 待用户重跑完整 `V0.5C-batch4-2`。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。真实 AI 输出、provider/缓存/六态/检查点/原子发布仍未实现或验收。
 
 **同步文件**：HANDOFF 顶部、§1、§6、§7、§8、§8.57、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。
+
+## 142. V0.5C · C-G1/G2-1RR2 复验 42/46 与 1RR3 同标签入边 flow 修复（2026-11-28，Qoder CN）
+
+**用户复验结果**：`V0.5C-batch4-2` 共 46 项，`passedCount:42`、`passed:false`。narration events/expand 两项已通过；四个失败均为四仓 `buildScene candidate is ready`，issue 集中在 flow structure 孤儿、flow 缺面板、panel 顺序与 duration 重算。其余 42 项通过。
+
+**根因**：入边 flow 的 payloadLabel 只有依赖类型，不含 from/to 文件路径；同一模块对的多个同类型 depEdge 共享标签。1RR2 的 payloadLabel + structure citation 集合仍无法区分同标签入边，flowEvidence 对每个同标签动作都返回首个匹配 edge，造成后续 structure 孤儿和 flow 缺面板。
+
+**1RR3 修改文件**：`web/src/lib/generation/demoGate.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。验收脚本本轮无改动。
+
+**修复内容**：按 `buildScene` 的 depEdge 遍历顺序派生 flow 身份（direction/fromModuleId/toModuleId/edgeId/payloadLabel），门禁为每种身份维护出现序号并选择第 N 个真实证据；同步 out 只取来源前 4、in 只取有效前 4 的裁剪规则。invoke/stateDelta/branch 的 1RR2 精确 where 匹配保持不变。未新增 issue code，未改冻结 schema、既有 pack、call-graph、functions、`.env`、依赖或平台。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR3 待用户重跑同一完整 `V0.5C-batch4-2`。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。真实 AI 输出、provider/缓存/六态/检查点/原子发布仍未实现或验收。
+
+**同步文件**：HANDOFF 顶部、§1、§6、§7、§8、§8.58、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。
