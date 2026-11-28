@@ -377,6 +377,7 @@
   })
 
   await run('search: real GitHub metadata honors language, stars and size filters', async () => {
+    globalThis.fetch = originalFetch
     const result = await github.searchGithubRepositories({ query: 'zustand state management', language: 'TypeScript', minStars: 100, maxSizeKb: 100_000 })
     assert(result.items.length > 0, 'GitHub search returned no results')
     assert(result.items.every((repo) => !repo.private), 'private repository leaked into public search')
@@ -420,6 +421,24 @@
     assert(realPreflight.status === 'ready', `zustand preflight blocked: ${JSON.stringify(realPreflight.issues)}`)
     assert(realPreflight.candidatePaths.length === 53, `expected 53 zustand candidates (51 sources + 2 root configs), got ${realPreflight.candidatePaths.length}`)
     assert(JSON.stringify(realPreflight.candidatePaths) === JSON.stringify(expectedPaths), 'zustand candidate paths differ from the established source manifest plus root configs')
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('repopilot-imports', 1)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction(['sources', 'checkpoints', 'files'], 'readwrite')
+    const cleared = new Promise((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error)
+    })
+    transaction.objectStore('sources').delete(realPreflight.reuseKey)
+    transaction.objectStore('checkpoints').delete(realPreflight.reuseKey)
+    const fileStore = transaction.objectStore('files')
+    const keysRequest = fileStore.index('reuseKey').getAllKeys(realPreflight.reuseKey)
+    keysRequest.onsuccess = () => { for (const key of keysRequest.result) fileStore.delete(key) }
+    await cleared
+    database.close()
     const progress = []
     const result = await jobLib.startImportJob({ preflight: realPreflight, onUpdate: (update) => progress.push(update) }).promise
     assert(result.status === 'succeeded', `real import failed: ${JSON.stringify(result.error)}`)

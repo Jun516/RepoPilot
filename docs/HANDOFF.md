@@ -11,7 +11,7 @@
 
 ## 1. 此刻状态
 
-**V0.5C C-R1/R2 已实现，等待用户复验（2026-11-28）**：仓库首页新增「导入其他仓库」入口，弹窗支持 GitHub 搜索、仓库链接和本地文件夹；预检锁定完整 commit 或本地内容哈希、scope 与过滤/解析配置，获取阶段支持并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消、检查点恢复、完整快照字节/SHA-256 重验和迟到响应保护。20 项 Console 验收脚本位于 `scripts/verify/v05c-r.console.js`。用户首轮有效结果为 16/20：3 项验收脚本口径错误（仓库体积负例未超过默认上限、zustand 仍按旧 51 个纯源码文件而非当前 53 个候选文件断言、第二项连带失败）已由 1RR 修正；真实 GitHub 搜索当次报网络错误，待复跑确认。C-R 的 `succeeded` 只表示源码快照已写入 IndexedDB；`parse/structure/semantic/gate` 尚未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收待用户。
+**V0.5C C-R1/R2 已实现，等待用户复验（2026-11-28）**：仓库首页新增「导入其他仓库」入口，弹窗支持 GitHub 搜索、仓库链接和本地文件夹；预检锁定完整 commit 或本地内容哈希、scope 与过滤/解析配置，获取阶段支持并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消、检查点恢复、完整快照字节/SHA-256 重验和迟到响应保护。20 项 Console 验收脚本位于 `scripts/verify/v05c-r.console.js`。用户首轮有效结果 16/20，1RR 后复验 18/20；剩余两项均已定位为验收脚本隔离/可重复性问题：真实搜索误用了上一用例未恢复的 fetch mock，真实导入未清理自身 reuseKey 而复用了旧快照。1RRR 已恢复真实 fetch，并在真实导入前只清理当前 zustand reuseKey，待用户再次完整复验。C-R 的 `succeeded` 只表示源码快照已写入 IndexedDB；`parse/structure/semantic/gate` 尚未执行，导入仓库尚不能进入完整学习视图。执行方与 CN 均未运行编译、测试、浏览器、真实 provider、平台或 QCA；验收待用户。
 
 **V0.5C 第二批 5 调用图浏览器适配已由用户完整 20/20 验收通过并正式关闭（2026-11-28，PROGRESS §145–§150）**：最终 `V0.5C-batch5` 为 `passed:true`、`total:20`、`passedCount=20`、`failures:[]`、末行 `PASS`。浏览器 tree-sitter 候选分析器、模块 Worker、独立调用图适配/准确性门禁和完整 Console 脚本完成验收；分析器只静态提取直接、别名与 namespace 调用，区分 resolved/possible/unresolved，解析错误文件整份排除并记录原因，shadowing、reexport、动态属性与回调参数不编造确定边。合成 fixture 为 17 nodes / 13 edges / 5 unresolved，人工 gold 门禁 precision/recall/locatableRate 均为 1；真实 zustand 51 个离线源码文件为 295 nodes / 443 edges / 366 unresolved，Worker 338ms、最大帧间隔 6.2ms，所有边 basis 为 `tree-sitter`，但仍为 `gate.not-evaluated` 并保持 file fallback。四仓 call-graph 仍为 not-run、没有人工 gold，不得因合成样本或真实 Worker 运行开放函数级能力。首轮 WASM 加载、二轮节点包装 identity、三轮行号/召回率/输入范围、三轮复验外部 fetch 四类问题均已修复；冻结 `pack.source` 实际只有 16 项，51 文件来自与 pack 同 commit 的完整仓库源码离线 fixture。**本轮纯台账收口；CN 未运行编译/测试/浏览器/provider/QCA/平台，验收证据来自用户附件。C-R1/R2 已随后实现交付，当前等待用户验收。**
 
@@ -1387,7 +1387,9 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **首次用户执行与 1R 修复（PROGRESS §152）**：附件显示脚本在 VM 第 59 行即报 `Uncaught SyntaxError: Unexpected token ')'`，尚未进入任何 `run` 用例，不能据此判断产品功能。根因是 `.js` Console 脚本残留 TypeScript 泛型 `new Set<string>()`；1R 改为纯 JavaScript `new Set()`，20 项判据与业务代码均未改动。执行方与 CN 仍未运行脚本，待用户重新粘贴完整脚本执行。
 
-**首轮有效结果与 1RR 修复（PROGRESS §153）**：用户完整执行得到 `passed:false`、`total:20`、`passedCount:16`。第 5 项把 201 KB 与默认 200,000 KB 上限比较，负例从未跨阈值，1RR 改为 `maxRepositoryKb + 1`；第 17 项仍要求旧口径 51 个纯源码文件，但已批准预检会纳入根目录 `package.json` 与 `tsconfig.json`，实际候选为 53，1RR 改为逐路径核对「既有 51 文件源码清单 + 2 个根配置」并断言 53；第 18 项是第 17 项中止后的连带失败，同步改为验证完整 53 文件快照复用。第 15 项真实 GitHub 搜索返回 `network_error`，没有证据表明搜索构造或过滤逻辑失败，保留真实请求判据，待复跑区分瞬时网络问题与持续故障。业务代码未改；执行方与 CN 未运行编译/测试/浏览器。
+**首轮有效结果与 1RR 修复（PROGRESS §153）**：用户完整执行得到 `passed:false`、`total:20`、`passedCount:16`。第 5 项把 201 KB 与默认 200,000 KB 上限比较，负例从未跨阈值，1RR 改为 `maxRepositoryKb + 1`；第 17 项仍要求旧口径 51 个纯源码文件，但已批准预检会纳入根目录 `package.json` 与 `tsconfig.json`，实际候选为 53，1RR 改为逐路径核对「既有 51 文件源码清单 + 2 个根配置」并断言 53；第 18 项是第 17 项中止后的连带失败，同步改为验证完整 53 文件快照复用。第 15 项真实 GitHub 搜索返回 `network_error`，1RR 时保留真实请求判据待复跑；后续已定位并非外网故障，见 1RRR。业务代码未改；执行方与 CN 未运行编译/测试/浏览器。
+
+**1RR 复验 18/20 与 1RRR 修复（PROGRESS §154）**：用户第二轮 `passedCount:18`，仅第 15、17 项失败。第 15 项根因是第 14 项缓存测试覆盖 `globalThis.fetch` 后未恢复，搜索请求实际进入 mock，空响应解析失败被映射为 `network_error`；1RRR 在真实搜索前恢复 `originalFetch`。第 17 项已成功导入 53 文件，但上一轮第 18 项留下了同 reuseKey 完整快照，因此本轮 raw=0；1RRR 在真实导入前只删除当前 zustand reuseKey 的 sources/checkpoints/files 记录，再验证 53 次 raw，随后第 18 项继续验证零 raw 复用。20 项数量、业务代码与真实 GitHub 输入均未改；执行方与 CN 未运行编译/测试/浏览器。
 
 ## 9. 顺手发现
 

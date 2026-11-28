@@ -2133,4 +2133,14 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 
 **修改范围**：只改 `scripts/verify/v05c-r.console.js` 与台账；业务代码、默认上限、20 项数量、真实 GitHub 输入和缓存清理范围均未改动。未新增依赖，未改冻结 schema、工件或平台配置。
 
-**验证状态**：执行方与 CN 均未运行编译、测试或浏览器；待用户重新执行完整脚本。完整通过仍须满足 `passed:true`、`total:20`、`passedCount=20`、`failures:[]`。`.RepoPilot.qoder.site` 继续排除在提交外。
+**验证状态**：执行方与 CN 均未运行编译、测试或浏览器；待用户重新执行完整脚本。完整通过仍须满足 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`。`.RepoPilot.qoder.site` 继续排除在提交外。
+
+## 154. V0.5C · C-R 验收复验 18/20 与 1RRR 测试隔离修复（2026-11-28，Qoder CN）
+
+**用户复验结果**：完整脚本产出 `passed:false`、`total:20`、`passedCount:18`。剩余失败为第 15 项真实 GitHub 搜索 `network_error` 与第 17 项 `real import file/raw mismatch 53/0`；第 18 项第二次导入复用通过，其余 17 项通过。
+
+**第 15 项根因**：第 14 项缓存损坏测试覆盖 `globalThis.fetch` 后没有恢复，第 15 项调用产品搜索时实际仍使用该 mock。mock 为 raw 文件路径构造响应，搜索 URL 无法匹配文件，最终空响应解析失败并被 `requestJson` 映射为 `network_error`。这是验收脚本测试隔离缺陷，不是 GitHub 外网故障；同一搜索端点公开请求返回 HTTP 200，且随后第 17 项的 metadata/ref/tree 请求成功。1RRR 在真实搜索前恢复 `originalFetch`。
+
+**第 17 项根因**：上一轮第 18 项已把同 reuseKey 的 53 文件完整快照写入 IndexedDB，因此本轮产品正确复用快照、raw=0，但第 17 项仍要求首次获取 raw=53。1RRR 在真实导入前只清理当前 zustand reuseKey 的 `sources`、`checkpoints` 与 `files` 记录，再验证 53 次 raw；第 18 项继续验证随后零 raw 复用。清理范围限定单个 reuseKey，不触碰其他真实导入。
+
+**修改范围与验证状态**：只改 `scripts/verify/v05c-r.console.js` 与台账；业务代码、20 项数量、真实 GitHub 输入和断言门槛未改。执行方与 CN 均未运行编译、测试或浏览器；待用户再次完整执行。完整通过仍须满足 `passed:true`、`total:20`、`passedCount:20`、`failures:[]`。`.RepoPilot.qoder.site` 继续排除在提交外。
