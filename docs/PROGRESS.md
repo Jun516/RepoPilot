@@ -2278,3 +2278,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`packages/repository/src/index.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改 `web/src/store.ts` 的调用、工件契约或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复根导出导致的启动白屏，不构成 C-G1 验收通过；用户刷新页面后继续既定 C-G1 走查。
+
+## 168. V0.5C · C-G1R3 修复仓库适配器多余右括号（2026-11-28，Qoder CN）
+
+**用户证据**：按上一轮建议使用 `--force` 重建依赖缓存并刷新后，Vite/esbuild 仍在 `packages/repository/src/adapter.ts:207:4` 报 `ERROR: Expected ";" but found ")"`，页面显示开发错误覆盖层。终端同步出现转换失败，说明不是已消失的旧缓存残留。
+
+**根因与修复**：`analysisArtifactToLearningRepositoryView` 中 `LearningRepositoryViewSchema.parse({` 只打开一个调用括号，对应末尾应为 `})`；已提交源码误写为 `}))`，多出的右括号触发 esbuild 语法错误。已仅将此处改为 `})`，同文件 `applySemanticLayerToLearningRepositoryView` 与 `presetPackToLearningRepositoryView` 的 `parse({ ... })` 闭合保持原样。上一轮“合法括号/旧缓存”判断错误，本轮按实际开闭结构与用户复现证据纠正。
+
+**变更文件**：`packages/repository/src/adapter.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改函数签名、工件契约、数据库、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复模块加载阻断，不构成 C-G1 验收通过；用户刷新页面后继续既定 C-G1 走查。

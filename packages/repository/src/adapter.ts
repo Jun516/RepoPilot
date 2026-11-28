@@ -204,7 +204,7 @@ export function analysisArtifactToLearningRepositoryView(
       semantic,
       callgraph: functionReady ? artifact.repo.version : null,
     },
-  }))
+  })
   return applySemanticLayerToLearningRepositoryView(view, options.semanticLayer ?? null)
 }
 
