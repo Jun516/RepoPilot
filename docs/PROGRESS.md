@@ -1782,3 +1782,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **下一步**：第一批 3 — 统一数据适配（预置 pack 与导入结构工件映射为同一 `LearningRepositoryView`，capability 与 provenance 不混淆）。四项待用户裁定见 HANDOFF §10 表格：(a) 架构文档 ZIP 表述、(b) 本地导入入口取舍、(c) `.tsx/.jsx` 是否扩入浏览器侧映射、(d) 是否升级 `tree-sitter-wasms`。
 
 **同轮追加：四项裁定全部关闭（2026-11-28 用户裁定）**：**(a) 改**——`docs/ARCHITECTURE.md` 的 C-R ZIP/解压防护/Function 代理表述按实测修订，但 CN 先列出 13 处相关段落供用户逐段过目，**架构文档本轮未动**；**(b) 只留本地文件夹、删 ZIP**——`fflate` 随主路径作废，本地文件夹走 `showDirectoryPicker`/多文件 input 零新依赖，C-M2 验收范围改为「一个本地文件夹导入仓库」，且本地导入必须复用与 git 树一致的确定性过滤，不得因为是本地就放宽；**(c) 扩 `.tsx/.jsx`，但只扩浏览器侧 `parser.worker.ts`**——`pipeline/src/parse.ts` 的 `EXT_LANG` 不动，避免牵动已签字工件的覆盖率分母，由此产生的「浏览器收录范围 > CLI 预置工件」是已裁定的不对称，必须写进 `parserConfigHash` 与分母，不得伪装成两边一致；**(d) 不升级 `tree-sitter-wasms`**（用户无偏好，按 CN 建议定案），zustand 的 12 处 `ERROR` 保留，改以 `errors`/`missing` 计数落库为门禁。据此更新 `TASKS.md` 6 处 ZIP 措辞 + C-B1 语言映射要求、`docs/HANDOFF.md` §6/§7/§9/§10。**剩余两个开口**：`.d.ts` 是否进符号索引（`preact/src/dom.d.ts` 3,210 行占该 pack 三分之一）、`ARCHITECTURE.md` 的逐段改法确认——均在 C-B1/C-R1 派发词之前需要用户点头。
+
+## 124. V0.5C · 已批准架构清单落地与第一批 3「统一数据适配」启动（2026-11-28，Qoder CN，纯文档与验证脚本交付轮）
+
+**用户批准**：用户明确批准此前逐段列出的 `docs/ARCHITECTURE.md` 改法，并要求按推荐顺序开始第一批 3。四项产品裁定至此全部关闭；`.d.ts` 是否进入浏览器符号索引保留为 C-B1 派发前的唯一产品开口，不阻塞本轮。
+
+**架构与路线同步**：`docs/ARCHITECTURE.md` 的 C-R 现行口径改为「一次 `git/trees?recursive=1` + N 次 raw 逐文件获取」；删除 Function 代理备选与 ZIP 获取/解压路径；本地导入只保留文件夹，`source.provider` 改为 `'github' | 'local'`，无 commit 时使用确定性内容哈希；`ImportJob` 阶段由 `unpack` 改为 `filter`。安全口径改为 git 树条目过滤与本地文件夹同等确定性过滤：`120000` 拒绝、`160000`/`type=commit` 跳过、非 blob 排除出体积统计。GitHub 源代码存档链接仅保留为事实来源，不是 RepoPilot 获取通道。第一批 1/2 实测证据与未验证缺口已写入技术验证表。
+
+**同步文件**：`docs/ROADMAP.md` 更新产品目标、V0.5C-R 门控、缓存与版本、安全验收、依赖门控和验证进度；`TASKS.md` 将 C-R2 目标与建议文件改为 `tree.ts/content.ts`，同步 `filter` 阶段、零新增依赖和第一批 3 首段范围；`docs/HANDOFF.md` 覆盖顶部快照、§1、§6、§7、§8.51、§9、§10、§11。既有 `packages/schema`、`SCHEMA_VERSION`、四个 pack、`pipeline/src/parse.ts`、functions、依赖与构建配置均未改动。
+
+**第一批 3 首段验证设计**：只读四个本地 pack，在 DevTools 控制台构造候选 `LearningRepositoryView`，包含 identity/files/symbols/depEdges/source/groups/graph/capabilities/provenance。groups 从真实父目录派生，文件图从文件节点和 import/reexport 边派生；pack 模块图保留为可选 semanticGraph，不混作文件级事实。十项能力独立取态，语义来源逐字保留 `pack.generator.semantic`，fixture 由模块卡真实字段计算。同一 pack 适配两次并比较稳定序列化 SHA-256；结构-only 负例须保持结构能力 ready、语义卡与挑战 not-generated；附加 not-run 调用图不得解锁函数级能力。同时诊断 source/file 路径差集、lineCount、符号路径与行界、依赖端点及引用路径/版本/行界/锚点。
+
+**当前判定**：首段脚本随本轮回复交付，用户浏览器结果尚未回传；四仓库 deterministic、structureOnly、notRunLocked 与零完整性错误均未签字，不进入第二段。CN 未运行业务代码、CLI、编译、测试、浏览器、平台操作或真实 provider/QCA，未消耗 credits。`.RepoPilot.qoder.site` 继续作为既有未跟踪文件排除在提交外。
+
+**下一步**：用户执行首段脚本并回传完整输出；通过后才验证 pack 与候选 `RepoAnalysisArtifact` 收敛到同一公共视图，再测语义工件独立解锁，随后进入第二批 4/5。

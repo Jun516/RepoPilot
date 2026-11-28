@@ -1,8 +1,8 @@
 # TASKS — RepoPilot 当前任务与验收目录
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
-> **当前状态（2026-11-27）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 已提升为正式功能，四阶段/八任务规划及五项最终细节已收口；**V0.5C 尚未修改业务代码**。
-> **当前阶段 = V0.5C 第一批 1、第一批 2 均已通过，下一步第一批 3 统一数据适配**。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。V0.5C 规划停止扩展，技术验证顺序为第一批 GitHub 获取（已完成）→Worker/WASM（已完成）→统一适配，第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。
+> **当前状态（2026-11-28）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 已提升为正式功能，四阶段/八任务规划及五项最终细节已收口；**V0.5C 尚未修改业务代码**。
+> **当前阶段 = V0.5C 第一批 1、第一批 2 均已通过，下一步第一批 3 统一数据适配进行中（首段待用户实测）**。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。V0.5C 规划停止扩展，技术验证顺序为第一批 GitHub 获取（已完成）→Worker/WASM（已完成）→统一适配，第二批结构化演示→浏览器函数调用图。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。2026-11-28 用户批准 `docs/ARCHITECTURE.md` 逐段改法：C-R 定案树+raw、删除 ZIP 与 Function 代理、`provider: 'github' | 'local'`、git 树与本地文件夹确定性过滤；`ROADMAP.md` 与 R2 的 `filter`/`tree.ts`/`content.ts` 口径已同步。
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 
 ## 历史派发 — V0.3A 示例 + BYOK Agent（已交付，保留审计）
@@ -823,11 +823,11 @@ Commit 顺序与标题：
 
 #### V0.5C-R2 · 安全获取、进度状态机与检查点
 
-- **目标**：把下载、解压、校验和导入任务做成可取消、可超时、有限重试、可恢复的真实流程。
+- **目标**：把获取、条目过滤、校验和导入任务做成可取消、可超时、有限重试、可恢复的真实流程。
 - **口径更正（2026-11-27 实测定案，HANDOFF §7/§8）**：获取阶段不再是「下载归档 + 解压」，而是 **`git/trees?recursive=1` 取清单 → 逐文件 `raw.githubusercontent.com/{o}/{r}/{sha}/{path}` 取内容**。相应地：`unpack` 阶段改为 `filter`（条目级过滤与体积/扩展名判定），`download.ts`/`zip.ts` 改为 `tree.ts`/`content.ts`；并发上限取 8（实测约 8.6 文件/秒，单仓库 6–35 秒、四仓库约 85 秒）；进度单位是「文件数」而非「字节」（raw 无可靠 `Content-Length` 汇总，须走不定进度，禁止伪造百分比）；重复导入同一 commit 必须用 `ETag`/`If-None-Match` 走 304 并复用 IndexedDB 结果。API 请求预算按「元数据 + 树」次数设限（匿名 60/小时），不按文件数设限，因为 raw 不计入该配额。
-- **建议落点**：`web/src/lib/import/job.ts`、`download.ts`、`zip.ts`、`progress.ts`；导入弹窗阶段进度组件。
+- **建议落点**：`web/src/lib/import/job.ts`、`tree.ts`、`content.ts`、`progress.ts`；导入弹窗阶段进度组件。
 - **功能要求**：
-  - `ImportJob` 状态至少含 preflight/fetch/unpack/parse/structure/semantic/gate/persist，状态含 queued/running/paused/succeeded/failed/cancelled；进度含真实 unit/completed/total/indeterminate、elapsedMs、当前阶段和稳定错误。
+  - `ImportJob` 状态至少含 preflight/fetch/filter/parse/structure/semantic/gate/persist，状态含 queued/running/paused/succeeded/failed/cancelled；进度含真实 unit/completed/total/indeterminate、elapsedMs、当前阶段和稳定错误。
   - 下载有可靠 `Content-Length` 时显示真实字节进度；否则显示不定进度，禁止伪造百分比；解析显示文件进度，生成显示模块/请求/批次进度，总量未知时不换算假百分比。
   - ~~ZIP 解压前限制压缩包大小、解压后大小、单文件大小和条目数；拒绝绝对路径、`..`、NUL、符号链接逃逸~~ → **按 2026-11-27 实测改为 git 树条目过滤**：`mode === "120000"`（symlink）拒绝；`mode === "160000"` 或 `type === "commit"`（gitlink/submodule，实测 preact `benchmarks`、`size=undefined`、不可 raw 取内容）跳过并记原因；`type !== "blob"` 一律排除在体积统计与求和之外（否则 `undefined` 会污染统计）；路径穿越/绝对路径/NUL/解压炸弹在 git 树输出中结构性不可能，不再作为断言项。仍须按正/负扩展名与单文件体积规则确定性过滤，只保留可解析文本源码与必要配置，并记录过滤/跳过计数及原因。单文件上限必须是可配置项并记录跳过原因，不得依赖「刚好没超」（实测 httpie 最大文件 1019KB，距 1MB 阈值仅 29KB）。
   - AbortController 取消 fetch，Worker 可终止，模型请求可取消；每阶段有独立超时；重试次数与退避有硬上限，自动重试仅覆盖可恢复错误，认证/预算/条目过滤拒绝错误不自动重试。**逐文件获取的取消语义**：正在排队的 raw 请求必须在取消后不再发出，已发出的迟到响应不得写入新任务（与检查点重验同一条判据）。
@@ -930,7 +930,7 @@ Commit 顺序与标题：
 - **关键技术验证（按用户指定顺序，均归入现有任务，不另增阶段）**：
   - 第一批 1 — GitHub 源码获取（R1/R2）：浏览器 CORS/302、筛选、匿名速率、commit 锁定与 archive 错误。**已通过（2026-11-27 用户浏览器实测，HANDOFF §8 / PROGRESS §121）**：metadata/search/tags→commit/trees/raw 全通，archive 与 ZIP 确认不可跨域；获取路线定案为「1 次树 + N 次 raw」，Function 代理与 `fflate` 均不需要。
   - 第一批 2 — Worker/WASM 解析（B1）：Vite Worker 装载、多语言、真实文件进度、内存/时间限制与取消。**已通过（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）**：零新增依赖，`web-tree-sitter@0.25.10` + `tree-sitter-wasms@0.1.13` 按 `EXT_LANG` 逐文件分派 grammar，167 文件 / 29,800 行解析后浏览器行结构与冻结 pack `lineCount` **mismatch=0**；zustand 4 个重载签名文件共 12 处 `ERROR`、`MISSING` 全表 0，且这 4 文件符号 65/65 与工件逐条含行号一致。Worker 内总耗时 491ms（解析 234ms）、主线程最大帧间隔 6ms、906KB 结构化克隆 1ms、`terminate()` 于 150ms 中途取消后新 Worker 58ms 正常完成。**实测缺口：Worker 侧堆内存不可测（`performance.memory` 仅 window 有）**，50,000 行外推约 825ms，尚未真实测到。
-  - 第一批 3 — 统一数据适配（B2）：预置 pack 与结构/语义工件同视图，能力状态和 provenance 不混淆。
+  - 第一批 3 — 统一数据适配（B2）：预置 pack 与结构/语义工件同视图，能力状态和 provenance 不混淆。**进行中（2026-11-28）**：先验证四个预置 pack 的确定性 `LearningRepositoryView` 候选映射、结构-only 负例与 `not-run` 调用图锁定；首段脚本待用户浏览器实测，尚无通过结论。
   - 第二批 4 — 结构化演示生成（G1/G2）：`DemoScene` 契约、动作/面板/证据门禁、缺证据降级与功能级解锁；在第一批关键路径成立后开展。
   - 第二批 5 — 调用图浏览器适配（B1/B2）：Node 离线分析器与浏览器解析边界、准确性门禁、未通过时文件级降级。
 - **验收矩阵**：

@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C 第一批 2「Worker/WASM 解析」用户浏览器实测通过，PROGRESS §123 / §8.50**）：零新增依赖，`web-tree-sitter@0.25.10` + `tree-sitter-wasms@0.1.13` 在 Worker 内按 `EXT_LANG` 逐文件分派 grammar，167 文件 / 29,800 行解析后浏览器行结构与冻结 pack `lineCount` **mismatch=0**；zustand 4 个重载签名文件共 12 处 `ERROR`、`MISSING` 全表 0，且这 4 文件 65 个符号含行号与工件逐条一致 → **不需要重生成任何工件、不烧 QCA credits**。Worker 内总耗时 491ms（解析 234ms）、主线程最大帧间隔 **6ms**、906KB 结构化克隆 **1ms**、`terminate()` 于 150ms 中途取消后新 Worker 58ms 正常完成；权威性能 **约 8ms/千行**，50,000 行外推约 825ms。**实测缺口：Worker 侧堆内存不可测（`performance.memory` 仅 window 有）**。本轮同时更正两处 CN 自己的测量缺陷：按仓库整体指定 grammar 使 preact 11 个 `.d.ts` 产生上千假错误（连同 37ms/千行 异常一并作废）、`blob:` Worker 无法解析 `/@fs/` 绝对路径。下一步 = 第一批 3 统一数据适配。上一轮结论保留如下：**第一批 1「GitHub 源码获取」实测通过，PROGRESS §121**——`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连；**ZIP 归档下载实测被 CORS 拒绝**，改走「1 次 `git/trees?recursive=1` + N 次 raw」，51 文件 5.9 秒零失败且 raw 不计 API 限速；打包走**方案 A：构建期复制 5 个 `.wasm` 进 `web/public/wasm/`（gitignore，按语言懒加载），`web/package.json` 不加依赖**，详见 §7。`.tsx/.jsx` 今天被 `EXT_LANG` 排除，但四个预置 pack 内实测无此类文件（`UNMAPPED` 为空），缺口只影响用户动态导入，见 §9。C1 已关闭、8 个骨架已入库。当前阶段为 **V0.5C 第一批技术验证**：① GitHub 获取（已通过）→ ② Worker/WASM（已通过）→ ③ 统一适配；第二批为结构化演示 → 浏览器函数调用图。C2+ 未派发。本轮 CN 未运行 CLI/编译/测试/浏览器，只做用户实测判读与台账收口。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C 第一批 2「Worker/WASM 解析」用户浏览器实测通过，PROGRESS §123 / §8.50**）：零新增依赖，`web-tree-sitter@0.25.10` + `tree-sitter-wasms@0.1.13` 在 Worker 内按 `EXT_LANG` 逐文件分派 grammar，167 文件 / 29,800 行解析后浏览器行结构与冻结 pack `lineCount` **mismatch=0**；zustand 4 个重载签名文件共 12 处 `ERROR`、`MISSING` 全表 0，且这 4 文件 65 个符号含行号与工件逐条一致 → **不需要重生成任何工件、不烧 QCA credits**。Worker 内总耗时 491ms（解析 234ms）、主线程最大帧间隔 **6ms**、906KB 结构化克隆 **1ms**、`terminate()` 于 150ms 中途取消后新 Worker 58ms 正常完成；权威性能 **约 8ms/千行**，50,000 行外推约 825ms。**实测缺口：Worker 侧堆内存不可测（`performance.memory` 仅 window 有）**。本轮同时更正两处 CN 自己的测量缺陷：按仓库整体指定 grammar 使 preact 11 个 `.d.ts` 产生上千假错误（连同 37ms/千行 异常一并作废）、`blob:` Worker 无法解析 `/@fs/` 绝对路径。下一步 = 第一批 3 统一数据适配已启动，首段脚本随本轮回复交付、待用户实测；架构清单已批准并落盘。上一轮结论保留如下：**第一批 1「GitHub 源码获取」实测通过，PROGRESS §121**——`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连；**ZIP 归档下载实测被 CORS 拒绝**，改走「1 次 `git/trees?recursive=1` + N 次 raw」，51 文件 5.9 秒零失败且 raw 不计 API 限速；打包走**方案 A：构建期复制 5 个 `.wasm` 进 `web/public/wasm/`（gitignore，按语言懒加载），`web/package.json` 不加依赖**，详见 §7。`.tsx/.jsx` 今天被 `EXT_LANG` 排除，但四个预置 pack 内实测无此类文件（`UNMAPPED` 为空），缺口只影响用户动态导入，见 §9。C1 已关闭、8 个骨架已入库。当前阶段为 **V0.5C 第一批技术验证**：① GitHub 获取（已通过）→ ② Worker/WASM（已通过）→ ③ 统一适配（进行中，首段待用户实测）；第二批为结构化演示 → 浏览器函数调用图。C2+ 未派发。本轮 CN 未运行 CLI/编译/测试/浏览器，只做用户实测判读与台账收口。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -10,6 +10,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.5C 架构清单已批准并落盘，第一批 3「统一数据适配」启动（2026-11-28，纯文档 + 验证脚本交付轮，PROGRESS §124）**：用户批准 `docs/ARCHITECTURE.md` 逐段改法。CN 已把 C-R 定案为「git/trees + raw」、删除 ZIP 与 Function 代理备选、接口枚举改为 `provider: 'github' | 'local'`、安全口径改为 git 树条目过滤 + 本地文件夹同等确定性过滤；`docs/ROADMAP.md` 与 `TASKS.md` 的 ZIP/unpack/zip.ts 残留同步校正。第一批 3 首段只验证四个预置 pack 到候选 `LearningRepositoryView` 的确定性映射、结构-only 负例与 `not-run` 调用图锁定，**首段脚本随本轮回复交付、待用户浏览器实测，尚无通过结论**。本轮零业务代码、零编译/测试/浏览器、零平台写、零 QCA。
 
 **V0.5C 第一批 2「Worker/WASM 解析」用户浏览器实测通过（2026-11-28，纯验证轮，业务代码未改，PROGRESS §123）**：用户在 `http://127.0.0.1:5173` DevTools 控制台分四段脚本实测，CN 只做判读。核心结论：**同一套 tree-sitter WASM 在浏览器里能复现 Node pipeline 的确定性结构**——167 文件 / 29,800 行的行结构与冻结 pack `files[].lineCount` `mismatch=0`；zustand 4 个含语法错误节点的文件，其 65 个符号按 `kind name @line` 整串比对与工件逐条相同（`miss=0 extra=0`，行号也一致）。`tree-sitter-wasms@0.1.13` 对 zustand 的跨行泛型重载返回标注（`): Mutate<StoreApi<T>, Mos>` 等）有 12 处真实 `ERROR`，但**只啃类型标注子树，不影响声明节点与行号**，因此既有四仓库工件无需重生成、不消耗 QCA credits。性能：Worker 内总 491ms（解析 234ms + 遍历/通信约 210ms + grammar 加载约 46ms），三语言一致约 **8ms/千行**，50,000 行外推约 825ms；主线程最大帧间隔 **6ms**（完全不卡）；906KB 源码结构化克隆 **1ms**（分批只为进度，不为传输）；`terminate()` 在 150ms 中断时已发 27/167 条进度消息，取消后新建 Worker 58ms 正常完成。**实测缺口两项**：Worker 侧堆内存不可测（`performance.memory` 仅 window 有，实测 `undefined`）；`totalMs - parseMs = 210ms` 尚未拆清是遍历 226,251 个节点还是 168 次 `postMessage`。本轮另更正 CN 自己的两处测量缺陷：按仓库整体指定 grammar 使 preact 11 个 `.d.ts` 产生上千假 `ERROR`、耗时虚高 5 倍（该数据全部作废）；`blob:` Worker 内 `/@fs/` 绝对路径 specifier 解析失败。**执行方与 CN 均未运行编译/测试/浏览器/平台。**
 
@@ -406,22 +408,17 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5C 第一批 2「Worker/WASM 解析」实测收口**，纯验证判读 + 文档轮，业务代码与构建配置零改动：
+本轮为 **V0.5C 架构清单批准落地 + 第一批 3 启动**，纯文档轮，业务代码与构建配置零改动：
 
-- `docs/HANDOFF.md`：顶部快照改为「第一批 2 已通过 + 两项实测缺口」；§1 新增第一批 2 实测结论段；§2 新增 4 条坑（grammar 按仓库整体指定、`performance.memory` 不在 Worker、`blob:` Worker 解析不了 `/@fs/`、Worker 异常必须回传）；§6 覆盖为本轮；§7 新增 5 条 C-B1 实测口径决策；§8 新增 §8.50 完整证据表；§9 新增 4 条顺手发现；§10 第 1 条改为第一批 2 已完成、下一步第一批 3；§11 追加记忆条目。
-- `docs/PROGRESS.md`：追加 §123，记录四段脚本的判定链（规模 → 假错误更正 → 符号一致性 → Worker 取消）与作废数据；§121/§122 及历史台账不重写。
-- `TASKS.md`：顶部阶段行改为「第一批 1、2 均已通过，下一步第一批 3」；C-B1 功能要求新增 grammar 分派、Worker 路径与异常回传、内存指标替换、复用 Worker 摊薄固定成本、**解析质量以 `errors`/`missing` 计数落库而非 `hasError===false` 门禁**；第一批 2 验证条目改为已通过并附数值与实测缺口。
+- `docs/ARCHITECTURE.md`：按用户批准的逐段清单修改 20 处旧口径——自定义仓库/流程图/版本表改为本地文件夹；`source.provider` 改为 `'github' | 'local'`；删除 Function 代理备选；ZIP 解压防护整段改为 git 树条目过滤 + 本地文件夹同等过滤；`ImportJob` 的 `unpack` 改为 `filter`；第一批 1/2 证据表补入实测结论；第一批 3 标为进行中；GitHub 源代码存档链接保留但注明不是获取通道。
+- `docs/ROADMAP.md`：同步本地文件夹、树+raw、确定性过滤、第一批 1/2 已通过与第一批 3 进行中；删除 ZIP 安全/解压依赖作为当前门控的表述。
+- `TASKS.md`：R2 目标改为「获取、条目过滤」；建议落点 `download.ts/zip.ts` 改为 `tree.ts/content.ts`；状态阶段 `unpack` 改为 `filter`；顶部阶段改为第一批 3 进行中；第一批 3 增加首段验证范围与「尚无通过结论」。
+- `docs/HANDOFF.md`：顶部快照与 §1 改为架构已落盘 + 第一批 3 待实测；§6 覆盖为本轮；§7 修正已关闭裁定与 C-R 决策；§8 新增 §8.51 启动说明；§9 标记架构冲突已解决；§10 更新下一步与剩余开口；§11 追加记忆。
+- `docs/PROGRESS.md`：追加 §124，记录批准内容、文档变更与第一批 3 首段验证计划；§121–§123 不重写。
 
-**更正记录（本轮 CN 自己的测量缺陷，两处）**：① 第 2 步脚本按仓库整体指定 grammar，把 preact 整包用 `javascript` 解析，产出 11 个文件上千处 `ERROR` 与 37ms/千行 的虚高耗时——该轮 `errFiles` 列与 preact 耗时**全部作废**，按 `EXT_LANG` 逐文件分派后 preact 归零。② 第 3 步脚本在 `blob:` Worker 里用 `/@fs/` 绝对路径 `import()`，解析失败；改 `location.origin` 完整 URL 后通过。教训：**验证脚本的缺陷会被读成被测系统的缺陷**，凡是「异常整齐地落在某一类文件上」的结果，先怀疑脚本再怀疑对象。
+本轮未修改业务代码、`packages/*`、`packages/schema`/`SCHEMA_VERSION`、既有 pack、`call-graph.json`、`pipeline/src/parse.ts`、functions、`pipeline/.env`；未新增/升级/挪动依赖，未创建 `web/public/wasm/`，未改 Vite 配置或 `.gitignore`；未触发 QCA、未消耗 credits、未重生成工件。CN 未运行 CLI/编译/测试/浏览器，首批 3 脚本由用户执行。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
 
-本轮未修改业务代码、`packages/*`、`packages/schema`/`SCHEMA_VERSION`、既有 pack、`call-graph.json`、`pipeline/src/parse.ts`、functions、`pipeline/.env`；未新增/升级/挪动任何依赖（**明确未升级 `tree-sitter-wasms`**，理由见 §7）；未创建 `web/public/wasm/`、未改 Vite 配置、未改 `.gitignore`（属 C-B1 实现，待派发）；未触发 QCA、未消耗 credits、未重生成任何工件；CN 未运行 CLI/编译/测试/浏览器，浏览器脚本全部由用户执行。`.RepoPilot.qoder.site` 是既有未跟踪文件，不纳入本轮提交。
-
-**同轮追加：四项待裁定全部关闭（2026-11-28 用户裁定，见 §7 与 §10 表格）** — (a) 架构文档 ZIP 表述**改**（13 处段落清单已列出，**待用户逐段过目后才动 `docs/ARCHITECTURE.md`**，本轮未改）；(b) 本地导入**只留文件夹、删 ZIP**；(c) `.tsx/.jsx`**扩，仅浏览器侧**，`pipeline/src/parse.ts` 不动；(d) `tree-sitter-wasms`**不升级**（用户无偏好，按 CN 建议定案）。据此更新：
-
-- `TASKS.md`：C-R1 目标行与备用入口行改为本地文件夹；C-R2 依赖门控行改为「C-R 全程零新增依赖」；C-R1 判重与验收行、C-B1 契约行、C-M2 版本行与范围行、V0.5C 安全行共 6 处 ZIP 措辞改为本地文件夹；C-B1 功能要求新增「浏览器侧语言映射扩 `.tsx/.jsx`、Node 侧不动、范围不对称要写进 `parserConfigHash` 与覆盖率分母」。
-- `docs/HANDOFF.md`：§7 新增四项裁定决策块；§9 三条发现（架构文档冲突、C-M2 ZIP 项、`.tsx/.jsx` 缺口）标注裁定结果与剩余开口；§10 待裁定表改为裁定结果表。
-
-`.d.ts` 是否进符号索引、以及 `docs/ARCHITECTURE.md` 的逐段改法，是本轮**唯一两个仍未收口**的开口，均在 C-B1/C-R1 派发词之前需要用户点头。
+**仍未收口的唯一产品裁定**：`.d.ts` 是否进入浏览器符号索引，留到 C-B1 派发词前确认。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 实测与约 210ms 性能归属仍是技术验证缺口，不伪装成已通过。
 
 ## 7. 决策
 
@@ -429,11 +426,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **双模式**：免费结构模式默认可用；BYOK 完整模式可选。免费模式明确标注 structure-only，不伪造语义卡、挑战或运行时数据。
 - **统一适配层**：新增 `@repopilot/repository`，预置 pack 与导入工件都映射为 `LearningRepositoryView`，页面按 capabilities 渲染，避免两套前端。
 - **独立工件**：`RepoAnalysisArtifact` 保存静态结构，`SemanticLayerArtifact` 保存 BYOK 语义；`CallGraphArtifact` 继续独立。冻结 `packages/schema` 不修改。
-- **版本与存储**：导入源码和工件入 IndexedDB；学习档案继续 localStorage，按 `repoId + repoVersion` 隔离；ZIP 无 commit 时使用内容哈希。
-- **获取顺序**：MVP 仅公共 GitHub 仓库，浏览器直连优先；Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均需另行批准。
-- **C-R 获取路线（2026-11-27 实测定案，取代「下载 ZIP 并解压」）**：源码获取 = `api.github.com/repos/{o}/{r}/git/trees/{完整 commit sha}?recursive=1` 取清单 + `raw.githubusercontent.com/{o}/{r}/{sha}/{path}` 取内容；不下载归档、不解压、不引入 ZIP 库。理由与数值见 §8。`github.com/…/archive` 与 `codeload` 已实测无法浏览器跨域读取，因此**不再评估 Function 代理**，也不需要 GitHub Token。本地 ZIP 备用入口是否保留待用户裁定；若保留，其解压依赖仍须单独批准。
+- **版本与存储**：导入源码和工件入 IndexedDB；学习档案继续 localStorage，按 `repoId + repoVersion` 隔离；本地文件夹导入无 commit 时使用确定性内容哈希。
+- **获取顺序**：MVP 支持公共 GitHub 仓库与本地文件夹导入；GitHub 走浏览器直连的树+raw 路线，Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均不需要；若将来出现无法直连形态，停下报备。
+- **C-R 获取路线（2026-11-27 实测定案，2026-11-28 架构批准落地，取代「下载 ZIP 并解压」）**：源码获取 = `api.github.com/repos/{o}/{r}/git/trees/{完整 commit sha}?recursive=1` 取清单 + `raw.githubusercontent.com/{o}/{r}/{sha}/{path}` 取内容；不下载归档、不解压、不引入 ZIP 库。`github.com/…/archive` 与 `codeload` 已实测无法浏览器跨域读取，因此 Function 代理与 GitHub Token 均不需要。本地导入只保留文件夹，`fflate` 批准事项取消。
 - **C-B1 解析质量门禁 = 计数可见，不是 `hasError === false`（2026-11-28 实测定）**：结构工件按文件记录 `errors`/`missing` 节点数并在导入诊断与 UI 可见。理由：zustand 4 个文件恒有 12 处 `ERROR`（`tree-sitter-wasms@0.1.13` 啃不下跨行泛型重载返回标注 `): Mutate<StoreApi<T>, Mos>`），而实测这 4 文件的 65 个符号含 `line` 与冻结工件逐条一致、`missing` 全表为 0。若把 `hasError` 当门禁，第一个演示仓库就通不过；若反过来忽略错误计数，又会让真实结构缺陷静默通过。**门禁的对象是「错误可见可追溯」，不是「错误为零」。**
-- **不升级 `tree-sitter-wasms`（2026-11-28 CN 建议，待用户裁定 (d)）**：升级新 grammar 只为把 zustand 那 12 处 `ERROR` 变成 0，而符号与行号已实测正确，收益纯属观感；代价是要承担新 wasm 与 `web-tree-sitter@0.25.10` 的 ABI 兼容风险，并可能改变四仓库既有工件的解析结果（进而牵动已签字结论）。PoC 阶段维持现状，把 `errors` 计数写进诊断即可。**这是待裁定项，不是已定案。**
+- **不升级 `tree-sitter-wasms`（2026-11-28 用户裁定）**：升级新 grammar 只为把 zustand 那 12 处 `ERROR` 变成 0，而符号与行号已实测正确，收益纯属观感；代价是要承担新 wasm 与 `web-tree-sitter@0.25.10` 的 ABI 兼容风险，并可能改变四仓库既有工件的解析结果。PoC 阶段维持现状，把 `errors` 计数写进诊断即可。
 - **C-B1 的 grammar 分派必须逐文件按扩展名**（2026-11-28 实测教训）：沿用 `pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 语义，`.ts`（含 `.d.ts`）→ typescript、`.js/.mjs/.cjs` → javascript、`.py` → python；浏览器侧不得按「这个仓库主要是 JS 还是 TS」整体指定 grammar。
 - **C-B1 的 Worker 契约三条（2026-11-28 实测得出）**：① 模块与 wasm 路径用同源相对路径或带 origin 的完整 URL，禁止依赖 `/@fs/`；② Worker 内异常一律 `postMessage` 回主线程，不能只挂 `onerror`；③ 复用同一个 Worker 而非每次导入新建——grammar 在 Worker 内无缓存，新建一次约 50ms 固定成本（实测 8 文件小任务 58ms）。分批传输**不是**性能必需：906KB 结构化克隆实测 1ms，分批的唯一理由是进度粒度。
 - **C-B1 待拆分的性能归属**：Worker 内 `totalMs 491 - parseMsΣ 234 ≈ 210ms` 落在「遍历 226,251 个节点（含匿名节点）+ 168 次 `postMessage` + 3 次 grammar 加载」上，本轮没有证据区分遍历与通信各占多少。进度上报粒度（每文件 vs 每 20 文件）必须等这一项拆清再定，不得先写进实现。
@@ -442,8 +439,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **C-B1 浏览器 WASM 打包方式 = 方案 A（2026-11-28 用户裁定）**：新增构建期复制脚本，把 5 个 `.wasm` 从根 `node_modules` 拷进 `web/public/wasm/`（该目录进 `.gitignore`，二进制不入仓库），Worker 内用 `Parser.init({ locateFile })` 指向静态路径，grammar 按语言首次使用时再拉取。**`web/package.json` 不新增任何依赖**，沿用已锁定的 `web-tree-sitter@0.25.10`（MIT）与 `tree-sitter-wasms@0.1.13`（Unlicense），版本权威在 `pipeline/package.json`，两处不得各自漂移。首屏实际只下载核心 204KB + 所用语言的 grammar（typescript 2.3MB / tsx 2.4MB / javascript 636KB / python 468KB），全量 5 文件约 6.0MB。方案 B（依赖挪进 web + Vite 资产规则）与方案 C（CDN 取 grammar，引入第三方网络依赖）均作废。
 - **导入性能与缓存口径（2026-11-27）**：并发上限取 8（实测约 8.6 文件/秒），单仓库导入 6–35 秒、四仓库合计约 85 秒，因此进度反馈与 IndexedDB 结果复用是 C-R2 的必需项而非优化项；重复导入同一 commit 必须用 `ETag`/`If-None-Match` 走 304。API 配额只被元数据与树请求消耗（匿名 60/小时），raw 不计入，故请求预算应按「API 次数」而非「文件数」设限。
 - **安全边界（2026-11-27 改写）**：不执行导入仓库代码；Key 仅内存；失败不自动回退 QCA。**逐文件路线下的过滤规则**：`mode === "120000"` 拒绝（symlink）、`mode === "160000"` 或 `type === "commit"` 跳过（submodule，无 `size` 且不可 raw 取内容）、`type !== "blob"` 一律排除在体积统计之外；路径穿越/绝对路径/NUL/解压炸弹在 git 树中结构性不可能，不再作为断言项，但仍须按体积与扩展名确定性过滤并记录跳过原因与计数。
-- **V0.5C 四项待裁定已于 2026-11-28 全部关闭（用户裁定）**：
-  - **(a) `docs/ARCHITECTURE.md` 的 C-R ZIP 表述 → 改**。已批准方向；CN 已列出 13 处涉及 ZIP/archive/Function 代理的段落清单待用户逐段过目后再动文件（架构文档是事实来源第 5 位，不批量重写）。
+- **V0.5C 四项裁定已于 2026-11-28 全部关闭（用户裁定，状态如下）**：
+  - **(a) `docs/ARCHITECTURE.md` 的 C-R ZIP 表述 → 改，且已落地**。用户 2026-11-28 批准逐段清单；CN 已修改架构文档 20 处旧口径，并同步 `ROADMAP.md` 与 `TASKS.md` 的 ZIP/unpack/zip.ts 残留。当前权威口径为树+raw、`provider: 'github' | 'local'`、git 树条目过滤 + 本地文件夹同等过滤、Function 代理不再备选。
   - **(b) 本地导入入口 → 只保留本地文件夹上传，删除 ZIP**。理由：`fflate` 随 ZIP 主路径作废，本地文件夹走 `showDirectoryPicker`/多文件 input 零新依赖，仍能覆盖离线演示与无网场景。C-M2 验收范围相应改为「一个本地文件夹导入仓库」，本地导入必须复用与 git 树一致的确定性过滤（扩展名/体积/行数上限/符号链接跳过并记原因），不得因为是本地就放宽。已写入 `TASKS.md` C-R1/C-R2/C-B1/C-M2。
   - **(c) `.tsx/.jsx` → 扩，但只扩浏览器侧**。`parser.worker.ts` 的映射表加 `.tsx`（`tree-sitter-tsx.wasm` 本地已有，按方案 A 一并复制），**`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**——四个预置 pack 实测不含此类文件，改 Node 侧会牵动已签字工件的覆盖率分母。由此产生的「浏览器导入收录范围 > CLI 预置工件」是已裁定的不对称，必须在 `parserConfigHash` 与覆盖率分母里如实体现，不得伪装成两边一致。
   - **(d) `tree-sitter-wasms` → 不升级**（用户无偏好，按 CN 建议定案）。zustand 的 12 处 `ERROR` 保留原样，改为把 `errors`/`missing` 计数落进结构工件并可见。
@@ -1205,6 +1202,23 @@ node scripts\verify\mobile-overflow-check.mjs
 
 
 
+### 8.51 V0.5C 第一批 3「统一数据适配」启动说明（2026-11-28，待用户实测，PROGRESS §124）
+
+**状态：脚本随本轮回复交付，结果未回传，不得记为通过。** 首段只在 DevTools 控制台构造候选适配器，不修改仓库、不创建 `@repopilot/repository`、不替代 C-B2 实现。
+
+- **输入**：`/data/{zustand,httpie,fastify,preact}/pack.json`，全部本地静态工件。
+- **候选公共视图**：`identity + files + symbols + depEdges + source + groups + graph + capabilities + provenance`；groups 由真实文件父目录确定性派生，graph 由文件节点与 import/reexport 边派生；pack 的模块图保留为可选 semanticGraph，不混入文件级事实。
+- **能力轴**：source/symbolIndex/fileDependencies/structureMap/structureDemo/semanticCards/challenges/agentTools/fileImpact/functionCallgraph 各自取态；无 callgraph 或 `status=not-run` 时 functionCallgraph 必须保持 `not-generated`。
+- **provenance**：结构来源固定为 preset-pack/static-analysis；语义来源逐字保留 `pack.generator.semantic`；fixture 标记由模块卡真实字段计算，不因「界面可播放」改成 static/byok。
+- **确定性**：同一 pack 适配两次，稳定序列化后 SHA-256 必须相同。
+- **负例**：从 pack 抽出的 structure-only 对象仍保留 source/symbol/dep/map/demo/agent/fileImpact ready，但 semanticCards/challenges 必须变为 not-generated；附加 `{status:'not-run',gate:'not-evaluated',edges:[]}` 不得解锁函数级能力。
+- **一致性诊断**：报告 source/file 路径差集、lineCount 复算差、符号路径/行界错误、依赖端点缺失、引用路径/版本/行界/锚点错误；这些是适配器输入完整性证据，不用来替代第二批演示或调用图验证。
+
+**通过判据**：四仓库 deterministic=true、structureOnly=true、notRunLocked=true；路径/行界/引用错误均为 0；能力状态与 provenance 逐仓库可解释。任一布尔为 false 或错误非 0，先贴完整输出，不进入第二段。
+
+**下一段（本段通过后才给）**：从同一 pack 构造候选 `RepoAnalysisArtifact`，与 pack 适配结果按公共字段逐条比对，验证两种入口能收敛到同一视图，再单独注入语义工件测试能力独立解锁。
+
+
 ## 9. 顺手发现
 
 - **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 是否进符号索引仍未裁定，留作 C-B1 派发时的开口。
@@ -1213,11 +1227,11 @@ node scripts\verify\mobile-overflow-check.mjs
 - **Worker 里 `performance.memory` 不存在**（2026-11-28 实测 `heapMB: null`）：本项目此前所有内存证据都来自主线程控制台，Worker 侧从来没有过可用指标。C-B1 若要兑现「堆/内存观测」这条功能要求，必须先换指标，否则该要求无法验收。
 - **`blob:` Worker 与 `/@fs/` 不兼容**（2026-11-28）：只在验证脚手架里成立，方案 A 的产物形态不受影响。若后续把验证脚本搬进 `scripts/verify/` 做自动化，要记得用 `location.origin` 拼完整 URL。
 - **C-M2 的验收范围里「一个 ZIP 导入仓库」已失去技术前提**（2026-11-27 发现，**2026-11-28 用户裁定关闭**）：ZIP 主路径实测作废后，该项改为「一个**本地文件夹**导入仓库」并计入验收范围，ZIP 入口删除。`TASKS.md` C-M2 范围行与 C-R1 目标/备用入口/依赖门控行已按裁定更新。
-- **`ARCHITECTURE.md` 的 C-R 表述与新实测冲突**（2026-11-27 发现，**2026-11-28 用户裁定「改」**）：架构文档仍按「archive/ZIP 获取 + 解压防护」描述 C-R，且把 Function 代理列为「浏览器直连失败后」的备选；实测结论是「归档失败但逐文件成功，代理不需要」。CN 已列出 13 处涉及 ZIP/archive/Function 代理/contentHash 的段落（`:24/:25/:52/:397/:418/:448/:449/:467/:621/:632/:634/:643/:649/:655/:706/:724/:725/:749` 中取相关项），**待用户逐段过目后再动文件**，本轮未改架构文档。
+- **`ARCHITECTURE.md` 的 C-R 表述冲突已解决**（2026-11-27 发现，**2026-11-28 用户批准并落地**）：原「archive/ZIP 获取 + 解压防护 + Function 代理备选」已改为「git/trees + raw、`provider: 'github' | 'local'`、git 树条目过滤 + 本地文件夹同等过滤、代理不再备选」；`ROADMAP.md` 与 `TASKS.md` 的残留口径同步校正。GitHub 源代码存档链接保留作事实来源，但明确不是 RepoPilot 获取通道。
 - **httpie 最大文件 1019KB，距 1MB 阈值仅 29KB**（2026-11-27 实测）：若把「单文件上限」定成 1MB，httpie 会在阈值边缘通过，而任何同类大文件仓库会随机失败。上限应显式写成可配置项并记录跳过原因，不要依赖刚好没超。
 - **fastify 的源码体量是 zustand 的 6.8 倍**（2256KB vs 330KB，305 vs 51 文件）：免费结构模式若默认全量拉取，fastify/preact 的首次导入体验会明显慢于演示仓库。建议 C-R2 把「先拉 scope 内、scope 外按需」作为默认，而不是先做完缓存再说。
 - **`git/blobs` 的 base64 体积约为原文 1.33 倍**（2026-11-27 由 `rawLen===apiLen` 与两种传输形态推得）：即便 raw 不受 CORS 限制，也不该退回 blobs 通道做全量导入，否则同一份源码多消耗约 1/3 流量和一次解码。
-- **V0.5C 剩余未实测项（2026-11-27 更新）**：GitHub 浏览器 CORS/重定向/匿名速率**已实测**（§8，结论见 PROGRESS §121）；仍未经运行时验证的是 WASM Worker 装载、50,000 行内存/IndexedDB 配额、`DemoScene` 生成契约与调用图浏览器适配。不得把架构可行性当成运行时通过。
+- **V0.5C 剩余未实测项（2026-11-28 更新）**：GitHub 获取与 Worker/WASM 已实测通过；第一批 3 统一数据适配**进行中、首段待回传**；仍未经过运行时验证的是真实 50,000 行内存/IndexedDB 配额、生产 WASM 路径、TSX/JSX、`DemoScene` 生成契约与调用图浏览器适配。不得把架构可行性或脚本交付当成运行时通过。
 - **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
 - **`ask-check.mjs` 仍是已接受的已知失败**：V0.4 用户全量 verify 为 12/13，发布前仍需收口；本轮未修复。
@@ -1253,25 +1267,25 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **第一批 1「GitHub 源码获取」与第一批 2「Worker/WASM 解析」均已完成**（2026-11-27 / 2026-11-28，§8、§8.50，PROGRESS §121/§123），下一步是**第一批 3 — 统一数据适配**：验证预置 `pack.json` 与导入结构工件都能映射为同一个 `LearningRepositoryView`，capability 状态、真实/fixture provenance、文件级地图/演示/源码/工具与 `not-run` 调用图不解锁函数级能力；判据必须能拿到确定性视图输出，不能只证明「类型能对上」。随后第二批结构化演示（G1/G2）与浏览器调用图适配，再据此派发 C-R1/R2 与 C-B1。**派发 C-B1 时必须带上本轮实测口径**：grammar 逐文件按扩展名分派、Worker 路径同源相对或完整 URL、异常 `postMessage` 回传、复用 Worker、内存指标替换、`errors`/`missing` 计数落库而非 `hasError` 门禁、进度粒度待定项不得自行拍板。
-2. **随后进入 V0.5C 第一批技术验证**：依次验证 GitHub 源码获取（C-R1/R2）、Worker/WASM 解析（C-B1）、统一数据适配（C-B2）；关键路径成立后，第二批验证结构化演示生成（C-G1/G2）与调用图浏览器适配（C-B1/B2）。
-3. **首批派发 C-R1/R2（口径已按实测改写）**：C-R1 = 筛选搜索/仓库链接导入、元数据与兼容性预检、tag/branch → 完整 commit 解析、版本/scope/配置判重；C-R2 = `git/trees?recursive=1` + `raw` 逐文件获取、条目级过滤（`120000` 拒绝、`160000`/非 blob 跳过、体积与扩展名规则）、并发 8、真实进度、`ETag`/304 与 IndexedDB 复用、有限重试与检查点。**不再需要 `fflate` 批准，也不再评估 Function 代理**；若将来出现无法浏览器直连的语言/仓库形态，停下报备，不静默加服务端。本地 ZIP 备用入口是否保留需用户裁定。
-4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。
+1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
+2. **第一批 3「统一数据适配」进行中，首段待用户实测（§8.51）**：先验证四个预置 pack 到候选 `LearningRepositoryView` 的确定性映射、结构-only 负例、`not-run` 调用图锁定和引用完整性。通过后才进入第二段：从 pack 构造候选 `RepoAnalysisArtifact`，逐字段比对两种入口的公共视图；再测语义工件独立解锁。随后按推荐顺序做第二批 4 结构化演示与第二批 5 浏览器调用图适配，再派发 C-R1/R2 与 C-B1。
+3. **派发 C-R1/R2 的已定口径**：筛选搜索/仓库链接/本地文件夹导入、元数据与兼容性预检、tag/branch → 完整 commit、版本/scope/配置判重；`git/trees?recursive=1` + raw 逐文件获取、条目过滤（`120000` 拒绝、`160000`/非 blob 跳过）、并发 8、真实文件进度、`ETag`/304 与 IndexedDB 复用、有限重试与检查点。零新增依赖，不评估 Function 代理；无法直连的新形态必须停下报备。
+4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。C-B1 派发必须带上 grammar 逐文件分派、Worker 同源路径与异常回传、复用 Worker、内存指标替换、`errors`/`missing` 落库、50,000 行真实规模待测等口径。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
 6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
-8. **平台四主题均不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
+8. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
 
-**待用户裁定（2026-11-28 全部关闭，裁定结果见 §7）**：
+**四项裁定已关闭，状态如下**：
 
-| ID | 事项 | 用户裁定 | 依据 |
-|---|---|---|---|
-| (a) | 是否修订 `docs/ARCHITECTURE.md` 的 C-R「archive/ZIP 获取 + 解压防护」表述，并删去 Function 代理备选 | **改**（13 处段落清单已列出，逐段过目后动文件） | 实测已证 ZIP 不可用、代理不需要；文档与现状冲突会误导派发 |
-| (b) | 是否保留「本地 ZIP / 本地文件夹上传」导入入口 | **只留本地文件夹，删 ZIP** | `fflate` 随主路径作废；本地文件夹零新依赖 |
-| (c) | C-B1 是否把 `EXT_LANG` 扩到 `.tsx/.jsx` | **扩，仅浏览器侧**（不改 `pipeline/src/parse.ts`） | 预置 pack 无此类文件；不扩则 React/TSX 仓库导入静默漏源码 |
-| (d) | 是否升级 `tree-sitter-wasms` 消掉 zustand 的 12 处 `ERROR` | **无偏好 → 按 CN 建议不升级** | 符号与行号已实测一致，升级只让 `hasError` 变好看，却要担 ABI 风险 |
+| ID | 事项 | 最终状态 |
+|---|---|---|
+| (a) | 修订 `docs/ARCHITECTURE.md` 的 C-R 表述并删 Function 代理 | **已批准并落地**，同步 ROADMAP/TASKS |
+| (b) | 本地导入入口 | **只留本地文件夹，删 ZIP** |
+| (c) | C-B1 扩 `.tsx/.jsx` | **只扩浏览器侧**，`pipeline/src/parse.ts` 不动 |
+| (d) | 升级 `tree-sitter-wasms` | **不升级**，保留 12 处 ERROR 并记录 errors/missing |
 
-裁定 (c) 时一并考虑过 `.d.ts` 是否进符号索引（`preact/src/dom.d.ts` 单文件 3,210 行占该 pack 三分之一）；**本轮未裁定，仍留开口**，等 C-B1 派发词时再问，不静默并入。
+**唯一剩余产品裁定**：`.d.ts` 是否进入浏览器符号索引（`preact/src/dom.d.ts` 3,210 行占该 pack 三分之一），等 C-B1 派发词时再问，不静默并入。第一批 3 不依赖这项裁定。
 
 ## 11. 给 Qoder 的记忆更新
 
@@ -1288,16 +1302,18 @@ node scripts\verify\mobile-overflow-check.mjs
 - **Worker 内异常必须 `postMessage` 回主线程**：只挂 `onerror` 时 `onmessage` 里 async reject 表现为控制台一行 `Uncaught (in promise)`，结构化输出什么都不打。凡「失败也要有可判读输出」，这条对验证脚本和 C-B1 实现同时成立。
 - **验证脚本自身的缺陷会被读成被测系统的缺陷**（2026-11-28 教训）：本轮 CN 两次给出错误结论（grammar 误用、`/@fs/` 路径），都是脚本问题而非对象问题，识别方式是「异常整齐地落在某一类文件/某一个环境上」。给出判定前先排除脚本。
 - **四个预置 pack 里没有 `.tsx/.jsx`**（2026-11-28 实测 `UNMAPPED` 为空）：语言映射缺口只影响用户动态导入的仓库，属 C-B1 范围裁定，不是既有工件缺陷。
-- **`.tsx/.jsx` 当前不在解析范围**：`pipeline/src/parse.ts` 的 `EXT_LANG` 只映射 `.ts/.js/.mjs/.cjs/.py`，`walkDir` 据此收录，故 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件今日被静默排除；既有工件结论不推翻（分母只算收录文件），但导入功能会放大该缺口，`tree-sitter-tsx.wasm` 本地已有，属是否扩语言映射的产品裁定。
-- **V0.5C 验证进度口径**：第一批 1（GitHub 源码获取）已由用户浏览器实测通过并关闭；第一批 2（Worker/WASM 装载与 50,000 行规模）、第一批 3（统一数据适配）、第二批（结构化演示生成、调用图浏览器适配）仍未实测。不得把「API 可用」当成「解析可用」或「导入体验可用」。
+- **2026-11-28 四项裁定已关闭（PROGRESS §124）**：架构 C-R 段落已批准并落地，获取路线固定为 `git/trees?recursive=1` + raw；本地导入只保留文件夹，ZIP 入口删除；`.tsx/.jsx` 只扩浏览器侧、`pipeline/src/parse.ts` 不动；不升级 `tree-sitter-wasms`，按文件记录 `errors`/`missing`。`.d.ts` 是否进入浏览器符号索引仍是唯一剩余产品裁定，不阻塞第一批 3。
+- **2026-11-28 第一批 3 适配验证边界**：候选 `LearningRepositoryView` 的 groups 从真实文件父目录派生，文件图从文件节点与 import/reexport 边派生；pack 模块图只能作为可选 semanticGraph，不能冒充文件级事实。source/symbolIndex/fileDependencies/structureMap/structureDemo/semanticCards/challenges/agentTools/fileImpact/functionCallgraph 十项能力独立取态；`{status:'not-run',gate:'not-evaluated',edges:[]}` 不得解锁函数图。语义来源逐字保留 `pack.generator.semantic`，fixture 由模块卡字段计算。
+- **`.tsx/.jsx` 解析范围已裁定只扩浏览器侧**：`pipeline/src/parse.ts` 的 `EXT_LANG` 保持不动，C-B1 的浏览器 Worker 增加映射；由此产生的收录范围不对称必须写入 `parserConfigHash` 与覆盖率分母，不得伪装成 CLI 与浏览器一致。四个预置 pack 内没有 `.tsx/.jsx`，既有工件无需重生成。
+- **V0.5C 验证进度口径**：第一批 1（GitHub 源码获取）已通过；第一批 2 的 Worker/WASM 装载、确定性、取消与 29,800 行规模已通过，但 Worker 内存与真实 50,000 行仍未实测；第一批 3 进行中、首段待回传；第二批（结构化演示生成、调用图浏览器适配）未实测。不得把架构可行性或脚本交付当成运行时通过。
 - **2026-11-27 C1 CLI 身份返修链关闭（PROGRESS §117–§120）**：原 CLI 误读冻结 pack 不存在的 `repo.id`；C1R 以 `repo.name` 修复三个同名仓库但 httpie 失败，证明 app repoId 与 GitHub repo name 不恒等。C1R2 改用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`，并写 `CallGraphArtifact.repo.id=spec.id`。用户复跑四仓库全部通过，8 个 not-run 骨架已提交，C1 关闭。
 - **预置仓库身份口径**：应用 repoId、GitHub `owner/name`、冻结 pack 的 `repo.commit` 是三个不同概念；权威映射来自 `REPOS` 注册表。禁止以 `repo.name` 恒等推断 app id，禁止修改冻结 schema/pack 或为四仓库新增硬编码。C1 关闭仅覆盖契约/身份/not-run 骨架，不覆盖 analyzer、真实 edges 或准确性门禁。
 
-- **2026-11-27 V0.5C 已提升为正式功能（PROGRESS §114）**：保留四个预置仓库，新增 GitHub 搜索/链接/ZIP 导入。四阶段为 C-R 获取预检、C-B 免费结构体验、C-G BYOK 完整生成、C-M 导入管理。当前只完成规划，业务代码未改；先做用户技术验证，再派 C-R1/R2。
+- **2026-11-27 V0.5C 已提升为正式功能（PROGRESS §114；2026-11-28 入口裁定更新）**：保留四个预置仓库，新增 GitHub 搜索/链接/本地文件夹导入。四阶段为 C-R 获取预检、C-B 免费结构体验、C-G BYOK 完整生成、C-M 导入管理。C-R 路线已实测并写入架构，业务代码尚未按新路线实现；当前先完成第一批 3 首段验证，再派 C-R1/R2。
 - **V0.5C 双模式边界**：免费模式 = 真实源码 + 文件/符号索引 + 文件级依赖地图 + 确定性结构演示 + 文件级反向依赖影响；不得伪造语义模块卡、挑战、函数调用或运行时数据。BYOK 完整模式补语义卡、机制讲解、学习路径和挑战；功能覆盖与内容质量分开验收。
 - **V0.5C 数据契约**：冻结 `packages/schema` 不动；新增独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact`，由 `LearningRepositoryView` 统一适配预置 pack 与导入工件。`CallGraphArtifact` 继续独立，只有 complete + gate passed 才开放函数级能力。
-- **V0.5C 导入与存储**：MVP 仅公共 GitHub 仓库；浏览器直连需先验证 CORS/重定向/匿名速率。源码/工件/检查点入 IndexedDB，学习档案继续 localStorage 按 `repoId + repoVersion` 隔离；ZIP 用内容哈希。支持真实进度、取消、超时、重试、检查点与提前学习。
-- **V0.5C 门控**：ZIP 建议 `fflate` 但具体版本未批准；Function 代理、GitHub Token、云同步/DB、冻结 schema 变更均需另行批准。Key 仅内存，失败不回退 QCA；导入仓库代码不得执行。
+- **V0.5C 导入与存储**：MVP 仅公共 GitHub 仓库 + 本地文件夹导入；浏览器直连路线已经实测，使用 git 树与 raw 逐文件获取。源码/工件/检查点入 IndexedDB，学习档案继续 localStorage 按 `repoId + repoVersion` 隔离；无 commit 的本地仓库使用确定性内容哈希。支持真实进度、取消、超时、重试、检查点与提前学习。
+- **V0.5C 门控**：Function 代理、GitHub Token、云同步/DB、冻结 schema 变更均不需要或须另行批准；ZIP 入口已删除，不引入解压依赖。Key 仅内存，失败不回退 QCA；导入仓库代码不得执行。
 - **2026-11-27 V0.5C 11 项补充（PROGRESS §115）**：不改变四阶段/八任务。R1 负责筛选、兼容性、commit/contentHash 判重；R2 负责安全过滤、真实进度、有限重试、检查点和关闭后无后台续跑；B1 负责 scope/覆盖分母/Worker 上限/调用图适配；B2 负责统一视图与能力六态；G1 负责 token/请求/超时/预算/usage、双链路和 `DemoScene` 生成；G2 负责功能级门禁解锁与独立恢复；M1 负责六态面板、IndexedDB 配额/哈希/隔离/无凭证导出；M2 负责五项技术验证与三轴验收。
 - **V0.5C 预算与解锁口径**：本地 token/费用仅估算，provider 实际 usage 缺失必须标未知；预计超预算在请求前暂停。功能 generated 不等于 ready，必须各自门禁通过后原子发布。问答与生成共享配置但独立模型、请求、预算、取消、错误和 usage。
 - **V0.5C 范围与完成度口径**：子目录是局部分析，必须显示 scope、覆盖分母、跳过原因与 scope 外依赖。完成面板按仓库/版本/scope 独立区分 ready/generating/partial/not-generated/unsupported/failed；AI Key 配置成功不是完整或质量证明。

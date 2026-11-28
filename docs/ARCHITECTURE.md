@@ -1,6 +1,6 @@
 # RepoPilot 技术架构设计（BYOK Agent + 离线函数级调用图）
 
-- 更新：2026-11-27
+- 更新：2026-11-28
 - 前置文档：[ROADMAP.md](./ROADMAP.md)、[TASKS.md](../TASKS.md)、[HANDOFF.md](./HANDOFF.md)
 - 产品定位：开源项目**学习教练**，核心闭环「理解 → 验证 → 动手」，以真实源码证据和可操作的影响分析建立可信度。
 - 当前形态：面向比赛评委的专业级 Agent PoC；默认示例问答 + BYOK Agent，QCA 作为保留但默认关闭的可选路径。
@@ -21,8 +21,8 @@
 | Python 调用图 | **PyCG 为主，Pyright 按需辅助** | PyCG 直接产出调用位置、候选 callee 与 unresolved 原因 |
 | 调用图门禁 | **精确率 ≥95%、召回率 ≥85%、位置可定位率 100%、确定性输出** | 未达门禁的仓库只允许临时退回文件级并明确标注 |
 | 学习进度 | **仅本机 localStorage，按 `repoId + repoVersion` 隔离** | 当前六张 DB 表不含学习者档案；不做跨账号云同步 |
-| 自定义仓库 | **V0.5C 正式功能：GitHub 搜索/链接/ZIP + 免费结构模式 + 可选 BYOK 完整模式** | 四个预置仓库保留；导入不消耗 QCA，功能覆盖与内容质量分开验收 |
-| 导入运行时 | **浏览器优先，Web Worker + WebAssembly 静态解析** | 先验证 CORS、内存、WASM 装载与 IndexedDB 配额；Function 代理只在实测需要时启用 |
+| 自定义仓库 | **V0.5C 正式功能：GitHub 搜索/链接/本地文件夹 + 免费结构模式 + 可选 BYOK 完整模式** | 四个预置仓库保留；导入不消耗 QCA，功能覆盖与内容质量分开验收 |
+| 导入运行时 | **浏览器优先，Web Worker + WebAssembly 静态解析** | GitHub 逐文件路线已实测直连；若将来出现无法直连的语言/仓库形态，停下报备，不静默增加服务端代理 |
 | 统一数据层 | **预置 pack 与导入结构工件经同一适配层进入现有视图** | 不为免费/完整模式开发两套前端；能力按工件真实状态暴露 |
 | 导入持久化 | **源码与静态工件进 IndexedDB，学习档案仍留 localStorage** | 大工件不适合 localStorage；Key 永不持久化 |
 | 语义来源 | **独立 provenance，QCA / BYOK / static-analysis 不混用** | 冻结 pack schema 不能表达 static-analysis/BYOK；需独立契约或用户批准最小扩展 |
@@ -49,7 +49,7 @@ flowchart TB
         subgraph FE["浏览器前端"]
             EX[默认示例问答]
             BYOK[BYOK Agent<br/>AI SDK 7]
-            IMPORT[GitHub 搜索 / 链接 / ZIP]
+            IMPORT[GitHub 搜索 / 链接 / 本地文件夹]
             WORKER[Web Worker + WASM 解析]
             IDB[(IndexedDB 我的仓库)]
             ADAPTER[统一仓库适配层]
@@ -394,7 +394,7 @@ CallGraphEdge {
 
 | 能力 | 当前事实 | V0.5C 处理 |
 |---|---|---|
-| 浏览器仓库获取 | `web/` 无 GitHub 搜索、下载、ZIP、Worker 或 WASM 运行时；现有 fetch 只加载本地工件和模型服务 | 新增浏览器获取层；CORS/重定向/速率先做技术验证 |
+| 浏览器仓库获取 | `web/` 无 GitHub 搜索/逐文件下载、本地文件夹导入、Worker 或 WASM 运行时；现有 fetch 只加载本地工件和模型服务 | 新增浏览器获取层；GitHub 直连与匿名速率已实测通过 |
 | 静态解析 | `pipeline/src/parse.ts:235-299` 使用 Node `fs/path/module/Buffer` 和 `require.resolve(...wasm)` | AST 遍历逻辑可抽取；文件读取、WASM URL、Worker 消息和字节计数需浏览器实现 |
 | 六工具 | `packages/tools/src/index.ts:17-20` 仍要求完整 `PublicKnowledgePack`；`contracts.ts:17` 只是去掉 challenges | 新增结构工件入口，复用 `buildToolRegistry`；免费模式只暴露能证明事实的工具 |
 | 学习地图 | `mapLayout.ts` 以 modules+graph 为硬输入 | 免费模式由目录/依赖派生结构分组；语义模式继续使用模块卡 |
@@ -415,7 +415,7 @@ CallGraphEdge {
 RepoAnalysisArtifact              # 免费结构模式，必需
 - schemaVersion: 1
 - repo: { id, url, ref, commit?, contentHash, version }
-- source: { provider: 'github' | 'zip', license, language, scopeRoot }
+- source: { provider: 'github' | 'local', license, language, scopeRoot }
 - scope: { scopeRoot, includedPaths, excludedPaths, filterHash, scopeHash,
            candidateFiles, includedFiles, skippedFiles, skipReasons }
 - files / symbols / depEdges / source
@@ -445,8 +445,8 @@ CallGraphArtifact                 # V0.5A，可选
 
 ### 6A.2A 分析范围、版本与复用键
 
-- GitHub 仓库身份使用规范化 `owner/repo`；移动分支/tag 在预检后解析为完整 commit，下载与 `RepoAnalysisArtifact.repo.commit` 一致。ZIP 无 commit 时按确定性文件清单与内容计算 `contentHash`。
-- 静态复用键为 `repoKey + repoVersion + scopeHash + parserConfigHash`。同仓库不同 commit、ZIP 不同内容或不同子目录均不覆盖旧工件；相同键已有成功工件时提示打开/继续，不重复下载或解析。
+- GitHub 仓库身份使用规范化 `owner/repo`；移动分支/tag 在预检后解析为完整 commit，逐文件获取与 `RepoAnalysisArtifact.repo.commit` 一致。本地文件夹导入无 commit 时按确定性文件清单与内容计算 `contentHash`。
+- 静态复用键为 `repoKey + repoVersion + scopeHash + parserConfigHash`。同仓库不同 commit、本地导入内容变化或不同子目录均不覆盖旧工件；相同键已有成功工件时提示打开/继续，不重复下载或解析。
 - AI 工件复用键为 `analysisHash + model + generationConfigHash + promptVersion + artifactVersion + 功能粒度`。模型、提示词、生成配置或工件版本变化只使对应 AI 缓存失效，不触发源码下载、Worker 解析或 analysisHash 重算。
 - `scopeHash` 由 scopeRoot、纳入/排除规则和确定性文件过滤结果计算；`filterHash` 单独记录规则版本。目录选择、过滤规则或 parserConfig 变化都必须生成新结构工件并重新计算 analysisHash。
 - scope 外 import/reexport 保留 `{ targetPath, outOfScope: true }` 标记，不补造 scope 外文件、符号或依赖节点。影响分析报告区分“已覆盖 scope 内影响”和“scope 外未知”。
@@ -464,7 +464,7 @@ PanelRow = metrics | stateDelta | ops | calls | events | structure | evidenceOnl
 DemoEvidence = { cite, where }
 ```
 
-- `focus` 的 moduleId/neighbors/relationEdgeIds、`flow` 的 fromModuleId/toModuleId、`invoke` 的 SymbolRef、`expand` 的 symbols 都必须存在于当前 `LearningRepositoryView`；`repoCommit` 对 ZIP 使用 repoVersion 标识，不伪造 commit。
+- `focus` 的 moduleId/neighbors/relationEdgeIds、`flow` 的 fromModuleId/toModuleId、`invoke` 的 SymbolRef、`expand` 的 symbols 都必须存在于当前 `LearningRepositoryView`；本地文件夹导入无 commit 时，`repoCommit` 使用 repoVersion 标识，不伪造 commit。
 - 生成中间结构中的 scenes/relationships/steps/actions/panel/evidence 由适配器处理：relationships 先校验为模块/文件关系，再映射到 view graph 与 focus/flow；steps/actions/panel 直接适配现有契约，不引入引擎无法消费的新动作。
 - 每个动作和证据行必须能定位到真实 source/citation。`invoke` 仅表达源码调用线索，`stateDelta` 仅表达源码赋值，`branch` 不声明实际路径，`expand` 不声明运行时对象展开。
 - `metrics.value` 只允许由结构数据现算，例如文件/符号/边计数；禁止请求耗时、调用次数、运行时状态等无来源指标。
@@ -600,7 +600,7 @@ GenerationUsage
 ImportJob
 - id / repoKey / repoVersion / scopeHash / mode
 - status: queued | running | paused | succeeded | failed | cancelled
-- stages: preflight | fetch | unpack | parse | structure | semantic | gate | persist
+- stages: preflight | fetch | filter | parse | structure | semantic | gate | persist
 - progress: { stage, unit, completed, total?, indeterminate? }
 - elapsedMs / timeoutMs / retryCount / maxRetries / error?
 - checkpoint: { stage, completedFiles?, completedModules?, completedRequests?,
@@ -618,7 +618,7 @@ ImportJob
 ### 6A.7 我的仓库与版本管理
 
 - IndexedDB 保存仓库元数据、源码快照、结构工件、AI 功能工件、调用图和导入检查点；学习档案仍按 `repoId + repoVersion` 存 localStorage。
-- 导入仓库的 `repoVersion` 优先使用 commit，无 commit 的 ZIP 使用内容哈希；结构读取校验 scopeHash/parserConfigHash，AI 读取另校验 analysisHash、模型/生成配置/提示词/工件版本与功能粒度。
+- 导入仓库的 `repoVersion` 优先使用 commit，无 commit 的本地文件夹导入使用内容哈希；结构读取校验 scopeHash/parserConfigHash，AI 读取另校验 analysisHash、模型/生成配置/提示词/工件版本与功能粒度。
 - 支持继续学习、免费升级完整、重新生成指定模块/功能、切换版本/scope、删除和导出恢复；每个仓库/版本/scope 有独立功能完成面板与恢复入口。重新生成失败不删除当前有效语义工件。
 - IndexedDB 使用事务或临时版本原子切换；配额/事务失败不把部分数据标为成功。损坏、未来 schemaVersion 或哈希不匹配时拒绝挂载并保留旧版本。
 - 导出包不含 API Key、Provider 凭证或会话历史；恢复时重新校验版本、范围、结构和引用。
@@ -628,10 +628,11 @@ ImportJob
 
 - MVP 仅支持公共 GitHub 仓库；私有仓库需要额外凭证方案和批准。
 - GitHub 搜索支持 language/Stars/size 筛选，结果展示描述、许可证和兼容性；兼容性由支持语言/扩展名与预检得出，未知项不猜。搜索先走浏览器直连，未经认证请求需在 UI 做限流与缓存；具体速率以用户验证时官方响应为准。
-- 仓库归档下载是快照，不是 Git 历史；分支/tag 会移动，预检后必须锁定完整 commit 再获取。
-- ZIP 备用入口使用 `File.arrayBuffer()`；解压前限制压缩包大小、解压后大小、单文件大小和条目数，拒绝绝对路径、`..`、NUL 路径和符号链接逃逸；确定性正/负扩展名与体积过滤必须记录跳过原因，不保留二进制或不可解析内容。
+- GitHub 公共仓库获取固定为「1 次 `git/trees?recursive=1` 取清单 + N 次 `raw.githubusercontent.com` 取内容」；归档下载已实测被 CORS 拒绝，不再作为入口。分支/tag 会移动，预检后必须锁定完整 commit。
+- git 树条目执行确定性过滤：`mode === "120000"`（symlink）拒绝；`mode === "160000"` 或 `type === "commit"`（submodule/gitlink）跳过并记原因；`type !== "blob"` 排除在体积统计之外；再按扩展名与单文件体积规则筛选。路径穿越、绝对路径、NUL 和解压炸弹在 git 树输出中结构性不可能，不再列为断言项。
+- 本地文件夹入口使用 `File`/`FileSystemDirectoryHandle`，复用同一套扩展名、体积、行数与非常规文件过滤；符号链接/非常规文件跳过并记原因，不得因为是本地就放宽。无 Git commit 时以确定性文件清单与内容计算 `contentHash`，不引入解压依赖。
 - 只读取文本源码和配置，不运行 `npm install`、构建、测试、hook 或仓库脚本。
-- 浏览器直连失败、超限或需要隐藏 GitHub Token 时，才评估同源 Function 代理；Function 部署、Secret 和平台写仍逐项批准。
+- 逐文件浏览器直连已实测通过，Function 代理不再列入备选；若将来出现无法直连的语言/仓库形态，停下报备，不静默增加 Function、Secret 或平台写操作。
 - 50,000 行是现有管线上限，不代表浏览器一定能承受；Worker 只减少主线程阻塞，不消除内存限制。Worker 必须有墙钟、内存观测与取消阈值，超限明确失败或要求缩小范围。
 
 ### 6A.9 关键技术验证前置
@@ -640,19 +641,19 @@ ImportJob
 
 | 批次 | 验证项 | 归属 | 通过证据 |
 |---|---|---|---|
-| 第一批 1 | GitHub 源码获取 | R1/R2 | 浏览器 CORS/302、筛选参数、匿名速率、commit 锁定、archive 错误与重复导入复用键 |
-| 第一批 2 | Worker/WASM 解析 | B1 | Vite Worker WASM 装载、多语言、文件进度、取消、内存/时间超限与确定失败 |
+| 第一批 1 | GitHub 源码获取 | R1/R2 | **已通过**：metadata/search/tags→commit/trees/raw 全通，51 文件并发 8 零失败；archive 被 CORS 拒绝，定案树+raw；raw 不计 API 配额 |
+| 第一批 2 | Worker/WASM 解析 | B1 | **已通过**：167 文件/29,800 行 mismatch=0，符号含行号一致，主线程最大帧间隔 6ms，terminate 真取消；Worker 堆内存与真实 50,000 行仍未测 |
 | 第一批 3 | 统一数据适配 | B2 | 预置 pack 与结构/AI 功能工件同视图，本地/语义工具独立降级、能力状态和 provenance 不混淆 |
 | 第二批 4 | 结构化演示生成 | G1/G2 | 现有 `DemoScene` 契约、动作/面板/引用门禁、缺证据降级、功能级解锁；JSON 端点分别验证 |
 | 第二批 5 | 调用图浏览器适配 | B1/B2 | 离线分析器可移植性、浏览器准确性/性能门禁、未通过时明确文件级降级，零 AI 静态边 |
 
-第一批关键路径成立后才开展第二批。陌生仓库验收另选未参与开发调优的公开 JS/TS/Python 仓库，记录来源、commit/license、scope 与真实覆盖；不得为验收仓库硬编码模块、路径、依赖、答案或演示。大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全负例按真实能力状态验收，不修改测试输入换取通过。
+第一批关键路径成立后才开展第二批。陌生仓库验收另选未参与开发调优的公开 JS/TS/Python 仓库，记录来源、commit/license、scope 与真实覆盖；不得为验收仓库硬编码模块、路径、依赖、答案或演示。大型局部导入、网络中断、预算耗尽、异常目录与 git 树条目负例按真实能力状态验收，不修改测试输入换取通过。
 
 支撑验收还包括：50,000 行在目标浏览器的内存/IndexedDB 配额；IndexedDB 配额/事务失败与哈希不匹配恢复；预算前检查、实际 usage 缺失、取消/超时/有限重试/检查点；页面关闭后无后台续跑。
 
 ### 6A.10 开发成本与顺序
 
-- **C-R：中**。搜索/链接/ZIP 交互不难，主要成本在预检、限流、ZIP 安全和失败恢复。
+- **C-R：中**。搜索/链接/本地文件夹交互不难，主要成本在预检、限流、git 树条目过滤和失败恢复。
 - **C-B：大**。浏览器解析器、Worker、结构工件、工具适配、结构地图/演示和文件级影响都是新能力。
 - **C-G：大**。BYOK 工件生成、分批预算、检查点、质量门禁和内容质量验收是主要风险。
 - **C-M：中**。IndexedDB、版本管理、导出恢复和统一回归工作量中等，但必须尽早定义契约。
@@ -703,7 +704,7 @@ ImportJob
 | V0.4 | 本机掌握度、学习档案、错题复习、推荐 |
 | V0.5A | 独立调用图、准确性门禁、caller/callee 源码下钻 |
 | V0.5B | AI 修改意图、影响预测挑战、回归建议、2.5D 调用流 |
-| V0.5C | GitHub 搜索/链接/ZIP 导入、免费结构模式、BYOK 完整模式、我的仓库、统一适配层 |
+| V0.5C | GitHub 搜索/链接/本地文件夹导入、免费结构模式、BYOK 完整模式、我的仓库、统一适配层 |
 | V1.0 | 完整体验打磨、演示脚本、参赛材料一致性 |
 
 ---
@@ -721,8 +722,8 @@ ImportJob
 | 调用图拖慢初赛交付 | 先离线试点，不阻塞 V0.3A/B；未达门禁按仓库临时降级 |
 | 视觉参考被误当成数据来源 | 只复用设计语言；所有数字与关系来自真实工件或本机状态 |
 | 平台误操作 | 平台写仍逐项确认；BYOK 与调用图本地开发不触发平台 |
-| 任意仓库抓取失控 | 公共仓库 MVP、体积/行数/解压上限、子目录、超时取消、只读不执行 |
-| ZIP 路径穿越/解压炸弹 | 条目路径规范化、压缩/解压上限、拒绝符号链接逃逸、内容哈希版本 |
+| 任意仓库抓取失控 | 公共仓库 MVP、体积/行数/条目上限、子目录、超时取消、只读不执行 |
+| git 树条目与本地导入风险 | symlink `120000` 拒绝、gitlink `160000`/非 blob 跳过、`undefined` size 排除求和、扩展名/单文件体积/行数过滤、本地同等过滤与内容哈希版本 |
 | 浏览器内存/WASM 性能 | Worker 隔离、分批解析、真实进度、超限缩范围，不静默截断 |
 | BYOK 生成质量不稳定 | 功能级分批生成与门禁、失败保留旧工件、原子替换、人工抽检；引用有效不证明语义正确 |
 | AI 重生成重复静态成本 | 静态与 AI 缓存键分离；模型/配置/提示词变化只失效对应 AI 工件 |
@@ -746,6 +747,6 @@ ImportJob
 - SCIP：https://github.com/scip-code/scip
 - CodeQL CLI 许可：https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md
 - GitHub 搜索 REST API 与速率限制：https://docs.github.com/zh/rest/search/search
-- GitHub 源代码存档：https://docs.github.com/zh/repositories/working-with-files/using-files/downloading-source-code-archives
+- GitHub 源代码存档：https://docs.github.com/zh/repositories/working-with-files/using-files/downloading-source-code-archives （保留作事实来源；浏览器跨域读取已实测失败，不作为 RepoPilot 获取通道）
 - GitHub 仓库归档下载端点：https://docs.github.com/rest/repos/contents
 - 赛事官方规则：https://tianchi.aliyun.com/competition/entrance/532536/introduction
