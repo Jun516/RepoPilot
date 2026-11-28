@@ -17,7 +17,7 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!database.objectStoreNames.contains('batches')) database.createObjectStore('batches', { keyPath: 'cacheKey' })
       if (!database.objectStoreNames.contains('artifacts')) {
         const store = database.createObjectStore('artifacts', { keyPath: 'cacheKey' })
-        store.createIndex('analysisHash', 'analysisHash', unique: false)
+        store.createIndex('analysisHash', 'analysisHash', { unique: false })
       }
     }
     request.onsuccess = () => resolve(request.result)

@@ -2258,3 +2258,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/orchestrator.ts`、`planner.ts`、`provider.ts`、`types.ts`，`web/src/store.ts`、`web/src/lib/isoLayout.ts`、`web/src/lib/agent/tools.ts`，`packages/repository/src/index.ts`、`adapter.ts`，`docs/HANDOFF.md`、`TASKS.md`、`docs/ROADMAP.md`、`docs/PROGRESS.md`。冻结 `packages/schema`/`SCHEMA_VERSION`、既有 pack/artifacts、functions、依赖与 `pipeline/.env` 未改；`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台。C-G1 仍为实现交付、未验收；用户需补验全部缓存命中重放、旧 ready 失败回滚与本轮完成集合、真实 provider 与页面集成。G2 检查点/恢复/六态管理、C-B1 完整 10 项、C-B2 回归与四仓真实函数图准确性仍待后续。
+
+## 166. V0.5C · C-G1R1 语义存储模块语法阻断修复（2026-11-28，Qoder CN）
+
+**用户证据**：打开语义生成页后，Vite 报 `web/src/lib/generation/storage.ts:20:64: ERROR: Expected ")" but found ":"`；控制台动态导入 `/src/store.ts` 返回 500，快照脚本因此拿到空状态。截图同时显示模块转换失败，尚未进入真实 BYOK 生成验收。
+
+**根因与修复**：`createIndex('analysisHash', 'analysisHash', unique: false)` 把对象参数误写成标签式 `unique: false`，不符合 JavaScript/TypeScript 调用语法。改为 `createIndex('analysisHash', 'analysisHash', { unique: false })`，不改变数据库名、版本、store、keyPath 或索引语义。
+
+**变更文件**：`web/src/lib/generation/storage.ts`、`docs/HANDOFF.md`、`docs/PROGRESS.md`、`TASKS.md`。未改冻结 schema、数据库结构、其他生成逻辑、依赖或平台资源；`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本次只修复模块加载阻断，不构成 C-G1 验收通过；用户刷新页面后继续执行单功能生成、缓存、预算、取消和回滚走查。
