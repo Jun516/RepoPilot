@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { getModuleProgress, getPendingMistakeIds, recommendNextModule, summarizeMastery } from '@repopilot/mastery'
 import { useApp } from '../store'
 import { ARCHIVE_VERSION } from '../lib/learning/profileStore'
 import { ArrowRightIcon, CompassIcon } from './Icons'
+import { ImportDialog } from './ImportDialog'
 
 const SEMANTIC_LABEL: Record<string, string> = {
   qca: 'QCA 生成 · 已校验',
@@ -29,6 +30,8 @@ export function HomeView() {
   const clearLearningProfile = useApp((s) => s.clearLearningProfile)
   const selectModule = useApp((s) => s.selectModule)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
+  const closeImport = useCallback(() => setImportOpen(false), [])
 
   const enterRepo = (id: string) => {
     switchRepo(id)
@@ -114,9 +117,12 @@ export function HomeView() {
             <h1>Repo<span>Pilot</span> · 开源项目学习教练</h1>
             <p>理解 → 验证 → 动手。基于真实源码证据的学习闭环：地图、示例问答、引用溯源与挑战答题。</p>
           </div>
-          <button className="btn btn-primary home-start" type="button" onClick={() => enterRepo('zustand')}>
-            <CompassIcon /> 从 zustand 开始体验
-          </button>
+          <div className="home-hero-actions">
+            <button className="btn btn-primary home-start" type="button" onClick={() => enterRepo('zustand')}>
+              <CompassIcon /> 从 zustand 开始体验
+            </button>
+            <button className="btn home-import" type="button" onClick={() => setImportOpen(true)}>导入其他仓库</button>
+          </div>
         </header>
 
         <section className="home-path" aria-label="30 秒评委快速体验路径">
@@ -278,6 +284,7 @@ export function HomeView() {
           示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。QCA 为可选平台路径，默认关闭。当前仓库统计来自已加载的真实工件，其他仓库切换后查看；不含访问量、耗时、命中率等运行时量。
         </p>
       </div>
+      {importOpen && <ImportDialog onClose={closeImport} />}
     </div>
   )
 }

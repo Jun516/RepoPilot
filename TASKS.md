@@ -1,8 +1,8 @@
 # TASKS — RepoPilot 当前任务与验收目录
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
-> **当前状态（2026-11-28）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 第一批 1/2/3、第二批 4 两小段与第二批 5 关键技术验证均已通过；候选演示门禁完整 Console 复验 46/46、调用图浏览器适配完整 Console 复验 20/20，均 `failures:[]`、`PASS`，**第二批 4/5 正式关闭**。四仓 not-run 仍为文件级，真实四仓无人工 gold，C2+ 真实分析器仍未派发。
-> **当前阶段 = V0.5C C-R1/R2：GitHub 搜索/链接/本地文件夹导入的获取与预检业务实现**。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。第二批 5（HANDOFF §8.61 / PROGRESS §145–§150）：完整 20/20 通过，zustand 51 文件 / 295 nodes / 443 edges / 366 unresolved，Worker 338ms、最大帧间隔 6.2ms；真实产物仍保持 file fallback。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。2026-11-28 用户批准 `docs/ARCHITECTURE.md` 逐段改法：C-R 定案树+raw、删除 ZIP 与 Function 代理、`provider: 'github' | 'local'`、git 树与本地文件夹确定性过滤；`ROADMAP.md` 与 R2 的 `filter`/`tree.ts`/`content.ts` 口径已同步。
+> **当前状态（2026-11-28）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 第一批 1/2/3、第二批 4 两小段与第二批 5 关键技术验证均已通过；候选演示门禁完整 Console 复验 46/46、调用图浏览器适配完整 Console 复验 20/20，均 `failures:[]`、`PASS`，**第二批 4/5 正式关闭**。**C-R1/R2 已实现并提交，等待用户执行 `scripts/verify/v05c-r.console.js` 的 20 项验收**；C-R 成功只代表源码快照持久化，解析/结构/语义/调用图尚未执行。四仓 not-run 仍为文件级，真实四仓无人工 gold，C2+ 真实分析器仍未派发。
+> **当前阶段 = V0.5C C-R1/R2 用户验收**。验收通过后再进入 C-B1/B2 业务实现；V0.5B 仍由订阅模型负责。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。第二批 5（HANDOFF §8.61 / PROGRESS §145–§150）：完整 20/20 通过，zustand 51 文件 / 295 nodes / 443 edges / 366 unresolved，Worker 338ms、最大帧间隔 6.2ms；真实产物仍保持 file fallback。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。2026-11-28 用户批准 `docs/ARCHITECTURE.md` 逐段改法：C-R 定案树+raw、删除 ZIP 与 Function 代理、`provider: 'github' | 'local'`、git 树与本地文件夹确定性过滤；`ROADMAP.md` 与 R2 的 `filter`/`tree.ts`/`content.ts` 口径已同步。
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 
 ## 历史派发 — V0.3A 示例 + BYOK Agent（已交付，保留审计）
@@ -798,13 +798,15 @@ Commit 顺序与标题：
   - 不新增 three.js，除非用户另行批准；不显示虚构运行时指标。
 - **明确不做**：不把动画节奏说成真实执行顺序/耗时；不重写已签字的地图与演示行为。
 
-### V0.5C · 自定义仓库搜索与导入（正式功能，未派发）
+### V0.5C · 自定义仓库搜索与导入（正式功能，C-R 已实现待验收，C-B/C-G/C-M 未派发）
 
 > **四阶段顺序**：C-R 获取与预检 → C-B 基础解析与免费体验 → C-G BYOK 完整生成 → C-M 导入管理与回归验收。C-R/B 可与 V0.5A 并行；C-G 依赖 C-B 稳定工件；C-M 的数据模型从 C-R 开始预留。
 >
 > **共同红线**：保留四个预置仓库；不执行导入仓库代码；不消耗站点所有者 QCA；Key 仅内存；不把模型生成内容冒充静态调用图；不改冻结 `packages/schema`/`SCHEMA_VERSION`；不自行新增外部依赖；平台写、GitHub Secret、Function 代理、云同步和 DB 表均须另行批准。执行方零编译、零测试、零浏览器，验收全部由用户执行。
 
-#### V0.5C-R1 · GitHub 搜索、链接导入与导入前预检
+#### V0.5C-R1 · GitHub 搜索、链接导入与导入前预检（已实现，待用户验收）
+
+- **交付状态（2026-11-28）**：`web/src/lib/import/{types,github,preflight,local}.ts` 与 `web/src/components/ImportDialog.tsx` 已实现；用户验收脚本为 `scripts/verify/v05c-r.console.js`。C-R 成功只表示源码快照写入 IndexedDB，不代表解析、结构、语义或调用图完成。
 
 - **目标**：提供带筛选的 GitHub 关键词搜索、仓库链接导入和本地文件夹导入备用入口，在下载前展示真实元数据、兼容性、重复导入判断与双模式差异。
 - **建议落点**：新建 `web/src/lib/import/github.ts`、`preflight.ts`、`types.ts`；新建 `web/src/components/ImportDialog.tsx`；`HomeView.tsx` 增加导入入口但不新增顶级 tab。
@@ -821,7 +823,9 @@ Commit 顺序与标题：
 - **验收**：筛选结果与 GitHub 响应一致；空结果/限流/取消正确；描述、许可证、兼容性可追溯到真实字段或明确未知；同仓库不同版本、同版本不同 scope 不被误判为同一工件；仅更换 AI 模型/提示词/生成配置时不触发重新下载或静态解析；有效与无效链接、本地文件夹导入、预检字段和子目录选择可判伪；无 Key、无 QCA、无平台写。
 - **停点**：浏览器 CORS 或速率不可用 → 记录证据并提出 Function 代理方案，等用户批准，不静默改成服务端。**2026-11-27 实测后本停点未触发**：归档下载确实不可跨域，但逐文件路线在四仓库全通，Function 代理议题已关闭，不开后端、不部署 Function、不建 Secret/PAT、不要 GitHub Token。
 
-#### V0.5C-R2 · 安全获取、进度状态机与检查点
+#### V0.5C-R2 · 安全获取、进度状态机与检查点（已实现，待用户验收）
+
+- **交付状态（2026-11-28）**：`web/src/lib/import/{content,job,storage}.ts` 已实现并发 8、20 秒单文件超时、最多 3 次可恢复重试、取消/迟到响应保护、文件缓存→检查点顺序、缺文件恢复、完整快照字节/SHA-256 重验与同 reuseKey 任务锁。raw 获取显示真实文件数 + 不定进度，不伪造百分比。20 项用户验收见 `scripts/verify/v05c-r.console.js`；执行方未运行编译/测试/浏览器。
 
 - **目标**：把获取、条目过滤、校验和导入任务做成可取消、可超时、有限重试、可恢复的真实流程。
 - **口径更正（2026-11-27 实测定案，HANDOFF §7/§8）**：获取阶段不再是「下载归档 + 解压」，而是 **`git/trees?recursive=1` 取清单 → 逐文件 `raw.githubusercontent.com/{o}/{r}/{sha}/{path}` 取内容**。相应地：`unpack` 阶段改为 `filter`（条目级过滤与体积/扩展名判定），`download.ts`/`zip.ts` 改为 `tree.ts`/`content.ts`；并发上限取 8（实测约 8.6 文件/秒，单仓库 6–35 秒、四仓库约 85 秒）；进度单位是「文件数」而非「字节」（raw 无可靠 `Content-Length` 汇总，须走不定进度，禁止伪造百分比）；重复导入同一 commit 必须用 `ETag`/`If-None-Match` 走 304 并复用 IndexedDB 结果。API 请求预算按「元数据 + 树」次数设限（匿名 60/小时），不按文件数设限，因为 raw 不计入该配额。

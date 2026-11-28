@@ -641,7 +641,7 @@ ImportJob
 
 | 批次 | 验证项 | 归属 | 通过证据 |
 |---|---|---|---|
-| 第一批 1 | GitHub 源码获取 | R1/R2 | **已通过**：metadata/search/tags→commit/trees/raw 全通，51 文件并发 8 零失败；archive 被 CORS 拒绝，定案树+raw；raw 不计 API 配额 |
+| 第一批 1 | GitHub 源码获取 | R1/R2 | **获取通道已通过；C-R1/R2 业务实现已交付、待用户验收**：metadata/search/tags→commit/trees/raw 全通，51 文件并发 8 零失败；archive 被 CORS 拒绝，定案树+raw；raw 不计 API 配额。业务实现新增独立导入契约、预检、IndexedDB 缓存/检查点与 20 项 Console 脚本；succeeded 只表示源码持久化，不代表解析或语义完成 |
 | 第一批 2 | Worker/WASM 解析 | B1 | **已通过**：167 文件/29,800 行 mismatch=0，符号含行号一致，主线程最大帧间隔 6ms，terminate 真取消；Worker 堆内存与真实 50,000 行仍未测 |
 | 第一批 3 | 统一数据适配 | B2 | **已通过（2026-11-28 用户浏览器实测，候选适配层）**：四 pack 确定性/完整性、两种入口公共结构字段收敛、语义功能独立解锁、provenance 分离与 not-run 函数图锁定成立；C-B2 业务实现尚未派发 |
 | 第二批 4 | 结构化演示生成 | G1/G2 | **已通过并关闭（2026-11-28）**：确定性 `buildScene` 与候选门禁两小段均完成用户验收，完整 Console 脚本 46/46、`failures:[]`、`PASS`；不代表真实 AI 输出/provider/缓存/六态/原子发布或 C-G 业务实现完成 |

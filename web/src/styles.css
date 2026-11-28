@@ -969,6 +969,8 @@ input, select { font-family: inherit; }
 .home-hero-text p { margin: 0; max-width: 560px; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
 .home-start { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; font-size: 14px; }
 .home-start svg { width: 18px; height: 18px; }
+.home-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.home-import { padding: 12px 18px; font-size: 14px; }
 .home-path { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 18px 20px; box-shadow: var(--shadow-1); }
 .home-path-head h2 { margin: 0 0 4px; font-size: 16px; }
 .home-path-head p { margin: 0 0 14px; font-size: 12.5px; color: var(--ink-3); }

@@ -2100,3 +2100,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **关闭范围**：第二批 5 的浏览器候选静态分析、人工 gold 准确性门禁、适配器身份/节点/边/位置/统计拒绝、确定性指纹、四仓 not-run 显式降级，以及 51 个真实源码文件的离线 Worker 性能与主线程响应均完成用户验收，正式关闭。此结论不扩大为四仓真实函数图准确性达标：四个预置仓库仍无人工 gold、仍为 not-run，ts-morph/Jelly/PyCG/Pyright、生产 UI 接线与 C2+ 仍未完成。
 
 **本轮产出**：纯台账收口，未改业务代码、验收脚本或 fixture。同步 HANDOFF 顶部、§1、§6、§8.61、§9、§10、§11；TASKS 顶部与第二批 5 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。CN 未运行编译/测试/浏览器/provider/QCA/平台，零 schema、零 pack/call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA；`.RepoPilot.qoder.site` 继续排除在提交外。下一阶段为 C-R1/R2 获取与预检业务实现。
+
+## 151. V0.5C · C-R1/R2 仓库输入、预检、获取与缓存实现交付（2026-11-28，Qoder CN）
+
+**做了什么**：按用户连续授权实现 C-R1/R2。首页新增「导入其他仓库」入口，`ImportDialog` 通过 body portal 提供 GitHub 搜索、仓库链接、本地文件夹三种入口；新增独立 `web/src/lib/import/` 契约与实现，不改冻结 `packages/schema`/`SCHEMA_VERSION`。GitHub 路径为 metadata → ref 完整 commit → recursive tree → raw；本地路径为目录选择或文件夹 input，均只读取文本、不执行仓库代码。
+
+**关键实现**：支持 language/Stars/size 搜索筛选、350ms 防抖、旧请求取消与 5 分钟结果缓存；root/tree/tag/commit 链接与深层 scope；license/语言/体积/候选源码/行数预检；源码扩展与必要配置确定性过滤，symlink 拒绝、gitlink/非 blob 跳过；SHA-256 filter/parserConfig/scope/reuseKey。默认单文件 2MB、总源码 32MB、2,000 文件、50,000 行硬顶、GitHub 仓库 200MB。raw 并发上限 8、20 秒超时、最多 3 次可恢复重试，取消阻止排队请求和迟到写入。
+
+**缓存与恢复**：IndexedDB `repopilot-imports` v1 含 sources/checkpoints/files；先写文件缓存再记检查点；同 reuseKey 拒绝并发任务；恢复只取缺失文件；完整快照复用前重算 UTF-8 字节与 SHA-256，损坏时重新获取修复；成功后只清理当前 reuseKey 的临时文件缓存。本地无 Git commit 时用排序后的 path/contentHash/bytes 聚合作为 repoVersion。GitHub 未知 license 阻断，本地未知 license 仅警告；archive 状态作为警告而非兼容性失败。
+
+**验收脚本**：新增 `scripts/verify/v05c-r.console.js`，20 项断言，结果写 `window.__V05C_CR__`。覆盖入口、链接、确定性过滤、身份与 scope、license/体积/行数、真实进度、取消/迟到响应、有限重试、树清单字节、任务锁、检查点恢复、完整快照零 raw 复用、哈希损坏修复、真实 GitHub 搜索、预取消、zustand v5.1.0 的 51 候选文件与第二次零 raw 复用、fixture 清理。真实 zustand 预期 commit 为 `9fed2eb2f3af672da9f7bf694b996df3831fc207`，metadata/ref/tree 3 次 API + 51 次 raw；这些是验收预期，不是执行方实测结果。
+
+**完成边界**：C-R 的 succeeded 仅表示 preflight/fetch/filter/persist 完成、源码快照已写入本机；parse/structure/semantic/gate 未执行，导入仓库尚不能进入完整学习视图。四预置仓库、既有 pack/call-graph、真实四仓函数图准确性均未改变。手动本地目录/文件夹回退、双分辨率 UI、IndexedDB 配额拒绝与刷新后确认恢复仍由用户走查。
+
+**验证状态**：执行方与 CN 均未运行 typecheck/build/verify/check/防线/数据自检/bundle grep，未启动 dev/preview/mock/浏览器，未调用真实 provider/QCA/平台，未读取 `pipeline/.env`。验收待用户完整执行 Console 20 项；fatal、空结果或外部失败不能记为完整通过。零 SQL、零平台写、零 QCA credits、零新增依赖；`.RepoPilot.qoder.site` 不纳入提交。
