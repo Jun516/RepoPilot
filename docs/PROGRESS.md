@@ -2020,3 +2020,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；1RR4 待用户重跑同一完整 `V0.5C-batch4-2`。复验通过前第二批 4 第二小段不关闭，不进入第二批 5/C2+。真实 AI 输出、provider/缓存/六态/检查点/原子发布仍未实现或验收。
 
 **同步文件**：HANDOFF 顶部、§1、§6、§8、§8.59、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。
+
+## 144. V0.5C · 第二批 4 第二小段 46/46 用户验收通过与正式关闭（2026-11-28，Qoder CN）
+
+**用户实测结果**：完整 `V0.5C-batch4-2` 共 46 项，`passed:true`、`total:46`、`passedCount:46`、`failures:[]`，末行 `V0.5C-batch4-2 PASS`。四仓 buildScene 正例、确定性、输入不变、provenance/版本、metrics、结构/语义、动作面板配对、全部上限、narration、证据 where、panel 顺序与坏引用负例均通过。
+
+**关闭范围**：第二批 4 的确定性 `buildScene` 与候选演示门禁两小段均完成用户验收，正式关闭。真实 AI 输出、provider/缓存/六态/检查点/原子发布、`packages/repository/` 与 C-G 业务实现仍未完成，不将本次通过扩大解释为这些能力已交付。
+
+**阶段状态**：下一阶段为第二批 5 调用图浏览器适配。C2+ 真实分析器与函数级能力继续受独立准确性门禁约束；not-run 骨架不是真实调用图。
+
+**本轮产出**：纯台账收口，未改业务代码或验收脚本。同步 HANDOFF 顶部、§1、§6、§8、§8.60、§9、§10、§11；TASKS 顶部与第二批 4 条目；ROADMAP/ARCHITECTURE 技术验证表；本节。CN 未运行编译/测试/浏览器/provider/QCA/平台，零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA。
