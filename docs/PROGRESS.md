@@ -2054,3 +2054,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **1RR 修复**：`web/src/lib/callgraph/browser.ts` 通过三个 `?url` 导入导出 `callGraphWasmUrls`；Console 从该模块取 URL，并新增 `loadWasm`：HTTP 非 2xx 报状态与 URL，响应不足 4 字节或魔数不为 `00 61 73 6d` 时报 content-type 与 URL。Worker、分析器、门禁、适配器与 20 项判据均未改动，也没有放宽任何断言。
 
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；待用户重跑完整脚本。复验通过前第二批 5 不关闭，合成 fixture 与真实四仓 not-run 的证据边界不变。
+
+## 147. V0.5C · 第二批 5 二轮 13/20 与调用方节点身份定点修复（2026-11-28，Qoder CN）
+
+**用户二轮结果**：`V0.5C-batch5` 共 20 项，`passed:false`、`passedCount:13`。WASM 加载、Worker fixture、确定性、四仓 not-run 与真实 zustand fallback 已通过；fixture 为 17 nodes / 0 edges / 0 unresolved，真实 zustand 为 16 files / 54 nodes / 0 edges。缺失 resolved、缺失 unresolved、possible 为空、门禁无预测/无位置率，以及两个依赖 edges[0] 的负例失败均为同一根因的级联。
+
+**根因**：`definitionBySyntax` 以 `BrowserSyntaxNode` 包装对象作 Map key；web-tree-sitter 在 collectDefinitions 与调用点遍历中返回的包装不保证对象 identity，导致沿 parent 查找 caller 永远 miss，call 分支静默产出零边。Worker 成功与 nodes 非空不能证明调用提取成功。
+
+**2RR 修复**：新增 `syntaxKey(path,node)`，以文件路径、节点类型、起止行列组成稳定键；定义登记与 caller 祖先查询共用该键，避免跨文件同位置碰撞。分析器的分辨率规则、门禁阈值、适配器与 20 项判据均未放宽。
+
+**验收脚本口径修正**：真实 zustand 文件列表原取自 `pack.files`，实际只有 16 个结构条目；现从 `pack.source` 的键枚举源码文件并断言 51 个，与任务名和既有实测口径一致。该修正只影响性能/覆盖输入，不改变调用图语义。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；待用户重跑完整脚本。复验通过前第二批 5 不关闭。

@@ -120,6 +120,10 @@ function resolveModule(from: string, specifier: string, known: Set<string>): str
   return extensions.map((extension) => `${base}${extension}`).find((candidate) => known.has(candidate))
 }
 
+function syntaxKey(path: string, node: BrowserSyntaxNode): string {
+  return JSON.stringify([path, node.type, node.startPosition.row, node.startPosition.column, node.endPosition.row, node.endPosition.column])
+}
+
 function definitionName(node: BrowserSyntaxNode): string | undefined {
   const declared = node.childForFieldName('name')?.text
   if (declared) return declared
@@ -256,13 +260,13 @@ export function analyzeBrowserCallGraph(input: BrowserCallGraphInput): BrowserCa
   })
   const known = new Set(usable.map((file) => file.path))
   const definitions = new Map<string, Definition[]>()
-  const definitionBySyntax = new Map<BrowserSyntaxNode, Definition>()
+  const definitionBySyntax = new Map<string, Definition>()
   const imports = new Map<string, ImportBinding[]>()
   for (const file of usable) {
     const collected: Definition[] = []
     collectDefinitions(file, collected)
     definitions.set(file.path, collected)
-    for (const definition of collected) definitionBySyntax.set(definition.syntax, definition)
+    for (const definition of collected) definitionBySyntax.set(syntaxKey(file.path, definition.syntax), definition)
     imports.set(file.path, collectImports(file, known))
   }
 
@@ -280,7 +284,7 @@ export function analyzeBrowserCallGraph(input: BrowserCallGraphInput): BrowserCa
         const callee = syntax.childForFieldName('function')
         let caller: Definition | undefined
         for (let parent = syntax.parent; parent; parent = parent.parent) {
-          caller = definitionBySyntax.get(parent)
+          caller = definitionBySyntax.get(syntaxKey(file.path, parent))
           if (caller) break
         }
         if (caller && callee) {

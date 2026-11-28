@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C 第二批 5 浏览器调用图候选分析器、Worker、门禁与验收脚本已交付；首轮 5/20 的 WASM 加载缺陷已修复，待用户复验**）：新增 `packages/callgraph/src/browser.ts`、`web/src/lib/callgraph/callgraph.worker.ts` 与 `scripts/verify/v05c-batch5.console.js`。浏览器侧仅用 tree-sitter 静态提取 direct/alias/namespace 调用，输出 resolved/possible/unresolved；shadowing、reexport 与动态目标不伪装成确定调用。独立门禁按 precision ≥95%、recall ≥85%、locatableRate=100% 判定；合成标注集与四仓 not-run 骨架分开验收，真实四仓无人工 gold，继续文件级降级。首轮失败统一为 `need to see wasm magic number`，已把验收脚本改为 Vite `?url` 资产解析并校验魔数（PROGRESS §146）。当前阶段为 **V0.5C 第二批 5（待用户 Console 复验）**。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；编译与验收全部由用户执行。第一批 1/2/3 与第二批 4 已通过（PROGRESS §121/§123/§127/§134/§144）；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C 第二批 5 浏览器调用图候选分析器、Worker、门禁与验收脚本已交付；首轮 WASM 加载缺陷已修复，二轮 13/20 的节点身份缺陷已修复，待用户复验**）：新增 `packages/callgraph/src/browser.ts`、`web/src/lib/callgraph/callgraph.worker.ts` 与 `scripts/verify/v05c-batch5.console.js`。浏览器侧仅用 tree-sitter 静态提取 direct/alias/namespace 调用，输出 resolved/possible/unresolved；shadowing、reexport 与动态目标不伪装成确定调用。独立门禁按 precision ≥95%、recall ≥85%、locatableRate=100% 判定；合成标注集与四仓 not-run 骨架分开验收，真实四仓无人工 gold，继续文件级降级。首轮失败统一为 `need to see wasm magic number`，已把验收脚本改为 Vite `?url` 资产解析并校验魔数（PROGRESS §146）；二轮 Worker 成功但 edges=0，已把调用方查找从 Node 对象 identity 改为 path+语法位置稳定键（PROGRESS §147）。当前阶段为 **V0.5C 第二批 5（待用户 Console 复验）**。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；编译与验收全部由用户执行。第一批 1/2/3 与第二批 4 已通过（PROGRESS §121/§123/§127/§134/§144）；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,7 @@
 
 ## 1. 此刻状态
 
-**V0.5C 第二批 5 已交付、首轮加载缺陷已修复、待用户复验（2026-11-28，PROGRESS §145–§146）**：新增浏览器 tree-sitter 候选分析器、模块 Worker、独立调用图适配/准确性门禁和完整 Console 脚本。分析器只静态提取直接、别名与 namespace 调用，区分 resolved/possible/unresolved；解析错误文件整份排除并记录原因，shadowing、reexport、动态属性与回调参数不编造确定边。门禁使用人工标注集计算 precision/recall/locatableRate，未通过或未评估时能力固定为 file。四仓现有 call-graph 仍为 not-run，真实四仓没有人工 gold，不得因合成样本通过而开放函数级能力。首轮用户结果为 5/20，15 个失败均由同一 WASM 加载错误级联；已改用 Vite `?url` 解析并增加魔数校验。**CN 未运行编译/测试/浏览器/provider/QCA/平台；验收待用户。**
+**V0.5C 第二批 5 已交付、两轮加载/身份缺陷已修复、待用户复验（2026-11-28，PROGRESS §145–§147）**：新增浏览器 tree-sitter 候选分析器、模块 Worker、独立调用图适配/准确性门禁和完整 Console 脚本。分析器只静态提取直接、别名与 namespace 调用，区分 resolved/possible/unresolved；解析错误文件整份排除并记录原因，shadowing、reexport、动态属性与回调参数不编造确定边。门禁使用人工标注集计算 precision/recall/locatableRate，未通过或未评估时能力固定为 file。四仓现有 call-graph 仍为 not-run，真实四仓没有人工 gold，不得因合成样本通过而开放函数级能力。首轮 5/20 为 WASM 加载级联；二轮 13/20 中 Worker 已成功但 fixture/真实 zustand 均 edges=0，根因是 tree-sitter 节点包装对象不保证跨遍历 identity，已改用 path+语法起止位置稳定键。真实 zustand 用例同时改为从 `pack.source` 取全部 51 个源码文件，而非 `pack.files` 的 16 个结构条目。**CN 未运行编译/测试/浏览器/provider/QCA/平台；验收待用户。**
 
 **V0.5C C-G1/G2-1 已交付、CN 只读复核待定点返修（2026-11-28，commit `930504d`，PROGRESS §136）**：新增 `web/src/lib/generation/types.ts` 与 `demoGate.ts`，导出 `validateDemoCandidate(pack, candidate, expected)`；提交只含这两个业务文件和 HANDOFF/PROGRESS，未改冻结 schema、既有 pack、call-graph、functions 或 `.env`，未新增依赖。静态复核确认 provenance 仅 byok、版本/hash/commit 比对、运行时形状、唯一 focus、动作/panel 枚举、引用 checkCitation、ready/degraded/rejected 与输入不变的主链路存在。**但尚不能交付用户验收**：① `deriveMetrics(pack,index)` 仍按原 learningPath 索引取模块，候选重排/删步/增步会算错指标，且缺失 metrics 不发 issue；② camera/duration 仅在非法时重算，capabilities 静默覆盖且无 issue，合法但错误的派生值会被 ready 放行；③ focus 的 neighbors/relationEdgeIds 与 flow 的 edgeId 只校验存在，未校验边端点、方向、模块归属，expand 也未限制为当前模块 keySymbols；④ invoke/stateDelta/branch 只校验符号存在与引用位置，未证明引用支持该调用/赋值/分支，空 branch.arms 也会通过；⑤ action↔panel 只做了 mechanism 面板→动作单向核对，缺 mechanism 动作→面板、flow/expand→structure 配对，structure 文案也未绑定源码，删除动作后可能残留孤儿行（narration 本身已正确过滤 structure）；⑥ 候选动作未执行 out-flow4/in-flow4/invoke2/state2/branch1/expand3 上限。上述均属候选门禁契约缺口，不是用户实测失败。**六类缺口已由本轮 C-G1/G2-1R 修复（见上条）。**
 
@@ -415,9 +415,9 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 本轮为 **V0.5C 第二批 5 调用图浏览器适配候选实现**（用户 2026-11-28 已一次性授权 CN 直接完成除 V0.5B 外的后续任务；第二批 4 关闭见 PROGRESS §144，本轮见 §145）：
 
 - `packages/callgraph/src/index.ts`：`BasisSchema` 增加 `tree-sitter`，明确浏览器候选分析器来源；独立契约 schemaVersion 仍为 1，冻结 `packages/schema` 未改。
-- `packages/callgraph/src/browser.ts`：新增静态调用提取、稳定节点/调用点、resolved/possible/unresolved、确定性指纹、人工 gold 门禁与浏览器能力适配；身份、节点、边、位置、统计不一致均拒绝函数级能力。
+- `packages/callgraph/src/browser.ts`：新增静态调用提取、稳定节点/调用点、resolved/possible/unresolved、确定性指纹、人工 gold 门禁与浏览器能力适配；身份、节点、边、位置、统计不一致均拒绝函数级能力。调用方语法节点使用 path+类型+起止行列稳定键，不依赖 tree-sitter Node 包装对象 identity。
 - `web/src/lib/callgraph/callgraph.worker.ts` 与 `browser.ts`：新增 Worker 分析入口和 Vite 浏览器入口；WASM 在 Worker 内加载，不执行仓库代码。
-- `scripts/verify/v05c-batch5.console.js`：20 项用户验收，覆盖 TS/JS/Python、alias/namespace、shadowing/reexport/dynamic、possible、门禁正负例、适配拒绝、确定性、四仓 not-run 降级与 zustand 真实 51 文件 Worker 指标。首轮加载修复后，WASM URL 由 `web/src/lib/callgraph/browser.ts` 的 Vite `?url` 导入提供，脚本校验 HTTP 状态与 WASM 魔数，不再手写 `/node_modules` 路径。
+- `scripts/verify/v05c-batch5.console.js`：20 项用户验收，覆盖 TS/JS/Python、alias/namespace、shadowing/reexport/dynamic、possible、门禁正负例、适配拒绝、确定性、四仓 not-run 降级与 zustand 真实 51 文件 Worker 指标。WASM URL 由 `web/src/lib/callgraph/browser.ts` 的 Vite `?url` 导入提供并校验魔数；真实 zustand 文件从 `pack.source` 键枚举并断言 51 个，不从 `pack.files` 结构条目推算。
 - `docs/HANDOFF.md`/`docs/PROGRESS.md` 及 TASKS/ROADMAP/ARCHITECTURE：同步候选交付与待复验状态。CN 未运行编译/测试/浏览器/provider/QCA/平台；`.RepoPilot.qoder.site` 继续排除在提交外。
 
 **仍未收口的产品/契约裁定**：`.d.ts` 是否进入浏览器符号索引，留到 C-B1 派发词前确认；`RepoAnalysisArtifact` 的 `source` 同名字段须在正式契约编写前定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 实测与约 210ms 性能归属仍是技术验证缺口，不伪装成已通过。
@@ -1362,6 +1362,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **首轮用户结果与 1RR 修复（PROGRESS §146）**：20 项中 5 项通过；Worker fixture、确定性与真实 zustand 三项均报 `need to see wasm magic number`，其余 12 项是 fixture 未运行导致的前置失败，另 5 项（畸形工件与四仓 not-run）通过。根因是验收脚本直接 fetch `/node_modules/...wasm` 得到非 WASM 响应；修复为从 Vite 模块导入 `?url` 资产地址，并在传入 Worker 前校验状态码与 `00 61 73 6d` 魔数。分析器、门禁和适配器本轮未改。
 
+**二轮用户结果与 2RR 修复（PROGRESS §147）**：20 项中 13 项通过，Worker 已成功产出 17 个 fixture 节点，但 edges/unresolved 均为 0；真实 zustand 同样 edges=0。根因是 `definitionBySyntax` 用 Node 包装对象作 Map key，而跨遍历包装不保证 identity，调用点祖先永远匹配不到定义。2RR 改用 `[path,type,startRow,startColumn,endRow,endColumn]` 稳定键；分析器其余语义与 20 项判据未改。脚本真实 zustand 枚举来源同时从 `pack.files` 改为 `pack.source`，并断言 51 个源码文件。CN 未运行编译/测试/浏览器，待用户重跑。
+
 ## 9. 顺手发现
 
 - **`.tsx`/`.jsx` 今天被静默排除在解析范围外**（2026-11-28 发现，本轮不改）：`pipeline/src/parse.ts:18-24` 的 `EXT_LANG` 只有 `.ts/.js/.mjs/.cjs/.py`，而 `walkDir`（`:44`）按 `EXT_LANG[path.extname(ent.name)]` 是否存在来决定收录，因此 `.tsx/.jsx` 文件根本不进 `files/symbols/source`。实测受影响的真实文件包括 zustand `examples/demo/src/App.jsx`、preact 的 jsx 测试文件。四个预置仓库的既有工件因此少了一类源码，但**不推翻已签字结论**（分母本来就只算收录文件）。导入任意仓库时缺口会放大，且 `tree-sitter-tsx.wasm` 本地已有，属「要不要扩语言映射」的口径裁定，等第一批 2 验完一起决定。**第一批 2 已补测（2026-11-28，§8.50 #3）：四个预置 pack 的 `pack.source` 里没有 `.tsx/.jsx`（`UNMAPPED` 为空），所以该缺口只影响用户动态导入的仓库，不影响既有工件——它归 C-B1 范围裁定，不是工件修复项。** **2026-11-28 用户裁定：扩，但只扩浏览器侧 `parser.worker.ts`，`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**；由此产生的收录范围不对称须写进 `parserConfigHash` 与覆盖率分母。`.d.ts` 是否进符号索引仍未裁定，留作 C-B1 派发时的开口。
@@ -1432,6 +1434,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **唯一剩余产品裁定**：`.d.ts` 是否进入浏览器符号索引（`preact/src/dom.d.ts` 3,210 行占该 pack 三分之一），等 C-B1 派发词时再问，不静默并入。第一批 3 不依赖这项裁定。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-28 第二批 5 二轮 13/20 的 edges=0 根因（PROGRESS §147）**：tree-sitter Node 包装对象不能跨遍历当 identity key；definitionBySyntax 必须用 path+语法类型+起止行列稳定键。调用方匹配失败会让所有 call 静默落空，Worker 成功、nodes 非空也不代表分析完成。真实 zustand 源码枚举用 `pack.source` 键，`pack.files` 只有 16 个结构条目，不能拿来声称 51 文件。2RR 待用户重跑。
 
 - **2026-11-28 第二批 5 首轮 5/20 是 WASM 加载级联失败（PROGRESS §146）**：三项 Worker 测试统一报 `need to see wasm magic number`，其余失败多为 fixture 前置未运行。Console 不得手写 `/node_modules/...wasm` 路径；应由 Vite 源模块用 `?url` 导出资产地址，并在传入 Worker 前校验 HTTP 状态和 WASM 魔数。分析器/门禁未因这次日志改动，待用户重跑完整 20 项。
 

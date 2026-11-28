@@ -190,8 +190,9 @@
   await run('zustand: real 51-file Worker analysis stays off function capability', async () => {
     const { pack, repoId } = notRun.zustand
     const repo = { id: repoId, commit: pack.repo.commit }
-    const files = pack.files.filter((file) => /\.(ts|tsx|js|jsx|mjs|cjs|py)$/.test(file.path) && typeof pack.source[file.path] === 'string')
-      .map((file) => ({ path: file.path, source: pack.source[file.path] }))
+    const files = Object.keys(pack.source).filter((path) => /\.(ts|tsx|js|jsx|mjs|cjs|py)$/.test(path) && typeof pack.source[path] === 'string')
+      .map((path) => ({ path, source: pack.source[path] }))
+    assert(files.length === 51, `expected 51 zustand source files, got ${files.length}`)
     let maxFrameGap = 0
     let lastFrame = performance.now()
     let watching = true
