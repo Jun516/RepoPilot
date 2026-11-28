@@ -36,6 +36,30 @@
     javascript: await loadWasm(callGraphWasmUrls.javascript),
     python: await loadWasm(callGraphWasmUrls.python),
   }
+  const loadZustandFiles = async (pack) => {
+    const treeUrl = `https://api.github.com/repos/${pack.repo.owner}/${pack.repo.name}/git/trees/${pack.repo.commit}?recursive=1`
+    const treeResponse = await fetch(treeUrl)
+    if (!treeResponse.ok) throw new Error(`zustand tree fetch failed: ${treeResponse.status} ${treeUrl}`)
+    const tree = await treeResponse.json()
+    assert(tree.truncated === false, 'zustand recursive tree is truncated')
+    const paths = tree.tree.filter((entry) => entry.type === 'blob' && entry.mode !== '120000'
+      && /\.(ts|tsx|js|jsx|mjs|cjs|py)$/.test(entry.path)).map((entry) => entry.path)
+    assert(paths.length === 51, `expected 51 zustand source files, got ${paths.length}`)
+    const files = new Array(paths.length)
+    let nextIndex = 0
+    const fetchBatch = async () => {
+      while (nextIndex < paths.length) {
+        const index = nextIndex++
+        const path = paths[index]
+        const rawUrl = `https://raw.githubusercontent.com/${pack.repo.owner}/${pack.repo.name}/${pack.repo.commit}/${path.split('/').map(encodeURIComponent).join('/')}`
+        const response = await fetch(rawUrl)
+        if (!response.ok) throw new Error(`zustand source fetch failed: ${response.status} ${rawUrl}`)
+        files[index] = { path, source: await response.text() }
+      }
+    }
+    await Promise.all(Array.from({ length: 8 }, fetchBatch))
+    return files
+  }
   const runWorker = (repo, files) => new Promise((resolve, reject) => {
     const worker = new Worker('/src/lib/callgraph/callgraph.worker.ts', { type: 'module' })
     const requestId = `batch5-${Math.random().toString(36).slice(2)}`
@@ -106,7 +130,7 @@
   })
   await run('semantic: ambiguous target remains possible', () => {
     assert(fixtureResult, 'fixture worker did not run')
-    const edge = fixtureResult.artifact.edges.find((item) => item.callerId === functionNodeId('dup.ts', 'function', 'choose', 5))
+    const edge = fixtureResult.artifact.edges.find((item) => item.callerId === functionNodeId('dup.ts', 'function', 'choose', 6))
     assert(edge?.resolution === 'possible' && edge.calleeCandidates.length === 2 && !edge.calleeId, JSON.stringify(edge))
   })
   await run('gate: labelled fixture meets precision/recall/location thresholds', () => {
@@ -115,10 +139,14 @@
     assert(fixtureGate.status === 'passed', JSON.stringify(fixtureGate))
     assert(fixtureGate.precision === 1 && fixtureGate.recall === 1 && fixtureGate.locatableRate === 1, JSON.stringify(fixtureGate))
   })
-  await run('gate: missing gold edge fails recall', () => {
+  await run('gate: unpredicted gold edge fails recall', () => {
     assert(fixtureResult, 'fixture worker did not run')
-    const result = evaluateCallGraphGate(fixtureResult.artifact, gold.slice(1), sources)
-    assert(result.status === 'failed' && result.recall < 1, JSON.stringify(result))
+    const expected = [...gold,
+      { callerId: gold[0].callerId, calleeId: gold[0].calleeId, callSite: site('a.ts', 2, 'main') },
+      { callerId: gold[0].callerId, calleeId: gold[0].calleeId, callSite: site('a.ts', 2, 'return') },
+    ]
+    const result = evaluateCallGraphGate(fixtureResult.artifact, expected, sources)
+    assert(result.status === 'failed' && result.precision === 1 && result.recall === 0.75, JSON.stringify(result))
   })
   await run('gate: out-of-range call site fails locatability', () => {
     assert(fixtureResult, 'fixture worker did not run')
@@ -190,9 +218,8 @@
   await run('zustand: real 51-file Worker analysis stays off function capability', async () => {
     const { pack, repoId } = notRun.zustand
     const repo = { id: repoId, commit: pack.repo.commit }
-    const files = Object.keys(pack.source).filter((path) => /\.(ts|tsx|js|jsx|mjs|cjs|py)$/.test(path) && typeof pack.source[path] === 'string')
-      .map((path) => ({ path, source: pack.source[path] }))
-    assert(files.length === 51, `expected 51 zustand source files, got ${files.length}`)
+    const files = await loadZustandFiles(pack)
+    const sources = Object.fromEntries(files.map((file) => [file.path, file.source]))
     let maxFrameGap = 0
     let lastFrame = performance.now()
     let watching = true
@@ -203,10 +230,14 @@
     }
     requestAnimationFrame(watch)
     const started = performance.now()
-    const result = await runWorker(repo, files)
-    watching = false
+    let result
+    try {
+      result = await runWorker(repo, files)
+    } finally {
+      watching = false
+    }
     const durationMs = performance.now() - started
-    const adaptation = adaptBrowserCallGraph(result.artifact, { repoId: repo.id, repoVersion: repo.commit }, pack.source)
+    const adaptation = adaptBrowserCallGraph(result.artifact, { repoId: repo.id, repoVersion: repo.commit }, sources)
     expectFile(adaptation, 'callgraph_gate_not_passed')
     assert(result.artifact.edges.every((edge) => edge.basis === 'tree-sitter'), 'real graph contains non-browser basis')
     zustandMetrics = { files: files.length, nodes: result.artifact.nodes.length, edges: result.artifact.edges.length, unresolved: result.artifact.unresolved.length, durationMs: Math.round(durationMs), maxFrameGap: Math.round(maxFrameGap * 10) / 10 }

@@ -2066,3 +2066,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **验收脚本口径修正**：真实 zustand 文件列表原取自 `pack.files`，实际只有 16 个结构条目；现从 `pack.source` 的键枚举源码文件并断言 51 个，与任务名和既有实测口径一致。该修正只影响性能/覆盖输入，不改变调用图语义。
 
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；待用户重跑完整脚本。复验通过前第二批 5 不关闭。
+
+## 148. V0.5C · 第二批 5 三轮 17/20 与 3RR 验收脚本定点修复（2026-11-28，Qoder CN）
+
+**用户三轮结果**：`V0.5C-batch5` 共 20 项，`passed:false`、`passedCount:17`。fixture 已产出 17 nodes / 13 edges / 5 unresolved，人工 gold 门禁 `status=passed`、precision/recall/locatableRate 均为 1。剩余失败是 `semantic: ambiguous target remains possible`、`gate: missing gold edge fails recall`、`expected 51 zustand source files, got 16`；`metrics:null`，说明真实 Worker 用例在文件数断言处中止，不能把该轮当完整性能验收。
+
+**三项根因均为验收脚本**：① `dup.ts` 的 `choose` 实际在第 6 行，测试误用第 5 行（该行是另一个 `duplicated` 定义）；② 从 gold 删除一条边只减少 expected，预测不变，因此 recall 仍为 1、precision 降至 0.8333，该负例测的是 precision；③ 冻结 zustand `pack.source` 与 `pack.files` 都只有 16 项，51 文件是此前 GitHub 树+raw 的全仓源码范围，2RR 文档把二者混为一谈。
+
+**3RR 修改**：只改 `scripts/verify/v05c-batch5.console.js`。`choose` 改用第 6 行；召回率负例保留完整 gold 并增加两条同 caller/callee、未被预测的合法 callSite，断言 recall=0.75（6/8，低于 85% 阈值）且 precision=1；新增 `loadZustandFiles(pack)`，按 pack 的 owner/name/完整 commit 请求 GitHub 递归树，排除非 blob/symlink，按已批准源码扩展名筛选，并发 8 从 raw 获取内容，断言 `truncated=false` 与 51 个真实文件。真实 Worker 适配使用同一完整 source 映射；帧间隔监听在 Worker 失败时也用 `finally` 停止。分析器、门禁阈值、适配器、20 项数量均未改。
+
+**口径更正**：PROGRESS §147 保留历史原文；本节明确其“`pack.source` 有 51 个文件”的记载错误。冻结 pack 的 16 项与 GitHub 全仓 51 文件是两个不同范围，不得互相冒充。合成 fixture 的 1/1/1 仍只证明有限标注样本；四仓 not-run 与无人工 gold 的函数级锁定不变。
+
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；待用户重跑完整 20 项并回传 `__V05C_BATCH5__`。复验通过前第二批 5 不关闭。同步 HANDOFF 顶部、§1、§6、§8.61、§9、§10、§11；TASKS 顶部与第二批 5 条目；ROADMAP/ARCHITECTURE 技术验证表。零 schema、零 pack、零 call-graph、零 functions、零 `.env`、零依赖、零平台写、零 QCA；`.RepoPilot.qoder.site` 不纳入提交。

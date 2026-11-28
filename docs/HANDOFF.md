@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-28（**V0.5C 第二批 5 浏览器调用图候选分析器、Worker、门禁与验收脚本已交付；首轮 WASM 加载缺陷已修复，二轮 13/20 的节点身份缺陷已修复，待用户复验**）：新增 `packages/callgraph/src/browser.ts`、`web/src/lib/callgraph/callgraph.worker.ts` 与 `scripts/verify/v05c-batch5.console.js`。浏览器侧仅用 tree-sitter 静态提取 direct/alias/namespace 调用，输出 resolved/possible/unresolved；shadowing、reexport 与动态目标不伪装成确定调用。独立门禁按 precision ≥95%、recall ≥85%、locatableRate=100% 判定；合成标注集与四仓 not-run 骨架分开验收，真实四仓无人工 gold，继续文件级降级。首轮失败统一为 `need to see wasm magic number`，已把验收脚本改为 Vite `?url` 资产解析并校验魔数（PROGRESS §146）；二轮 Worker 成功但 edges=0，已把调用方查找从 Node 对象 identity 改为 path+语法位置稳定键（PROGRESS §147）。当前阶段为 **V0.5C 第二批 5（待用户 Console 复验）**。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；编译与验收全部由用户执行。第一批 1/2/3 与第二批 4 已通过（PROGRESS §121/§123/§127/§134/§144）；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-28（**V0.5C 第二批 5 浏览器调用图候选分析器、Worker、门禁与验收脚本已交付；首轮 WASM 加载与二轮节点身份缺陷已修复，三轮 17/20 剩余三项均为验收脚本缺陷，3RR 已修复，待用户复验**）：新增 `packages/callgraph/src/browser.ts`、`web/src/lib/callgraph/callgraph.worker.ts` 与 `scripts/verify/v05c-batch5.console.js`。浏览器侧仅用 tree-sitter 静态提取 direct/alias/namespace 调用，输出 resolved/possible/unresolved；shadowing、reexport 与动态目标不伪装成确定调用。独立门禁按 precision ≥95%、recall ≥85%、locatableRate=100% 判定；合成标注集与四仓 not-run 骨架分开验收，真实四仓无人工 gold，继续文件级降级。首轮失败统一为 `need to see wasm magic number`，已改为 Vite `?url` 资产解析并校验魔数（PROGRESS §146）；二轮 Worker 成功但 edges=0，已把调用方查找从 Node 对象 identity 改为 path+语法位置稳定键（PROGRESS §147）；三轮 17/20 的剩余三项均为验收脚本缺陷，3RR 已修正 possible 行号、召回率负例，并让 zustand 按完整 commit 从 GitHub 树+raw 获取 51 个真实源码文件（PROGRESS §148）。当前阶段为 **V0.5C 第二批 5（待用户 Console 复验）**。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；编译与验收全部由用户执行。第一批 1/2/3 与第二批 4 已通过（PROGRESS §121/§123/§127/§134/§144）；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **取代关系**：F1–F4 已交付并保留历史证据，但 F4「默认真实 Function/QCA」不再是产品默认；V0.3A 将 AskView 改为「示例默认 / BYOK 主路径 / QCA 可选关闭」。Function 不是 BYOK 前置，真实 QCA 与公开发布继续门控。
 >
@@ -11,7 +11,7 @@
 
 ## 1. 此刻状态
 
-**V0.5C 第二批 5 已交付、两轮加载/身份缺陷已修复、待用户复验（2026-11-28，PROGRESS §145–§147）**：新增浏览器 tree-sitter 候选分析器、模块 Worker、独立调用图适配/准确性门禁和完整 Console 脚本。分析器只静态提取直接、别名与 namespace 调用，区分 resolved/possible/unresolved；解析错误文件整份排除并记录原因，shadowing、reexport、动态属性与回调参数不编造确定边。门禁使用人工标注集计算 precision/recall/locatableRate，未通过或未评估时能力固定为 file。四仓现有 call-graph 仍为 not-run，真实四仓没有人工 gold，不得因合成样本通过而开放函数级能力。首轮 5/20 为 WASM 加载级联；二轮 13/20 中 Worker 已成功但 fixture/真实 zustand 均 edges=0，根因是 tree-sitter 节点包装对象不保证跨遍历 identity，已改用 path+语法起止位置稳定键。真实 zustand 用例同时改为从 `pack.source` 取全部 51 个源码文件，而非 `pack.files` 的 16 个结构条目。**CN 未运行编译/测试/浏览器/provider/QCA/平台；验收待用户。**
+**V0.5C 第二批 5 已交付、两轮实现缺陷与三轮验收脚本缺陷已修复、待用户复验（2026-11-28，PROGRESS §145–§148）**：新增浏览器 tree-sitter 候选分析器、模块 Worker、独立调用图适配/准确性门禁和完整 Console 脚本。分析器只静态提取直接、别名与 namespace 调用，区分 resolved/possible/unresolved；解析错误文件整份排除并记录原因，shadowing、reexport、动态属性与回调参数不编造确定边。门禁使用人工标注集计算 precision/recall/locatableRate，未通过或未评估时能力固定为 file。四仓现有 call-graph 仍为 not-run，真实四仓没有人工 gold，不得因合成样本通过而开放函数级能力。首轮 5/20 为 WASM 加载级联；二轮 13/20 中 Worker 已成功但 edges=0，根因是 tree-sitter 节点包装对象不保证跨遍历 identity，已改用 path+语法起止位置稳定键；三轮 17/20 中 fixture 已产出 17 nodes / 13 edges / 5 unresolved，人工 gold 门禁 precision/recall/locatableRate 均为 1，剩余失败是 `choose` 行号、召回率负例设计、错误声称 `pack.source` 有 51 文件。3RR 只改验收脚本：`choose` 改为第 6 行，召回率负例增加未被预测的 gold 边，zustand 按 pack 的 owner/name/完整 commit 从 GitHub `trees + raw` 获取 51 个真实源码文件；冻结 `pack.source` 实际只有 16 项。**CN 未运行编译/测试/浏览器/provider/QCA/平台；验收待用户。**
 
 **V0.5C C-G1/G2-1 已交付、CN 只读复核待定点返修（2026-11-28，commit `930504d`，PROGRESS §136）**：新增 `web/src/lib/generation/types.ts` 与 `demoGate.ts`，导出 `validateDemoCandidate(pack, candidate, expected)`；提交只含这两个业务文件和 HANDOFF/PROGRESS，未改冻结 schema、既有 pack、call-graph、functions 或 `.env`，未新增依赖。静态复核确认 provenance 仅 byok、版本/hash/commit 比对、运行时形状、唯一 focus、动作/panel 枚举、引用 checkCitation、ready/degraded/rejected 与输入不变的主链路存在。**但尚不能交付用户验收**：① `deriveMetrics(pack,index)` 仍按原 learningPath 索引取模块，候选重排/删步/增步会算错指标，且缺失 metrics 不发 issue；② camera/duration 仅在非法时重算，capabilities 静默覆盖且无 issue，合法但错误的派生值会被 ready 放行；③ focus 的 neighbors/relationEdgeIds 与 flow 的 edgeId 只校验存在，未校验边端点、方向、模块归属，expand 也未限制为当前模块 keySymbols；④ invoke/stateDelta/branch 只校验符号存在与引用位置，未证明引用支持该调用/赋值/分支，空 branch.arms 也会通过；⑤ action↔panel 只做了 mechanism 面板→动作单向核对，缺 mechanism 动作→面板、flow/expand→structure 配对，structure 文案也未绑定源码，删除动作后可能残留孤儿行（narration 本身已正确过滤 structure）；⑥ 候选动作未执行 out-flow4/in-flow4/invoke2/state2/branch1/expand3 上限。上述均属候选门禁契约缺口，不是用户实测失败。**六类缺口已由本轮 C-G1/G2-1R 修复（见上条）。**
 
@@ -412,12 +412,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-本轮为 **V0.5C 第二批 5 调用图浏览器适配候选实现**（用户 2026-11-28 已一次性授权 CN 直接完成除 V0.5B 外的后续任务；第二批 4 关闭见 PROGRESS §144，本轮见 §145）：
+本轮为 **V0.5C 第二批 5 调用图浏览器适配候选实现与 1RR–3RR 定向返修**（用户 2026-11-28 已一次性授权 CN 直接完成除 V0.5B 外的后续任务；第二批 4 关闭见 PROGRESS §144，本轮见 §145–§148）：
 
 - `packages/callgraph/src/index.ts`：`BasisSchema` 增加 `tree-sitter`，明确浏览器候选分析器来源；独立契约 schemaVersion 仍为 1，冻结 `packages/schema` 未改。
 - `packages/callgraph/src/browser.ts`：新增静态调用提取、稳定节点/调用点、resolved/possible/unresolved、确定性指纹、人工 gold 门禁与浏览器能力适配；身份、节点、边、位置、统计不一致均拒绝函数级能力。调用方语法节点使用 path+类型+起止行列稳定键，不依赖 tree-sitter Node 包装对象 identity。
 - `web/src/lib/callgraph/callgraph.worker.ts` 与 `browser.ts`：新增 Worker 分析入口和 Vite 浏览器入口；WASM 在 Worker 内加载，不执行仓库代码。
-- `scripts/verify/v05c-batch5.console.js`：20 项用户验收，覆盖 TS/JS/Python、alias/namespace、shadowing/reexport/dynamic、possible、门禁正负例、适配拒绝、确定性、四仓 not-run 降级与 zustand 真实 51 文件 Worker 指标。WASM URL 由 `web/src/lib/callgraph/browser.ts` 的 Vite `?url` 导入提供并校验魔数；真实 zustand 文件从 `pack.source` 键枚举并断言 51 个，不从 `pack.files` 结构条目推算。
+- `scripts/verify/v05c-batch5.console.js`：20 项用户验收，覆盖 TS/JS/Python、alias/namespace、shadowing/reexport/dynamic、possible、门禁正负例、适配拒绝、确定性、四仓 not-run 降级与 zustand 真实 51 文件 Worker 指标。WASM URL 由 `web/src/lib/callgraph/browser.ts` 的 Vite `?url` 导入提供并校验魔数；真实 zustand 输入按 pack 的 owner/name/完整 commit 从 GitHub `trees + raw` 获取，不从只有 16 项的冻结 `pack.source` 推算。
 - `docs/HANDOFF.md`/`docs/PROGRESS.md` 及 TASKS/ROADMAP/ARCHITECTURE：同步候选交付与待复验状态。CN 未运行编译/测试/浏览器/provider/QCA/平台；`.RepoPilot.qoder.site` 继续排除在提交外。
 
 **仍未收口的产品/契约裁定**：`.d.ts` 是否进入浏览器符号索引，留到 C-B1 派发词前确认；`RepoAnalysisArtifact` 的 `source` 同名字段须在正式契约编写前定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 实测与约 210ms 性能归属仍是技术验证缺口，不伪装成已通过。
@@ -1348,21 +1348,23 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **下一阶段**：第二批 5 调用图浏览器适配；C2+ 真实分析器与函数级能力仍受独立准确性门禁约束。CN 未运行编译/测试/浏览器/provider/QCA/平台。
 
-### 8.61 V0.5C 第二批 5 调用图浏览器适配候选交付（2026-11-28，PROGRESS §145）
+### 8.61 V0.5C 第二批 5 调用图浏览器适配候选交付与 1RR–3RR（2026-11-28，PROGRESS §145–§148）
 
 **交付物**：`packages/callgraph/src/browser.ts` 提供静态调用提取、resolved/possible/unresolved、确定性指纹、人工 gold 准确性门禁与文件级降级适配；`web/src/lib/callgraph/callgraph.worker.ts` 提供真实模块 Worker，`browser.ts` 提供 Vite 验收入口；`scripts/verify/v05c-batch5.console.js` 提供 20 项完整 Console 验收。独立 basis 增加 `tree-sitter`，冻结 schema 未改。
 
-**覆盖范围**：TS/JS/Python Worker 解析；同文件、alias、namespace 与 Python 调用；shadowing/reexport/dynamic 保持 unresolved；重名目标保持 possible；precision/recall/locatable 正负例；身份、not-evaluated、稳定 ID、caller、stats、畸形工件拒绝；generatedAt/duration 不改变指纹；四仓 not-run 显式文件级降级；zustand 51 文件真实 Worker 性能/主线程帧间隔指标。
+**覆盖范围**：TS/JS/Python Worker 解析；同文件、alias、namespace 与 Python 调用；shadowing/reexport/dynamic 保持 unresolved；重名目标保持 possible；precision/recall/locatable 正负例；身份、not-evaluated、稳定 ID、caller、stats、畸形工件拒绝；generatedAt/duration 不改变指纹；四仓 not-run 显式文件级降级；zustand 按完整 commit 从 GitHub `trees + raw` 获取 51 个真实源码文件，测 Worker 性能与主线程帧间隔。
 
 **身份口径**：预置 `pack.repo` 只有 owner/name/commit，没有 `id`；验收脚本按既有注册表 id（zustand/httpie/fastify/preact）构造调用图身份，不从 `pack.repo.name` 推断。静态核对时已修正真实 Worker 用例误用 `pack.repo.id` 的问题。
 
 **证据边界**：合成 gold 通过只代表有限标注样本通过；四仓没有人工 gold，真实 Worker 产物仍须保持 file fallback。复杂作用域、间接回调、reexport 链、TSX/JSX、生产 WASM 路径与真实四仓函数级准确性不在本轮通过范围。
 
-**验证状态**：执行方未运行编译/测试/浏览器/provider/QCA/平台；待用户在现有页面 Console 完整执行脚本并回传 `__V05C_BATCH5__`。fatal/空结果视为验收无效，不据此判断产品失败；复验通过前第二批 5 不关闭。
+**验证状态**：执行方与 CN 均未运行编译/测试/浏览器/provider/QCA/平台；3RR 已修完用户三轮 17/20 暴露的剩余脚本缺陷，待用户在现有页面 Console 完整执行脚本并回传 `__V05C_BATCH5__`。fatal/空结果视为验收无效，不据此判断产品失败；复验通过前第二批 5 不关闭。
 
 **首轮用户结果与 1RR 修复（PROGRESS §146）**：20 项中 5 项通过；Worker fixture、确定性与真实 zustand 三项均报 `need to see wasm magic number`，其余 12 项是 fixture 未运行导致的前置失败，另 5 项（畸形工件与四仓 not-run）通过。根因是验收脚本直接 fetch `/node_modules/...wasm` 得到非 WASM 响应；修复为从 Vite 模块导入 `?url` 资产地址，并在传入 Worker 前校验状态码与 `00 61 73 6d` 魔数。分析器、门禁和适配器本轮未改。
 
-**二轮用户结果与 2RR 修复（PROGRESS §147）**：20 项中 13 项通过，Worker 已成功产出 17 个 fixture 节点，但 edges/unresolved 均为 0；真实 zustand 同样 edges=0。根因是 `definitionBySyntax` 用 Node 包装对象作 Map key，而跨遍历包装不保证 identity，调用点祖先永远匹配不到定义。2RR 改用 `[path,type,startRow,startColumn,endRow,endColumn]` 稳定键；分析器其余语义与 20 项判据未改。脚本真实 zustand 枚举来源同时从 `pack.files` 改为 `pack.source`，并断言 51 个源码文件。CN 未运行编译/测试/浏览器，待用户重跑。
+**二轮用户结果与 2RR 修复（PROGRESS §147）**：20 项中 13 项通过，Worker 已成功产出 17 个 fixture 节点，但 edges/unresolved 均为 0；真实 zustand 同样 edges=0。根因是 `definitionBySyntax` 用 Node 包装对象作 Map key，而跨遍历包装不保证 identity，调用点祖先永远匹配不到定义。2RR 改用 `[path,type,startRow,startColumn,endRow,endColumn]` 稳定键；分析器其余语义未改。**脚本当时误把 `pack.source` 当成 51 文件来源；该说法已在 3RR 更正，冻结 pack 实际只有 16 项。** CN 未运行编译/测试/浏览器。
+
+**三轮用户结果与 3RR 修复（PROGRESS §148）**：20 项中 17 项通过，fixture 为 17 nodes / 13 edges / 5 unresolved，人工 gold 门禁 precision/recall/locatableRate 均为 1。剩余三项均为脚本缺陷：`dup.ts` 的 `choose` 实际在第 6 行；从 gold 删边只会降低 precision，不能验证 recall；冻结 `pack.source` 只有 16 项，不能支撑 51 文件断言。3RR 将 `choose` 修正为第 6 行，新增两条未被预测的 gold 边验证 recall=0.75 且 precision=1，并按 pack 的 owner/name/完整 commit 从 GitHub `trees + raw` 获取 51 个真实文件；适配器使用同一完整 source 映射。分析器、门禁阈值与适配器未改。
 
 ## 9. 顺手发现
 
@@ -1376,7 +1378,7 @@ node scripts\verify\mobile-overflow-check.mjs
 - **httpie 最大文件 1019KB，距 1MB 阈值仅 29KB**（2026-11-27 实测）：若把「单文件上限」定成 1MB，httpie 会在阈值边缘通过，而任何同类大文件仓库会随机失败。上限应显式写成可配置项并记录跳过原因，不要依赖刚好没超。
 - **fastify 的源码体量是 zustand 的 6.8 倍**（2256KB vs 330KB，305 vs 51 文件）：免费结构模式若默认全量拉取，fastify/preact 的首次导入体验会明显慢于演示仓库。建议 C-R2 把「先拉 scope 内、scope 外按需」作为默认，而不是先做完缓存再说。
 - **`git/blobs` 的 base64 体积约为原文 1.33 倍**（2026-11-27 由 `rawLen===apiLen` 与两种传输形态推得）：即便 raw 不受 CORS 限制，也不该退回 blobs 通道做全量导入，否则同一份源码多消耗约 1/3 流量和一次解码。
-- **V0.5C 剩余未实测项（2026-11-28 第二批 5 交付后更新）**：GitHub 获取、Worker/WASM、统一适配候选层与结构化演示两小段均已通过；第二批 5 候选分析器/门禁/20 项脚本已交付但未复验。真实 50,000 行内存/IndexedDB 配额、生产 WASM 路径、TSX/JSX、真实本地导入、完整六态 UI、真实 AI 输出、provider/缓存/原子发布仍未验证。不得把候选适配或合成 gold 通过当成这些能力已验收。
+- **V0.5C 剩余未实测项（2026-11-28 第二批 5 三轮返修后更新）**：GitHub 获取、Worker/WASM、统一适配候选层与结构化演示两小段均已通过；第二批 5 候选分析器/门禁/20 项脚本已经两轮实现返修与一轮脚本返修，待用户复验。真实 50,000 行内存/IndexedDB 配额、生产 WASM 路径、TSX/JSX、真实本地导入、完整六态 UI、真实 AI 输出、provider/缓存/原子发布仍未验证。不得把候选适配或合成 gold 通过当成这些能力已验收。
 - **`RepoAnalysisArtifact` 草案的 `source` 同名字段冲突（2026-11-28 第二段脚本准备时发现，本轮不裁定）**：`docs/ARCHITECTURE.md:418` 把 `source` 定义为 `{provider,license,language,scopeRoot}`，`:421` 又列出 `files/symbols/depEdges/source` 表示源码映射，同一 JSON 对象不能同时承载两种形状。第二段脚本临时用 `sourceMeta` 承载元数据、`source` 承载源码文本，只验证两种入口的公共结构字段；正式 C-B1 契约编写前必须确认命名，不得把脚本中的临时名当已批准接口。
 - **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
@@ -1414,7 +1416,7 @@ node scripts\verify\mobile-overflow-check.mjs
 ## 10. 下一步
 
 1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
-2. **第二批 5 候选实现已交付，待用户完整 Console 复验（§8.61、PROGRESS §145）**：运行 `scripts/verify/v05c-batch5.console.js` 全文并回传 `__V05C_BATCH5__`；通过后再关闭本阶段。当前只验证有限静态提取与降级边界，四预置仓库仍无真实函数图/人工 gold，`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
+2. **第二批 5 候选实现已交付，3RR 后待用户完整 Console 复验（§8.61、PROGRESS §145–§148）**：运行 `scripts/verify/v05c-batch5.console.js` 全文并回传 `__V05C_BATCH5__`；通过后再关闭本阶段。当前只验证有限静态提取与降级边界，四预置仓库仍无真实函数图/人工 gold，`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **派发 C-R1/R2 的已定口径**：筛选搜索/仓库链接/本地文件夹导入、元数据与兼容性预检、tag/branch → 完整 commit、版本/scope/配置判重；`git/trees?recursive=1` + raw 逐文件获取、条目过滤（`120000` 拒绝、`160000`/非 blob 跳过）、并发 8、真实文件进度、`ETag`/304 与 IndexedDB 复用、有限重试与检查点。零新增依赖，不评估 Function 代理；无法直连的新形态必须停下报备。
 4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。C-B1 派发必须带上 grammar 逐文件分派、Worker 同源路径与异常回传、复用 Worker、内存指标替换、`errors`/`missing` 落库、50,000 行真实规模待测等口径。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。
@@ -1435,7 +1437,9 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
-- **2026-11-28 第二批 5 二轮 13/20 的 edges=0 根因（PROGRESS §147）**：tree-sitter Node 包装对象不能跨遍历当 identity key；definitionBySyntax 必须用 path+语法类型+起止行列稳定键。调用方匹配失败会让所有 call 静默落空，Worker 成功、nodes 非空也不代表分析完成。真实 zustand 源码枚举用 `pack.source` 键，`pack.files` 只有 16 个结构条目，不能拿来声称 51 文件。2RR 待用户重跑。
+- **2026-11-28 第二批 5 二轮 13/20 的 edges=0 根因（PROGRESS §147）**：tree-sitter Node 包装对象不能跨遍历当 identity key；definitionBySyntax 必须用 path+语法类型+起止行列稳定键。调用方匹配失败会让所有 call 静默落空，Worker 成功、nodes 非空也不代表分析完成。`pack.source` 与 `pack.files` 都只有 16 项，不能拿来声称 51 文件；51 文件来自 GitHub 树+raw 的完整仓库源码范围。
+
+- **2026-11-28 第二批 5 三轮 17/20 是验收脚本缺陷，不是分析器失败（PROGRESS §148）**：fixture 已产出 17 nodes / 13 edges / 5 unresolved，gold 门禁 1/1/1。`dup.ts` 的 choose 在第 6 行；删 gold 验证的是 precision，不是 recall，recall 负例必须增加未被预测的 gold 边（两条缺失边使 6/8=0.75，低于 85% 阈值）；冻结 pack 的 16 项不能冒充 GitHub 全仓 51 文件。3RR 待用户重跑，未通过前不关闭第二批 5。
 
 - **2026-11-28 第二批 5 首轮 5/20 是 WASM 加载级联失败（PROGRESS §146）**：三项 Worker 测试统一报 `need to see wasm magic number`，其余失败多为 fixture 前置未运行。Console 不得手写 `/node_modules/...wasm` 路径；应由 Vite 源模块用 `?url` 导出资产地址，并在传入 Worker 前校验 HTTP 状态和 WASM 魔数。分析器/门禁未因这次日志改动，待用户重跑完整 20 项。
 
@@ -1466,7 +1470,7 @@ node scripts\verify\mobile-overflow-check.mjs
 - **2026-11-28 四项裁定已关闭（PROGRESS §124）**：架构 C-R 段落已批准并落地，获取路线固定为 `git/trees?recursive=1` + raw；本地导入只保留文件夹，ZIP 入口删除；`.tsx/.jsx` 只扩浏览器侧、`pipeline/src/parse.ts` 不动；不升级 `tree-sitter-wasms`，按文件记录 `errors`/`missing`。`.d.ts` 是否进入浏览器符号索引仍是 C-B1 前的产品裁定；`RepoAnalysisArtifact.source` 同名字段是正式契约前的命名开口，均不阻塞第一批 3 候选验证。
 - **2026-11-28 第一批 3 适配验证边界**：候选 `LearningRepositoryView` 的 groups 从真实文件父目录派生，文件图从文件节点与 import/reexport 边派生；pack 模块图只能作为可选 semanticGraph，不能冒充文件级事实。source/symbolIndex/fileDependencies/structureMap/structureDemo/semanticCards/challenges/agentTools/fileImpact/functionCallgraph 十项能力独立取态；`{status:'not-run',gate:'not-evaluated',edges:[]}` 不得解锁函数图。语义来源逐字保留 `pack.generator.semantic`，fixture 由模块卡字段计算。
 - **`.tsx/.jsx` 解析范围已裁定只扩浏览器侧**：`pipeline/src/parse.ts` 的 `EXT_LANG` 保持不动，C-B1 的浏览器 Worker 增加映射；由此产生的收录范围不对称必须写入 `parserConfigHash` 与覆盖率分母，不得伪装成 CLI 与浏览器一致。四个预置 pack 内没有 `.tsx/.jsx`，既有工件无需重生成。
-- **V0.5C 验证进度口径（2026-11-28 第二批 5 交付后更新）**：第一批 1（GitHub 源码获取）已通过；第一批 2 的 Worker/WASM 装载、确定性、取消与 29,800 行规模已通过，但 Worker 内存与真实 50,000 行仍未实测；第一批 3 两段候选适配验证已通过；第二批 4 两小段已通过并关闭；第二批 5 候选分析器/门禁/20 项脚本已交付、待用户复验。不得把候选适配、业务交付、合成 gold 或 CN 静态复核当成用户验收完成。
+- **V0.5C 验证进度口径（2026-11-28 第二批 5 三轮返修后更新）**：第一批 1（GitHub 源码获取）已通过；第一批 2 的 Worker/WASM 装载、确定性、取消与 29,800 行规模已通过，但 Worker 内存与真实 50,000 行仍未实测；第一批 3 两段候选适配验证已通过；第二批 4 两小段已通过并关闭；第二批 5 候选分析器/门禁/20 项脚本已交付，3RR 后待用户复验。不得把候选适配、业务交付、合成 gold 或 CN 静态复核当成用户验收完成。
 - **2026-11-28 第一批 3 首段通过证据与边界（PROGRESS §125）**：用户截图聚合 `{check:'V0.5C-batch3-1',passed:true,results:Array(4)}` + `PASS`，按脚本自身全仓库 predicate 判通过；逐仓库对象折叠不改变聚合结论。该证据覆盖 pack→候选视图确定性、结构-only 负例、not-run 锁定和零完整性错误。
 - **2026-11-28 第一批 3 第二段通过与收口边界（PROGRESS §127）**：截图聚合 `{check:'V0.5C-batch3-2',passed:true,results:Array(4)}` + `PASS`。两种入口公共结构字段一致；知识卡/挑战独立解锁；门禁失败、版本与 analysisHash 不匹配锁定；语义注入不改变结构且不解锁函数图；provenance 与 semanticGraph 分离。仅候选适配层通过，不代表 C-B2 实现、真实本地导入、语义质量或六态 UI 验收。
 - **2026-11-27 C1 CLI 身份返修链关闭（PROGRESS §117–§120）**：原 CLI 误读冻结 pack 不存在的 `repo.id`；C1R 以 `repo.name` 修复三个同名仓库但 httpie 失败，证明 app repoId 与 GitHub repo name 不恒等。C1R2 改用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`，并写 `CallGraphArtifact.repo.id=spec.id`。用户复跑四仓库全部通过，8 个 not-run 骨架已提交，C1 关闭。
