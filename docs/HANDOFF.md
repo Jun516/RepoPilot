@@ -1303,7 +1303,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **保留边界**：合法 focus-only narration 可 ready；同模块 flow 自环允许；1R 六类主路径不变；输入不变、确定性；未改 schema/pack/call-graph/functions/.env/依赖/构建配置/provider/UI/存储/平台。
 
-**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；尚未用户验收。下一步交付完整 `V0.5C-batch4-2` 脚本，由用户执行。
+**验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；尚未用户验收。完整脚本已写入 `scripts/verify/v05c-batch4-2.console.js`，下一步由用户在现有页面 Console 执行并回传结果。
 
 ## 9. 顺手发现
 
@@ -1355,7 +1355,7 @@ node scripts\verify\mobile-overflow-check.mjs
 ## 10. 下一步
 
 1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
-2. **第二批 4 第一小段已通过；1RR 已由 CN 按用户一次性授权修复，待用户验收（§8.52–§8.56、PROGRESS §134–§139）**：`V0.5C-batch4-1` 四仓 `ok:true`、`failures:Array(0)`、`PASS`，现有确定性 `buildScene` 的契约、引用门禁、动作上限与缺证据降级成立。候选门禁 1R `9527b5f` 的六类主路径已实现；CN 复核发现的 narration 静默删除、payloadLabel/focus 结构/机制证据 where/面板顺序静默规范化残留，已由用户一次性授权 CN 在 1RR 直接修复。下一步由 CN 交付完整 `V0.5C-batch4-2` 用户脚本并等待用户浏览器验收。`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
+2. **第二批 4 第一小段已通过；1RR 已由 CN 按用户一次性授权修复，验收脚本已交付（§8.52–§8.56、PROGRESS §134–§139）**：`V0.5C-batch4-1` 四仓 `ok:true`、`failures:Array(0)`、`PASS`，现有确定性 `buildScene` 的契约、引用门禁、动作上限与缺证据降级成立。候选门禁 1R `9527b5f` 的六类主路径已实现；CN 复核发现的 narration 静默删除、payloadLabel/focus 结构/机制证据 where/面板顺序静默规范化残留，已由用户一次性授权 CN 在 1RR 直接修复。完整 `scripts/verify/v05c-batch4-2.console.js` 已交付，等待用户浏览器验收。`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **派发 C-R1/R2 的已定口径**：筛选搜索/仓库链接/本地文件夹导入、元数据与兼容性预检、tag/branch → 完整 commit、版本/scope/配置判重；`git/trees?recursive=1` + raw 逐文件获取、条目过滤（`120000` 拒绝、`160000`/非 blob 跳过）、并发 8、真实文件进度、`ETag`/304 与 IndexedDB 复用、有限重试与检查点。零新增依赖，不评估 Function 代理；无法直连的新形态必须停下报备。
 4. **随后 C-B1/B2**：建立带 scope/覆盖率的结构工件、Worker/WASM 解析、统一能力状态适配层、免费结构地图/演示/源码/Agent/文件级影响；评估浏览器调用图，未过门禁仅文件级；四个预置仓库行为不得回退。C-B1 派发必须带上 grammar 逐文件分派、Worker 同源路径与异常回传、复用 Worker、内存指标替换、`errors`/`missing` 落库、50,000 行真实规模待测等口径。
 5. **C-B 工件稳定后 C-G1/G2**：BYOK 生成语义卡、结构化机制演示、学习路径与挑战；支持整仓库/模块/当前模块单功能、独立模型/预算/取消/usage、缓存隔离、候选校验后原子替换、失败保留旧工件、功能级解锁与检查点。

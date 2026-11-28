@@ -1968,3 +1968,11 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **保持不变**：未新增 issue code；保留 1R 六类主路径、同模块 flow 自环、输入不变与确定性；未改 schema/SCHEMA_VERSION、pack、call-graph、functions、`.env`、依赖、构建配置、provider/UI/存储/IndexedDB/平台。
 
 **验证状态**：CN 未运行编译/测试/浏览器/provider/QCA/平台；尚未用户验收。下一步交付完整 `V0.5C-batch4-2` 脚本，由用户在浏览器执行。provider/缓存/六态/检查点/原子发布/第二批 5/C2+ 仍未派发。
+
+## 140. V0.5C · C-G1/G2-1RR 验收脚本交付（2026-11-28，Qoder CN）
+
+**交付物**：新增 `scripts/verify/v05c-batch4-2.console.js`，在现有页面 Console 动态导入候选门禁与 `buildScene`，对 zustand/httpie/fastify/preact 四仓执行验收。
+
+**覆盖范围**：四仓 ready、确定性、输入不变；provenance 与版本负例；候选步骤重排 metrics；幽灵模块/边、flow 方向、跨模块 expand；invoke/stateDelta/branch 源码语义；动作面板配对与孤儿行；out/in flow、invoke、stateDelta、branch、expand 累计上限；narration events/expand 删除；payloadLabel、focus 邻居顺序/重复边、机制证据 where、面板顺序规范化；坏 evidenceOnly 路径。
+
+**执行状态**：CN 未运行该脚本、编译、测试或浏览器；等待用户执行并回传 `__V05C_BATCH4_2__` 汇总与截图。脚本失败不等于产品失败，须先区分脚本 fatal/空结果与真实断言失败。
