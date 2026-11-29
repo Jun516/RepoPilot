@@ -2,13 +2,20 @@ import { useMemo, useState } from 'react'
 import { citationLabel, useApp } from '../../store'
 import { getExamples } from '../../data/exampleConversations'
 import { openCitation, toAskCitations } from '../../lib/askCitations'
-import { recommendedQuestions } from '../../lib/ask/recommended'
+import { recommendedQuestions, type RecommendedQuestion } from '../../lib/ask/recommended'
+import { matchExampleTurn, type ExampleTurnMatch } from '../../lib/ask/exampleMatch'
 import { getConfigSnapshot, isConfigReady } from '../../lib/agent/session'
 import { AskEvidenceRail, AskPaneTabs, AskQuickChips, RecommendedPane, type RailEvidence } from './AskRail'
 
 // 示例模式（V0.3A B3，默认）：无 Key、零联网，展示 curated-example 预置问答。
 // 引用展示前逐条 checkCitation，点击走既有源码跳转；不冒充 QCA 或实时 Agent。
-// V1.0 UI-2：三栏（示例列表 / 对话 / 证据轨道），「推荐提问」标签带入 BYOK 真实取证。
+// V1.0 UI-3：示例模式里点推荐提问不再切到 BYOK —— 先在 curated 示例中匹配真实答案并接成连续对话，
+// 匹配不到就明说，并把「切到 BYOK」留成用户自己按的按钮（不自动切模式、不自动发请求）。
+
+interface FollowUp {
+  question: string
+  match: ExampleTurnMatch | null
+}
 
 export function ExampleMode() {
   const repoId = useApp((s) => s.repoId)
@@ -18,7 +25,9 @@ export function ExampleMode() {
   const examples = getExamples(repoId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pane, setPane] = useState<'session' | 'reco'>('session')
+  const [followUps, setFollowUps] = useState<FollowUp[]>([])
   const active = examples.find((c) => c.id === selectedId) ?? examples[0]
+  const askQuestion = useApp((s) => s.askQuestion)
 
   const byokReady = isConfigReady(getConfigSnapshot())
   const questions = useMemo(
@@ -26,22 +35,31 @@ export function ExampleMode() {
     [pack, repository, selectedModuleId],
   )
 
+  const askInExample = (q: RecommendedQuestion) => {
+    setFollowUps((prev) => [...prev, { question: q.text, match: matchExampleTurn(q.text, examples) }])
+    setPane('session')
+  }
+
   const railItems = useMemo<RailEvidence[]>(() => {
-    if (!active) return []
     const rows: RailEvidence[] = []
-    active.turns.forEach((turn, ti) => {
-      toAskCitations(turn.citations, `rail:example:${active.id}:${ti}`).forEach((c, ci) => {
+    const push = (raw: unknown, where: string, origin: string) => {
+      toAskCitations(raw, where).forEach((c) => {
         rows.push({
           id: `E${String(rows.length + 1).padStart(2, '0')}`,
           cite: c.cite,
-          origin: `第 ${ti + 1} 轮回答`,
+          origin,
           ok: c.issues.length === 0,
           issueText: c.issues.join('；'),
         })
       })
+    }
+    if (active) active.turns.forEach((turn, ti) => push(turn.citations, `rail:example:${active.id}:${ti}`, `第 ${ti + 1} 轮回答`))
+    followUps.forEach((f, fi) => {
+      if (!f.match) return
+      push(f.match.citations, `rail:reco:${f.match.exampleId}:${f.match.turnIndex}`, `推荐提问第 ${fi + 1} 轮`)
     })
     return rows
-  }, [active])
+  }, [active, followUps])
 
   if (!pack) {
     return (
@@ -69,7 +87,10 @@ export function ExampleMode() {
                   type="button"
                   data-example-id={c.id}
                   className={`ask-session-item${active?.id === c.id ? ' active' : ''}`}
-                  onClick={() => setSelectedId(c.id)}
+                  onClick={() => {
+                    setSelectedId(c.id)
+                    setFollowUps([])
+                  }}
                 >
                   <span className="ask-session-title">{c.title}</span>
                 </button>
@@ -80,9 +101,10 @@ export function ExampleMode() {
         ) : (
           <RecommendedPane
             questions={questions}
-            mode="byok"
+            mode="example"
             ready={byokReady}
-            hint={byokReady ? '点击后切到 BYOK 并直接发起真实取证请求。' : '未配置 Key：点击后只会在 BYOK 输入框里填好问题。'}
+            onAsk={askInExample}
+            hint="点击后在当前示例对话里接着回答：命中预置示例就用它的真实答案与引用，未命中会如实说明。"
           />
         )}
       </aside>
@@ -136,11 +158,67 @@ export function ExampleMode() {
               </div>
             )
           })}
+          {followUps.map((f, fi) => {
+            const citations = f.match
+              ? toAskCitations(f.match.citations, `reco:${f.match.exampleId}:${f.match.turnIndex}`)
+              : []
+            return (
+              <div key={`reco-${fi}`} className="ask-example-turn ask-reco-turn">
+                <div className="ask-msg user" data-status="done">
+                  <div className="ask-msg-role">你</div>
+                  <div className="ask-msg-text">{f.question}</div>
+                </div>
+                <div className="ask-msg assistant" data-status="done">
+                  <div className="ask-msg-role">助手</div>
+                  {f.match ? (
+                    <>
+                      <div className="ask-msg-text">{f.match.answer}</div>
+                      <p className="ask-reco-source">
+                        来自预置示例《{f.match.exampleTitle}》第 {f.match.turnIndex + 1} 轮 · curated-example，未调用任何模型。
+                      </p>
+                      {citations.length > 0 && (
+                        <div className="ask-citations">
+                          {citations.map((c, i) =>
+                            c.issues.length === 0 ? (
+                              <button
+                                key={i}
+                                type="button"
+                                className="cite-chip"
+                                title={`已验证引用 · 点击定位源码\n${c.cite.anchor ?? ''}`}
+                                onClick={() => openCitation(c.cite, `reco:${f.match?.exampleId}:${f.match?.turnIndex}#${i}`)}
+                              >
+                                <span className="cite-path">{citationLabel(c.cite)}</span>
+                              </button>
+                            ) : (
+                              <p key={i} className="ask-cite-degraded">{c.issues.join('；')}</p>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="ask-msg-text">
+                        这条问题在 {repoId} 的 {examples.length} 条预置示例里没有对应答案，示例答案必须来自已写好的 curated 问答，我不编造。
+                        要按真实源码取证回答，需要 BYOK 直连你自己的服务商。
+                      </div>
+                      <div className="ask-reco-actions">
+                        <button type="button" className="btn btn-sm ask-reco-byok-btn" onClick={() => askQuestion(f.question, { mode: 'byok' })}>
+                          填到 BYOK 输入框
+                        </button>
+                        <span className="ask-reco-actions-note">只填问题，不自动发送；Key 仅存页面内存。</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )
+          })}
           {active && (
             <div className="ask-example-foot">
-              <AskQuickChips questions={questions} mode="byok" ready={byokReady} />
+              <AskQuickChips questions={questions} mode="example" ready={byokReady} onAsk={askInExample} />
               <p className="ask-example-note">
-                示例为静态预置问答；想继续追问，切到上方「推荐提问」或「BYOK Agent」标签，由你的服务商真实取证回答。
+                示例为静态预置问答；上方「推荐提问」会接着在当前对话里给出对应的示例答案，需要真实取证时再切到「BYOK Agent」。
               </p>
             </div>
           )}

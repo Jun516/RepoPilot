@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getModuleProgress, getPendingMistakeIds, recommendNextModule, summarizeMastery } from '@repopilot/mastery'
 import { useApp } from '../store'
 import { ARCHIVE_VERSION } from '../lib/learning/profileStore'
@@ -44,6 +44,23 @@ const STRUCTURAL_PATH_STEPS: { label: string; hint: string; view: 'map' | 'demo'
   { label: '问只读取证 Agent', hint: 'BYOK 仅基于当前结构工件回答', view: 'ask' },
 ]
 
+const REPO_BLURB: Record<string, string> = {
+  zustand: '轻量、基于 hooks 的状态管理库（React / 原生均可）',
+  httpie: '现代化的命令行 HTTP 客户端',
+  fastify: '高性能、低开销的 Node.js Web 框架',
+  preact: '体积小、性能优的 React 替代方案',
+}
+
+interface PackStats {
+  modules: number
+  challenges: number
+  steps: number
+  files: number
+  symbols: number
+  edges: number
+  commit: string
+}
+
 export function HomeView() {
   const repos = useApp((s) => s.repos)
   const repoId = useApp((s) => s.repoId)
@@ -87,6 +104,35 @@ export function HomeView() {
   const semanticModules = pack?.modules ?? repository?.modules ?? []
   const hasSemantic = semanticModules.length > 0
   const pathSteps = pack ? PATH_STEPS : hasSemantic ? IMPORTED_SEMANTIC_PATH_STEPS : STRUCTURAL_PATH_STEPS
+
+  // 预置仓库的 pack 是静态工件，直接并行读四份，让四张卡都显示真实计数而不是等用户切换仓库。
+  const [presetStats, setPresetStats] = useState<Record<string, PackStats>>({})
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const rows = await Promise.all(repos.map(async (r) => {
+        try {
+          const res = await fetch(`/data/${r.id}/pack.json`)
+          if (!res.ok) return null
+          const p = await res.json()
+          const stats: PackStats = {
+            modules: p.modules?.length ?? 0,
+            challenges: p.challenges?.length ?? 0,
+            steps: p.learningPath?.steps?.length ?? 0,
+            files: p.files?.length ?? 0,
+            symbols: p.symbols?.length ?? 0,
+            edges: p.graph?.edges?.length ?? 0,
+            commit: p.repo?.commit ?? '',
+          }
+          return [r.id, stats] as const
+        } catch {
+          return null
+        }
+      }))
+      if (!cancelled) setPresetStats(Object.fromEntries(rows.filter((row): row is readonly [string, PackStats] => row !== null)))
+    })()
+    return () => { cancelled = true }
+  }, [repos])
 
   const pathModuleIds = useMemo(() => {
     const ids = pack?.learningPath?.steps.map((s) => s.moduleId)
@@ -235,13 +281,14 @@ export function HomeView() {
           ) : (
             <div className="home-repo-grid">
               {repos.map((repo) => {
-                const stats = repo.id === repoId ? currentStats : null
+                const stats = repo.id === repoId ? currentStats : presetStats[repo.id] ?? null
                 return (
                   <article key={repo.id} className={`home-repo-card${repo.id === repoId ? ' current' : ''}`}>
                     <div className="home-repo-card-head">
                       <h3>{repo.github}</h3>
                       <span className="home-repo-tag mono">{repo.tag}</span>
                     </div>
+                    {REPO_BLURB[repo.id] && <p className="home-repo-blurb">{REPO_BLURB[repo.id]}</p>}
                     <span className={`home-semantic ${repo.semantic === 'qca' ? 'qca' : 'fixture'}`}>
                       {SEMANTIC_LABEL[repo.semantic] ?? repo.semantic}
                     </span>
@@ -254,7 +301,7 @@ export function HomeView() {
                       <div><dt>关系边</dt><dd>{stats ? stats.edges : '—'}</dd></div>
                     </dl>
                     <p className="home-repo-commit mono">
-                      {stats ? `commit ${stats.commit.slice(0, 7)}` : '切换后查看结构统计'}
+                      {stats?.commit ? `commit ${stats.commit.slice(0, 7)}` : '工件统计读取中'}
                     </p>
                     <button className="btn home-enter" type="button" onClick={() => enterRepo(repo.id)}>
                       进入学习 <ArrowRightIcon />
@@ -310,7 +357,7 @@ export function HomeView() {
         </section>
 
         <p className="home-guidance">
-          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。QCA 为可选平台路径，默认关闭。当前仓库统计来自已加载的真实工件，其他仓库切换后查看；不含访问量、耗时、命中率等运行时量。
+          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。四张精选卡的统计直接读自各自的真实工件 `data/<repo>/pack.json`，导入仓库以本机结构工件为准；不含访问量、耗时、命中率等运行时量。
         </p>
         </div>
 

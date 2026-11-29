@@ -2813,3 +2813,23 @@ DemoView 将选定的场景与来源一起交给 DemoEngine 和 DemoPanel。预�
 `styles.css` 末尾追加 UI-2 段：三栏与 sticky 全在 `@media (min-width: 1100px)` 内（`.ask-view-3col` 214/1fr/266、`.challenges-workbench` 264/1fr/292，`.challenges-inner` 显式 `max-width:none`）；两条侧轨 `<1100px` 隐藏，窄屏由 `.ask-quick` 承接；`@media (max-width: 640px)` 让 `.ask-sessions` 换行承载标签、`.source-toolbar` 允许换行。`.tab` 仍 6 个、六大视图文案与 `scripts/verify/` 依赖的选择器均未改名，`packages/schema`/`SCHEMA_VERSION` 未动，零新增依赖，`package-lock.json` 的既有排序抖动未纳入提交。
 
 执行方未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；唯一执行的核算是上述只读 JSON 比对脚本与 `grep` 范围检查；验收待用户（typecheck → web 构建 → `npm run verify` → 1440×900 与 390×844 走查 → 真实 BYOK 点推荐提问验证据轨道）。C-M 与 UI-1 仍待验收。
+
+## 204. V1.0 UI-3 · 示例模式推荐提问本地接话、问答页去 QCA 入口、首页四仓真实统计（2026-11-29，用户实测反馈后 CN 直接实现，验收待用户）
+
+用户按 5 张当前实现截图反馈三项问题：示例模式点「推荐提问」直接跳到 BYOK 要填 API Key；问答页的 QCA 界面应删；首页四张仓库卡只有 zustand 有数字、其余空着。本轮只修这三件事，视觉对齐另立 UI-4。
+
+`web/src/lib/ask/exampleMatch.ts`（新，69 行）提供确定性匹配器 `matchExampleTurn(text, examples)`：`signals()` 从问句提取路径（权重 6）、路径 basename（5）、代码标识符（4）、中文二元组（1），对每条示例 turn 的「问题 + 答案 + 引用路径」拼成的 haystack 累计命中权重，取最高分且 `score >= MIN_SCORE(7)` 才返回 `{exampleId, exampleTitle, turnIndex, question, answer, citations, score}`，否则 `null`。不用相似度或同义词表——那会让「看起来像」的问题拿到不相干答案，等于伪造取证。为避免 TS 在 `forEach` 闭包内把 `best` 收窄成 `never`，改用 `for…of` + 下标循环与 `let best: ExampleTurnMatch | undefined`。
+
+`web/src/components/ask/AskRail.tsx`：`RecommendedPane` 与 `AskQuickChips` 新增可选 `onAsk?: (q) => void`，`fire()` 优先走它、否则维持原 `askQuestion(q.text, { mode, auto: mode === 'byok' && ready })`。BYOK 侧行为逐字不变，改动只是把「点了之后发生什么」的所有权交回所在模式。
+
+`web/src/components/ask/ExampleMode.tsx`：本地追问状态 `followUps: {question, match}[]` 取代原来的跨视图种子。`askInExample()` 追加一条 `{question, match: matchExampleTurn(...)}` 并把侧栏切回 `session`；新增 `.ask-example-turn.ask-reco-turn` 渲染块——命中就出「你」问句气泡 + 「助手」答案气泡 + 来源行「来自预置示例《…》第 N 轮 · curated-example，未调用任何模型」+ 与主对话同款的 `cite-chip`（逐条 `toAskCitations` 校验，不合格降级）；未命中则如实说明该仓库 N 条预置示例里没有对应答案，并把「填到 BYOK 输入框」留成用户手点的按钮（`auto` 不为真）。`railItems` 改由 `push()` 统一收集当前示例各轮与命中追问的引用，来源标注「第 N 轮回答 / 推荐提问第 N 轮」。点左侧示例会话会清空追问。
+
+`web/src/components/AskView.tsx`：删除问答页 QCA 入口——`AskMode` 收窄为 `'example' | 'byok'`，`MODES` 只剩两项，`MODE_HINT` 去掉 `qca`，渲染去掉 `MODES.filter(({ id }) => pack || id !== 'qca')` 与 `{mode === 'qca' && conversation}`，并移除只在 QCA 下触发的 `useEffect(() => { if (!ASK_MOCK && mode === 'qca') void realLoadSessions(repoId) }, …)` 及其依赖的组件级 `repoId`。徽标三元收成无条件 mock 徽标（保持 `ask-check` 断言的「mock · 非真实模型」文案）。F4 真实传输段（`realLoadSessions` 等）按「保留历史技术资产」原样留着、当前不可达，段头注明恢复须重新批准；`packages/schema`、`functions/` 的 QCA 路由与工件来源标注（「QCA 生成 · 已校验」）完全未动。
+
+`web/src/store.ts`：`AskViewMode` 同步收窄为 `'example' | 'byok'`——否则 `setMode(askSeed.mode)` 会因 `'qca'` 不能赋给收窄后的 `AskMode` 而编译失败。
+
+`web/src/components/HomeView.tsx`：`presetStats` 在挂载时按 `repos` 并行 `fetch('/data/<id>/pack.json')`，为四张预置卡各取 `{modules, challenges, steps, files, symbols, edges, commit}`（带 `cancelled` 守卫，失败该卡留空）；`stats = repo.id === repoId ? currentStats : presetStats[repo.id] ?? null`，commit 行无数据时显示「工件统计读取中」。补 `REPO_BLURB` 四句官方一句话定位（无运行时断言），脚注去掉「其他仓库切换后查看」与 QCA 提示，改为说明四张卡的统计直接读自各自真实工件、不含访问量/耗时/命中率。
+
+`styles.css` 末尾追加 UI-3 段（追问轮次的 assistant 左边框、`.ask-reco-source`、`.ask-reco-actions/-note`、`.ask-reco-byok-btn`、`.home-repo-blurb`），只用既有 `--ink-2/--ink-3/--violet/--line/--surface` Token 与 `--radius-sm`，不改任何既有选择器、不新增依赖。
+
+执行方未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；唯一执行的核对是 `grep` 范围检查（`scripts/verify` 无 QCA 模式按钮断言；`.ask-mock-badge` 的 mock 文案仍由 AskView 分支提供）与静态阅读；验收待用户（typecheck → web 构建 → `npm run verify` 重点 `ask-check`/`qca-check`/`switch-matrix`/`mobile-overflow-check` → 示例模式点推荐提问看接话气泡与证据轨道 → 首页四卡不切仓库即有计数）。C-M、UI-1、UI-2 仍待验收；UI-4 视觉对齐按用户重贴的 5 张参考图另批进行。

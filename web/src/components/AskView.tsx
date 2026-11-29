@@ -1,7 +1,7 @@
-// L10/L11 问答面板 + F4 真实模式 + V0.3A B3 三模式。
+// L10/L11 问答面板 + F4 真实模式 + V0.3A B3 模式切换。
 // 构建期开关 VITE_ASK_MOCK=1 → 本地 mock SSE（12 帧固定脚本，契约冻结，ask-check 用）；
-// 默认构建 = 三模式：示例（默认，curated）/ BYOK Agent（主真实路径）/ QCA（可选，默认关闭）。
-// QCA 路径保留 F4：同源 /functions/v1/app/api（官方 chat handler + 自有 conversations 路由）。
+// 默认构建 = 两模式：示例（默认，curated）/ BYOK Agent（主真实路径）。
+// V1.0 UI-3（2026-11-29 用户指令）：问答页不再提供 QCA 入口；`functions/` 侧 QCA 路由与工件来源标注（「QCA 生成 · 已校验」）保持不变。
 // 会话/消息状态局部于本文件模块作用域：不进全局 store；真实模式会话 id = 服务端 conversation uuid。
 // 真实模式快照为替换语义（DB 终稿 + 草稿 overlay），重连不重复文本；引用在终态后经详情路由取回。
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
@@ -11,18 +11,16 @@ import { validateCitation } from '../lib/askCitations'
 import { ExampleMode } from './ask/ExampleMode'
 import { ByokMode } from './ask/ByokMode'
 
-export type AskMode = 'example' | 'byok' | 'qca'
+export type AskMode = 'example' | 'byok'
 
 const MODES: { id: AskMode; label: string }[] = [
   { id: 'example', label: '示例' },
   { id: 'byok', label: 'BYOK Agent' },
-  { id: 'qca', label: 'QCA（可选）' },
 ]
 
 const MODE_HINT: Record<AskMode, string> = {
   example: '示例对话：来自真实工件的预置问答，非实时模型，无需 Key。',
   byok: 'BYOK Agent：浏览器直连你填写的服务商，工具只读取证，Key 仅存页面内存。',
-  qca: 'QCA（可选，默认关闭）：需站点 Function 部署并登录；BYOK 失败不会自动切到此模式。',
 }
 
 export type AskMessageStatus = 'streaming' | 'done' | 'interrupted' | 'error'
@@ -153,6 +151,7 @@ function startMockStream(sessionId: string, messageId: string, prompt: string) {
 }
 
 // ---------- 真实传输（同源 Function；快照替换语义，重连不重发） ----------
+// UI-3 起问答页不再有 QCA 入口，本段只在 VITE_ASK_MOCK 未开启且未来重新批准恢复入口时才会执行；F4 资产按实保留，未删除。
 
 const REAL_ERROR_TEXT: Record<string, string> = {
   login_required: '请先登录 Qoder 账户，再使用真实问答。',
@@ -445,7 +444,6 @@ function openCitation(sessionId: string, messageId: string, index: number) {
 
 export function AskView() {
   const snap = useSyncExternalStore(subscribe, getSnapshot)
-  const repoId = useApp((s) => s.repoId)
   const repository = useApp((s) => s.repository)
   const pack = useApp((s) => s.pack)
   const askSeed = useApp((s) => s.askSeed)
@@ -463,10 +461,6 @@ export function AskView() {
     if (!askSeed) return
     setMode(pack ? askSeed.mode : 'byok')
   }, [askSeed, pack])
-
-  useEffect(() => {
-    if (!ASK_MOCK && mode === 'qca') void realLoadSessions(repoId)
-  }, [repoId, mode])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -510,15 +504,9 @@ export function AskView() {
       <section className="ask-main">
         <header className="ask-header">
           <h2>仓库问答</h2>
-          {ASK_MOCK ? (
-            <span className="ask-mock-badge" title="本地固定脚本流式回复，不调用任何真实模型，也不检索源码。">
-              mock · 非真实模型
-            </span>
-          ) : (
-            <span className="ask-mock-badge" title="可选路径：由站点 Function 调用真实 QCA，默认关闭，引用经服务端证据校验。">
-              真实 QCA · 可选
-            </span>
-          )}
+          <span className="ask-mock-badge" title="本地固定脚本流式回复，不调用任何真实模型，也不检索源码。">
+            mock · 非真实模型
+          </span>
         </header>
 
         <div className="ask-messages" ref={scrollRef}>
@@ -606,7 +594,7 @@ export function AskView() {
   return (
     <div className="ask-shell">
       <div className="ask-modebar" role="tablist" aria-label="问答模式">
-        {MODES.filter(({ id }) => pack || id !== 'qca').map(({ id, label }) => (
+        {MODES.map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -623,7 +611,6 @@ export function AskView() {
       <p className="ask-mode-hint">{MODE_HINT[mode]}</p>
       {mode === 'example' && <ExampleMode />}
       {mode === 'byok' && <ByokMode />}
-      {mode === 'qca' && conversation}
     </div>
   )
 }

@@ -25,13 +25,19 @@ export function RecommendedPane({
   mode,
   ready,
   hint,
+  onAsk,
 }: {
   questions: RecommendedQuestion[]
   mode: 'example' | 'byok'
   ready: boolean
   hint: string
+  onAsk?: (q: RecommendedQuestion) => void
 }) {
   const askQuestion = useApp((s) => s.askQuestion)
+  const fire = (q: RecommendedQuestion) => {
+    if (onAsk) onAsk(q)
+    else askQuestion(q.text, { mode, auto: mode === 'byok' && ready })
+  }
   return (
     <div className="ask-reco-list">
       {questions.map((q) => (
@@ -40,7 +46,7 @@ export function RecommendedPane({
           type="button"
           className="ask-reco-item"
           title={`依据：${q.basis}`}
-          onClick={() => askQuestion(q.text, { mode, auto: mode === 'byok' && ready })}
+          onClick={() => fire(q)}
         >
           <span className="ask-reco-text">{q.text}</span>
           <span className="ask-reco-basis">{q.basis}</span>
@@ -51,13 +57,17 @@ export function RecommendedPane({
   )
 }
 
-export function AskQuickChips({ questions, mode, ready }: { questions: RecommendedQuestion[]; mode: 'example' | 'byok'; ready: boolean }) {
+export function AskQuickChips({ questions, mode, ready, onAsk }: { questions: RecommendedQuestion[]; mode: 'example' | 'byok'; ready: boolean; onAsk?: (q: RecommendedQuestion) => void }) {
   const askQuestion = useApp((s) => s.askQuestion)
   if (questions.length === 0) return null
+  const fire = (q: RecommendedQuestion) => {
+    if (onAsk) onAsk(q)
+    else askQuestion(q.text, { mode, auto: mode === 'byok' && ready })
+  }
   return (
     <div className="ask-quick" aria-label="推荐提问">
       {questions.slice(0, 3).map((q) => (
-        <button key={q.id} type="button" className="ask-quick-chip" title={q.text} onClick={() => askQuestion(q.text, { mode, auto: mode === 'byok' && ready })}>
+        <button key={q.id} type="button" className="ask-quick-chip" title={q.text} onClick={() => fire(q)}>
           <CompassIcon /> {q.text.length > 26 ? `${q.text.slice(0, 26)}…` : q.text}
         </button>
       ))}

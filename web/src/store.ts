@@ -28,7 +28,7 @@ import {
 
 export type View = 'home' | 'map' | 'demo' | 'source' | 'challenges' | 'ask' | 'generate'
 export type MapMode = 'free' | 'guided'
-export type AskViewMode = 'example' | 'byok' | 'qca'
+export type AskViewMode = 'example' | 'byok'
 
 // 跨视图提问种子：模块卡/推荐提问点击后带入问答页。auto=true 表示点击即发起（仅 BYOK 已配置时）。
 export interface AskSeed {

@@ -51,7 +51,7 @@
 
 ## 1. 此刻状态
 
-**V1.0-UI 两批已交付，待用户验收（2026-11-29，用户批准 CN 直接实现）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）= `19a3e27` + `788c320`（补提交漏加的 `web/src/store.ts` 提问种子通道）；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1 条）= `3546dda`。6 个 tab 文案与全部 verify 选择器/数量契约保持不变，零新增依赖，`packages/schema` 未动。**尚未有任何编译/测试/浏览器证据**——验收由用户跑 typecheck/build/`npm run verify`/浏览器，清单见 §8 的 UI-1 与 UI-2 条目；UI-2 遗留的范围裁定见 §10。
+**V1.0-UI 三批已交付，待用户验收（2026-11-29，用户批准 CN 直接实现）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）= `19a3e27` + `788c320`（补提交漏加的 `web/src/store.ts` 提问种子通道）；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1 条）= `3546dda`；**UI-3（用户实测反馈三项修复：示例模式推荐提问本地接话、问答页去 QCA 入口、首页四仓真实统计）= 本轮提交，见 §6/§8/PROGRESS §204**。6 个 tab 文案与全部 verify 选择器/数量契约保持不变，零新增依赖，`packages/schema` 未动。**尚未有任何编译/测试/浏览器证据**——验收由用户跑 typecheck/build/`npm run verify`/浏览器，清单见 §8 的 UI-1/UI-2/UI-3 条目；UI-2 遗留的范围裁定与 UI-4 视觉对齐批次计划见 §10。
 
 F4–F7 已实现，C-M 待验收。
 
@@ -526,6 +526,17 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V1.0 UI-3 · 示例模式推荐提问接话、问答页去 QCA 入口、首页四仓真实统计（2026-11-29，用户实测反馈后 CN 直接实现，PROGRESS §204）**：
+
+- `web/src/lib/ask/exampleMatch.ts`（新）：把推荐提问文案与当前仓库 curated 示例逐轮做信号比对（文件路径 6/5 > 标识符 4 > 中文二元组 1，`MIN_SCORE=7`），命中返回那一轮的 `{answer, citations}`，未命中返回 `null`。不猜语义、不用同义词表。
+- `web/src/components/ask/ExampleMode.tsx`：推荐提问/quick chips 改为**本地接话**——在当前示例对话后追加「你：问题」+「助手：命中的示例答案」，答案下标注「来自预置示例《X》第 N 轮 · curated-example」并渲染可点击 cite-chip；未命中时如实说明「{N} 条预置示例里没有对应答案」，只给一个需用户自己按的「填到 BYOK 输入框」按钮。切换示例会清空追问。证据轨道把追问命中的引用一并编号进 E 序列。
+- `web/src/components/ask/AskRail.tsx`：`RecommendedPane`/`AskQuickChips` 新增可选 `onAsk`，传入时由调用方自行处置（示例模式用），未传时保持原 `askQuestion(text,{mode,auto})` 行为（BYOK 用）。
+- `web/src/components/AskView.tsx`：删除问答页 QCA 入口——`MODES` 只剩示例/BYOK、`MODE_HINT` 去掉 qca、`AskMode` 收窄为 `'example' | 'byok'`、去掉 `{mode === 'qca' && conversation}` 与 `realLoadSessions` 触发 effect、去掉组件内已无用的 `repoId` 订阅；`conversation` 里的「真实 QCA · 可选」徽标 else 分支删除（`conversation` 只在 `ASK_MOCK` 下渲染）。F4 的真实传输代码按实保留并在段头注明当前不可达。
+- `web/src/store.ts`：`AskViewMode` 同步收窄为 `'example' | 'byok'`（否则 `setMode(askSeed.mode)` 会因联合类型不匹配编译失败）。
+- `web/src/components/HomeView.tsx`：新增 `presetStats` —— 挂载时并行 `fetch('/data/<id>/pack.json')` 四份静态工件，精选卡六项计数与 commit 直接来自各仓 pack（不再只有当前仓库有数、其余三张全「—」）；卡片加 `REPO_BLURB` 一行描述；commit 行占位改为「工件统计读取中」；底部脚注删掉「其他仓库切换后查看」与「QCA 为可选平台路径，默认关闭」，改述真实来源。
+- `web/src/styles.css`：末尾追加 UI-3 小段（`.ask-reco-turn`/`.ask-reco-source`/`.ask-reco-actions`/`.ask-reco-byok-btn`/`.home-repo-blurb`）。
+- 未动 `packages/schema`、`SCHEMA_VERSION`、依赖与 `scripts/verify/`；`.ask-mode-btn[data-mode]` 只剩 example/byok，`ask-check` 断言的 `data-mode="byok".active` 与 `.ask-mock-badge`（mock 分支）不受影响。
+
 **V1.0 UI-2 · 挑战/问答三栏、推荐提问扩充与示例问答补齐（2026-11-29，CN 直接实现，PROGRESS §203）**：
 
 - `web/src/lib/ask/recommended.ts`（新）：确定性推荐提问生成器。输入只有 `pack` / `repository` / `selectedModuleId` / `sourceTarget.path`，产出 ≤6 条 `{id,text,basis}`；`basis` 一律写真实来源（模块卡 ID、符号计数、文件级入度、Kosaraju 环、孤岛）。`pack` 与 `repository` 的模块/符号/步骤类型不同名同源，先各自 `map` 归一化为 `RecoModule/RecoSymbol/RecoStep` 再用，避免联合数组方法调用。
@@ -768,6 +779,12 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+- **示例模式点推荐提问不再切到 BYOK（2026-11-29 用户实测指令）**：先在 curated 示例里匹配真实答案并接成连续对话；未命中就如实说没有对应示例答案，把「切到 BYOK」留成用户自己按的按钮。理由：示例模式的契约是「无 Key、非实时模型」，自动跳去要 Key 等于把两条路径混在一起。
+- **`exampleMatch` 的命中门槛用权重而不是相似度**：路径信号 6/5、标识符 4、中文二元组 1，`MIN_SCORE=7` 要求至少一个路径/标识符级命中再加重叠。同义词表与向量相似度都会让「看起来像」的问题拿到不相干答案，那是伪造。
+- **QCA 只删 UI，不删 F4 传输**：`conversation` 组件同时服务 mock 契约（`ask-check` 依赖 12 帧固定脚本与 `.ask-mock-badge`），把 `!ASK_MOCK` 分支整段拆掉会碰到冻结的 mock 行为。故只摘掉入口，段头注明当前不可达；真要彻底退役 QCA 需用户单独批准一次清理。
+- **首页四仓统计走 `fetch('/data/<id>/pack.json')`，不改 `data/index.json`**：`index.json` 只有 id/github/tag/semantic，扩字段要动 pipeline 的清单生成与已提交工件；四份 pack 本来就是静态公开产物，直接并行读最快且零契约变更。
+- **`AskViewMode` 必须与 `AskMode` 同步收窄**：种子 effect 是 `setMode(askSeed.mode)`，只改 AskView 不改 store 会留下 `'qca'` 不能赋给 `'example' | 'byok'` 的编译错误。
+
 - **V1.0 UI-2 三栏用新类名族（`.ask-view-3col`/`.ask-rail`/`.ch-side-*`），不改造既有类**：`switch-matrix.mjs` 按 `.filter-pill` 计数筛选题卡、`open-challenge-check.mjs` 断言 `.progress-ring-label` 的 `0/N` 文本；挑战页右侧「按模块」「待复习」如果复用这两个类会直接改断言基线。新组件一律避开。
 - **UI-2 两条侧轨 `<1100px` 直接 `display:none`，宽屏信息改由 `.ask-quick` chips 承接**：390×844 的 `scrollWidth <= innerWidth+1` 与 `.ask-sessions` 在 `max-width:960px` 已变成横排行，若把推荐提问做成固定宽度第三栏必然溢出；chips 只在窄屏出现，宽屏隐藏，两种视口各留一条可达路径。
 - **推荐提问放 `web/src/lib/ask/recommended.ts` 纯函数，不放组件内**：输入只有 `pack`/`repository`/`moduleId`/`filePath`，这样模块卡、源码页、问答页三处能共用同一份口径，且便于后续静态核对（不依赖 React 渲染）。
@@ -932,6 +949,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0 UI-3（2026-11-29，PROGRESS §204）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。本轮静态核对只有两项：① `grep -rn "qca" scripts/verify/*.mjs` 命中仅 `generator.semantic === 'qca'`（demo 来源标注）与 `qca-check.mjs` 的 `.fixture-badge`「QCA 生成」+ `.progress-ring-label` `0/N`，**无任何脚本断言问答页存在 QCA 模式按钮**，故删入口不破坏 verify；② `AskView.tsx` 里 `.ask-mock-badge` 的「mock · 非真实模型」由 `ask-check` 断言，本轮把 badge 三元收成无条件渲染后该文案仍在（原 `qca` 分支本来不产出此文案）。`exampleMatch` 的权重与 `MIN_SCORE=7` 属静态推演，**未实测命中率**。验收待用户：① `npm run typecheck --workspace=@repopilot/web`（风险点：`AskViewMode` 收窄后所有 `askQuestion(..., { mode })` 调用方、`presetStats` 的 `Object.fromEntries` 类型、`realLoadSessions` 变为未引用）；② `npm run verify` 重点 `ask-check`（`.ask-mode-btn` 现只 2 个、`data-mode="byok"].active`、`.tab`===6 与 J6–J10）、`qca-check`（工件来源标签与 `0/N` 不受影响）、`switch-matrix`（`.filter-pill` 数）、`mobile-overflow-check`（首页四卡新增 blurb/统计行后 390×844 零横向溢出）；③ 浏览器行为：示例模式点「推荐提问」须出现「你」气泡 + 「助手」气泡（命中示例给答案与引用、未命中给诚实说明 + 手点「填到 BYOK 输入框」），证据轨道出现 `E01…` 且可跳源码；切换示例会话后追问清零；首页四张预置卡不切仓库即显示各自真实计数；问答页只剩「示例 / BYOK Agent」两个模式按钮。
 
 **V1.0 UI-2（2026-11-29，PROGRESS §203）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。本轮唯一执行的核对是用户批准的静态脚本（Node 读 JSON 比对，不编译、不启动服务）：四个预置仓库的 `exampleConversations.ts` 全量引用 vs `web/public/data/<repo>/pack.json` → `conversations 12 {"zustand":3,"httpie":3,"fastify":3,"preact":3} citations 29 failures 0`（判据：路径在 `files`、`repoVersion === pack.repo.commit`、`endLine <= file.lineCount`、`anchor` 逐字落在 `[startLine,endLine]` 行内）。契约侧只有 `grep` 静态核对：`scripts/verify` 无 `.ask-pane-*`/`.ask-reco-*`/`.ask-quick*`/`.ask-rail*`/`.ch-side-*`/`.ch-pending-*`/`.source-ask-btn` 断言，无「评委」文案断言，`.filter-pill`/`.progress-ring-label`/`.challenge-card` 计数不受新类名影响。验收待用户：① `npm run typecheck --workspace=@repopilot/web` 与 `build`（本轮新增 `AskRail.tsx`/`recommended.ts` 两个模块与 `store.ts` 补提交，编译风险集中在此）；② `npm run verify` 全量，重点 `ask-check`（`.ask-view`/`.ask-input-field`/`.ask-mock-badge` 含 mock+非真实模型/J6 `.tab`===6/J8 chip 数/J9 源码跳转/J10 跨仓降级）、`switch-matrix`（`.app-body > .view` 包裹数=1 与 `.filter-pill` 筛选卡数）、`open-challenge-check`（`.challenge-card`/`.open-challenge-card`/`.progress-ring-label` 0/N）、`map-redesign-check`、`mobile-overflow-check` 与 `layout-overlap-check`（390×844 零横向溢出）；③ 1440×900 肉眼核对问答/挑战三栏无遮挡、`<1100px` 两条轨隐藏后推荐提问仍可达；④ BYOK 真实仓库点推荐提问，确认答案带 file:line 引用且证据轨道逐条能跳源码；无 BYOK 时不得自动请求。
 
@@ -2083,6 +2102,11 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+- **UI-3 删掉 QCA 入口后，`AskView.tsx` 的 F4 真实传输段变成不可达**：`realLoadSessions`、`!ASK_MOCK` 分支与相关状态仍在文件里（约 150 行），只是没有任何 UI 路径能触发。按红线 6/「不删历史技术资产」保留，段头已注明；若用户确认彻底退役 QCA 问答，需单独一轮清理，别顺手删——`ask-check` 的 mock 契约与这段共用 `conversation` 组件。
+- **`exampleMatch` 对「为什么 X 排在 Y 之后」这类比较式问题容易只命中 1 个标识符而落到诚实回退**：`MIN_SCORE=7` 要求路径级或两个标识符级信号。这是有意取舍（宁可明说没有，不给不相干答案），但真实命中率要用户点击后才能判断，若过严再调权重。
+- **首页 `presetStats` 只在挂载时读一次四份 `pack.json`**：预置工件是静态产物所以够用；若将来 `pack.json` 改成构建期注入或加语义层，四张卡不会自动刷新，得挂到 `load()` 之后。
+- **`packages/repository` 的 `LearningRepositoryView.files` 与 `pack.files` 长度在预置仓库下一致**（HomeView 回退 `pack.files.length`），但导入仓库只有前者，跨来源统计口径要在 §10 视觉轮一并核对展示。
+
 - **UI-1 提交 `19a3e27` 漏 `git add web/src/store.ts`（本轮发现并补交）**：该 commit message 第一条即声称包含「`web/src/store.ts`：加 `askSeed`/`askQuestion`/`clearAskSeed`」，但 `git status` 显示文件仍在工作区未入库，所以 `19a3e27` 单独检出无法编译（`AskView.tsx`/`ModulePanel.tsx`/`SourceView.tsx` 引用的 `useApp((s) => s.askSeed)` 不在 store 类型里）。按仓库纪律不做 amend，本轮以独立补提交 `V1.0 UI-1 补提交 store 提问种子通道` 修正。教训：`git add` 后要用 `git show --stat` 核对清单与 message 是否一致，别只信自己写的条目。
 - **`ask-check.mjs` J5 的 `.ask-mock-badge` 断言只绑定 AskView 的 mock 分支**（文案须同时含「mock」与「非真实模型」）：ExampleMode/ByokMode 的徽标文本不受约束，UI-2 因此把示例徽标改成「示例对话 · curated-example」是安全的。若后续有人把断言范围扩到全部徽标，这两处会一起失败。
 - **`ChallengesView` 的容器宽度现由 `.challenges-workbench` 网格控制**：`@media (min-width:1100px)` 里显式把 `.challenges-inner` 的 `max-width` 设成 `none`，否则它自带的居中限宽会让三栏网格挤成两栏。同理 `.map-hud` 的 `.cycle-tools` 位于 HUD 卡片而非 `.tour-panel`，`map-redesign-check` 的 390px 面板几何断言不会被地图侧改动影响——这条在改 HUD 前值得再确认一次。
@@ -2173,7 +2197,9 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
-- **UI-1/UI-2 已交付，等用户验收（2026-11-29，PROGRESS §202/§203）**：两批代码 + `store.ts` 补提交全部入库，实现范围见 §6；验收清单见 §8 的 UI-2/§203 条目（typecheck → web 构建 → `npm run verify` 全量 → 1440×900 与 390×844 肉眼走查 → 真实 BYOK 点推荐提问验证据轨道）。**任一处失败请保留首条失败标签、控制台报错与截图**，按具体现象定点返修，不整批回退。
+- **UI-3 已交付，等用户验收（2026-11-29，PROGRESS §204）**：三项实测反馈修复全部入库（示例模式推荐提问本地接话 / 问答页去 QCA 入口 / 首页四仓真实统计）。验收清单见 §8 的 UI-3 条目：typecheck → web 构建 → `npm run verify`（重点 `ask-check`/`qca-check`/`switch-matrix`/`mobile-overflow-check`）→ 示例模式点推荐提问看气泡接话与证据轨道 → 首页四卡不切仓库即有计数。失败请保留首条失败标签、控制台报错与截图，定点返修。
+- **UI-4 视觉对齐批次（下一步，基准 = 用户 2026-11-29 重新贴出的 5 张参考图）**：按页做「每页顶部 hero 带 + 高密度卡片 + 底部步骤轨 + 证据列表 `E01` 卡 + 回答模式卡」的排版收敛，逐页提交（首页 → 学习地图 → 学习挑战 → 问答 → 动态演示）。**红线不变**：复刻排版与画风，不复刻参考图里的「开发者小林」人设、`3,200+/10,000+/95%` 假指标、第 7 个「修改影响预测」tab 与「给评委的精简演示路径」文案；问答页参考图里的 QCA 卡已被用户新指令（去 QCA 入口）覆盖，不回填。所有 verify 选择器与文字/数量隐契约（6 个 tab、`.mode-btn` 两标签、`.panel-foot .btn-primary`「查看源码」、`.step-item`/`.demo-step`/`.challenge-card` 计数、`.tour-panel.bottom<=845`、390×844 零横向溢出、`.ask-mock-badge` mock 文案）在改版前逐条对照 `scripts/verify/`，改完仍由用户跑。
+- **UI-1/UI-2 交付仍待验收（2026-11-29，PROGRESS §202/§203）**：两批代码 + `store.ts` 补提交全部入库，实现范围见 §6；验收清单见 §8 的 UI-2/§203 条目（typecheck → web 构建 → `npm run verify` 全量 → 1440×900 与 390×844 肉眼走查 → 真实 BYOK 点推荐提问验证据轨道）。**任一处失败请保留首条失败标签、控制台报错与截图**，按具体现象定点返修，不整批回退。
 - UI-2 遗留的范围裁定（**未经用户批准不动**）：① 纯 `pack` 无 `repository` 时推荐提问缺 hub/环/孤岛三条，是否改用 `pack.depEdges` 现算文件级入度；② 右栏「可折叠模型设置」本轮未做（BYOK 设置入口仍在 `.ask-sessions` 的 `.ask-new-btn`），要否把面板移进右轨；③ 首页右栏 336px 与 1100–1280px 区间的密度取舍。
 - 用户验收 UI-1/UI-2 后再谈 V0.3B 公开发布（平台写操作逐项单独确认）。
 - C-M 全量验收仍挂起：typecheck/build/`npm run verify`/真实 BYOK 由用户执行。
@@ -2242,6 +2268,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
+- **V1.0 UI-3 已交付、待用户验收（2026-11-29，PROGRESS §204）**：三件事——① 示例模式的「推荐提问」必须在示例会话内本地接话（新增 `web/src/lib/ask/exampleMatch.ts`：路径 6/文件名 5/标识符 4/中文二元组 1，`MIN_SCORE=7`；命中即复用该 turn 的答案与引用并标「来自预置示例《…》第 N 轮 · curated-example」，未命中只如实说明 + 用户手点「填到 BYOK 输入框」），**永不自动切 BYOK、永不自动发请求**；② 问答页 UI 只剩「示例 / BYOK Agent」，`AskMode`/`AskViewMode` 同步收窄掉 `'qca'`，F4 真实传输代码保留为不可达资产；③ 首页四张预置卡各自并行 `fetch('/data/<id>/pack.json')` 显示真实统计，越界推断（访问量/耗时/命中率）禁写。**口径**：「QCA 路径保留但默认关闭」现细化为「QCA 仅作为 `functions/` 侧保留资产，问答页无入口」，工件来源标注与红线 6 不变。
 - **V1.0 UI-1/UI-2 已交付、待用户验收（2026-11-29）**：两批代码 + `store.ts` 补提交全部入库，状态口径是「实现已交付，待用户验收」，不得写成「通过」。UI 侧新增的类名族是 `AskRail.tsx`（`.ask-pane-tabs/.ask-reco-*/.ask-quick*/.ask-rail*/.ask-evidence-*`）、ChallengesView（`.challenges-workbench/.ch-side-*/.ch-pending-*`）、SourceView（`.source-ask-btn`）。
 - **UI-2 断点口径（改问答/挑战布局前必读）**：`@media (min-width:1100px)` 才出现三栏（`.ask-view-3col` 214/1fr/266、`.challenges-workbench` 264/1fr/292），两条侧轨在 `<1100px` 一律 `display:none`；窄屏改由 `.ask-quick` chips 承接同一批问题（`display:none` 基态 + `@media (max-width:1099px)` 显示）。`.challenges-inner` 在宽屏要显式 `max-width:none`，否则居中限宽会挤掉网格第三栏。390×844 的 `scrollWidth<=innerWidth+1` 全靠这套断点守住。
 - **新增 UI 类名不得复用被 verify 计数的类**：`.filter-pill`（`switch-matrix` 按它数题卡）、`.progress-ring-label`（`open-challenge-check` 断言 `0/N` 文本）、`.challenge-card`、`.step-item`/`.demo-step`/`.module-panel` 数量类断言。掌握度环用 `.ui-ring-label`，挑战侧栏按钮用 `.ch-side-item`，都是为此刻意改名。
