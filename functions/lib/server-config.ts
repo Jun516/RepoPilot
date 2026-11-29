@@ -1,7 +1,6 @@
-// 服务端可信配置。origin 必须逐字来自 sites.get_context.runtime.cloudAgents.apiOrigin；
-// 本轮禁平台调用，留空占位 —— P1 由 CN 会话读取后填入，未配置时 chat 稳定 503。
-// 禁止用 Sites 管理 origin（openapi.*）或文档示例顶替。
-export const CLOUD_AGENTS_ORIGIN = ''
+// 服务端可信配置。origin 逐字来自 sites.get_context.runtime.cloudAgents.apiOrigin；
+// 未配置时 chat 与语义生成稳定 503。
+export const CLOUD_AGENTS_ORIGIN = 'https://api.qoder.com.cn'
 
 // 稳定应用作用域：跨重部署不变，不从 Host/访客输入/冷启动随机值派生。
 export const APPLICATION_SCOPE = 'repopilot-v03'

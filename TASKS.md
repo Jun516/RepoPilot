@@ -1038,6 +1038,15 @@ Commit 顺序与标题：
 - **实现**：在 `web/src/lib/mapLayout.ts` 的 `repositorySemanticMapSource` 中，以已有知识卡模块 ID 为白名单过滤 `semanticGraph`，只保留两端节点都存在的真实语义边；不创建占位模块、不编造依赖，也不改语义工件和门禁。
 - **验收清单（全部由用户执行）**：① 重新导入原仓库并打开，不再白屏，顶部导航与地图正常显示；② 仅部分模块有知识卡时，地图只显示这些模块及其相互之间的真实边，不报错；③ 全部模块均无知识卡时正常回落结构地图；④ 切回预置仓库与已有完整语义仓库无回归。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
+#### V0.5C-G1R20 · QCA 陌生仓库单模块语义生成验证（2026-11-29 CN 直接实现，验收待用户）
+
+- **用户目标**：先开放 QCA 验证陌生仓库，再根据真实体验决定是否保留；不是用 QCA 替换 BYOK，也不代表已批准公开发布。
+- **验证范围**：仅已导入仓库的单个指定模块，仅「知识卡与学习路径」；固定模型 `qfmodel`。BYOK 仍为默认，BYOK 失败不得自动回退 QCA，QCA 也不得扩展为整仓库、机制演示或挑战生成。
+- **服务端**：新增认证同源路由 `POST /functions/v1/app/api/semantic/generate`，接收浏览器按既有 planner 生成的 prompt/feature/kind；Function 使用平台托管 `QODER_PAT` 调用 QCA，不接收、不保存、不打印 BYOK Key，不向 QCA 暴露工具，不写数据库。Cloud Agent/Environment 按配置指纹查找后懒创建；SSE 仅在明确终态且非空输出时返回候选，记录真实会话 ID 与可空 credits。
+- **客户端**：生成页新增默认 BYOK / 实验 QCA 选择；QCA 强制单模块与知识卡，展示发送范围、站点 credits 警告及独立确认。候选仍通过同一套浏览器门禁后才发布；QCA 缓存身份与 BYOK 隔离，usage 缺失显示「未知」而非 0。
+- **来源与契约**：`packages/repository` 的 `SemanticProvenance.kind` 由 `byok` 扩为 `byok | qca`，视图按每功能 provenance 显示 QCA 实验标签。此项仅对 R20 获批路径 supersede C-G1 旧表述「provenance 只能为 byok，不得写 qca」；冻结 `packages/schema`/`SCHEMA_VERSION` 不动，fixture 仍不得冒充 QCA。
+- **验收清单（全部由用户执行）**：① 用户完成 web 与 functions 构建，并明确批准私有站点 `prepare_site`/`publish_site` 后，选择陌生已导入仓库；② 生成页切换 QCA，仅可选择单个模块与知识卡/学习路径，BYOK Key 不参与 QCA 请求；③ 单模块生成显示 QCA 会话与真实/未知 credits，候选通过引用、符号、范围与路径门禁后显示 QCA 实验来源；④ QCA 与 BYOK 缓存不混用，切换模型/服务商/仓库版本不串结果；⑤ QCA 失败不自动改走 BYOK，BYOK 失败也不自动改走 QCA；⑥ 站点保持 private，不新增数据库表，Secret/PAT 不出现在聊天、日志、命令参数或提交中。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
+
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 
 - **目标**：支持整仓库、模块及单功能增量生成，基础结构就绪后立即学习；每个功能独立生成、校验和发布，AI 失败可局部恢复且不阻塞其他功能。

@@ -380,7 +380,8 @@ CallGraphEdge {
 
 - 站点已建、后端 ready、六表已 apply、F1–F4 已交付；当前未发布。
 - Function 部署目录仍为 `functions/dist/`，入口 `index.ts` + `Deno.serve`，`_qoder/` 由平台注入。
-- `CLOUD_AGENTS_ORIGIN` 仍为空；只有可选 QCA 模式准备启用时才由 CN 账户会话读取平台配置。
+- `CLOUD_AGENTS_ORIGIN` 已按 CN 站点运行时配置写为 `https://api.qoder.com.cn`；BYOK 直连不使用它，未部署的 QCA 路由稳定返回配置/服务不可用。
+- R20 新增认证同源语义实验路由 `POST /functions/v1/app/api/semantic/generate`：固定 `qfmodel`，Function 内部使用平台托管 `QODER_PAT`，不接收 BYOK Key、不暴露工具、不写数据库。仅允许单个已导入模块的 `knowledge-card`（cards/path）候选，与 BYOK 共用浏览器 prompt、门禁、原子发布和中文要求；QCA 缓存与 BYOK 隔离，缺失 usage 显示未知。BYOK 仍为默认，两者互不自动回退，QCA 不用于整仓库、机制演示或挑战。
 - BYOK 浏览器直连不需要 Function 路由，不需要平台 PAT。
 - 本机学习进度不需要新表；未来云同步必须另立 DB 契约并单独批准。
 - 平台写操作仍逐项确认；本地文档与代码开发不触发平台操作。

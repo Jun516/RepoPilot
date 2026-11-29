@@ -24,6 +24,7 @@ import {
   type GenerationBatchPlan,
   type GenerationConfig,
   type GenerationProgress,
+  type GenerationProvider,
   type GenerationResult,
   type GenerationScope,
   type GenerationStopReason,
@@ -33,7 +34,8 @@ import {
 export interface GenerateSemanticOptions {
   analysis: RepoAnalysisArtifact
   current: SemanticLayerArtifact | null
-  config: AgentConfig
+  config: AgentConfig | null
+  provider?: GenerationProvider
   model?: string
   features: SemanticFeature[]
   scope: GenerationScope
@@ -66,6 +68,8 @@ function aggregateUsage(current: GenerationUsage, next: GenerationUsage): Genera
     requests: current.requests + 1,
     durationMs: current.durationMs + next.durationMs,
     stopReason: current.stopReason,
+    providerCredits: next.providerCredits === null ? current.providerCredits : (current.providerCredits ?? 0) + next.providerCredits,
+    providerSessionId: next.providerSessionId ?? current.providerSessionId,
   }
 }
 
@@ -93,18 +97,22 @@ function requestedModules(artifact: SemanticLayerArtifact, scope: GenerationScop
 
 export async function generateSemanticLayer(options: GenerateSemanticOptions): Promise<GenerationResult> {
   const startedAt = Date.now()
-  const model = options.model?.trim() || options.config.model.trim()
-  const providerHost = generationProviderHost(options.config.baseUrl)
-  const generationConfig = { model, providerHost, budget: options.budget }
+  const provider = options.provider ?? 'byok'
+  if (provider === 'qca' && (options.scope.kind === 'repository' || options.features.some((feature) => feature !== 'knowledge-card'))) {
+    throw new Error('QCA 验证仅支持单个模块的知识卡与学习路径')
+  }
+  const model = provider === 'qca' ? 'qfmodel' : options.model?.trim() || options.config?.model.trim() || ''
+  const providerHost = provider === 'qca' ? 'qca' : generationProviderHost(options.config?.baseUrl ?? '')
+  const generationConfig = { model, providerHost, provider, budget: options.budget }
   const configHash = generationConfigHash(generationConfig)
   const provenance: SemanticProvenance = {
-    kind: 'byok', providerHost, model, generationConfigHash: configHash,
+    kind: provider, providerHost, model, generationConfigHash: configHash,
     promptVersion: 'v1', artifactVersion: '1', granularity: options.features[0] ?? 'knowledge-card',
     generatedAt: new Date().toISOString(),
   }
   const artifact = SemanticLayerArtifactSchema.parse(options.current && options.current.analysisHash === options.analysis.analysisHash
     ? structuredClone(options.current)
-    : emptySemanticArtifact(options.analysis, model, providerHost, configHash))
+    : emptySemanticArtifact(options.analysis, model, providerHost, configHash, provider))
   const previousArtifact = structuredClone(artifact)
   if (options.scope.kind !== 'repository') {
     const selectedModuleId = options.scope.moduleId
@@ -175,7 +183,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           ? Math.max(1, Math.min(options.budget.requestTimeoutMs, options.budget.totalTimeoutMs - (Date.now() - startedAt)))
           : options.budget.requestTimeoutMs
         : 0
-      response = await requestGenerationBatch({ ...options.config, model }, batch, signals.signal, requestTimeoutMs)
+      response = await requestGenerationBatch(options.config ? { ...options.config, model } : null, batch, signals.signal, requestTimeoutMs, provider)
       usage = aggregateUsage(usage, response.usage)
       if (signals.signal.aborted) { stopReason = 'cancelled'; return undefined }
       if (!response.error) return response

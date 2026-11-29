@@ -2621,3 +2621,21 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/mapLayout.ts`、`TASKS.md`（新增 `#### V0.5C-G1R19`）、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验：重新导入原仓库并打开不再白屏；部分模块有知识卡时只显示这些节点及相互真实边；全部无知识卡时回落结构地图；预置仓库与完整语义仓库无回归。若仍白屏，需回传浏览器 Console 首条异常栈继续定位，不能把静态修复当作用户现场验收。
+
+## 189. V0.5C · C-G1R20 开放 QCA 陌生仓库单模块语义生成验证（2026-11-29，Qoder CN）
+
+**用户目标**：BYOK 对陌生仓库的知识卡生成长期不稳定，用户要求先开放 QCA 做真实验证，再根据体验决定是否保留。因此本轮新增可移除实验入口，不改变 BYOK 默认路线，也不把 QCA 当作已验证的更稳定替代品。
+
+**范围**：仅已导入仓库的单个指定模块，仅知识卡与学习路径；固定模型 `qfmodel`。BYOK 与 QCA 互不自动回退，QCA 不扩展为整仓库、机制演示或挑战。平台部署保持 private，不修改数据库结构。
+
+**服务端实现**：新增 `functions/lib/semantic-generation.ts`，并在 `functions/app.ts` 增加认证同源 `POST /api/semantic/generate`。请求只含浏览器既有 planner 生成的 prompt、feature 与 kind；Function 校验大小和允许范围，按配置指纹查找后懒创建 Cloud Environment/Agent，创建会话、发送 `user.message` 并消费 SSE。仅明确 idle 终态且输出非空时返回候选；`requires_action`、失败、空输出与不完整流均返回稳定错误码。返回真实 session ID 与可空 credits，不把缺失用量记为 0。`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 按 CN 站点运行时事实写为 `https://api.qoder.com.cn`。QCA 仅由 Function 使用平台托管 `QODER_PAT`，不接收 BYOK Key，不暴露工具，不写数据库，不记录 prompt 或凭证。
+
+**浏览器实现**：`GenerationView.tsx` 新增默认 BYOK / 实验 QCA 选择；QCA 强制单模块与知识卡，展示源码/符号/依赖外发、站点 credits 警告和独立确认，不要求填写 BYOK Key，显示真实/未知 credits 与最近 QCA 会话。`provider.ts` 增加 QCA 请求、错误映射与取消；`orchestrator.ts`、`types.ts`、`gates.ts` 传递 provider、credits、会话 ID 与来源。候选仍通过同一套范围、符号、引用、学习路径门禁后才原子发布。
+
+**缓存与来源**：`generationConfigHash` 仅为 QCA 增加 provider 身份，BYOK 保持 R18 的模型/provider host 形状，两类缓存不混用。`packages/repository` 的 `SemanticProvenance.kind` 由 `byok` 扩为 `byok | qca`，适配器按每功能 provenance 显示来源；TopBar/HomeView 标注「QCA 语义层 · 已校验（实验）」。此项仅对 R20 获批路径 supersede C-G1 旧「不得写 qca」表述；冻结 `packages/schema`/`SCHEMA_VERSION` 未动，fixture 标注不改，也不得手写语义层冒充 QCA。
+
+**边界**：未新增数据库表、依赖或平台写操作；未读取 `pipeline/.env`，未触发真实 provider/QCA。`.RepoPilot.qoder.site` 为既有未跟踪站点描述文件，不纳入提交。README 暂不将实验入口写成永久产品承诺，待用户验证后决定去留。
+
+**变更文件**：`functions/app.ts`、`functions/lib/server-config.ts`、新文件 `functions/lib/semantic-generation.ts`、`web/src/lib/generation/{types,planner,provider,orchestrator,gates}.ts`、`web/src/components/{GenerationView,HomeView,TopBar}.tsx`、`packages/repository/src/{index,adapter}.ts`、`TASKS.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。用户先执行 web 与 functions 构建，再逐步明确批准同一 private 站点的 `prepare_site`/`publish_site`。部署后需验收单模块范围、中文候选门禁、QCA 来源、真实/未知 credits、缓存隔离、双向不回退以及 private/DB/Secret 边界。当前没有 QCA 稳定性或真实 credits 证据，C-G1 仍未验收。

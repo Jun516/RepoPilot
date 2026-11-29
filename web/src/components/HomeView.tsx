@@ -149,11 +149,11 @@ export function HomeView() {
         {repository && !pack && (
           <section className="home-current-import" aria-label="当前导入仓库">
             <div>
-              <span className={`home-semantic ${repository.provenance.semantic === 'byok' ? 'byok' : 'fixture'}`}>{repository.provenance.semantic === 'byok' ? 'BYOK 语义层 · 已校验' : '免费结构模式'}</span>
+              <span className={`home-semantic ${repository.provenance.semantic === 'byok' || repository.provenance.semantic === 'qca' ? 'byok' : 'fixture'}`}>{repository.provenance.semantic === 'byok' ? 'BYOK 语义层 · 已校验' : repository.provenance.semantic === 'qca' ? 'QCA 语义层 · 已校验（实验）' : '免费结构模式'}</span>
               <h2>{repository.repo.name}</h2>
               <p className="mono">{repository.repo.id} · {repository.repo.version.slice(0, 12)}</p>
               <p>{repository.scope.scopeRoot ? `局部分析：${repository.scope.scopeRoot}/；范围外依赖不生成虚假节点。` : '已分析预检纳入的源码与必要配置；不执行仓库代码。'}</p>
-              <button className="btn btn-primary" type="button" onClick={() => setView('generate')}>配置 BYOK 语义生成</button>
+              <button className="btn btn-primary" type="button" onClick={() => setView('generate')}>配置语义生成</button>
             </div>
             <dl className="home-stats">
               <div><dt>真实文件</dt><dd>{repository.files.length}</dd></div>

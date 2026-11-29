@@ -7,6 +7,7 @@ import { createChatService } from './lib/chat-service.ts'
 import { AppError, fail } from './lib/errors.ts'
 import { isUuid, type DbClient } from './lib/db.ts'
 import { getPublicPack, REPO_IDS, repoSummaries } from './lib/packs.ts'
+import { generateSemanticCandidate } from './lib/semantic-generation.ts'
 
 export interface SiteContext {
   request: Request
@@ -30,7 +31,7 @@ function json(value: unknown, status = 200): Response {
   return Response.json(value, { status, headers: { 'cache-control': 'no-store' } })
 }
 
-async function readJson(request: Request): Promise<Record<string, unknown>> {
+async function readJson(request: Request, maxBytes = 16_384): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.startsWith('application/json')) fail('invalid_input', 400)
   const reader = request.body?.getReader()
   if (!reader) fail('invalid_input', 400)
@@ -41,7 +42,7 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
       const { done, value } = await reader.read()
       if (done) break
       size += value.byteLength
-      if (size > 16_384) {
+      if (size > maxBytes) {
         await reader.cancel()
         fail('payload_too_large', 413)
       }
@@ -102,6 +103,11 @@ export function application(deps: AppDeps) {
 
     // 以下路由全部 requireUser；owner 只来自平台 SDK，忽略浏览器提交的任何 owner 字段。
     const user = deps.requireUser(ctx)
+
+    if (path === '/api/semantic/generate' && request.method === 'POST') {
+      const body = await readJson(request, 1_000_000)
+      return json(await generateSemanticCandidate(body, request.signal))
+    }
 
     if (path === '/api/conversations' && request.method === 'GET') {
       const repoId = url.searchParams.get('repo') ?? undefined

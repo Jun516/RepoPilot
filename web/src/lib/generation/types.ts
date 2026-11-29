@@ -4,6 +4,7 @@ import type { SemanticFeature, SemanticLayerArtifact, SemanticUsage } from '@rep
 import type { DepEdge, GraphEdge, ModuleCard, RepoSymbol } from '@schema'
 
 export type { SemanticFeature }
+export type GenerationProvider = 'byok' | 'qca'
 
 export interface DemoGateSource {
   repo: { commit: string }
@@ -95,6 +96,7 @@ export interface GenerationBudget {
 export interface GenerationConfig {
   model?: string
   providerHost?: string
+  provider?: GenerationProvider
   budget: GenerationBudget
 }
 
@@ -124,6 +126,8 @@ export interface GenerationUsage extends SemanticUsage {
   requests: number
   durationMs: number
   stopReason: GenerationStopReason | null
+  providerCredits: number | null
+  providerSessionId?: string
 }
 
 export interface GenerationBatchPlan {
@@ -171,4 +175,5 @@ export const EMPTY_GENERATION_USAGE: GenerationUsage = {
   requests: 0,
   durationMs: 0,
   stopReason: null,
+  providerCredits: null,
 }

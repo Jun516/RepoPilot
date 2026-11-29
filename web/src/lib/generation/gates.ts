@@ -363,10 +363,10 @@ export function semanticDemoSource(
   }
 }
 
-export function emptySemanticArtifact(analysis: RepoAnalysisArtifact, model: string, providerHost: string, configHash: string): SemanticLayerArtifact {
+export function emptySemanticArtifact(analysis: RepoAnalysisArtifact, model: string, providerHost: string, configHash: string, provider: 'byok' | 'qca' = 'byok'): SemanticLayerArtifact {
   const now = new Date().toISOString()
   const provenance = {
-    kind: 'byok' as const,
+    kind: provider,
     providerHost,
     model,
     generationConfigHash: configHash,
