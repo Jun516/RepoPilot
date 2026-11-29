@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -18,7 +18,8 @@ import ReactFlow, {
 } from 'reactflow'
 import 'reactflow/dist/style.css'
 import type { LearningRepositoryView, RepositoryFile } from '@repopilot/repository'
-import { analyzeFileImpact } from '../lib/analysis/fileImpact'
+import { readingGoals } from '../lib/analysis/repoHealth'
+import { analyzeFileImpact, type FileImpactRelation } from '../lib/analysis/fileImpact'
 import type { MasteryState, ModuleCard, PublicKnowledgePack } from '@schema'
 import { getModuleProgress } from '@repopilot/mastery'
 import { LAYER_META, useApp } from '../store'
@@ -219,6 +220,10 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
   const learningProfile = useApp((s) => s.learningProfile)
   const { fitView, setCenter } = useReactFlow()
 
+  const repository = useApp(s => s.repository)
+  const [goalLabel,setGoalLabel] = useState('')
+  const goals = useMemo(() => repository ? readingGoals(repository,pack.modules,pack.learningPath?.steps ?? []) : [], [repository,pack])
+  const goal = mapMode === 'free' ? goals.find(item => item.label === goalLabel) : undefined
   const layout = useMemo(() => computeLayout(pack), [pack])
   const guided = mapMode === 'guided'
   const activeId = guided ? layout.tour[tourStep] ?? null : selectedModuleId ?? hoveredModuleId
@@ -261,6 +266,7 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
       return {
         id: n.id,
         type: 'module',
+        className: goal ? goal.id === m.id ? 'goal-match' : 'goal-dim' : undefined,
         position: pos,
         data: {
           module: m,
@@ -298,7 +304,7 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
       }
     })
     return { nodes: [...bandNodes, ...moduleNodes], edges }
-  }, [pack, layout, focus, activeId, guided, selectedModuleId, answers, answerKey, replayNonce, learningProfile])
+  }, [pack, layout, focus, activeId, guided, selectedModuleId, answers, answerKey, replayNonce, learningProfile, goal])
 
   useEffect(() => {
     if (!guided || !activeId) return
@@ -342,6 +348,12 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
       </div>
 
       <div className="map-hud">
+        {!guided && goals.length > 0 && <details className="goal-tools"><summary>地图速读</summary>
+          {goals.map(item => <button key={item.label} aria-pressed={goalLabel === item.label} onClick={() => {
+            setGoalLabel(goalLabel === item.label ? '' : item.label)
+            selectModule(goalLabel === item.label ? null : item.id)
+          }}>{item.label} · {item.reason}</button>)}
+        </details>}
         <div className="hud-card">
           <div className="hud-title">
             <h2>{pack.repo.name} 学习地图</h2>
@@ -397,7 +409,7 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
 
       {guided && <StepTimeline tour={layout.tour} modules={pack.modules} />}
       {guided && activeId && <TourPanel moduleId={activeId} />}
-      {!guided && selectedModuleId && <ModulePanel moduleId={selectedModuleId} />}
+      {!guided && selectedModuleId && <ModulePanel moduleId={selectedModuleId} goal={goal?.id === selectedModuleId ? goal : undefined} />}
     </div>
   )
 }
@@ -452,6 +464,22 @@ function StructuralEdge(props: EdgeProps<StructuralEdgeData>) {
 
 const structuralNodeTypes = { file: StructuralFileNode }
 const structuralEdgeTypes = { dependency: StructuralEdge }
+
+function ImpactTree({ root, items, select }: { root: string; items: FileImpactRelation[]; select: (path:string) => void }) {
+  const children = new Map<string,FileImpactRelation[]>()
+  for (const item of items) {
+    const parent = item.via[item.via.length - 2]!
+    const group = children.get(parent) ?? []
+    group.push(item)
+    children.set(parent,group)
+  }
+  const branch = (parent: string): React.ReactNode => <ul>{children.get(parent)?.map(item => <li key={item.path}>
+    <button className="impact-file" aria-pressed={false} onClick={() => select(item.path)}>{item.path}</button>
+    <small>{item.typeOnly ? ' · type-only' : ' · 含值依赖'}</small>
+    {item.path !== parent && children.has(item.path) && branch(item.path)}
+  </li>)}</ul>
+  return <div className="impact-tree">{root}{branch(root)}</div>
+}
 
 function StructuralMapInner({ repository }: { repository: LearningRepositoryView }) {
   const selectedPath = useApp((s) => s.selectedModuleId)
@@ -536,7 +564,6 @@ function StructuralMapInner({ repository }: { repository: LearningRepositoryView
           <div className="legend-row"><span className="legend-line" />静态 import / reexport</div>
           <div className="legend-row"><span className="legend-line dashed" />类型-only / reexport</div>
           <div className="legend-row">语义层：{repository.capabilityStatus.semanticDemo.state}</div>
-          <div className="legend-row">函数影响：{repository.capabilityStatus.functionImpact.state}</div>
         </div>
       </div>
       <div className="map-actions">
@@ -555,10 +582,7 @@ function StructuralMapInner({ repository }: { repository: LearningRepositoryView
               <p className="panel-summary">直接 {impact.direct.length} · 间接 {impact.transitive.length}{impact.excludedScopeOut > 0 ? ` · 范围外 ${impact.excludedScopeOut}` : ''}</p>
               <p className="panel-tagline">{impact.note}</p>
               <div className="relation-list">
-                {[...impact.direct, ...impact.transitive].map((item) => <button key={item.path} className="relation-row" onClick={() => selectModule(item.path)}>
-                  <span className={`relation-dir ${item.distance === 1 ? 'in' : 'out'}`}>{item.distance === 1 ? '直接' : `${item.distance} 跳`}</span>
-                  <span className="relation-name">{item.path}</span><span className="relation-label">{item.typeOnly ? 'type-only' : '含运行时依赖'}</span>
-                </button>)}
+                <ImpactTree root={selectedFile.path} items={[...impact.direct,...impact.transitive]} select={selectModule} />
                 {impact.direct.length + impact.transitive.length === 0 && <div className="relation-empty">已分析范围内没有反向依赖。</div>}
               </div>
               <div className="panel-section-label">文件符号 · tree-sitter</div>

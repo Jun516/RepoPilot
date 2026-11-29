@@ -1239,3 +1239,18 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   .generation-budget-grid { grid-template-columns: 1fr; }
   .generation-head > svg { display: none; }
 }
+.health-card, .goal-tools { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:.75rem; overflow-wrap:anywhere }
+.health-card summary, .goal-tools summary { cursor:pointer; font-weight:600 }
+.health-card small { font-weight:400 }
+.goal-tools { max-width: min(320px, 80vw); max-height:25vh; overflow:auto; pointer-events:auto }
+.goal-tools button, .health-card button, .impact-file { color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:.3rem; cursor:pointer }
+.goal-tools button { display:block; margin-top:.25rem }
+.goal-match .module-node { outline:3px solid var(--honey) }
+.goal-dim .module-node { opacity:.55 }
+.goal-evidence,.impact-tree { overflow-wrap:anywhere }
+.impact-tree ul { list-style:none; border-left:1px solid var(--line); padding-inline-start:.7rem }
+.spotlight-toggle { border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:8px; padding:5px; cursor:pointer }
+.spotlight-toggle[aria-pressed=true] { background:var(--honey) }
+.app.spotlight .brand,.app.spotlight .progress-ring,.app.spotlight .react-flow__minimap { display:none }
+.app.spotlight .topbar { min-height:38px; padding-block:3px }
+@media(max-width:640px){ .spotlight-label { display:none } .topbar:has(.spotlight-toggle) .tabs { min-width:0; overflow-x:auto } .goal-tools { max-height:18vh } }

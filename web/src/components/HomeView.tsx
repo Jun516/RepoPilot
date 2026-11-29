@@ -4,6 +4,7 @@ import { useApp } from '../store'
 import { ARCHIVE_VERSION } from '../lib/learning/profileStore'
 import { ArrowRightIcon, CompassIcon } from './Icons'
 import { ImportDialog } from './ImportDialog'
+import { RepoHealthCard } from './RepoHealthCard'
 import { MyRepositories } from './MyRepositories'
 
 const SEMANTIC_LABEL: Record<string, string> = {
@@ -168,11 +169,11 @@ export function HomeView() {
               <div><dt>真实符号</dt><dd>{repository.symbols.length}</dd></div>
               <div><dt>范围内依赖</dt><dd>{repository.graph.edges.length}</dd></div>
               <div><dt>语义层</dt><dd>{repository.capabilityStatus.semanticDemo.state}</dd></div>
-              <div><dt>函数级影响</dt><dd>{repository.capabilityStatus.functionImpact.state}</dd></div>
             </dl>
           </section>
         )}
 
+        {repository && <RepoHealthCard repo={repository} cards={pack?.modules ?? repository.modules ?? []} />}
         <MyRepositories refreshKey={repositoryRefresh} onOpen={openImport} onGenerate={openGeneratedImport} />
 
         <section className="home-path" aria-label="30 秒评委快速体验路径">

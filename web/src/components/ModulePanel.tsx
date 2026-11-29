@@ -4,7 +4,7 @@ import { LAYER_META, useApp } from '../store'
 import { CitationChip } from './CitationChip'
 import { ArrowRightIcon, CodeIcon, TargetIcon, XIcon } from './Icons'
 
-export function ModulePanel({ moduleId }: { moduleId: string }) {
+export function ModulePanel({ moduleId, goal }: { moduleId: string; goal?: {reason:string; files:string[]} }) {
   const pack = useApp((s) => s.pack)
   const repository = useApp((s) => s.repository)
   const selectModule = useApp((s) => s.selectModule)
@@ -47,6 +47,9 @@ export function ModulePanel({ moduleId }: { moduleId: string }) {
       </div>
 
       <div className="panel-body">
+        {goal && <div className="goal-evidence"><strong>{goal.reason}</strong>
+          {goal.files.length > 0 && <details><summary>参与计算的文件（仅唯一映射）</summary><ul>{goal.files.map(path => <li key={path}>{path}</li>)}</ul></details>}
+        </div>}
         <div className="panel-section-label">模块讲解</div>
         <p className="panel-summary">{module.summary}</p>
 

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useApp } from './store'
 import { TopBar } from './components/TopBar'
@@ -53,9 +53,36 @@ export default function App() {
     void load()
   }, [load])
 
+  const supported = ['map','demo','source'].includes(view)
+  const [spotlight,setSpotlight] = useState(false)
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const toggle = () => {
+    if (spotlight) {
+      setSpotlight(false)
+      const target = returnFocus.current
+      requestAnimationFrame(() => { if (target?.isConnected) target.focus() })
+    } else {
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active.closest('.react-flow__minimap,.brand,.progress-ring')) {
+        returnFocus.current = active
+        document.querySelector<HTMLButtonElement>('.spotlight-toggle')?.focus()
+      }
+      setSpotlight(true)
+    }
+  }
+  useEffect(() => {
+    if (!supported || !spotlight) return
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open],[aria-modal="true"],[role="dialog"]')) toggle()
+    }
+    window.addEventListener('keydown',escape)
+    return () => window.removeEventListener('keydown',escape)
+  }, [supported,spotlight])
   return (
-    <div className="app">
-      <TopBar />
+    <div className={supported && spotlight ? 'app spotlight' : 'app'}>
+      <TopBar spotlight={spotlight} onSpotlight={supported ? toggle : undefined} rememberFocus={() => {
+        returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      }} />
       <main className="app-body">
         {loadState === 'loading' && <LoadingState />}
         {loadState === 'error' && <ErrorState message={error ?? '未知错误'} onRetry={() => void load()} />}

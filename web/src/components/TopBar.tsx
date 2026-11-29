@@ -70,7 +70,7 @@ const SEMANTIC_META: Record<string, { label: string; cls: string; title: string 
   },
 }
 
-export function TopBar() {
+export function TopBar({ spotlight, onSpotlight, rememberFocus }: { spotlight:boolean; onSpotlight?: () => void; rememberFocus: () => void }) {
   const view = useApp((s) => s.view)
   const setView = useApp((s) => s.setView)
   const pack = useApp((s) => s.pack)
@@ -115,6 +115,10 @@ export function TopBar() {
       </nav>
 
       <div className="topbar-right">
+        {onSpotlight && <button type="button" className="spotlight-toggle" aria-label="演示聚光灯" title="演示聚光灯"
+          aria-pressed={spotlight} onPointerDown={() => { if (!spotlight) rememberFocus() }} onClick={onSpotlight}>
+          <span aria-hidden>◉</span><span className="spotlight-label"> 聚光灯</span>
+        </button>}
         {pack && repos.length > 1 && (
           <select
             className="repo-switch"

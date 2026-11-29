@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CapabilityStatus, SemanticFeature, SemanticLayerArtifact } from '@repopilot/repository'
-import { getLatestGenerationJob } from '../lib/generation/storage'
+import { getLatestGenerationJob, getSemanticArtifact } from '../lib/generation/storage'
 import type { GenerationJob } from '../lib/generation/types'
 import { buildRepoExport, deleteImportedRepository } from '../lib/import/exportRestore'
 import { listImportAnalyses, listImportSources } from '../lib/import/storage'
