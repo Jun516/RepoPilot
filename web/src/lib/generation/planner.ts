@@ -1,8 +1,8 @@
 import type { RepoAnalysisArtifact, SemanticFeature, SemanticLayerArtifact, SemanticModuleScope } from '@repopilot/repository'
 import { getGenerationBatch } from './storage'
-import type { GenerationBatchPlan, GenerationConfig, GenerationPlan, GenerationScope } from './types'
+import type { GenerationBatchPlan, GenerationCandidates, GenerationConfig, GenerationPlan, GenerationScope } from './types'
 
-const PROMPT_VERSION = 'v1'
+const PROMPT_VERSION = 'v3'
 const ARTIFACT_VERSION = '1'
 
 function hash(text: string): string {
@@ -65,6 +65,26 @@ function sourceForPaths(analysis: RepoAnalysisArtifact, paths: string[]): string
     const body = lines.map((line, index) => `${index + 1}: ${line}`).join('\n')
     return `FILE ${path}\n${body}`
   }).join('\n\n')
+}
+
+export function generationCandidates(analysis: RepoAnalysisArtifact, module: SemanticModuleScope): GenerationCandidates {
+  const fileByPath = new Map(analysis.files.map((file) => [file.path, file]))
+  const files = module.filePaths
+    .map((path) => fileByPath.get(path))
+    .filter((file): file is RepoAnalysisArtifact['files'][number] => file !== undefined)
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .map((file, index) => ({ id: `F${index + 1}`, path: file.path, lineCount: file.lineCount }))
+  const symbols = analysis.symbols
+    .filter((symbol) => module.filePaths.includes(symbol.path))
+    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.endLine - b.endLine || a.name.localeCompare(b.name))
+    .map((symbol, index) => ({
+      id: `S${index + 1}`,
+      name: symbol.name,
+      path: symbol.path,
+      line: symbol.line,
+      endLine: symbol.endLine,
+    }))
+  return { symbols, files }
 }
 
 function systemPrompt(): string {
@@ -147,31 +167,52 @@ export function createGenerationPlan(
 ): GenerationPlan {
   const selected = selectedScopes(analysis, current, scope)
   const identity = { analysisHash: analysis.analysisHash, model, generationConfigHash: generationConfigHash(config), promptVersion: PROMPT_VERSION, artifactVersion: ARTIFACT_VERSION }
-  const make = (feature: SemanticFeature, moduleId: string | undefined, kind: GenerationBatchPlan['kind'], label: string, prompt: string, maxOutput: number): GenerationBatchPlan => {
-    const candidate = { feature, moduleId, kind, label, prompt, estimatedInputTokens: estimateTokens(prompt), estimatedOutputTokens: config.budget.maxOutputTokens > 0 ? Math.min(maxOutput, config.budget.maxOutputTokens) : maxOutput }
-    const cacheKey = `semantic-v2:${hash(JSON.stringify({ ...identity, feature, batch: batchIdentity(candidate) }))}`
+  const make = (
+    feature: SemanticFeature,
+    moduleId: string | undefined,
+    kind: GenerationBatchPlan['kind'],
+    label: string,
+    prompt: string,
+    maxOutput: number,
+    candidates?: GenerationCandidates,
+  ): GenerationBatchPlan => {
+    const candidate = { feature, moduleId, kind, label, prompt, candidates, estimatedInputTokens: estimateTokens(prompt), estimatedOutputTokens: config.budget.maxOutputTokens > 0 ? Math.min(maxOutput, config.budget.maxOutputTokens) : maxOutput }
+    const cacheKey = `semantic-v3:${hash(JSON.stringify({ ...identity, feature, batch: batchIdentity(candidate) }))}`
     return { ...candidate, cacheKey }
   }
   const batches: GenerationBatchPlan[] = []
-  if (!skipDiscovery && scope.kind === 'repository' && features.length > 0 && selected.fallback) {
-    batches.push(make(features[0]!, undefined, 'discover', '发现模块范围', `${systemPrompt()}\nFILE MANIFEST ${JSON.stringify(analysis.files.map((file) => ({ path: file.path, language: file.language })))}\nSOURCE SAMPLE ${sourceForPaths(analysis, analysis.files.map((file) => file.path))}\nReturn {"moduleScopes":[{"id":"stable-id","name":"module name","filePaths":["known/path"]}]}`, 8000))
+  const discoveryNeeded = !skipDiscovery && scope.kind === 'repository' && features.length > 0 && selected.fallback
+  if (discoveryNeeded) {
+    const manifest = analysis.files.map((file) => ({ path: file.path, language: file.language, lineCount: file.lineCount }))
+    const exportedSymbols = analysis.symbols
+      .filter((symbol) => symbol.exported)
+      .map((symbol) => ({ name: symbol.name, kind: symbol.kind, path: symbol.path, line: symbol.line }))
+    const dependencies = analysis.depEdges
+      .filter((edge) => edge.resolution === 'in-scope' && edge.to)
+      .map((edge) => ({ from: edge.from, to: edge.to, kind: edge.kind, typeOnly: edge.typeOnly }))
+    batches.push(make(features[0]!, undefined, 'discover', '发现模块范围', `${systemPrompt()}\nFILE MANIFEST ${JSON.stringify(manifest)}\nEXPORTED SYMBOLS ${JSON.stringify(exportedSymbols)}\nIN-SCOPE DEP EDGES ${JSON.stringify(dependencies)}\nReturn {"moduleScopes":[{"id":"stable-id","name":"module name","filePaths":["known/path"]}]}. Assign every known file exactly once; do not invent paths.`, 8000))
   }
-  for (const module of selected.scopes) {
-    const context = [
-      `MODULE ${JSON.stringify(module)}`,
-      `SYMBOLS ${JSON.stringify(analysis.symbols.filter((symbol) => module.filePaths.includes(symbol.path)))}`,
-      `IN-SCOPE DEPENDENCIES ${JSON.stringify(analysis.depEdges.filter((edge) => module.filePaths.includes(edge.from)))}`,
-      sourceForPaths(analysis, module.filePaths),
-    ].join('\n')
-    if (features.includes('knowledge-card')) {
-      batches.push(make('knowledge-card', module.id, 'cards', `生成知识卡 · ${module.name}`, `${systemPrompt()}\n${context}\nReturn {"modules":[{"id":"${module.id}","name":"string","tagline":"string","layer":"core|binding|middleware|utility","summary":"string","details":["string"],"entry":{"path":"known path","startLine":1,"endLine":2,"repoVersion":"${analysis.repo.version}"},"keySymbols":[{"name":"real symbol","path":"known path","line":1}],"fixture":false}]}`, 4000))
-      batches.push(make('knowledge-card', module.id, 'path', `组织学习路径 · ${module.name}`, `${systemPrompt()}\n${context}\nReturn {"steps":[{"id":"string","moduleId":"${module.id}","title":"string","relationEdgeIds":[],"evidence":[{"path":"known path","startLine":1,"endLine":2,"repoVersion":"${analysis.repo.version}"}]}]}. Each step must cite at least one path listed in MODULE.filePaths; paths outside that list are rejected.`, 3000))
-    }
-    if (features.includes('mechanism-demo')) {
-      batches.push(make('mechanism-demo', module.id, 'demo', `生成机制演示 · ${module.name}`, `${systemPrompt()}\n${context}\nReturn {"steps":[{"id":"string","moduleId":"${module.id}","title":"string","actions":[{"kind":"focus","moduleId":"${module.id}","neighbors":[],"relationEdgeIds":[]},{"kind":"expand","moduleId":"${module.id}","symbols":[{"name":"real symbol","path":"known path","line":1,"endLine":2}]}],"panel":[{"kind":"structure","text":"source-grounded explanation","evidence":{"cite":{"path":"known path","startLine":1,"endLine":2,"repoVersion":"${analysis.repo.version}"},"where":"source:path:1"}}]}]}. Only add invoke/stateDelta/branch when explicit source evidence exists. Runtime claims without evidence will be removed.`, 6000))
-    }
-    if (features.includes('challenges')) {
-      batches.push(make('challenges', module.id, 'challenges', `生成挑战 · ${module.name}`, `${systemPrompt()}\n${context}\nReturn {"challenges":[{"id":"string","moduleId":"${module.id}","type":"choice","prompt":"string","options":[{"id":"a","text":"string"},{"id":"b","text":"string"}],"difficulty":1,"evidence":[{"path":"known path","startLine":1,"endLine":2,"repoVersion":"${analysis.repo.version}"}],"answer":"a","explanation":"source-grounded explanation","fixture":false}]}. Judge answers must be the strings "true" or "false".`, 5000))
+  if (!discoveryNeeded) {
+    for (const module of selected.scopes) {
+      const candidates = generationCandidates(analysis, module)
+      const context = [
+        `MODULE ${JSON.stringify(module)}`,
+        `SYMBOL CANDIDATES ${JSON.stringify(candidates.symbols)}`,
+        `FILE CANDIDATES ${JSON.stringify(candidates.files)}`,
+        `IN-SCOPE DEPENDENCIES ${JSON.stringify(analysis.depEdges.filter((edge) => module.filePaths.includes(edge.from)))}`,
+        sourceForPaths(analysis, module.filePaths),
+      ].join('\n')
+      const candidateRules = 'Use only the supplied symbolId and fileId candidates. Never return real paths, line numbers for symbols, or repoVersion. Evidence objects use {fileId,startLine,endLine}; keep startLine <= endLine <= that file candidate lineCount. Demo evidence also includes where. Do not invent candidate IDs.'
+      if (features.includes('knowledge-card')) {
+        batches.push(make('knowledge-card', module.id, 'cards', `生成知识卡 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"modules":[{"name":"string","tagline":"string","layer":"core|binding|middleware|utility","summary":"string","details":["string"],"entry":{"fileId":"F1","startLine":1,"endLine":2},"keySymbols":[{"symbolId":"S1"}]}]}`, 4000, candidates))
+        batches.push(make('knowledge-card', module.id, 'path', `组织学习路径 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"steps":[{"id":"string","title":"string","relationEdgeIds":[],"evidence":[{"fileId":"F1","startLine":1,"endLine":2}]}]}. Each step must cite at least one file candidate belonging to MODULE.filePaths.`, 3000, candidates))
+      }
+      if (features.includes('mechanism-demo')) {
+        batches.push(make('mechanism-demo', module.id, 'demo', `生成机制演示 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"steps":[{"id":"string","title":"string","actions":[{"kind":"focus","relationEdgeIds":[]},{"kind":"expand","symbols":[{"symbolId":"S1"}]}],"panel":[{"kind":"structure","text":"source-grounded explanation","evidence":{"fileId":"F1","startLine":1,"endLine":2,"where":"source:F1:1"}}]}]}. Optional actions: flow uses fromModuleId/toModuleId/direction and optional edgeId/payloadLabel; invoke uses caller/callee symbolId refs plus at evidence; stateDelta uses symbol/from/to plus init/update evidence; branch uses at evidence and arms. Only add invoke/stateDelta/branch when explicit source evidence exists. Runtime claims without evidence will be removed.`, 6000, candidates))
+      }
+      if (features.includes('challenges')) {
+        batches.push(make('challenges', module.id, 'challenges', `生成挑战 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"challenges":[{"id":"string","type":"choice","prompt":"string","options":[{"id":"a","text":"string"},{"id":"b","text":"string"}],"difficulty":1,"evidence":[{"fileId":"F1","startLine":1,"endLine":2}],"answer":"a","explanation":"source-grounded explanation"}]}. Judge answers must be the strings "true" or "false".`, 5000, candidates))
+      }
     }
   }
   return {

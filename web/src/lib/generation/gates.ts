@@ -15,7 +15,8 @@ import {
   type SemanticModuleScope,
 } from '@repopilot/repository'
 import type { Citation, DepEdge, ModuleCard, RepoSymbol } from '@schema'
-import type { DemoGateSource } from './types'
+import type { DemoAction, DemoEvidence, PanelRow, SymbolRef } from '../demo/scene'
+import type { DemoGateSource, GenerationBatchPlan, GenerationCandidates } from './types'
 
 export interface SemanticGateIssue {
   where: string
@@ -72,6 +73,222 @@ function shapeIssueMessage(label: string, issues: ShapeIssue[], keys: string[]):
   const more = issues.length > 3 ? `；另有 ${issues.length - 3} 项` : ''
   const fields = keys.length > 0 ? `（收到字段：${keys.slice(0, 12).join('/')}）` : ''
   return `${label}形状无效：${shown}${more}${fields}`.slice(0, 260)
+}
+
+type CandidateRecord = Record<string, unknown>
+
+function candidateRecord(value: unknown): CandidateRecord {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as CandidateRecord : {}
+}
+
+export function resolveGenerationCandidate(
+  input: unknown,
+  batch: Pick<GenerationBatchPlan, 'kind' | 'moduleId'>,
+  candidates: GenerationCandidates | undefined,
+  analysis: RepoAnalysisArtifact,
+  graph: SemanticGraphEdge[],
+): { value: unknown; issues: SemanticGateIssue[] } {
+  if (batch.kind === 'discover') return { value: input, issues: [] }
+  const issues: SemanticGateIssue[] = []
+  if (!candidates || !batch.moduleId) {
+    return { value: null, issues: [{ where: 'candidates', message: '缺少确定性符号或文件候选字典' }] }
+  }
+  const symbolById = new Map(candidates.symbols.map((symbol) => [symbol.id, symbol]))
+  const fileById = new Map(candidates.files.map((file) => [file.id, file]))
+  const root = candidateRecord(input)
+  const resolveSymbol = (value: unknown, where: string): SymbolRef | null => {
+    const ref = candidateRecord(value)
+    const symbol = typeof ref.symbolId === 'string' ? symbolById.get(ref.symbolId) : undefined
+    if (!symbol) {
+      issues.push({ where, message: `未知符号候选 ${typeof ref.symbolId === 'string' ? ref.symbolId : '（缺失）'}` })
+      return null
+    }
+    return { name: symbol.name, path: symbol.path, line: symbol.line, endLine: symbol.endLine }
+  }
+  const resolveRange = (value: unknown, where: string): SemanticCitation | null => {
+    const ref = candidateRecord(value)
+    const file = typeof ref.fileId === 'string' ? fileById.get(ref.fileId) : undefined
+    const startLine = ref.startLine
+    const endLine = ref.endLine
+    if (!file || !Number.isInteger(startLine) || !Number.isInteger(endLine) || (startLine as number) < 1
+      || (endLine as number) < (startLine as number) || (endLine as number) > file.lineCount) {
+      issues.push({ where, message: `文件候选或行区间无效 ${typeof ref.fileId === 'string' ? ref.fileId : '（缺失）'} ${String(startLine)}-${String(endLine)}` })
+      return null
+    }
+    return { path: file.path, startLine: startLine as number, endLine: endLine as number, repoVersion: analysis.repo.version }
+  }
+  const resolveEvidence = (value: unknown, where: string): DemoEvidence | null => {
+    const cite = resolveRange(value, where)
+    const ref = candidateRecord(value)
+    if (!cite || typeof ref.where !== 'string' || ref.where.length === 0) {
+      if (cite) issues.push({ where, message: '演示证据缺少 where' })
+      return null
+    }
+    return { cite, where: ref.where }
+  }
+  const resolveSymbols = (value: unknown, where: string): SymbolRef[] | null => {
+    if (!Array.isArray(value)) {
+      issues.push({ where, message: '符号候选不是数组' })
+      return null
+    }
+    const resolved = value.flatMap((item, index) => {
+      const symbol = resolveSymbol(item, `${where}[${index}]`)
+      return symbol ? [symbol] : []
+    })
+    return resolved
+  }
+  const resolveRanges = (value: unknown, where: string): SemanticCitation[] | null => {
+    if (!Array.isArray(value)) {
+      issues.push({ where, message: '证据候选不是数组' })
+      return null
+    }
+    return value.flatMap((item, index) => {
+      const cite = resolveRange(item, `${where}[${index}]`)
+      return cite ? [cite] : []
+    })
+  }
+  if (batch.kind === 'cards') {
+    const modules = Array.isArray(root.modules) ? root.modules.flatMap((item, index) => {
+      const raw = candidateRecord(item)
+      const where = `modules[${index}]`
+      const entry = resolveRange(raw.entry, `${where}.entry`)
+      const keySymbols = resolveSymbols(raw.keySymbols, `${where}.keySymbols`)
+      if (!entry || !keySymbols) return []
+      return [{
+        ...raw,
+        id: batch.moduleId,
+        entry,
+        keySymbols: keySymbols.map(({ name, path, line }) => ({ name, path, line })),
+        fixture: false,
+      }]
+    }) : []
+    if (!Array.isArray(root.modules) || modules.length === 0) issues.push({ where: 'modules', message: '没有可还原的知识卡' })
+    return { value: { modules }, issues }
+  }
+  if (batch.kind === 'path') {
+    const steps = Array.isArray(root.steps) ? root.steps.flatMap((item, index) => {
+      const raw = candidateRecord(item)
+      const where = `steps[${index}]`
+      const evidence = resolveRanges(raw.evidence, `${where}.evidence`)
+      if (!evidence) return []
+      return [{ ...raw, moduleId: batch.moduleId, evidence }]
+    }) : []
+    if (!Array.isArray(root.steps) || steps.length === 0) issues.push({ where: 'steps', message: '没有可还原的学习步骤' })
+    return { value: { steps }, issues }
+  }
+  if (batch.kind === 'demo') {
+    const edgeById = new Map(graph.map((edge) => [edge.id, edge]))
+    const resolveAction = (value: unknown, where: string): DemoAction | null => {
+      const raw = candidateRecord(value)
+      if (raw.kind === 'focus') {
+        const relationEdgeIds = Array.isArray(raw.relationEdgeIds) ? raw.relationEdgeIds.filter((id): id is string => typeof id === 'string') : []
+        const neighbors: string[] = []
+        let valid = Array.isArray(raw.relationEdgeIds) && relationEdgeIds.length === raw.relationEdgeIds.length
+        for (const id of relationEdgeIds) {
+          const edge = edgeById.get(id)
+          if (!edge || (edge.from !== batch.moduleId && edge.to !== batch.moduleId)) {
+            valid = false
+            issues.push({ where, message: `focus 关系边候选无效 ${id}` })
+            continue
+          }
+          const neighbor = edge.from === batch.moduleId ? edge.to : edge.from
+          if (!neighbors.includes(neighbor)) neighbors.push(neighbor)
+        }
+        return valid ? { kind: 'focus', moduleId: batch.moduleId!, neighbors, relationEdgeIds } : null
+      }
+      if (raw.kind === 'flow') {
+        if (typeof raw.fromModuleId !== 'string' || typeof raw.toModuleId !== 'string' || (raw.direction !== 'in' && raw.direction !== 'out')) {
+          issues.push({ where, message: 'flow 模块或方向字段无效' })
+          return null
+        }
+        return {
+          kind: 'flow',
+          direction: raw.direction,
+          fromModuleId: raw.fromModuleId,
+          toModuleId: raw.toModuleId,
+          ...(typeof raw.edgeId === 'string' ? { edgeId: raw.edgeId } : {}),
+          ...(typeof raw.payloadLabel === 'string' ? { payloadLabel: raw.payloadLabel } : {}),
+        }
+      }
+      if (raw.kind === 'invoke') {
+        const caller = resolveSymbol(raw.caller, `${where}.caller`)
+        const callee = resolveSymbol(raw.callee, `${where}.callee`)
+        const at = resolveEvidence(raw.at, `${where}.at`)
+        return caller && callee && at ? { kind: 'invoke', caller, callee, at } : null
+      }
+      if (raw.kind === 'stateDelta') {
+        const init = resolveEvidence(raw.init, `${where}.init`)
+        const update = resolveEvidence(raw.update, `${where}.update`)
+        if (typeof raw.symbol !== 'string' || typeof raw.from !== 'string' || typeof raw.to !== 'string') {
+          issues.push({ where, message: 'stateDelta 文本字段无效' })
+          return null
+        }
+        return init && update ? { kind: 'stateDelta', symbol: raw.symbol, from: raw.from, to: raw.to, init, update } : null
+      }
+      if (raw.kind === 'branch') {
+        const at = resolveEvidence(raw.at, `${where}.at`)
+        const arms = Array.isArray(raw.arms) ? raw.arms.filter((arm): arm is string => typeof arm === 'string') : []
+        if (!at || !Array.isArray(raw.arms) || arms.length !== raw.arms.length) {
+          issues.push({ where, message: 'branch 证据或分支文本无效' })
+          return null
+        }
+        return { kind: 'branch', at, arms }
+      }
+      if (raw.kind === 'expand') {
+        const symbols = resolveSymbols(raw.symbols, `${where}.symbols`)
+        return symbols ? { kind: 'expand', moduleId: batch.moduleId!, symbols } : null
+      }
+      issues.push({ where, message: `未知演示动作 ${typeof raw.kind === 'string' ? raw.kind : '（缺失）'}` })
+      return null
+    }
+    const resolvePanel = (value: unknown, where: string): PanelRow | null => {
+      const raw = candidateRecord(value)
+      if (raw.kind === 'metrics') {
+        return typeof raw.label === 'string' && typeof raw.value === 'number'
+          ? { kind: 'metrics', label: raw.label, value: raw.value, ...(typeof raw.cumulative === 'boolean' ? { cumulative: raw.cumulative } : {}) }
+          : null
+      }
+      if (raw.kind === 'stateDelta') {
+        const init = resolveEvidence(raw.init, `${where}.init`)
+        const update = resolveEvidence(raw.update, `${where}.update`)
+        return typeof raw.text === 'string' && init && update ? { kind: 'stateDelta', text: raw.text, init, update } : null
+      }
+      if (raw.kind === 'ops' || raw.kind === 'calls' || raw.kind === 'events' || raw.kind === 'structure' || raw.kind === 'evidenceOnly') {
+        const evidence = resolveEvidence(raw.evidence, `${where}.evidence`)
+        return typeof raw.text === 'string' && evidence ? { kind: raw.kind, text: raw.text, evidence } : null
+      }
+      issues.push({ where, message: `未知演示面板 ${typeof raw.kind === 'string' ? raw.kind : '（缺失）'}` })
+      return null
+    }
+    const steps = Array.isArray(root.steps) ? root.steps.flatMap((item, index) => {
+      const raw = candidateRecord(item)
+      const where = `steps[${index}]`
+      const actions = Array.isArray(raw.actions) ? raw.actions.flatMap((action, actionIndex) => {
+        const resolved = resolveAction(action, `${where}.actions[${actionIndex}]`)
+        return resolved ? [resolved] : []
+      }) : []
+      const panel = Array.isArray(raw.panel) ? raw.panel.flatMap((row, panelIndex) => {
+        const resolved = resolvePanel(row, `${where}.panel[${panelIndex}]`)
+        return resolved ? [resolved] : []
+      }) : []
+      if (!Array.isArray(raw.actions) || !Array.isArray(raw.panel) || actions.length === 0 || panel.length === 0) {
+        issues.push({ where, message: '演示步骤缺少动作或面板' })
+        return []
+      }
+      return [{ ...raw, moduleId: batch.moduleId, actions, panel }]
+    }) : []
+    if (!Array.isArray(root.steps) || steps.length === 0) issues.push({ where: 'steps', message: '没有可还原的演示步骤' })
+    return { value: { steps }, issues }
+  }
+  const challenges = Array.isArray(root.challenges) ? root.challenges.flatMap((item, index) => {
+    const raw = candidateRecord(item)
+    const where = `challenges[${index}]`
+    const evidence = resolveRanges(raw.evidence, `${where}.evidence`)
+    if (!evidence) return []
+    return [{ ...raw, moduleId: batch.moduleId, evidence, fixture: false }]
+  }) : []
+  if (!Array.isArray(root.challenges) || challenges.length === 0) issues.push({ where: 'challenges', message: '没有可还原的挑战' })
+  return { value: { challenges }, issues }
 }
 
 function citationIssues(cite: SemanticCitation, analysis: RepoAnalysisArtifact, where: string): string[] {
@@ -370,7 +587,7 @@ export function emptySemanticArtifact(analysis: RepoAnalysisArtifact, model: str
     providerHost,
     model,
     generationConfigHash: configHash,
-    promptVersion: 'v1',
+    promptVersion: 'v3',
     artifactVersion: '1',
     granularity: 'knowledge-card' as const,
     generatedAt: now,

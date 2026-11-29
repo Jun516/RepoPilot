@@ -126,12 +126,32 @@ export interface GenerationUsage extends SemanticUsage {
   stopReason: GenerationStopReason | null
 }
 
+export interface GenerationSymbolCandidate {
+  id: string
+  name: string
+  path: string
+  line: number
+  endLine: number
+}
+
+export interface GenerationFileCandidate {
+  id: string
+  path: string
+  lineCount: number
+}
+
+export interface GenerationCandidates {
+  symbols: GenerationSymbolCandidate[]
+  files: GenerationFileCandidate[]
+}
+
 export interface GenerationBatchPlan {
   cacheKey: string
   feature: SemanticFeature
   moduleId?: string
   kind: 'discover' | 'cards' | 'path' | 'demo' | 'challenges'
   cached?: boolean
+  candidates?: GenerationCandidates
   label: string
   prompt: string
   estimatedInputTokens: number

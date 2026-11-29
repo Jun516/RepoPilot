@@ -28,12 +28,13 @@ export function validateBaseUrl(baseUrl: string): boolean {
   }
 }
 
-export async function createByokProvider(config: AgentConfig) {
+export async function createByokProvider(config: AgentConfig, options?: { supportsStructuredOutputs?: boolean }) {
   const { createOpenAICompatible } = await import('@ai-sdk/openai-compatible')
   return createOpenAICompatible({
     name: BYOK_PROVIDER_NAME,
     baseURL: config.baseUrl.trim().replace(/\/$/, ''),
     apiKey: config.apiKey,
+    supportsStructuredOutputs: options?.supportsStructuredOutputs,
   })
 }
 

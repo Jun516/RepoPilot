@@ -2663,3 +2663,25 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`functions/app.ts`、`functions/lib/server-config.ts`、删除 `functions/lib/semantic-generation.ts`、`web/src/lib/generation/{types,planner,provider,orchestrator,gates}.ts`、`web/src/components/{GenerationView,HomeView,TopBar}.tsx`、`packages/repository/src/{index,adapter}.ts`、`TASKS.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；验收待用户。待验：生成页恢复 BYOK 路线且不再显示 R20 QCA 实验入口；既有 Ask 路由未受影响；来源标注恢复；R21 Worker 配置仍在；提交范围未含站点描述文件或 `.env`。R20 未验证，不记为成功；R22 仅记录撤回交付。
+
+## 192. V0.5C · C-G1R23 BYOK 语义生成稳定性与提速第一阶段（2026-11-29，Qoder CN）
+
+**用户目标**：一次性完成 discover 瘦身、确定性候选 ID、结构化输出与端点自动降级、门禁自愈重试与三路并发、停止后的工件同步五项改造，并冻结提示词。目标是提升陌生仓库 BYOK 语义生成的稳定性与速度，不改变产品的事实边界、默认预算或 QCA 路线。
+
+**discover 瘦身**：`web/src/lib/generation/planner.ts` 的模块发现 prompt 只包含 `FILE MANIFEST(path, language, lineCount)`、`EXPORTED SYMBOLS(exported === true 的 name/kind/path/line)` 与 `IN-SCOPE DEP EDGES(resolution === 'in-scope' 的 from/to/kind/typeOnly)`，不再发送完整源码或其他结构字段。非 discover 批次仍通过 `sourceForPaths()` 交付所选模块的完整源码，不降低上下文完整性。
+
+**确定性候选协议**：`generationCandidates()` 按文件路径、符号起止行与名称稳定排序，为每个模块生成 `F1/F2…` 文件候选和 `S1/S2…` 符号候选。cards/path/demo/challenges 的 wire 输出只使用 `symbolId`、`fileId`、文件内 `startLine/endLine`，演示证据另含 `where`；模型不再返回真实路径、符号行号或 `repoVersion`。`gates.ts` 新增 `resolveGenerationCandidate()`，在标准语义门禁前恢复真实入口、关键符号、引用、演示动作/面板、挑战与仓库版本；未知 ID、非整数行号、倒序或越界区间均返回字段级 issue。`types.ts` 新增候选类型并挂到批次计划。`PROMPT_VERSION` 与 provenance 升至 `v3`，缓存前缀由 `semantic-v2` 升为 `semantic-v3`，完成后冻结提示词。
+
+**结构化输出与端点兼容**：`web/src/lib/generation/provider.ts` 为 discover/cards/path/demo/challenges 定义对应 Zod wire schema，使用已安装 AI SDK 7 的 `generateText({ output: Output.object({ schema }), middleware: extractJsonMiddleware() })`，读取 `result.output`。`agent/provider.ts` 仅为生成 provider 打开 `supportsStructuredOutputs`，Agent 默认行为不变。页面内存 `Map<string, boolean>` 按 provider host + model 记录结构化能力；只有明确的 response-format/json-schema 端点不兼容才置 false，并在同一批次降级为普通文本，复用同一 Zod schema 校验。该兼容路径不是业务失败、不占额外自愈重试，但结构化失败与文本回退的两次真实请求都计入 requests/usage；供应商未报告的 token 保持 null，`finishReason === 'length'` 仍单独识别。
+
+**自愈、并发与停止语义**：`orchestrator.ts` 将 provider JSON/Zod 问题、候选还原问题与引用/语义门禁问题合并到同一有界循环，初始尝试加最多 3 次可恢复重试；下一轮 prompt 附 `PREVIOUS BATCH ISSUES`。discover 单独完成并重规划；非 discover 最多启动 3 个 worker。每模块 cards 终态通过延迟 Promise 通知 path，path 在 cards 未成功时不得请求；R13 的 `SYMBOLS=0` cards/path 免请求与 `gate.structure='degraded'` 保留。预算检查加入在途预留，usage 请求数改为聚合相加。取消、总超时、预算或不可恢复 provider 错误后不再派发新批次；已经发出的请求若返回有效候选，仍可还原、过门禁、合并与写缓存。失败响应不写缓存，缓存命中仍重新还原与过门禁。结束阶段移除整功能数组回滚，避免停止时丢弃已完成批次；功能完整性与旧 ready 仍分别判定。演示降级使用独立 `demoDegraded`，不再依赖并发下不安全的共享 issue 状态。
+
+**停止后的页面同步**：`web/src/components/GenerationView.tsx` 移除 `applySemanticLayer(result.artifact)` 外的取消判断，停止后也同步返回工件；notice 合并停止、provider 错误、预算暂停与降级说明，并包含「已停止后续请求，已完成并校验通过的批次已保留」。
+
+**保留边界**：R13 零符号能力边界与 degraded、R16 简体中文 prose、R17 默认无请求/token/时长预算、R18 工具结果缓存与稳定缓存身份均保留；Key 仍只存页面内存且只发用户 Base URL，不写 localStorage/URL/日志/工件/缓存；BYOK 失败不自动回退 QCA。未修改冻结 `packages/schema/src/index.ts` 或 `SCHEMA_VERSION`，未新增 npm 依赖，未改 `web/vite.config.ts` 的 `worker: { format: 'es' }`，未读取 `.env`，未触发 QCA 或执行平台写操作。
+
+**缓存代价与失败处置**：`semantic-v3` 不读取旧 `semantic-v2`，已有语义批次会一次性失配，重新生成产生真实供应商请求与 usage；旧已发布工件在新候选通过门禁前继续保留。端点明确不支持结构化输出时，第一次同批回退后，后续批次直接走普通文本；普通 JSON/Zod 错误仍走自愈，不被误记为端点能力缺失。
+
+**变更文件**：`web/src/lib/generation/types.ts`、`planner.ts`、`gates.ts`、`provider.ts`、`orchestrator.ts`、`web/src/lib/agent/provider.ts`、`web/src/components/GenerationView.tsx`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。用户既有 `package-lock.json` 排序变化、`.RepoPilot.qoder.site` 与 `RepoPilot-0.5-项目汇报.md` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。需用户先完成类型检查与 web 构建，再验证真实候选还原、结构化端点兼容、字段级自愈与失败不缓存、三 worker 与 cards→path 依赖、R13/R16/R17/R18 回归，以及中途停止后的在途结果保留和页面同步。本轮没有运行时通过证据，C-G1 仍未验收；无新增平台侧事项，既有开放平台事项仍 2 条。

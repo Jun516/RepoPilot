@@ -49,6 +49,8 @@
 
 ## 1. 此刻状态
 
+**V0.5C C-G1R23 BYOK 语义生成稳定性与提速第一阶段已实现、验收待用户（2026-11-29，PROGRESS §192）**：按用户一次性任务完成五项改造。`discover` 只接收文件清单、导出符号与范围内依赖边；其余批次仍接收所选范围完整源码。planner 为每个模块确定性生成 `S1/S2…` 符号候选与 `F1/F2…` 文件候选，cards/path/demo/challenges 只返回候选 ID，`applyBatch` 前由代码还原真实路径、行号、`repoVersion` 与标准语义对象；提示词/工件版本升至 `v3`，缓存前缀升级为 `semantic-v3` 并冻结。五类批次接入 AI SDK 7 `Output.object()` + `extractJsonMiddleware()` 与对应 Zod wire schema；页面内存按 provider host + model 记住结构化输出能力，首次明确不兼容时同批降级普通文本，不额外消耗业务重试。JSON/Zod/候选引用/语义门禁问题进入同一有界自愈循环，仍最多 3 次可恢复重试。`discover` 单独执行，其余批次最多 3 个 worker；path 必须等待同模块 cards 终态，R13 零符号边界跳过与 degraded 保留。取消或不可恢复失败后不再派发新批次，在途有效候选仍可合并；失败响应不写缓存，真实请求与 usage 计入结构化失败后的文本回退。`GenerationView` 停止后也应用返回工件，并提示「已停止后续请求，已完成并校验通过的批次已保留」。未改冻结 `packages/schema`/`SCHEMA_VERSION`、依赖、`worker: { format: 'es' }`、Key 内存边界或 QCA 回退；执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
+
 **V0.5C C-G1R22 QCA 单模块语义实验已撤回、用户验收待进行（2026-11-29，PROGRESS §191）**：按用户「退回要设置 QCA 那会的版本」的要求，R20 新增的 Function 语义路由、QCA provider、实验选项、缓存/usage/会话分支与来源标签均已反向撤销，恢复 BYOK 默认路线；既有 Ask 可选 QCA 问答保留。R21 的 `worker: { format: 'es' }` 保留，PROGRESS §189/§190 历史不回删。R20 未构建、未部署、未真实调用，不记为验证成功。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
 
 **V0.5C C-G1R21 Vite Worker 构建格式已修复、用户构建复验待进行（2026-11-29，PROGRESS §190）**：用户执行 web 构建时，595 个模块转换完成后被 `worker.format` 致命错误阻断：Vite 6 默认 `iife`，但 UMD/IIFE 不支持代码分割。仓库的结构解析与调用图 Worker 均声明为模块 Worker，现于 `web/vite.config.ts` 显式设置 `worker: { format: 'es' }`。未改 Worker 业务、依赖或冻结 schema；`fs/promises` 外部化警告不是本次致命错误。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重跑 web/functions 构建，再回归 Worker 运行时行为。
@@ -498,6 +500,16 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V0.5C C-G1R23 BYOK 语义生成稳定性与提速第一阶段（2026-11-29，代码 + 台账轮，验收待用户）**：
+
+- `web/src/lib/generation/planner.ts`：新增按模块文件路径与符号位置稳定排序的 `generationCandidates()`，生成 `F1/F2…` 与 `S1/S2…`；discover 上下文瘦身为 `FILE MANIFEST`、`EXPORTED SYMBOLS`、`IN-SCOPE DEP EDGES`，非 discover 仍保留完整所选源码。五类提示词改用候选 ID wire 形状，`PROMPT_VERSION='v3'`，缓存前缀由 `semantic-v2` 升为 `semantic-v3`，完成后冻结。
+- `web/src/lib/generation/types.ts`：新增 `GenerationSymbolCandidate`、`GenerationFileCandidate`、`GenerationCandidates`，批次计划携带同一确定性候选字典；默认预算仍为不限制，`maxRetries` 仍为 3。
+- `web/src/lib/generation/gates.ts`：新增 `resolveGenerationCandidate()`，在标准语义门禁前还原知识卡入口/关键符号、路径证据、演示动作/面板证据、挑战证据与 `repoVersion`；未知候选、非整数行号、倒置区间和越界行号返回字段级 issue。focus 邻居按真实语义边去重还原，演示步骤必须同时有动作与面板；空工件 provenance 同步 `v3`。
+- `web/src/lib/agent/provider.ts`、`web/src/lib/generation/provider.ts`：BYOK provider 装配增加生成专用 `supportsStructuredOutputs` 选项，不改变 Agent 默认行为。五类批次各有 Zod wire schema，使用 AI SDK 7 `generateText({ output: Output.object({ schema }), middleware: extractJsonMiddleware() })`；页面内存 `Map` 按 provider host + model 记录能力，明确结构化端点不兼容时同批降级为普通文本并复用同一 Zod 校验。保留 `finishReason='length'` 检测、字段级解析问题与真实 usage；两次真实请求均计数，未知用量保持 null。
+- `web/src/lib/generation/orchestrator.ts`：provider 解析/Zod 问题与候选/引用/语义门禁问题共用最多 3 次自愈重试，反馈作为 `PREVIOUS BATCH ISSUES` 附到下一请求。discover 单独执行；非 discover 最多三 worker，path 通过延迟 Promise 等待同模块 cards 终态。新增在途预算预留，聚合请求数使用加法；取消/不可恢复失败停止新派发，在途已校验候选仍发布，只有成功候选写缓存。移除结束阶段整功能回滚，避免停止时丢弃已完成批次；R13 边界跳过、R16 中文、R17 默认无预算与 R18 工具缓存保持。演示降级由独立 `demoDegraded` 标记。
+- `web/src/components/GenerationView.tsx`：移除 `applySemanticLayer` 的取消守卫，停止后同步已返回工件；notice 合并停止、供应商错误、预算暂停与降级说明，包含指定停止文案。
+- `docs/HANDOFF.md`、`docs/PROGRESS.md`：更新 §1/§6/§7/§8/§10/§11，追加 PROGRESS §192；未改 TASKS 或冻结 schema。用户既有 `package-lock.json` 排序变化、`.RepoPilot.qoder.site` 与项目汇报文件不纳入提交。
+
 **V0.5C C-G1R22 撤回 QCA 单模块语义实验（2026-11-29，代码 + 台账轮，验收待用户）**：
 
 - `functions/app.ts`、`functions/lib/server-config.ts`：撤销 R20 的 `/api/semantic/generate` 路由与语义 QCA 配置，恢复既有 Ask 路由和原服务端配置；删除 `functions/lib/semantic-generation.ts`。
@@ -654,6 +666,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 7. 决策
 
+- **V0.5C C-G1R23 候选 ID 是模型与代码之间的事实边界（2026-11-29）**：模型不再决定真实文件路径、符号行号或仓库版本；planner 按真实 analysis 排序产生 `S*/F*` 候选，wire schema 只允许候选引用与文件内行区间，代码还原标准语义对象后再过既有门禁。候选字典不进入持久化工件，只参与 prompt/cacheKey；还原失败必须重试或拒绝，不能猜测补值。
+- **V0.5C C-G1R23 结构化输出优先、显式端点不兼容才同批降级（2026-11-29）**：五类 batch 使用 AI SDK 7 `Output.object()` 与各自 Zod schema；能力缓存只在明确 response-format/json-schema 不支持时置 false，按 provider host + model 隔离，仅存页面内存。普通 JSON 解析/字段错误不是端点能力问题，进入有界自愈；长度截断单独识别。文本回退是同一业务批次的兼容路径，不占额外重试次数，但真实 HTTP 请求与 usage 必须计两次。
+- **V0.5C C-G1R23 并发不改变批次事实与依赖（2026-11-29）**：discover 先单独完成并重规划；其余最多三 worker。path 必须等同模块 cards 成功，零符号边界 cards 跳过时 path 也按构造跳过。取消或不可恢复失败后不派发新批次，已发出请求返回的有效候选仍可合并；失败候选不写缓存。预算检查包含在途预留，usage 聚合与进度发布不得依赖共享可变 `batchIssues`。
+- **V0.5C C-G1R23 停止保留部分结果而非回滚整功能（2026-11-29）**：用户要求停止后保留已完成且校验通过的批次，因此结束阶段不再恢复旧功能数组；`GenerationView` 总是应用返回工件。功能完整性与旧 ready 仍由 `generatedReady`/`previousStates` 分别判定，不把半成品报为 completed。该决定 supersede R9「不得自行并发化」在本轮的范围限制，由用户 R23 明确任务批准。
+- **V0.5C C-G1R23 缓存一次性升级（2026-11-29）**：wire 形状、候选协议与系统提示变化使旧 `semantic-v2` 不再可比对，统一升级 `semantic-v3`，不读取旧键伪装命中。只有重新解析、候选还原与语义门禁全部通过的 raw wire 值才写缓存；命中后仍重新还原与过门禁。旧语义工件在新候选发布前保留。
 - **V0.5C C-G1R22 撤回实验而非回退历史（2026-11-29）**：用户要求退回 QCA 实验之前的产品状态，因此用新提交反向撤销 R20；不删除提交、不改写 PROGRESS 历史，也不回退 R21 的独立 Worker 修复。既有 Ask 的可选 QCA 问答早于 R20，保留其默认关闭、平台门控与 BYOK 失败不自动回退边界。
 - **R22 只恢复既有 BYOK 路线**：移除 R20 新增的语义 QCA 路由、provider、UI、缓存分支和 provenance 扩展；不顺手引入替代 provider、不改冻结 schema、不扩大平台操作。R20 没有真实验证证据，撤回不描述为功能失败或 QCA 不稳定结论。
 - **V0.5C C-G1R21 Worker 产物格式跟随模块 Worker（2026-11-29）**：项目只使用 `type: 'module'` Worker，因此 Vite 构建统一输出 ES module，不保留默认 `iife` 后再压制代码分割。该配置只解决产物格式冲突，不证明 Worker 运行时行为；构建与浏览器回归仍归用户。`fs/promises` 兼容警告不冒充故障，也不在本轮静默改依赖。
@@ -767,6 +784,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤，并把 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 明确列为未完成或未验收。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V0.5C C-G1R23（2026-11-29，PROGRESS §192）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。本轮只有源码静态阅读与 diff 范围核对，没有运行时通过结论。待验：① 用户先跑类型检查与 web 构建，确认 AI SDK 7 output 类型、候选 resolver 与三 worker 代码可编译；② 指定真实模块生成，核对五类 wire 输出只含候选 ID，发布后路径/行号/repoVersion 全部来自 analysis；③ 不支持 `json_schema` 的端点首次同批降级文本后继续完成，请求与 usage 计入两次调用，后续批次直接文本；④ 注入 JSON/Zod/坏候选/坏引用，核对字段级反馈与最多 3 次重试，失败不缓存；⑤ 多模块运行时确认并发上限 3、path 不早于同模块 cards、R13 零符号免请求且 degraded；⑥ 运行中停止，确认无新批次、在途有效批次保留、页面应用工件并显示指定停止文案；⑦ 回归中文输出、完整源码上下文、默认无预算、问答 Agent 与既有缓存边界。
 
 **V0.5C C-G1R22（2026-11-29，PROGRESS §191）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。R20 没有构建、部署或真实 QCA 证据，不记为验证成功。待验：生成页不再出现 R20 QCA 实验选项且 BYOK 现有入口可用；来源展示恢复；Function 不再暴露 `/api/semantic/generate`；既有 Ask 路由未被撤销；R21 的 Worker ES module 配置仍在；提交未含站点描述文件、`.env` 或用户未要求纳入的锁文件排序变化。
 
@@ -1963,12 +1982,13 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **V0.5C C-G1R22 用户验收（2026-11-29，PROGRESS §191）**：打开生成页确认不再有 R20 QCA 实验选项，BYOK 连接、生成与清除 Key 的现有入口保持可用；检查来源标签恢复，Function 不再暴露 R20 语义路由而既有 Ask 路由仍在；确认 R21 Worker 配置未回退。不需要为 R20 再做私有部署或真实 QCA 调用。
+1. **V0.5C C-G1R23 用户编译与真实 BYOK 验收（2026-11-29，PROGRESS §192）**：先由用户运行类型检查与 web 构建，不把静态交付当通过。构建通过后，优先用「指定模块 + 知识卡/路径/演示/挑战」小范围验证候选 ID 还原、字段级自愈、三 worker 与 cards→path 依赖；再用不支持结构化输出的端点验证同批文本降级和两次请求 usage。最后运行多模块并中途停止，核对无新派发、在途有效结果保留、当前语义工件已同步及指定停止文案。`semantic-v3` 首次生成会重新请求供应商，旧 `semantic-v2` 一次性失配是预期代价；失败候选不得写缓存。R13/R16/R17/R18、问答 Agent、预置仓库与 Worker ES 配置需回归。R23 通过后才考虑 C-G2 的逐批事件日志/刷新恢复，不把本轮三 worker 当成刷新续跑。
+2. **V0.5C C-G1R22 用户验收（2026-11-29，PROGRESS §191）**：打开生成页确认不再有 R20 QCA 实验选项，BYOK 连接、生成与清除 Key 的现有入口保持可用；检查来源标签恢复，Function 不再暴露 R20 语义路由而既有 Ask 路由仍在；确认 R21 Worker 配置未回退。不需要为 R20 再做私有部署或真实 QCA 调用。
 
 1. **V0.5C C-G1R21 用户构建复验（2026-11-29，PROGRESS §190）**：重新执行 `npm run build --workspace=@repopilot/web`，确认不再出现 `worker.format` 致命错误；随后执行 `npm run build:functions`。构建成功后进行既有浏览器回归，重点确认结构解析与调用图 Worker 能启动并返回结果；若出现新异常，回传首条异常与 Worker 错误信息，不把构建结束当功能通过。
 1. **V0.5C C-G1R19 用户验收（2026-11-29，PROGRESS §188）**：重新导入原仓库并打开，确认顶部导航和地图恢复；若仅部分模块有知识卡，地图应只显示这些节点及相互真实边；全部无知识卡时应回落结构地图。再回归一个预置仓库和一个完整语义仓库。若仍白屏，需回传浏览器 Console 的首条异常栈，不能仅凭背景色重复调整。
 
-1. **V0.5C C-G1R18 用户验收（2026-11-29，PROGRESS §187）**：先在同一页面重复相同只读工具查询并新建会话复问，确认结果复用；再切仓库/版本确认不串缓存，重生成语义后确认模块卡与架构使用新内容。生成侧仅改预算/超时/重试应命中 `semantic-v2`，同一模块从指定/当前模块进入应复用；模型、服务商、分析版本或提示词变化才应失效。失败结果不得长期缓存，Key 不得进入缓存。R15–R18 均未验收前，C-G1 不得标记完成。
+1. **V0.5C C-G1R18 用户验收（2026-11-29，PROGRESS §187）**：先在同一页面重复相同只读工具查询并新建会话复问，确认结果复用；再切仓库/版本确认不串缓存，重生成语义后确认模块卡与架构使用新内容。R18 当时的 `semantic-v2` 口径已由 R23 的 `semantic-v3` supersede；当前仅改预算/超时/重试应命中 `semantic-v3`，同一模块从指定/当前模块进入且实际 prompt 相同时应复用；模型、服务商、分析版本、候选协议或提示词变化才应失效。失败结果不得长期缓存，Key 不得进入缓存。R15–R18 均未验收前，C-G1 不得标记完成。
 
 1. **V0.5C C-G1R17 用户验收（2026-11-29，PROGRESS §186）**：先用真实仓库提一个需要 6 次以上工具调用的问题，确认 Agent 不再因旧 6 步上限停止；再对真实文件范围运行知识卡/路径/演示/挑战，确认没有默认预算暂停、没有本地输出 token 上限或源码裁剪。最后验证主动停止、64 步防循环与最多 3 次重试。R15/R16/R17 均未验收前，C-G1 不得标记完成。
 
@@ -1994,6 +2014,7 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
+- **2026-11-29 V0.5C C-G1R23 BYOK 稳定性与提速（PROGRESS §192）**：用户明确要求一次性完成 discover 瘦身、候选 ID、结构化输出/端点降级、门禁自愈/三路并发、停止后工件同步。**现行口径**：① discover 只给文件清单、导出符号、范围内依赖边；其他批次完整源码不裁剪。② 模型只返回 `S*/F*`，真实 path/line/repoVersion 由代码还原；缓存前缀 `semantic-v3`，提示词已冻结。③ AI SDK 7 正确调用是 `generateText({ output: Output.object({ schema }), middleware: extractJsonMiddleware() })`，解析值在 `result.output`；只有明确结构化端点不兼容才页面内存记 false 并同批文本回退，不占业务重试，但两次真实请求都计 usage。④ JSON/Zod/候选/引用/语义门禁共享最多 3 次自愈；失败不缓存。⑤ discover 单独跑，其余最多三 worker，path 必须等同模块 cards 终态；取消/不可恢复失败后不派发新批，在途有效结果仍合并。⑥ 停止后 UI 必须应用返回工件，提示「已停止后续请求，已完成并校验通过的批次已保留」。R13 零符号 degraded、R16 中文、R17 无预算、R18 工具缓存、冻结 schema、Key 内存、无 QCA 回退与 Worker ES 配置全部保留。**本轮无新增平台侧事项，既有开放仍 2 条；执行方与 CN 零编译/测试/浏览器/provider/QCA、零平台写。**
 - **2026-11-29 V0.5C C-G1R22 QCA 实验撤回（PROGRESS §191）**：用户明确要求退回设置 QCA 之前的版本。**现行口径**：R20 单模块语义 QCA 实验已撤回，不再作为待部署或待验收任务；BYOK 恢复默认生成路线。既有 Ask 的可选 QCA 问答早于 R20，仍保留且默认关闭、平台写操作逐项确认。撤回用新提交保留历史，不删除 R20/R21 记录；R21 的 `worker: { format: 'es' }` 必须保留。R20 没有真实构建/部署/QCA 证据，不推断 QCA 稳定性。执行方与 CN 零编译/测试/浏览器/provider/QCA、零平台写，验收归用户。
 - **2026-11-29 V0.5C C-G1R21 Vite Worker 构建格式（PROGRESS §190）**：用户在 Node 22.18 / Vite 6.4.6 构建 web，595 模块转换后报 `worker.format` 的 UMD/IIFE 与代码分割冲突。**长期口径**：仓库的结构解析与调用图 Worker 都是 `type: 'module'`，`web/vite.config.ts` 必须显式使用 `worker: { format: 'es' }`；Vite 6 默认 `iife` 不能直接搭配代码分割。该配置只解决构建格式，不证明 Worker 运行正常。`fs/promises` 被浏览器兼容层外部化是警告而非本轮致命错误，未改依赖。执行方与 CN 零编译/测试/浏览器/provider/QCA、零平台写；用户需重跑 web/functions 构建并回归 Worker 行为。
 - **2026-11-29 V0.5C C-G1R19 语义地图悬空边白屏（PROGRESS §188）**：用户重新导入后整页白屏。静态定位到确定崩溃路径：语义图按全部模块范围构建，地图节点只来自通过门禁的知识卡；`MapInner` 遍历悬空边时读取不存在的 `layout.edgeRoutes[e.id].sourceHandle`，抛错后 React 整树卸载。**长期口径**：地图消费层只画两端都有已发布知识卡节点的真实语义边；不得补假节点、不得改语义工件或门禁。当前只修复 `repositorySemanticMapSource` 的展示过滤，用户需重新导入打开验收；若仍白屏，必须拿 Console 首条异常栈继续定位。执行方与 CN 零编译/测试/浏览器/provider/QCA。

@@ -119,14 +119,16 @@ export function GenerationView() {
       signal: run.signal,
       onProgress: setProgress,
     })
-    if (!run.signal.aborted) applySemanticLayer(result.artifact)
+    applySemanticLayer(result.artifact)
     const degradeNote = result.artifact.gate.structure === 'degraded'
       ? result.artifact.features['knowledge-card'].reason ?? '学习路径部分步骤未通过门禁，已保留合格步骤并标记降级。'
       : null
-    setNotice(result.error?.message ?? ([
+    setNotice([
+      run.signal.aborted ? '已停止后续请求，已完成并校验通过的批次已保留' : null,
+      result.error?.message,
       result.artifact.generation.status === 'paused-budget' ? '已达到预算边界，未继续发起请求。' : null,
       degradeNote,
-    ].filter(Boolean).join(' ') || null))
+    ].filter((note): note is string => Boolean(note)).join(' ') || null)
     controller.current = null
   }
 
