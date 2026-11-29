@@ -18,13 +18,14 @@ import ReactFlow, {
 } from 'reactflow'
 import 'reactflow/dist/style.css'
 import type { LearningRepositoryView, RepositoryFile } from '@repopilot/repository'
-import { readingGoals } from '../lib/analysis/repoHealth'
+import { readingGoals, moduleFiles, repoHealth } from '../lib/analysis/repoHealth'
 import { analyzeFileImpact, type FileImpactRelation } from '../lib/analysis/fileImpact'
 import type { MasteryState, ModuleCard, PublicKnowledgePack } from '@schema'
-import { getModuleProgress } from '@repopilot/mastery'
+import { getModuleProgress, summarizeMastery } from '@repopilot/mastery'
 import { LAYER_META, useApp } from '../store'
 import { computeLayout, neighborhood, NODE_W, repositorySemanticMapSource, type Band, type EdgeRoute, type SemanticMapSource } from '../lib/mapLayout'
 import { CompassIcon, FitIcon, PlayIcon, RouteIcon, TargetIcon } from './Icons'
+import { MasteryRing } from './MasteryRing'
 import { ModulePanel } from './ModulePanel'
 import { TourPanel } from './TourPanel'
 import { StepTimeline } from './StepTimeline'
@@ -228,6 +229,20 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
   const guided = mapMode === 'guided'
   const activeId = guided ? layout.tour[tourStep] ?? null : selectedModuleId ?? hoveredModuleId
   const focus = useMemo(() => (activeId ? neighborhood(pack, activeId) : null), [pack, activeId])
+  const mastery = useMemo(() => {
+    if (!learningProfile) return null
+    const s = summarizeMastery(learningProfile)
+    return { mastered: s.mastered, learning: s.learning, pendingMistakes: s.pendingMistakes }
+  }, [learningProfile])
+  const cycleNotes = useMemo(() => {
+    if (!repository) return [] as { key: string; path: string[]; typeOnly: boolean; moduleId?: string }[]
+    const owners = moduleFiles(repository, pack.modules)
+    return repoHealth(repository).cycles.slice(0, 3).map((c) => {
+      const ids = new Set<string>()
+      for (const path of c.path) for (const id of owners.get(path) ?? []) ids.add(id)
+      return { key: JSON.stringify(c.path), path: c.path, typeOnly: Boolean(c.typeOnly), moduleId: ids.size === 1 ? [...ids][0] : undefined }
+    })
+  }, [pack, repository])
 
   const { nodes, edges } = useMemo(() => {
     const moduleById = new Map(pack.modules.map((m) => [m.id, m]))
@@ -359,6 +374,13 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
             <h2>{pack.repo.name} 学习地图</h2>
             <span className="mono">{pack.repo.tag}</span>
           </div>
+          <div className="hud-progress">
+            <MasteryRing mastered={mastery?.mastered ?? 0} learning={mastery?.learning ?? 0} total={pack.modules.length} size={72} caption="掌握度" />
+            <span className="hud-progress-note">
+              {mastery ? `已掌握 ${mastery.mastered} / ${pack.modules.length} · 学习中 ${mastery.learning}${mastery.pendingMistakes > 0 ? ` · 待复习错题 ${mastery.pendingMistakes}` : ''}` : '尚无答题记录：完成挑战后这里会显示本机掌握度。'}
+              <br />仅本机档案，按仓库版本隔离。
+            </span>
+          </div>
           <div className="hud-stats">
             <span className="hud-stat"><b>{pack.files.length}</b> 文件</span>
             <span className="hud-stat"><b>{totalLines.toLocaleString()}</b> 行源码</span>
@@ -371,6 +393,20 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
               : <><TargetIcon /> 点击节点查看模块卡 · 悬停聚焦依赖 · 拖动平移</>}
           </div>
         </div>
+        {!guided && repository && (
+          <details className="goal-tools cycle-tools"><summary>代表环与自环 · {cycleNotes.length}</summary>
+            {cycleNotes.length === 0
+              ? <p className="cycle-empty">当前范围内没有互引环：依赖呈单向，便于自底向上阅读。</p>
+              : cycleNotes.map((c) => (
+                <div key={c.key} className="cycle-row">
+                  <span className="mono">{c.path.join(' → ')}</span>
+                  <em>{c.typeOnly ? '纯类型环' : '含值依赖'}</em>
+                  {c.moduleId && <button type="button" onClick={() => selectModule(c.moduleId!)}>定位模块</button>}
+                </div>
+              ))}
+            <p className="cycle-empty">环来自文件级静态 import 图，不代表运行时调用顺序。</p>
+          </details>
+        )}
         {!guided && (
           <div className="hud-card legend">
             {Object.entries(LAYER_META).map(([k, m]) => (
@@ -494,6 +530,12 @@ function StructuralMapInner({ repository }: { repository: LearningRepositoryView
     for (const symbol of repository.symbols) counts.set(symbol.path, (counts.get(symbol.path) ?? 0) + 1)
     return counts
   }, [repository])
+  const health = useMemo(() => repoHealth(repository), [repository])
+  const relatedCycles = useMemo(() => {
+    if (!selectedPath) return [] as { key: string; path: string[]; typeOnly: boolean }[]
+    return health.cycles.filter((c) => c.path.includes(selectedPath)).slice(0, 3)
+      .map((c) => ({ key: JSON.stringify(c.path), path: c.path, typeOnly: Boolean(c.typeOnly) }))
+  }, [health, selectedPath])
   const positions = useMemo(() => {
     const directories = [...new Set(repository.files.map((file) => file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '.'))].sort()
     const offsets = new Map<string, number>()
@@ -585,6 +627,19 @@ function StructuralMapInner({ repository }: { repository: LearningRepositoryView
                 <ImpactTree root={selectedFile.path} items={[...impact.direct,...impact.transitive]} select={selectModule} />
                 {impact.direct.length + impact.transitive.length === 0 && <div className="relation-empty">已分析范围内没有反向依赖。</div>}
               </div>
+              <div className="panel-section-label">文件级拓扑 · 静态 import</div>
+              <details className="goal-tools cycle-tools"><summary>核心枢纽与关联环 · {health.cycles.length}</summary>
+                <p className="cycle-empty">范围内依赖 {health.edges} · 孤岛文件 {health.islands.length}；均为文件级静态事实，不代表运行时调用。</p>
+                <ul className="hub-list">{health.hubs.slice(0, 3).map((hub) => (
+                  <li key={hub.path}>
+                    <button className="hub-file" type="button" aria-pressed={hub.path === selectedPath} onClick={() => selectModule(hub.path)}>{hub.path}</button>
+                    <small>入 {hub.inputs} / 出 {hub.outputs} · {hub.symbols} 符号 · {hub.lines} 行</small>
+                  </li>
+                ))}</ul>
+                {relatedCycles.length === 0
+                  ? <p className="cycle-empty">当前文件不在已识别的代表环中。</p>
+                  : relatedCycles.map((c) => <div key={c.key} className="cycle-row"><span className="mono">{c.path.join(' → ')}</span><em>{c.typeOnly ? '纯类型环' : '含值依赖'}</em></div>)}
+              </details>
               <div className="panel-section-label">文件符号 · tree-sitter</div>
               <div className="symbol-list">{selectedSymbols.slice(0, 12).map((symbol) => <button key={`${symbol.name}:${symbol.line}`} className="symbol-row"
                 onClick={() => openSource({ path: symbol.path, startLine: symbol.line, endLine: symbol.endLine, label: `符号 ${symbol.name}` })}>

@@ -1,7 +1,9 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-29 · C-M2R3，当前交付与待验项见 §1、§10。
+> 最后更新：2026-11-29 · V0.5A/B 取消决定已同步；当前交付与待验项见 §1、§10。
+>
+> **2026-11-29 用户确认取消 V0.5A/V0.5B**：因验收门槛过高且实现结果不确定，用户决定不继续函数级调用图与函数级修改影响。两阶段不再是当前任务、V1.0 或公开发布前置；C1、浏览器候选分析器与准确性门禁保留为历史技术资产，C2–C5 与 I1–I4 不再派发。当前产品只承诺文件级静态依赖与文件级影响，不宣传 caller/callee、函数级调用流、AI 修改意图或函数级影响预测。主线改为完成 C-M 用户验收 → V0.3B 公开体验 → V1.0 收口。本轮纯文档，未改产品代码、契约、依赖或平台状态。
 >
 > **2026-11-29 V0.5C C-G1R21 Vite Worker 构建格式修复（CN 直接实现，验收待用户）**：用户在 Node.js `v22.18.0`、Vite `6.4.6` 下构建 web，595 个模块转换完成后报 `worker.format` 的 UMD/IIFE 与代码分割不兼容。Vite 6 默认 `iife`，而结构解析与调用图 Worker 均为模块 Worker；现于 `web/vite.config.ts` 显式设置 `worker: { format: 'es' }`，允许拆分并匹配模块 Worker。只改构建配置，未改 Worker 逻辑、依赖或冻结 schema；`fs/promises` 外部化警告非致命错误，未处理。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重跑 web/functions 构建与既有浏览器回归。
 >
@@ -21,7 +23,7 @@
 >
 > **2026-11-28 V0.5C C-G1R8 学习路径降级（按用户裁定由 CN 直接实现，验收待用户）**：`path` 批次保留通过门禁的步骤并合并进工件，剔除项只记 `pathDegradations`（不再阻断 `knowledge-card` ready），全批零合格仍判失败；`gate.structure` 新增 `degraded`（`packages/repository` 枚举向后兼容加法，冻结的 `packages/schema`/`SCHEMA_VERSION` 未动），降级明细写既有 `features['knowledge-card'].reason`，页面芯片显示「ready（降级）」、notice 与预算暂停提示并列。知识卡/挑战零容忍与全部引用校验保持不变。
 >
-> **2026-11-28 分工修订（用户裁定，已写入 `AGENTS.md`）**：除 V0.5A/V0.5B 继续门控外，其余本地实现类工作（含 bug 修复、代码改动与提交）由本 CN 会话直接完成，不再写派发词转交执行方；「完成的定义」里的零编译/零测试纪律不变，验证全部归用户。
+> **2026-11-28 分工修订（用户裁定，已写入 `AGENTS.md`）**：本地实现类工作（含 bug 修复、代码改动与提交）由本 CN 会话直接完成，不再写派发词转交执行方；「完成的定义」里的零编译/零测试纪律不变，验证全部归用户。原文中的 V0.5A/V0.5B 门控例外已于 2026-11-29 随两阶段取消而失效。
 >
 > **2026-11-28 V0.5C C-G1R9 失败原因聚合（CN 由用户截图明细反推根因后直接实现，验收待用户）**：错误行明细证明学习路径失败是**下游结果**——该模块知识卡批次先没过（`moduleId` 是真实 id，不是模型自造），而知识卡的原因此前被后一批覆盖看不到。已按功能聚合失败消息（`gateFailures`/`recordGateFailure`/`failureReason`）并拆分 `validateLearningPath` 的 id 消息。同时回答「慢是不是 agent 循环」：**不是**——语义生成每批一次性 `generateText`、92 批串行 await，19 请求/175 秒 ≈ 9.2 秒/请求属正常延迟；并发化需用户裁定。暂停仍是默认输出上限 40,000 生效（用户只放宽输入/总上限），跑完需输出 ≥ 300,000、请求 ≥ 70。本轮未改任何批次提示词文本，已缓存 26 批继续命中。
 >
@@ -49,9 +51,15 @@
 
 ## 1. 此刻状态
 
+**V1.0-UI 进行中（2026-11-29，用户批准 CN 直接实现，两批提交）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）已实现待验收；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1~2 条）待做。6 个 tab 文案与全部 verify 选择器/数量契约保持不变；验收由用户跑 typecheck/build/verify/浏览器。
+
 F4–F7 已实现，C-M 待验收。
 
 F0–F3 已实现，C-M 待验收。
+
+**当前阶段（2026-11-29）**：V0.5C C-M 用户验收。C-R 已关闭，C-B/C-G/C-M1/M3 与 C-M2R1/R2/R3 已实现但未全部签字；C-M2、C-M3 与真实 BYOK 仍待用户验收。最新代码提交为 `90dc9f8`。
+
+**发布主线（2026-11-29 用户确认，PROGRESS §199）**：V0.5A/V0.5B 已取消，不再是当前任务、V1.0 或公开发布前置。当前只承诺文件级静态依赖与文件级影响；C1 契约/not-run 骨架、浏览器候选分析器与准确性门禁保留为历史技术资产，不再继续 caller/callee、函数级调用流、AI 修改意图、函数级影响预测或回归建议。主线为完成 C-M 用户验收 → V0.3B 公开体验 → V1.0 收口；重新启动函数级方向须用户另行明确批准。
 
 C-M2R3 已恢复 §8 历史，修正检索测试入参并统一动态演示来源。C-M3 与 C-M2 均待用户验收。
 
@@ -122,11 +130,11 @@ C-M2R2 已修正 mock 回归入口地址。切换矩阵缺失败标签或堆栈�
 
 **V0.5C 第一批 2「Worker/WASM 解析」用户浏览器实测通过（2026-11-28，纯验证轮，业务代码未改，PROGRESS §123）**：用户在 `http://127.0.0.1:5173` DevTools 控制台分四段脚本实测，CN 只做判读。核心结论：**同一套 tree-sitter WASM 在浏览器里能复现 Node pipeline 的确定性结构**——167 文件 / 29,800 行的行结构与冻结 pack `files[].lineCount` `mismatch=0`；zustand 4 个含语法错误节点的文件，其 65 个符号按 `kind name @line` 整串比对与工件逐条相同（`miss=0 extra=0`，行号也一致）。`tree-sitter-wasms@0.1.13` 对 zustand 的跨行泛型重载返回标注（`): Mutate<StoreApi<T>, Mos>` 等）有 12 处真实 `ERROR`，但**只啃类型标注子树，不影响声明节点与行号**，因此既有四仓库工件无需重生成、不消耗 QCA credits。性能：Worker 内总 491ms（解析 234ms + 遍历/通信约 210ms + grammar 加载约 46ms），三语言一致约 **8ms/千行**，50,000 行外推约 825ms；主线程最大帧间隔 **6ms**（完全不卡）；906KB 源码结构化克隆 **1ms**（分批只为进度，不为传输）；`terminate()` 在 150ms 中断时已发 27/167 条进度消息，取消后新建 Worker 58ms 正常完成。**实测缺口两项**：Worker 侧堆内存不可测（`performance.memory` 仅 window 有，实测 `undefined`）；`totalMs - parseMs = 210ms` 尚未拆清是遍历 226,251 个节点还是 168 次 `postMessage`。本轮另更正 CN 自己的两处测量缺陷：按仓库整体指定 grammar 使 preact 11 个 `.d.ts` 产生上千假 `ERROR`、耗时虚高 5 倍（该数据全部作废）；`blob:` Worker 内 `/@fs/` 绝对路径 specifier 解析失败。**执行方与 CN 均未运行编译/测试/浏览器/平台。**
 
-**V0.5C 规划及五项最终细节收口完成（2026-11-27，纯计划轮，业务代码未改）**：自定义仓库搜索与导入为正式功能，保留 zustand/httpie/fastify/preact 四个预置仓库。四阶段 C-R（获取与预检）、C-B（基础解析与免费体验）、C-G（BYOK 完整生成）、C-M（导入管理与回归验收）及八项任务不变。此前已补齐筛选去重、局部分析、生成预算、结构化演示、真实进度恢复、六态完成面板、双 BYOK 链路、安全版本约束、浏览器调用图与三轴验收。该规划轮最后补入：① 整仓库/模块/当前模块的知识卡、2.5D 演示、挑战题可独立按需生成；② 静态缓存与 AI 缓存分离，AI provenance 记录 model/generationConfigHash/promptVersion/artifactVersion/功能粒度；③ 指定模块/功能重新生成采用候选→校验→原子替换，失败保留旧工件；④ 功能级独立 ready，任一功能失败不阻塞其他 ready 功能，源码+索引+本地工具+BYOK 齐备即可真实 Agent 问答；⑤ 未参与调优的公开 JS/TS/Python 仓库泛化验收，覆盖大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全，禁止硬编码验收结果。规划扩展停止；C1 定向返修并复验后，后续由用户按指定顺序技术验证。免费模式仍为真实源码、文件/符号索引、文件级依赖地图、确定性 2.5D 结构演示与文件级反向依赖影响；BYOK 完整模式补语义卡、机制演示、学习路径与挑战。独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact` + `LearningRepositoryView` 继续生效，冻结 schema 不动。C-R/B 可与 V0.5A 并行，函数级调用图仍依赖 C2+ 准确性门禁。**执行方未运行编译/测试/浏览器，未调用平台/provider/QCA。**
+**V0.5C 规划及五项最终细节收口完成（2026-11-27，纯计划轮，业务代码未改）**：自定义仓库搜索与导入为正式功能，保留 zustand/httpie/fastify/preact 四个预置仓库。四阶段 C-R（获取与预检）、C-B（基础解析与免费体验）、C-G（BYOK 完整生成）、C-M（导入管理与回归验收）及八项任务不变。此前已补齐筛选去重、局部分析、生成预算、结构化演示、真实进度恢复、六态完成面板、双 BYOK 链路、安全版本约束、浏览器调用图与三轴验收。该规划轮最后补入：① 整仓库/模块/当前模块的知识卡、2.5D 演示、挑战题可独立按需生成；② 静态缓存与 AI 缓存分离，AI provenance 记录 model/generationConfigHash/promptVersion/artifactVersion/功能粒度；③ 指定模块/功能重新生成采用候选→校验→原子替换，失败保留旧工件；④ 功能级独立 ready，任一功能失败不阻塞其他 ready 功能，源码+索引+本地工具+BYOK 齐备即可真实 Agent 问答；⑤ 未参与调优的公开 JS/TS/Python 仓库泛化验收，覆盖大型局部导入、网络中断、预算耗尽、异常目录与 ZIP 安全，禁止硬编码验收结果。规划扩展停止；C1 定向返修并复验后，后续由用户按指定顺序技术验证。免费模式仍为真实源码、文件/符号索引、文件级依赖地图、确定性 2.5D 结构演示与文件级反向依赖影响；BYOK 完整模式补语义卡、机制演示、学习路径与挑战。独立 `RepoAnalysisArtifact` / `SemanticLayerArtifact` + `LearningRepositoryView` 继续生效，冻结 schema 不动。C-R/B 可与 V0.5A 并行，函数级调用图仍依赖 C2+ 准确性门禁。**这两项为 2026-11-27 历史规划口径，已由 2026-11-29 用户取消 V0.5A/B 的决定覆盖；现行主线不再与其并行或等待 C2+。** **执行方未运行编译/测试/浏览器，未调用平台/provider/QCA。**
 
 **V0.5C 第一批 1「GitHub 源码获取」实测通过，ZIP 主路径作废（2026-11-27，纯验证轮，业务代码未改，PROGRESS §121）**：用户在本地 dev 页面控制台执行 7 项脚本并回传截图，CN 只做判读与本地工件 SHA 核对。通过项：仓库元数据（200，MIT，`ACAO=*`，限速头可暴露）、关键词搜索（200，`total_count=20331`）、tag→commit（`v5.1.0` → `9fed2eb2f3af672da9f7bf694b996df3831fc207`，与冻结 pack 逐字一致）、四仓库递归文件树（全 200、`truncated=false`）、raw 与 `git/blobs` 内容双通道逐字节一致、zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB）。失败项：**`codeload.github.com` ZIP 下载被 CORS 拒绝**（重定向至 `render.githubusercontent.com`，其 `ACAO` 只等于自身域名）。据此定案 C-R 获取路线为「1 次 `git/trees?recursive=1` + N 次 `raw.githubusercontent.com`」，全浏览器完成、无需 Function 代理/GitHub Token/新依赖；实测 `/rate_limit` 为 `limit=60 remaining=57 used=3`，证明 **raw 不计入 API 限速**。安全口径随之改写：路径穿越/绝对路径/NUL/解压炸弹在 git 树中不可能出现，改为条目级过滤——`mode=120000` 拒绝（symlink）、`mode=160000`/`type=commit` 跳过（submodule，实测 preact `benchmarks` 且 `size=undefined`）、按体积与扩展名确定性过滤。`fflate` 版本批准事项取消。性能外推：四仓库源码文件 51/133/305/249，单仓库约 6–35 秒、合计约 85 秒，故导入必须带真实进度、IndexedDB 复用与 `ETag`/304。**执行方与 CN 均未运行编译/测试/浏览器/平台。**
 
-**V0.5A C1 已关闭（2026-11-27）**：C1 原提交 `52c418c` 误读冻结 pack 不存在的 `pack.repo.id`；C1R 改用 `pack.repo.name` 后 httpie 暴露应用 repoId 与 GitHub repo name 不恒等。C1R2 复用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与注册表 `spec.github`，并以规范 `spec.id` 写出调用图。用户复跑 httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；CN 核对四处 artifact 与四处 web 数据均具有正确身份、完整 commit、`status=not-run`、`gate=not-evaluated`、零 edges。8 个骨架随本轮提交，C1 正式关闭。该关闭仅覆盖独立契约、身份映射与 not-run 骨架，不表示 analyzer、真实调用边或准确性门禁完成；C2 仍未派发，下一步进入 V0.5C 第一批技术验证。
+**V0.5A C1 已关闭（2026-11-27）**：C1 原提交 `52c418c` 误读冻结 pack 不存在的 `pack.repo.id`；C1R 改用 `pack.repo.name` 后 httpie 暴露应用 repoId 与 GitHub repo name 不恒等。C1R2 复用 `pipeline/src/repos.ts` 的 `repoById`，校验 `${pack.repo.owner}/${pack.repo.name}` 与注册表 `spec.github`，并以规范 `spec.id` 写出调用图。用户复跑 httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；CN 核对四处 artifact 与四处 web 数据均具有正确身份、完整 commit、`status=not-run`、`gate=not-evaluated`、零 edges。8 个骨架随本轮提交，C1 正式关闭。该关闭仅覆盖独立契约、身份映射与 not-run 骨架，不表示 analyzer、真实调用边或准确性门禁完成；C2 仍未派发，下一步进入 V0.5C 第一批技术验证。**后续状态：浏览器候选分析器技术验证已完成，C2–C5 产品化于 2026-11-29 随 V0.5A/B 取消，不再作为下一步。**
 
 **V0.4 A4 完成（2026-11-27，学习档案推荐导出清空，A1–A4 全部关闭）**：`HomeView.tsx` 增本机学习档案面板——当前 `repoId@commit`、unseen/learning/mastered 数量（unseen 按 pack 模块总数减已学习/已掌握复算）、待复习错题数、薄弱模块（learning 或有 pending）、下一步推荐（recommendNextModule，理由「有 N 道待复习错题/已学习但未达到掌握门槛/学习路径下一步」随档案重算）；推荐与薄弱按钮复用 `selectModule + setView('map')`。导出当前仓库档案 JSON（format/version/repoId/完整 repoVersion/exportedAt/modules/attempts），Blob 下载不发网络、不含 Key，文件名含 repoId+commit 前 7 位。清空二次确认（inline 确认/取消），只清当前仓库版本。状态齐备：无数据空态、仅本次页面有效（memory）、持久化已停用（disabled，保护原值）、全部掌握完成态。styles 增档案面板样式 + 移动端 2 列统计。未新增 ProfileView/顶级 tab；开放题自评不改 mastery；无学习进度云端请求。**执行方未运行编译/测试/浏览器；验收待用户。**
 
@@ -507,7 +515,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~**平台事项 2 — httpie/fastify 真实 open 挑战题及契约扩展**~~ — **已接受延期，不阻塞当前阶段**。2026-11-22 用户接受 fixture 演示；2026-11-27 进一步确定 V0.4 只做本机学习闭环，开放题继续参考答案对照 + 用户自评。冻结 schema 只有 choice/judge；只有未来恢复真实 open 题时，才需批准 `ChallengeType`/answerKey 形状，并另行授权 QCA 重生成与 credits。用户当前操作：无；维持延期即可。
 - [x] ~~**C-R 是否需要 Sites Function 代理下载 GitHub 归档**~~ — **2026-11-27 实测后判定：不需要，已关闭**。ZIP 归档确实无法浏览器直连（`codeload`/`render` 无跨域），但逐文件路线完全可用：`api.github.com` 取 `git/trees?recursive=1` + `raw.githubusercontent.com` 取内容，zustand 51 文件并发 8 全成功（5.9 秒），`/rate_limit` 显示 raw 不计 API 配额。因此不开后端、不部署 Function、不建 Secret/PAT、不要 GitHub Token。见 §8 与 PROGRESS §121。
 - [x] ~~**平台事项 3 — 两个 Qoder 账号的进度隔离验证**~~ — **已关闭/不适用，阻塞范围为空**。学习档案只存本机 localStorage，无账号、云同步或跨账号进度；按 `repoId + repoVersion` 隔离。用户操作：无。
-- [ ] **平台事项 4 — 真实运行追踪（C 类面板数据）**：需要 Qoder 产品裁定，当前不属于静态事实产品范围。它只阻塞调用次数、耗时、命中率、队列深度等运行时遥测，**不阻塞结构计数、源码状态迁移、V0.5C 或 V0.5A/B 既定静态路线**。用户操作：维持当前范围则无需操作；若恢复该范围，再单独批准平台沙箱执行方案与 credits，且仍不得把运行时数据冒充静态事实。
+- [ ] **平台事项 4 — 真实运行追踪（C 类面板数据）**：需要 Qoder 产品裁定，当前不属于静态事实产品范围。它只阻塞调用次数、耗时、命中率、队列深度等运行时遥测，**不阻塞结构计数、源码状态迁移或 V0.5C**；V0.5A/B 已取消，其历史静态路线也不再构成平台阻塞。用户操作：维持当前范围则无需操作；若恢复该范围，再单独批准平台沙箱执行方案与 credits，且仍不得把运行时数据冒充静态事实。
 - [x] ~~**第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**~~ — **2026-11-26 CN 已执行关闭**：选定 `preactjs/preact @ 11.2.0`（commit `c95929d`，MIT，四个源码根），生成成功；结构同构性与差异见 §8.35。花费：首跑 schema 失败 4.82 + 重跑 18.39 = **23.21 credits**（高于历史 5.7–9.1 估算，原因是 52.7k 上下文 + challenges 一次返修）。**副作用**：manifest 从 3 仓库变 4，mock `CITATIONS` 仍只覆盖前三仓库（preact 问答应为空引用），J7 不变；新增 preact 的引用表与专项覆盖留待后续/平台真实问答轮。
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
@@ -518,9 +526,32 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V1.0 UI-1 · 去评委文案、视觉 Token 与首页/地图工作台（2026-11-29，用户批准选 A，CN 直接实现，PROGRESS §202）**：
+
+- `AGENTS.md`、`docs/ROADMAP.md`：「30 秒评委快速体验入口」口径改为「快速上手入口」（AGENTS.md:24 与 ROADMAP 四处 + 两行同词族表格）。
+- `TASKS.md`：新增 `## V1.0-UI · 全站视觉与推荐提问扩充` 小节，登记 UI-1/UI-2 范围、硬约束与验收口径。
+- `web/src/components/MasteryRing.tsx`（新）：共享掌握度环，`total=0` 显示「—」，仅画本机档案真实计数。
+- `web/src/components/HomeView.tsx`：删除 `section.home-path` 的「30 秒评委快速体验」文案改「推荐学习路径」；≥1100px 改左主栏 + 右侧栏工作台；Hero 加内联 SVG 插图；右栏 = 学习进度面板（环 + 阶段状态）→ `RepoHealthCard` → 核心能力卡 → 本机学习档案。
+- `web/src/components/MapView.tsx`：语义 HUD 加掌握度环与代表环定位；结构地图模块卡加核心枢纽与关联环定位。
+- `web/src/components/ModulePanel.tsx`：加「建议学习顺序」与「问 AI 取证」（普通 `.btn`，`.panel-foot .btn-primary` 仍是查看源码）。
+- `web/src/store.ts`：加 `askSeed`/`askQuestion`/`clearAskSeed`（切仓库与换版本时清空）。`AskView.tsx` 按种子切模式；`ask/ByokMode.tsx` 默认只填入输入框，`auto` 且配置就绪才发起请求。
+- `web/src/styles.css`：末尾追加 V1.0 UI-1 段（多栏规则只在 `@media (min-width: 1100px)` 内）；CSS 注释里的「评委」一并改掉。`web/src/components/DemoView.css`：指标卡字号与内边距收紧。
+- 本轮未改 `packages/schema`、`SCHEMA_VERSION`、依赖、锁文件、工件或平台状态。
+
 源码浏览增加保守单行导入传送门、主栏阅读历史与固定副栏。划词或选行可就地配置 BYOK 并显式发送一次解释请求。挑战页独立组合路径顺序题，按步骤 ID 判分，提交后展示工件原顺序、模块内容及证据。
 
 修正我的仓库语义工件读取并清理两处函数影响展示。首页体检统计文件、去重邻居、SCC 代表环与枢纽，地图提供确定性推荐与反向文件路径树。地图、演示、源码共用聚光灯开关。
+
+**V0.5A/B 取消与发布主线调整（2026-11-29，用户确认，纯文档轮，PROGRESS §199）**：
+
+- `docs/ARCHITECTURE.md`：标题、当前范围与主架构图改为文件级依赖/影响；§3.3、§4、§6A.4A 与 CallGraphArtifact 标为历史设计；统一视图、持久化、版本映射和开发顺序不再把函数级能力作为现行前置。
+- `docs/ROADMAP.md`：版本总览、技术验证与依赖图改为 C-M 验收 → V0.3B → V1.0；V0.5A/B 章节及清单保留为历史审计并标记取消；公开发布与 V1.0 不再要求函数级调用图。
+- `TASKS.md`：当前状态与范围说明移除 A/B 前置；C2–C5、I1–I4 标为取消，I4 仅取消函数级调用流，既有 2.5D 机制演示保留；清理 C-G1R7 与 V0.5C 阶段的旧门控措辞。
+- `AGENTS.md`：现行分工、产品范围与调用图事实边界改为 A/B 已取消，防止后续执行者继续把历史目标当必做任务。
+- `README.md`：当前状态改为只承诺文件级依赖与影响；待验收表将 C-G2/C-M1 标为已实现待验收、V0.5A/B 标为已取消，不把历史技术资产写成待实现功能。
+- `docs/HANDOFF.md`：同步当前状态、变更、决策、顺手发现、下一步与长期记忆；§8 既有历史验证记录不改写。
+- `docs/PROGRESS.md`：只追加 §199 记录取消理由、保留边界和新主线，不重写历史。
+- 本轮未改产品代码、冻结 schema、依赖、锁文件、工件或平台状态；未提交。
 
 C-M2R3 · 从 `5ca14fd` 恢复本文件 §8，在 `TASKS.md` 补录 C-M3；`packages/tools/test/tools.test.ts` 的源码查询使用契约上限 30。`web/src/components/DemoView.tsx` 选定场景和来源，`web/src/lib/demo/engine.tsx` 与 `panel.tsx` 按该来源取布局、节点、旁白及源码。
 
@@ -724,9 +755,20 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+- **V1.0 UI-1 跨视图提问走 `store.askSeed`（question/mode/auto/nonce）**：不把 AskView 的 `mode` state 上提到 store，避免动 `.ask-mode-btn[data-mode]` 与 `.active` 的既有实现；nonce 让同一问题重复点击仍能触发效果。
+- **UI-1 不新增 `.map-toolbar` DOM**：verify 依赖 `.map-actions` 的按钮顺序与 `.map-hud` 存在性，工具条视觉直接复用 `.map-actions`/`.hud-card`，地图侧只做 HUD 内容增补。
+- **掌握度环新建 `MasteryRing`，不复用 TopBar 的 `ProgressRing`**：后者是 38px 单弧、无 caption，无法表达 mastered/learning 分段与 `total=0` 的「—」。
+- **V1.0 全部多栏/固定宽度规则只写在 `@media (min-width: 1100px)` 内并追加在 `styles.css` 末尾**：后置规则会覆盖同名选择器，这样 `max-width` 块与 390×844 行为不受改版影响；≤900px 隐藏 `.hud-progress` 保持地图 HUD 紧凑。
+- **首页阶段状态只用 `capabilities` 布尔 + `capabilityStatus.state` 词表**：`LearningProfile` 没有分钟数与阶段计数字段，不伪造百分比或进度条。
+- **「问 AI 取证」默认只把问题填进 BYOK 输入框，不自动发送**：真实请求花用户 provider 费用；只有点击推荐提问（UI-2）才用 `auto=true` 直接发起。
+- **代表环定位只在文件唯一映射到模块时给按钮**：沿用 `RepoHealthCard` 的唯一映射判据，多模块共享文件只显示路径不猜归属。
+
 预置传送门只匹配原始依赖边与相对路径，导入工件按 specifier 和唯一范围内目标匹配。选区快照与独立取消控制器只留页面内存，配置变更或离开阅读上下文即取消。还原题不写掌握度。
 
 以范围内真实边为拓扑依据。多模块共享的文件不参与推荐度量，预估时长仅为阅读建议。
+
+- **2026-11-29 范围取消（用户确认）**：V0.5A/V0.5B 退出当前产品、V1.0 与公开发布前置；当前能力只承诺文件级静态依赖与文件级影响。取消不等于删除：C1 契约/not-run CLI、候选分析器、准确性门禁及历史验收证据保留，但不得宣传为已完成的函数级产品能力。重新启动须用户另行明确批准。
+- **当前发布主线**：完成 V0.5C C-M 用户验收 → V0.3B 公开体验 → V1.0 收口。2.5D 机制演示、动态信息面板、评委快速入口与六张参考图核心视觉继续保留；函数级调用流、AI 修改意图、影响预测挑战与回归建议不在当前范围。
 
 C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 stepIndex；语义与文件演示按场景的模块或文件 ID 找步骤。
 
@@ -771,13 +813,13 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **C-B1 字段与声明文件（2026-11-28）**：`sourceProvenance` 记录来源，`sourceText` 记录源码，避免同名字段冲突；`.d.ts` 纳入索引并标 `declarationFile:true`，但不得称为运行时实现。
 - **C-B2 规范状态与预置语义展示（2026-11-28）**：`LearningRepositoryView` 是前后端共享的仓库事实状态；`pack` 只保留为预置语义模块/挑战/路径的展示输入，导入仓库始终 `pack=null`。同一 App 壳与同一组件入口按 repository/pack 分支，不复制第二套前端，不用假语义模块填结构模式。
 - **C-B2 结构图身份（2026-11-28）**：节点 ID 固定 `file:${真实 path}`，边 ID 固定 `dep:${原 depEdges 索引}:${from}:${to}`；只有 resolution=in-scope 且两端都是已知文件的 import/reexport 才入图。scope 外/external/unresolved 只计数和诊断，不造目标节点。独立视图 schema 必须保留 edge.id，否则 zod parse 会静默剥离地图/演示需要的稳定身份。
-- **C-B2 能力独立（2026-11-28）**：十项能力独立取 ready/generating/partial/not-generated/unsupported/failed。源码、索引、依赖、结构演示与本地 Agent 工具不依赖语义层；语义工具按功能返回 `semantic_unavailable`。functionImpact 还须 repo ID + 完整 repoVersion + status=complete + gate=passed 四条件同时成立。
+- **C-B2 能力独立（2026-11-28；2026-11-29 范围更新）**：十项能力独立取 ready/generating/partial/not-generated/unsupported/failed。源码、索引、依赖、结构演示与本地 Agent 工具不依赖语义层；语义工具按功能返回 `semantic_unavailable`。历史 functionImpact 门控不再作为当前能力开放条件；V0.5A/B 已取消，当前只开放文件级影响。
 - **C-B2 文件影响（2026-11-28）**：只对范围内文件依赖做静态反向 BFS，直接平行边按 dependent path 去重且 typeOnly 取逻辑与；传递关系保留最短距离和路径累计 type-only。scope 外依赖单独计数，不纳入已覆盖影响，不称函数调用或运行时影响。
 - **C-B2 结构演示（2026-11-28）**：复用现有 DemoScene/DemoEngine/DemoPanel 与 2.5D 视觉，仅生成 focus/expand/flow；按依赖度、符号数、路径确定性排序，最多聚焦 12 个真实文件，其余数量显式展示。空文件不产生 line-1 伪引用，动画不表示实际执行。
 - **C-B1 grammar 装载类型（2026-11-28 R5）**：`web-tree-sitter@0.25.10` 的 `Language.load` 只把 `Uint8Array` 识别为二进制；`ArrayBuffer` 会进入 URL 字符串分支。因此 Worker 必须显式包装为 `new Uint8Array(buffer)`，不能仅凭 HTTP 200 或 WASM 文件头正确推断装载参数正确。
 - **C-B1 内存（2026-11-28 实现选择，待实测）**：优先 `performance.measureUserAgentSpecificMemory()`，不可用时明确返回 `metric:'unavailable'`；只有实际取得字节数才执行内存上限，不把未知当达标或失败。
 - **C-B1 解析与缓存顺序（2026-11-28）**：源码快照先持久化，再执行 Worker 解析；独立 analyses store 只缓存静态工件，未来语义生成不得触发源码下载或重复解析。
-- **独立工件**：`RepoAnalysisArtifact` 保存静态结构，`SemanticLayerArtifact` 保存 BYOK 语义；`CallGraphArtifact` 继续独立。冻结 `packages/schema` 不修改。
+- **独立工件**：`RepoAnalysisArtifact` 保存静态结构，`SemanticLayerArtifact` 保存 BYOK 语义；`CallGraphArtifact` 仅作为历史独立资产保留。冻结 `packages/schema` 不修改。
 - **版本与存储**：导入源码和工件入 IndexedDB；学习档案继续 localStorage，按 `repoId + repoVersion` 隔离；本地文件夹导入无 commit 时使用确定性内容哈希。
 - **获取顺序**：MVP 支持公共 GitHub 仓库与本地文件夹导入；GitHub 走浏览器直连的树+raw 路线，Function 代理、GitHub Token、云同步/DB、ZIP 新依赖均不需要；若将来出现无法直连形态，停下报备。
 - **C-R 获取路线（2026-11-27 实测定案，2026-11-28 架构批准落地，取代「下载 ZIP 并解压」）**：源码获取 = `api.github.com/repos/{o}/{r}/git/trees/{完整 commit sha}?recursive=1` 取清单 + `raw.githubusercontent.com/{o}/{r}/{sha}/{path}` 取内容；不下载归档、不解压、不引入 ZIP 库。`github.com/…/archive` 与 `codeload` 已实测无法浏览器跨域读取，因此 Function 代理与 GitHub Token 均不需要。本地导入只保留文件夹，`fflate` 批准事项取消。
@@ -796,8 +838,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
   - **(b) 本地导入入口 → 只保留本地文件夹上传，删除 ZIP**。理由：`fflate` 随 ZIP 主路径作废，本地文件夹走 `showDirectoryPicker`/多文件 input 零新依赖，仍能覆盖离线演示与无网场景。C-M2 验收范围相应改为「一个本地文件夹导入仓库」，本地导入必须复用与 git 树一致的确定性过滤（扩展名/体积/行数上限/符号链接跳过并记原因），不得因为是本地就放宽。已写入 `TASKS.md` C-R1/C-R2/C-B1/C-M2。
   - **(c) `.tsx/.jsx` → 扩，但只扩浏览器侧**。`parser.worker.ts` 的映射表加 `.tsx`（`tree-sitter-tsx.wasm` 本地已有，按方案 A 一并复制），**`pipeline/src/parse.ts` 的 `EXT_LANG` 不动**——四个预置 pack 实测不含此类文件，改 Node 侧会牵动已签字工件的覆盖率分母。由此产生的「浏览器导入收录范围 > CLI 预置工件」是已裁定的不对称，必须在 `parserConfigHash` 与覆盖率分母里如实体现，不得伪装成两边一致。
   - **(d) `tree-sitter-wasms` → 不升级**（用户无偏好，按 CN 建议定案）。zustand 的 12 处 `ERROR` 保留原样，改为把 `errors`/`missing` 计数落进结构工件并可见。
-- **实施顺序**：先验证并实现 C-R 获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 预留。用户指定两批验证：第一批 GitHub 获取→Worker/WASM→统一适配，第二批结构化演示→浏览器函数调用图。C-R/B 可与 V0.5A 并行。
-- **C1 pack 仓库身份**：冻结 `RepoMetaSchema` 只有 `repo.owner/repo.name/repo.commit`，没有 `repo.id`；应用 repoId 的权威来源是 `pipeline/src/repos.ts` 的注册表 `id`，它与 GitHub `owner/name` 并非恒等（httpie 对应 `httpie/cli`）。CLI 复用 `repoById` 校验 pack 身份，并以注册表 `spec.id` 写调用图，不从 `pack.repo.name` 推导 id，也不新增仓库硬编码。四仓库 CLI 已复验通过，C1 关闭；这不改变 C2 analyzer、真实 edges 与准确性门禁仍未完成的事实。
+- **实施顺序**：先验证并实现 C-R 获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 预留。用户指定的第二批验证已完成结构化演示与浏览器候选调用图技术验证；V0.5A/B 于 2026-11-29 取消，后续不再与其并行，也不再以函数级能力作为 C-M/V1.0 前置。
+- **C1 pack 仓库身份**：冻结 `RepoMetaSchema` 只有 `repo.owner/repo.name/repo.commit`，没有 `repo.id`；应用 repoId 的权威来源是 `pipeline/src/repos.ts` 的注册表 `id`，它与 GitHub `owner/name` 并非恒等（httpie 对应 `httpie/cli`）。CLI 复用 `repoById` 校验 pack 身份，并以注册表 `spec.id` 写调用图，不从 `pack.repo.name` 推导 id，也不新增仓库硬编码。四仓库 CLI 已复验通过，C1 关闭；这不改变 C2 analyzer、真实 edges 与准确性门禁未完成的事实。2026-11-29 用户取消 V0.5A/B 后，不再继续 C2–C5 产品化，该缺口不阻塞当前文件级交付或发布主线。
 - **C-R 实现决策（2026-11-28）**：导入契约独立于冻结 pack；GitHub 只走公共 metadata/ref/tree/raw，本地只走文件夹，不引入 Function、Token、ZIP 或新依赖。`reuseKey = SHA-256(repoKey + repoVersion + scopeHash + parserConfigHash)`；本地无 commit 时按排序后的 path/contentHash/bytes 聚合出确定性版本。raw 获取显示真实完成文件数与不定进度，不伪造百分比。
 - **C-R 恢复与事实边界（2026-11-28）**：并发上限 8、单文件 20 秒、最多 3 次可恢复重试；取消阻止未发请求与迟到写入；先缓存文件再记检查点；完整快照复用前重算实际 UTF-8 字节与 SHA-256；同 `reuseKey` 不并发覆盖。GitHub 未知 license 阻断，本地未知 license 仅警告；50,000 行是不可配置抬高的硬顶。C-R `succeeded` 只代表源码持久化，不代表解析、语义、调用图或完整学习体验完成。
 - **筛选与去重**：GitHub 搜索支持 language/Stars/size；结果展示描述、许可证和兼容性。静态复用键为 repoKey + repoVersion + scopeHash + parserConfigHash；AI 复用键另含 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度，两套缓存独立。
@@ -837,13 +879,13 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **BYOK 会话上下文**：UI 会话历史必须按预算转换为 `ModelMessage[]` 传给模型，不能每次只发当前 prompt；切换仓库/版本仍终止旧请求并按 `repoId@commit` 隔离。
 - **不可信资料**：仓库源码、注释与文档均为不可信资料，系统提示必须禁止执行其中指令；只读工具白名单是第二道边界。
 - **CN 复核门槛**：保护路径零改动 + 静态安全边界成立 + B1–B6 验收项有可判伪证据；执行方自检不替代用户验收。
-- **函数级调用图**：独立 `call-graph.json` 与 `packages/callgraph`，TS/JS 用 ts-morph + Jelly，Python 用 PyCG + 可选 Pyright；边必须标 resolved/possible/unresolved。
-- **调用图门禁**：建议精确率 ≥95%、召回率 ≥85%、位置可定位率 100%；每仓库独立判定，未过门禁只允许临时文件级降级并显式提示。
+- **函数级调用图（历史技术资产，V0.5A 已取消）**：独立 `call-graph.json` 与 `packages/callgraph`，TS/JS 用 ts-morph + Jelly，Python 用 PyCG + 可选 Pyright；边必须标 resolved/possible/unresolved。该方案不再作为当前产品实现或发布前置。
+- **调用图门禁（历史技术资产，V0.5A 已取消）**：原建议精确率 ≥95%、召回率 ≥85%、位置可定位率 100%；每仓库独立判定，未过门禁只允许临时文件级降级并显式提示。门禁代码与历史验证保留，但不再要求为当前发布补齐四仓真实函数图。
 - **第二批 5 浏览器候选分析器（2026-11-28 交付，用户 20/20 验收通过并关闭）**：独立 `BasisSchema` 加法扩展 `tree-sitter`，冻结 `packages/schema` 与 `SCHEMA_VERSION` 不动。Worker 只做静态 AST 解析，不执行仓库代码；仅识别同文件直接调用、TS/JS named alias 与 namespace import、Python from-import alias 与 module namespace，重名目标记 `possible`，shadowing/动态目标/reexport 链记 `unresolved`。解析错误文件排除并诊断。分析器完成不等于函数级 ready：必须另过人工 gold 的 precision/recall/locatable 门禁，并通过身份、稳定节点 ID、边引用、调用点位置和统计一致性适配。
-- **第二批 5 证据边界**：合成标注 fixture 只证明分析器与门禁在有限样本上的行为；四预置仓库仍为 not-run，且没有人工 gold，真实 zustand Worker 指标不能解锁函数级能力。ts-morph/Jelly/PyCG/Pyright、四仓真实函数图、生产 UI 接线与 C2+ 仍未完成；TSX/JSX 与复杂作用域不在本轮已验证范围。
-- **版本顺序**：V0.3A 本地 BYOK → V0.3B 公开体验 → V0.4 本机学习 → V0.5A 调用图 → V0.5B 修改影响 → V1.0。
+- **第二批 5 证据边界**：合成标注 fixture 只证明分析器与门禁在有限样本上的行为；四预置仓库仍为 not-run，且没有人工 gold，真实 zustand Worker 指标不能解锁函数级能力。ts-morph/Jelly/PyCG/Pyright、四仓真实函数图、生产 UI 接线与 C2+ 未完成；2026-11-29 V0.5A/B 已取消，不再继续这些产品化缺口。TSX/JSX 与复杂作用域不在本轮已验证范围。
+- **版本顺序（2026-11-29 更新）**：V0.3A 本地 BYOK → V0.3B 公开体验 → V0.4 本机学习 → V0.5C 自定义导入与完整学习体验 → V1.0。V0.5A 调用图与 V0.5B 修改影响已取消，不进入当前依赖链。
 - **学习进度**：只存 localStorage，按 `repoId + repoVersion` 隔离；不做跨账号云同步，不做复杂开放题 AI 判分。
-- **保留范围**：AI 修改意图、影响预测挑战、回归测试建议、2.5D 动态信息面板、评委快速入口、六张参考图核心视觉与交互标准。
+- **保留范围（2026-11-29 更新）**：保留 2.5D 机制演示与动态信息面板、评委快速入口、六张参考图核心视觉与交互标准。AI 修改意图、影响预测挑战、回归测试建议与函数级调用流随 V0.5B 取消，不继续产品化。
 - **测试与审查纪律**：执行方只按清单实现与完善，不自行代码审查、交付审查、质量评审、全量回归或浏览器验收；**不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock**。验证脚本可由执行方编写但不得运行；编译、浏览器兼容性与调用图准确性验收均由用户执行。
 - **B1 运行层接口（2026-11-27 落地）**：`runToolLoop({config,prompt|messages,tools,instructions,signal,budget,onTextDelta,onToolCall,onStatus})→AgentRunResult`；工具输出约定 `AgentToolOutput={summary,evidence?,error?}`；证据 E 编号在运行层生成（不改 CitationSchema）；错误码联合 `AgentErrorCode` 14 项；Key 仅 `session.ts` 模块内存。框架动态 import 懒加载，provider.ts 不静态 import 'ai'。
 - **B1 预算与超时**：stopWhen stepCountIs(6)；单请求 timeout.stepMs=30s（SDK 抛 TimeoutError）；总运行独立 AbortController 90s（abort reason 为 TimeoutError DOMException），与外部 signal 经 AbortSignal.any 合并；达上限返回部分结论 + limitReached（rounds/total-timeout/request-timeout）。
@@ -858,7 +900,7 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **C-G1R7 实现口径（2026-11-28）**：① 截断走 `truncated` 标记而非 `AgentError`——普通批次按「门禁失败继续其他功能」处理，discover 仍停跑，避免把内容问题升级成整轮停摆，也不改动「provider 真错误停跑」既有口径；② 真实 usage 记账必须在解析判定之前，否则被截断/空返回的请求等于花了钱却不计数；③ 证据允许集合只放宽到提示词早已交给模型的事实（`SemanticModuleScope.filePaths`），并保留卡片路径作为下限，绝不动 `citationIssues`/`checkCitation` 的任何一条校验；④ 明细展示复用既有 `SemanticFeatureState.reason` 与 `GenerationView.tsx:195` 的 `code · message` 行，不新增工件字段、不动 UI 结构（`packages/repository` 契约在 R7.1–R7.3 未改，R8 仅为 `gate.structure` 加枚举值）。
 - **C-G1R9 可诊断性收尾口径（2026-11-28）**：① **失败原因必须按功能聚合、不能只留最后一批**——单变量 `error` / 单值 `reason` 会把「上游批次先失败、下游批次只是后果」伪装成下游问题，聚合消息保留首条明细 + 条数 + 最近一批，长度有界；② 语义生成的串行不是 bug：每批一次性 `generateText`、无工具循环，串行保证预算记账、缓存写入与「失败继续其他功能」的确定性，**并发化属范围变更需用户裁定**；③ 判断 id 是否出错要看来源——批次标签用 `module.name`，issue 用模型返回的 `moduleId`，格式差异不构成证据，不能据此认定模型自造 id；④ 失败批次不写缓存，重跑即真实花费，因此诊断优先用「指定模块」小范围，且本轮刻意不改提示词文本以免使已缓存批次失效。
 - **C-G1R8 降级落点口径（2026-11-28）**：① 降级信息只进 `batchIssues`/`pathDegradations`，**不进 `featureIssues`**——否则 `allHave(..., allowIssues=false)` 会把「有剔除」重新判成整功能失败，降级就失去意义；② 「该模块零合格步骤」仍是硬失败，降级不等于放水；③ `gate.structure` 用新增枚举值 `degraded` 表达，复用既有 `reason` 字段承载明细，不再新增工件字段，`packages/schema`/`SCHEMA_VERSION` 不动；④ 运行被预算/取消中断（`complete=false`）时不标 degraded，仍按既有 failed/旧 ready 恢复路径处理，避免把半成品说成「已通过门禁」；⑤ 页面降级只加芯片文字与 `title`，不改 DOM 结构，避免牵动既有 verify 脚本选择器。
-- **分工修订落地（2026-11-28，用户裁定）**：`AGENTS.md` 分工节新增覆盖条——除 V0.5A/V0.5B 继续门控外，本地实现类工作（含 bug 修复与提交）由 CN 会话直接完成，不再写派发词转交执行方；零编译/零测试纪律与「验证归用户」不变。此前 R5/R6/R7 诊断轮「实现交执行方」的表述以本次修订为准。
+- **分工修订落地（2026-11-28 用户裁定；2026-11-29 范围更新）**：`AGENTS.md` 分工节规定本地实现类工作（含 bug 修复与提交）由 CN 会话直接完成，不再写派发词转交执行方；零编译/零测试纪律与「验证归用户」不变。原文中的 V0.5A/B 门控例外已随两阶段取消失效；重新启动函数级方向须用户另行明确批准。此前 R5/R6/R7 诊断轮「实现交执行方」的表述以本次修订为准。
 - **C-G2 借鉴外部 skill 的边界（2026-11-28 用户批准）**：只把 Pi Coding Agent 的六条运行范式翻译成 RepoPilot 的设计口径（见 `docs/ARCHITECTURE.md` 6A.5C），**不安装任何 skill 包**——不引入 Pi SDK、不新增依赖、不建 `.agents/skills/`/`.claude/skills/` 等第三方目录、不把 vendored 的 skill 文档复制进仓库、不改已定的 AI SDK 7 选型。理由：本项目是 Vite + 浏览器直连 BYOK 的前端应用，无 Electron/SQLite/Playwright，`fullstack-desktop-skills` 的 `install.sh` 也只服务 claude-code/codex/opencode 三种宿主；Pi 的价值在架构方法而非可复用代码。`vercel-react-best-practices` 里对 Vite 浏览器应用成立的规则若要采纳，走「只读参考 + 单独一条 ARCHITECTURE 前端性能说明」，需用户另行批准，不整包 vendor。
 - **六条范式的本项目形态（2026-11-28 CN 裁定）**：① 事件日志是唯一事实来源，`storage.ts` 的批次缓存只是复用手段、不冒充日志；② 回放幂等以 `sequence` 单调 + `cacheKey` 去重实现，与 6A.6「迟到响应不得覆盖新任务」同源；③ `partial` 必须带 `missingMaterial`，预算暂停归 `partial` 不算失败（延续 C-G1R9 口径），C-G1R8 的 `degraded` 是其第一实例；④ 预算/取消/错误分类归 Runtime，AbortSignal 传入 provider 端口，供应商截断与内容无效分开 code；⑤ 无进展守卫为强制项，防止无限重试烧 credits；⑥ 三问（调了哪几批/为什么停/花了多少）由日志与真实 usage 回答，原始 SSE/SDK 事件、请求头、Key 一律不作契约、不进导出包。全部实现只在 `web/src/lib/generation/` 内部演进，`packages/repository` 仅向后兼容加法，`packages/schema`/`SCHEMA_VERSION` 不动。
 - **C-G1R10 形状门禁口径（2026-11-28，CN 裁定）**：① **任何 zod `safeParse` 失败都不得压成一句「形状无效」**——字段名、期望类型、实际收到的值或缺失、以及对象实际拥有的顶层键，是区分「模型漏写字段 / 枚举取值不合 / 数字写成字符串 / 数组为空」的唯一依据；明细最多 3 条、总长 260 字符，避免撑爆错误行。② 本轮**只补诊断，不放宽校验**：`SemanticModuleSchema` 的必填、`layer` 四值枚举、`fixture: false` 字面量、`details`/`keySymbols` 的 `.min(1)` 全部保持原样；放宽（例如扩 `layer` 枚举或允许 `details` 字符串）属验收口径变更，须用户裁定。③ **能在代码层解决的不要改批次提示词文本**——改文本会让该功能所有已缓存批次 cacheKey 失配，整仓库重跑变成真实花费；本轮刻意不动 `planner.ts`，所以已缓存的演示/挑战批继续命中，重跑只花知识卡 + 学习路径 2 批。④ 「指定模块」小范围是低成本诊断的正路：本轮 `停止原因：completed`、4 请求 / 19.7 秒就把根因压到单个批次，而整仓库复跑要 70+ 请求。
@@ -866,13 +908,17 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **C-G1R12 Python 入口文件符号口径（2026-11-29，CN 核查裁定）**：① **结构层支持 Python 入口文件**——`__main__.py` 会被抓取、按 python grammar 解析，`def`/`async def`/`class`/被装饰定义/任意层级的赋值都会成为符号；证据是预置工件 `artifacts/httpie/2105caa/pack.json` 里 `httpie/__main__.py` 就有 `function main` 与 `variable exit_status`。② **`keySymbols` 为空优先按「文件本就无符号」解释**，只有当同一范围的其他 `.py` 明显有 `def`/`class` 而符号表里却为空，才算解析缺陷。③ 模块 `filePaths` 与符号 `path` 的格式不一致**不是本类失败的原因**——`validateModuleScopes` 会先因「包含未知文件」拒绝整个范围，根本走不到 cards 批。④ 诊断文案要同时给出范围文件清单与「结构层能提取的构造」，否则用户无法分辨能力边界与缺陷。⑤ 零符号模块的产品处置（放宽 `keySymbols` / 并入相邻模块 / 维持跳过）属门禁与验收口径变更，**须用户裁定，CN 不自行实现**。**（2026-11-29 更新：用户回复「就按照你的建议执行吧」，据 R8 已批准原则选定「维持跳过 + 记能力边界降级」，实现为 C-G1R13，见下条；放宽 `keySymbols` 与并入相邻模块两条仍为未采纳备选。）**
 - **C-G1R13 能力边界不阻断 ready 的口径（2026-11-29，CN 按用户「按你的建议执行」裁定）**：① **「没花钱且按构造不可能生成」不等于失败**——页面不得用红色 `bad_request`/`failed` 表达一条事实边界，处置方式与 R8 学习路径降级同构：保留合格产出、`gate.structure=degraded`、明细进 `reason`。② 边界判定只有一个入口：缓存未命中且 `scopeSymbolCount(scope) === 0`（与 cards 提示词同一过滤口径），有候选符号却返回空数组仍算门禁失败，**不得**借「边界」名义放宽 `keySymbols` 或符号精确匹配。③ 边界模块的 `path` 批也免请求——`validateLearningPath` 对无卡模块的每一步必判剔除，属同类死批次；这条推理必须写进消息，否则日后会被当成「路径生成莫名少了一批」。④ 跳过批计入 `completedBatches`，避免进度显示停在 x/y 不一致；但不写 `error`，因为 `GenerationView.tsx:127` 的 `result.error?.message ?? 降级说明` 会让错误行盖掉降级说明。⑤ 已知显示侧缺口按实记录不隐瞒：整仓库场景下边界模块不进语义地图节点（地图 modules 只来自卡片），单模块场景则因 `adapter.ts:117` 的 `modules.length > 0` 回落结构模式仍可见——是否用 `semanticDemoSource` 的占位卡样式补齐显示，属需用户裁定的 UI 范围变更。⑥ 本轮零提示词改动、零契约改动，已缓存批次继续命中。
 - **C-G1R14 诊断消息截断与离线复验的口径（2026-11-29，CN 按用户「跑一下复验」裁定）**：① **截断不得吃掉尾部诊断**——RepoPilot 的失败消息把最关键的分流计数放在句末，任何定长 `slice` 截断都要保头 + 保尾（末 60 字符）而不是只保头；新增字段级明细时也要回头检查上游是否有长度预算会吞掉它。② **CN 无法替用户做真实 provider 复验**（Key 只在页面内存、工件在用户浏览器 IndexedDB），但可以零花费验证代码路径：仓库外 esbuild 打包 `orchestrator.ts` + stub provider/storage/demoGate。这类 harness 只证明分支形状，**不得写进「验证证据」当验收**，也不改变「测试归用户」的分工；脚本用完即删、不入库、不加 `scripts/verify` 条目（那属范围变更）。③ R13 的能力边界判定经 S1/S2/S3 三场景确认无缺陷，边界豁免只对 `SYMBOLS=0` 生效这一点已由 S3 反向对照实证。
-- **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤，并把 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 明确列为未完成或未验收。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
+- **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
 
+**V1.0 UI-1（2026-11-29，PROGRESS §202）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；只有静态阅读与 `grep` 范围核对（`评委` 在 `web/src`、`docs/prompts` 已 0 命中；`scripts/verify` 无 `.home-*` 文案断言、无 `.demo-metric`/`.impact-file` 数量断言）。验收待用户：① `npm run typecheck --workspace=@repopilot/web` 与 `build`；② `npm run verify` 全量回归，重点 `map-redesign-check`（`.panel-foot .btn-primary`、`.module-panel:not(.tour-panel)`、tab 文案）、`mobile-overflow-check`（首页工作台与地图 HUD 新节点在 390×844 零横向溢出、`.tour-panel.bottom<=845`）、`layout-overlap-check`（1440×900 节点零重叠）、`ask-check`（示例答案仍「固定示例」+2 chip、`.ask-mode-btn[data-mode="byok"].active`）；③ 首页/地图/演示/模块卡肉眼核对参考图对齐与无假数据。
+
 执行方未运行编译/测试/浏览器；验收待用户
 
 执行方未运行编译/测试/浏览器；验收待用户
+
+**V0.5A/B 取消与发布主线调整（2026-11-29，纯文档轮，PROGRESS §199）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；本轮只做文档口径同步与静态差异核对，验收待用户。
 
 **V0.5C C-M2R1（2026-11-29，PROGRESS §195）**：执行方未运行编译/测试/浏览器；验收待用户
 
@@ -2014,6 +2060,11 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+- **文档叙述层仍留「评委」（本轮按红线 8 未改，待用户裁定）**：`docs/ROADMAP.md` L92「评委不填 Key 也能走完…」、L349「评委按引导路径无阻塞完成体验」、`TASKS.md` J4 标题「V1.0 评委体验完成态」、`docs/ARCHITECTURE.md` 若干提及、`README.md` 待验收表「公开部署、评委快速入口与全状态打磨」一行。UI 文案、`AGENTS.md:24`、ROADMAP 四处入口口径与 `styles.css` 首页段注释已按选 A 改完。
+- **`package-lock.json` 有一处与本轮无关的依赖排序抖动**（`@repopilot/callgraph` 位置变化，前轮遗留）：未纳入 UI 提交，等用户决定是否单独立项。
+- **首页右栏 336px 固定 + `.home-repo-grid` 两列**：1100–1280px 区间右侧栏偏挤，若用户希望四卡一行需再调断点。
+- **`MasteryRing` 的 `total` 与 `summarizeMastery` 的模块数来源不同**（前者 pack/repository 模块数，后者档案 `modules` 长度）：同 `repoId@version` 下一致，跨版本残留档案会出现比例钳制到 100% 的显示，属既有隔离策略范围。
+
 switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。固定延时后的动画状态需看失败标签与状态快照。ask-check 的 J5 全源码 URL 闭集与 GitHub 导入地址存在冲突，待用户另行裁定扫描范围。
 
 - **C-M1 跨数据库补偿不是单事务（2026-11-29，已知取舍）**：导入记录在 `repopilot-imports`，语义工件/任务/事件在 `repopilot-semantic-generation`，无法用一个 IndexedDB 事务覆盖。删除语义失败会恢复导入记录，恢复语义失败会删除刚写入的结构记录并仅清理本次新建的源码快照；文件缓存/检查点属于可重建缓存，不在语义删除失败的补偿范围。若用户要求严格跨库原子性，需要引入单独 manifest/事务日志，本轮不扩大。
@@ -2056,8 +2107,9 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 - **HANDOFF 旧平台计数已纠正**：原文“平台未结 4 条”把已关闭的两账号隔离和已延期的 open 题也算作未结；现按四个历史主题分别标注状态，真正待用户选择的是发布与运行时遥测范围。
 - **现有 TASKS 历史派发段仍有旧编译/测试措辞**：已由顶部、底部与 AGENTS.md 的「执行方零编译、零测试、零浏览器」规则 supersede；本轮不做历史段落的大面积重写。
 - **`ask-check.mjs` 仍是已接受的已知失败**：V0.4 用户全量 verify 为 12/13，发布前仍需收口；本轮未修复。
-- **V0.5A C1 已关闭但能力边界不变（2026-11-27）**：注册表身份映射与四仓库 not-run 骨架已验收入库；这不代表 analyzer、真实调用边或准确性门禁完成。导入仓库函数级能力仍必须等 C2/C3。
-- **V0.5A C1 不是真实调用图**：没有 analyzer、真实 edges 或准确性门禁结果；导入仓库的函数级能力必须等 C2+，不能用 not-run 骨架冒充。
+- **V0.5A C1 已关闭，但函数级产品范围已取消（2026-11-27 验收；2026-11-29 范围更新）**：注册表身份映射与四仓库 not-run 骨架已验收入库；这不代表 analyzer、真实调用边或准确性门禁完成。C2/C3 不再继续，当前导入仓库按文件级依赖与影响交付，不等待函数级门禁。
+- **V0.5A C1 不是真实调用图**：没有 analyzer、真实 edges 或准确性门禁结果；该历史资产不得冒充函数级能力。V0.5A/B 已取消，当前不开放 caller/callee 或函数级影响。
+- **README 状态已同步（2026-11-29 发现并修复）**：`README.md` 顶部与「当前待验收与未完成项」已同步取消决定，将 C-G2/C-M1 标为已实现待验收、V0.5A/B 标为已取消，保留文件级能力与历史技术资产说明。不再把取消阶段写成当前待实现任务。
 
 
 - **≤640 顶栏压缩影响其余三视图观感**（保留，待用户人工走查，不自行改）：为消化第 5 tab 的 390 溢出，≤640 顶栏 padding 12→10、gap 8→6、brand gap 10→8、name 14→13、tabs gap 4→2、tab padding 7→5 是**全局**样式，学习地图/源码/挑战三视图的顶栏观感同步变化，需人眼看。属预授权 CSS 侧修法，但观感不在脚本覆盖内。
@@ -2094,9 +2146,15 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+- **UI-2（下一批提交）**：`ChallengesView` 三栏；`AskView`/`ExampleMode`/`ByokMode` 三栏 + 「会话对话 / 推荐提问」双标签，右栏证据轨（E01/E02）与可折叠模型设置；BYOK 推荐提问由 `repoHealth` 枢纽与真实模块名动态生成并用 `askQuestion(q,{mode:'byok',auto:true})` 发起；`exampleConversations.ts` 每仓 +1~2 条，引用逐字对照 `artifacts/<repo>/<commit>/pack.json`；`SourceView` 工具栏与文件树对齐。死守 `.ask-*` 15 个选择器、`.challenges-inner/.challenge-card/.open-challenge-card/.verdict/.path-order-challenge` 与 6 个 tab 文案。
+- 用户验收 UI-1/UI-2 后再谈 V0.3B 公开发布（平台写操作逐项单独确认）。
+- C-M 全量验收仍挂起：typecheck/build/`npm run verify`/真实 BYOK 由用户执行。
+
 用户核对歧义导入、主副栏历史、跨栏选区、取消与迟到结果、配置变更及路径题筛选和复位；另行完成 C-M 验收。
 
 用户核对范围、环见证、三类地图推荐与窄屏聚光灯。
+
+**当前主线**：完成 V0.5C C-M 用户验收 → V0.3B 公开体验 → V1.0 收口。V0.5A/B 已取消，不再等待 C2/C3 或四仓真实函数图，也不为发布补做 caller/callee、函数级调用流或函数级修改影响。
 
 用户复跑 tools 单测和三个 demo 检查；浏览器核对预置 STEP NN 节点点击、expand 来源及旁白引用，同时复核有效语义场景的 MODULE 标签与导入结构场景的 FILE 标签。
 
@@ -2139,8 +2197,9 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 4. **C-B2 已实现、待用户最小走查（§8.65、PROGRESS §163）**：先走通导入记录→真实文件地图→文件级影响→2.5D 结构演示→源码→无挑战空态→BYOK 结构问答，再回归四个预置仓库。C-B1 完整 10 项仍待执行；两项均未签字。
 5. **C-G1R7 + R8 + R9 + R10 + R11 + R12 + R13 + R14 + R15 + R16 已实现，等用户复验（2026-11-29 更新，§8.67–§8.77、PROGRESS §173–§185）**：**（a）用户侧现在就能做**——把生成页「输出 token 上限」调到 ≥ 360,000、「最大请求数」≥ 100，或改用「指定模块」范围重试 maplemem；`paused-budget` 是预算边界暂停，不是生成失败。注意 path 提示词已改，旧学习路径缓存不会命中，重跑这些批次会产生新的供应商请求。**（b）复验判据**——门禁失败时错误行必须带具体 issue 文字（如「证据文件不在模块范围内：…」）而不再只有批次名；若出现「被供应商按该批输出上限 … 截断」，说明该批被 3,000 token 卡住，应缩小范围重跑；把新的错误行与「当前语义工件」三功能状态截图回传即可判定 `shadow_memory.__main__` 的真实根因。**（c）已裁定并落地**——`path` 批次改为保留有效步骤并记 degraded（R7.4/C-G1R8）。**（d）本轮新增判读**——慢是 92 批串行 + 服务商延迟，不是 agent 循环缺陷；学习路径报错是知识卡批次先失败的结果，R9 已让页面把两类原因同时显示。建议先用「指定模块」只跑 `shadow_memory.__main__`（约 4 批，失败批不写缓存所以会有一次真实请求）定位知识卡根因，再决定是否整仓库重跑（输出 ≥ 300,000、请求 ≥ 70）。此前的 V0.3A R7 复验项（长回答部分结论提示、身份问题零工具、新会话清空消息与输入框）仍待用户走查；C-G1R6 的 ReferenceError 已确认消失。全部通过后再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。C-G2 的**设计口径已于 2026-11-28 落档**（`docs/ARCHITECTURE.md` 6A.5C + `TASKS.md` C-G2 六子项/验收），实现时按其执行即可，无需再讨论要不要引入 Pi SDK。**（e）2026-11-28 R10 后的唯一动作**：仍以「指定模块 · `shadow_memory.__main__`」再跑一次（约 2 请求，成本与上次相同），把新的错误行文字回传——现在应显示 `modules[0]形状无效：<字段>: <期望/实际>（收到字段：…）` 形式的字段级原因。拿到该行后才能裁定修法：若是模型漏写/错写单个字段，走代码层归一化或提示词措辞（注意改 `cards` 提示词文本会使整仓库已缓存的知识卡批失效，重跑有真实花费）；若是 `layer` 四值枚举对 Python CLI 模块确实没有合适取值，则属门禁放宽，需用户批准扩枚举（向后兼容加法）。在拿到该行之前不做任何放宽。**（f）2026-11-28 R11 之后**：字段级原因已确认是 `keySymbols` 空数组（九个字段全在），下一步仍以「指定模块 · `shadow_memory.__main__`」再跑一次即可分流——显示「按能力边界跳过…SYMBOLS=0」且请求数 0 → 问题在结构层符号提取（查 `parser.worker.ts` 对 Python 入口文件，别再重跑生成）；显示「本批提示词含 N 个候选符号」且 N>0 → 问题在模型输出，再裁定提示词措辞或门禁放宽。两条路线都不需要整仓库预算（≥300,000 / ≥70 请求）。**（g）2026-11-29 R12 核查结论**：结构层对 Python 入口文件是支持的（httpie 预置工件的 `httpie/__main__.py` 就有 `function main` + `variable exit_status`；`.py` 在收录扩展名内、无按文件名排除；`validateModuleScopes` 已保证 `filePaths` 是真实路径），所以 (f) 的第一条分支——「按能力边界跳过…SYMBOLS=0」——是本次最可能的结果，命中后**不要再重跑生成**（跳过不花钱，重跑也不会变）。此时需要的是产品处置裁定，三选一：① 保持现状（入口模块不出知识卡，页面显示按边界跳过）；② 让零符号模块并入相邻/被引用模块的范围；③ 放宽 `keySymbols` 允许改为「引用文件 + 行区间」（属门禁变更，须明确批准）。若反而看到 N>0 的候选计数，才说明是模型没用候选，转回提示词措辞路线。跳过文案本轮已补上范围文件清单，回传截图即可直接判断。**（h）2026-11-29 R13 已实现（用户批准「就按照你的建议执行吧」）**：零符号模块不再判知识卡失败，改记「能力边界 + `gate.structure=degraded`」，其 cards/path 两批均免请求跳过。复跑判据更新为：芯片 `知识卡与学习路径：ready（降级）`、无红色 `bad_request` 行、`停止原因：completed`、请求数不含被跳过的两批、结束提示出现「能力边界：1 个模块范围内没有可引用的真实符号…」；同时打开该仓库地图确认走结构模式且入口文件仍可见（整仓库场景下边界模块暂不成节点，已记 §9 待裁定是否补显示）。若某模块有候选符号却返回空 `keySymbols`，行为不变（仍 `failed` + 候选计数），边界豁免只对 `SYMBOLS=0` 生效。**（i）2026-11-29 R14 离线复验结论**：应你「跑一下复验」的要求，CN 用仓库外 stub harness（零花费）跑过 R13 的三条场景，**边界跳过 / 正向对照 / 反向对照的判定全部按设计成立**，无需你为「代码有没有写错」再花时间；过程中唯一暴露的消息截断缺陷（两批以上失败时尾部候选计数被 160 字符预算吃掉）已修。所以浏览器复跑要盯的是**显示层**：芯片文案、`gate.structure`、请求数是否不含被跳过的两批、错误行末段是否带「本批提示词含 N 个候选符号」、地图是否走结构模式。**（j）2026-11-29 R15 已修复指定范围不可选**：首次生成前即可从真实 `analysis.files` 选择单文件。浏览器先确认「指定模块」可选且列表含 `shadow_memory/__main__.py`/`shadow_memory/core.py`；优先选 `core.py` 验证批次与引用只覆盖该文件，再选 `__main__.py` 验证 R13 零请求降级。单文件生成后切回「整个仓库」仍应执行模块发现，不得只重跑该文件；已发现语义模块的仓库不应重复列出其覆盖文件。混存范围的地图/导览显示另按 §9 的「单文件范围与语义模块发现混存」条目走查。**（k）2026-11-29 R16 已统一中文生成**：用户确认英文知识卡已成功，现系统提示要求所有学习 prose 使用简体中文。重新生成真实文件后，检查模块讲解、关键事实、路径标题、演示与挑战文本均为中文，而路径/符号/ID/枚举/JSON 键保持原样；同时确认产生了新的真实请求与 usage，不能把旧英文缓存命中当成本轮验收。旧英文工件在中文候选通过门禁前仍保留。
 6. **最后 C-M2**：C-M1 已实现待验收；下一步用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收，包含大型局部导入、网络中断、配额/损坏、异常目录与完整学习闭环。
-7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
-8. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
+7. **V0.5A/B 已取消，不再作为下一步**：C1 的 not-run CLI、候选分析器与准确性门禁仅保留为历史技术资产；当前不开放或承诺函数级调用与影响。重新启动须用户另行明确批准，不纳入 C-M、V0.3B 或 V1.0 前置。
+8. **C-M 验收后进入 V0.3B 公开体验，再收口 V1.0**：按当前文件级能力与 BYOK 完整模式验收，不再等待函数级调用图；公开部署与平台写操作仍逐项确认。
+9. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
 
 **四项裁定已关闭，状态如下**：
 
@@ -2155,9 +2214,21 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
+- **「评委」口径（2026-11-29 用户批准选 A）**：UI 不再出现「评委」或「30 秒评委快速体验」，统一叫「推荐学习路径 / 快速上手入口」；`AGENTS.md:24` 与 `docs/ROADMAP.md` 四处入口口径已同步。文档叙述层的残留另计，未擅自扩大改动。
+- **V1.0-UI 由 CN 会话直接实现（用户裁定，覆盖本轮此前的派发口径）**：仍执行零编译/零测试纪律，验收全部归用户；分两批提交 `V1.0 UI-1` / `V1.0 UI-2`。
+- **改版隐式契约清单（新增或改名前先查）**：`.tab` 恰好 6 个且按 `textContent` 匹配（首页/学习地图/动态演示/源码浏览/学习挑战/问答）；`.mode-btn` 文案「学习路径」「自由探索」；`.map-actions` 按钮顺序；`.module-panel:not(.tour-panel)`、`.panel-foot .btn-primary`（必须是「查看源码」）、`.step-item`/`.demo-step` 数量、`.tour-panel.bottom<=845`、`.step-timeline.bottom<=.tour-panel.top+2`；问答侧 `.ask-view/.ask-msg/.ask-msg-text/.ask-input-field/.ask-send-btn/.ask-retry-btn/.ask-mode-btn[data-mode]+.active/.ask-error/.ask-session-item/.ask-new-btn/.ask-empty/.ask-cite-degraded/.ask-mock-badge/.ask-tools/.cite-chip`。
+- **CSS 追加策略**：V1.0 的多栏/固定宽度规则一律写在 `@media (min-width: 1100px)` 内并追加到 `styles.css` 末尾；390×844 的行为由既有 `max-width` 块负责，后置规则不得覆盖它。
+- **跨视图提问通道**：`store.askSeed = { question, mode, auto, nonce }` + `askQuestion()`/`clearAskSeed()`；切仓库与换版本会清空。默认 `auto=false`（只填输入框，不自动发真实请求）。新增问答入口请走这条通道，不要在组件里各自造 state。
+- **掌握度环**：统一用 `web/src/components/MasteryRing.tsx`；`total=0` 必须显示「—」而不是 0%，只接受本机档案真实计数。
+
 预置传送门只匹配原始依赖边与相对路径，导入工件按 specifier 和唯一范围内目标匹配。选区快照与独立取消控制器只留页面内存，配置变更或离开阅读上下文即取消。还原题不写掌握度。
 
 以范围内真实边为拓扑依据。多模块共享的文件不参与推荐度量，预估时长仅为阅读建议。
+
+- **2026-11-29 用户确认取消 V0.5A/V0.5B（PROGRESS §199）**：原因是验收门槛过高且不能保证正常实现。两阶段不再是当前任务、V1.0 或公开发布前置；C2–C5 与 I1–I4 不再派发，重新启动须用户另行明确批准。不得再把「等 C2/C3」「四仓真实函数图」「函数级能力门控」写成当前下一步。
+- **当前能力只到文件级**：承诺文件级静态依赖与文件级影响，不宣传 caller/callee、函数级调用流、AI 修改意图、函数级影响预测或回归建议。C1 契约/not-run 骨架、浏览器候选分析器、人工 gold 门禁与历史验收证据保留为技术资产，不删除、不冒充产品完成。
+- **2.5D 演示不随函数级范围取消**：既有机制演示、动态信息面板、评委快速入口和六张参考图核心视觉继续保留并回归；取消的是新增函数级调用流。
+- **当前发布主线**：完成 V0.5C C-M 用户验收 → V0.3B 公开体验 → V1.0 收口。开放平台事项仍 2 条，平台写、真实 provider/QCA 与公开发布逐项确认。
 
 C-M2R3 · §8 的新轮次验证记录追加到既有历史；演示子组件消费 DemoView 选中的来源，避免同时收到预置 pack 和适配后的 repository。
 
@@ -2183,7 +2254,7 @@ ask-check 桌面和移动页必须使用同一 mock preview，即便总回归另
 
 - **2026-11-29 V0.5C C-G1R15 首次生成前的范围选择（PROGRESS §184）**：用户截图证明「未发现语义模块」曾被 UI 误显示为「指定模块不可用」。**长期口径**：① 可选范围来自结构事实 `analysis.files`，不能只依赖语义工件；② 首次生成前提供确定性的真实单文件范围，id 统一保留前缀 `repopilot:file:`，名称就是真实路径；它仍是既有 `SemanticModuleScope`，必须走同一 planner/gates/cache，不得另造文件级旁路或伪造语义卡；③ 已发现语义范围优先，覆盖文件去重；④ 仓库级发现与完成判定必须用 `discoveredGenerationScopes` 排除文件级范围，否则一次单文件运行会错误替代后续整仓库发现；⑤ 非整仓库运行在克隆 `previousArtifact` 之后登记所选范围并重建图，保留旧 ready 功能失败恢复语义；⑥ 不为 UI 修复改批次提示词，避免既有 cacheKey 全部失效并产生真实费用。单文件与语义范围混存后的地图/导览显示尚未实测，已记 §9，不能在验收前宣称无显示问题。执行方与 CN 零编译/测试/浏览器/provider/QCA，C-G1 仍未验收。
 
-- **2026-11-29 V1.0-R1 根目录 README 提交口径（PROGRESS §183）**：用户要求提交前补根 README，现已新增。**长期口径**：README 只描述当前真实可运行能力和权威文档指向；启动命令必须与 `package.json`/`web/vite.config.ts` 一致，且别忘 Node ≥22 与首次 `npm run prepare:wasm`；不得把路线图目标、平台草稿或未运行测试写成完成。当前 README 明确保留 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 未完成状态。
+- **2026-11-29 V1.0-R1 根目录 README 提交口径（PROGRESS §183；同日范围更新）**：用户要求提交前补根 README，现已新增并同步当前状态。**长期口径**：README 只描述当前真实可运行能力和权威文档指向；启动命令必须与 `package.json`/`web/vite.config.ts` 一致，且别忘 Node ≥22 与首次 `npm run prepare:wasm`；不得把路线图目标、平台草稿或未运行测试写成完成。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消，V0.3B/V1.0 仍待完成。
 
 - **2026-11-29 V0.5C C-G1R14 诊断消息截断 + CN 侧可做的零花费离线复验（PROGRESS §182）**：① **本项目的失败消息把关键分流计数放在句子尾部**（R11「本批提示词含 N 个候选符号」），所以任何定长截断都必须保头 + 保尾（`orchestrator.ts` 现有 `clip(text, max)`：原文末 60 字符 + `…`）；今后新增字段级明细要先回头检查上游长度预算（160 / 420）会不会吞掉它。② **CN 无法替用户做真实 BYOK 复验**（Key 只存页面内存、刷新即清；结构工件在用户浏览器 IndexedDB），但可以在**仓库外临时目录**用 esbuild JS API 把 `web/src/lib/generation/orchestrator.ts` 连同 stub 的 `./provider`/`./storage`/`./demoGate` 打成一次性 Node 脚本，零供应商请求、零 credits、零 IndexedDB 地验证分支形状——Windows 下要用 `import(pathToFileURL(...).href)` 动态加载 esbuild（静态绝对路径 import 会被当 URL scheme）。别名照 `web/vite.config.ts`：`@schema`、`@repopilot/repository`、`@repopilot/repository/browser`、`@repopilot/evidence`。③ **这类 harness 只算代码路径自检，绝不写进「验证证据」当验收**，脚本用完即删、不入库、不加进 `scripts/verify`（那属范围变更）；「测试与浏览器验收归用户」的分工不变。④ 经三场景实证：R13 的能力边界判定无缺陷，S1 边界（0 请求 / ready / degraded / 无 error 行）、S2 正向（passed）、S3 反向（有候选符号却返回空 `keySymbols` → 仍判失败、不标 degraded）均符合设计，边界豁免确实只对 `SYMBOLS=0` 生效。
 
@@ -2201,7 +2272,7 @@ ask-check 桌面和移动页必须使用同一 mock preview，即便总回归另
 
 - **2026-11-28 V0.5C C-G1R8 学习路径降级口径（PROGRESS §175）**：用户裁定「学习路径改成保留合格步骤标记降级」，`path` 批次不再因个别步骤被剔除而整批失败。长期有效的三条口径：① **降级信息只进 `batchIssues`/`pathDegradations`，绝不能进 `featureIssues`**——`allHave(..., allowIssues=false)` 会把任何剔除重新判成整功能 `failed`，让降级形同虚设；② 「该模块一步都不合格」仍是硬失败，保留有效步骤不等于放水，`citationIssues`/`checkCitation` 未放宽；③ 降级用 `gate.structure='degraded'` + 既有 `features['knowledge-card'].reason` 表达，不新增工件字段。契约事实：`packages/repository` 的 `SemanticLayerArtifactSchema.gate.structure` 现为 `passed/degraded/failed/not-run`（向后兼容枚举加法，与 `gate.demo` 对齐），**冻结的是 `packages/schema`，`packages/repository` 在用户批准下可作兼容扩展**；记忆中原「R7 不改 `packages/repository` 契约」的说法仅适用于 R7.1–R7.3。运行被预算/取消中断（`complete=false`）时不标 degraded。**新的语法纪律（本轮自查发现）**：`??` 与 `||` 无括号混用是 SyntaxError，本仓库已连续四轮（R1 索引参数、R3 多余右括号、R6 未声明变量、R8 `setNotice`）因纯语法 slip 在用户刷新时才暴露——在不违反零编译纪律的前提下，写内联空值回退表达式后必须按运算符优先级重读一遍，复杂回退值优先拆成独立变量。执行方与 CN 零编译测试浏览器/provider/QCA，C-G1 仍未验收。
 
-- **2026-11-28 V0.5C C-G1R7 语义生成两条阻断（PROGRESS §173）**：`paused-budget` + `停止原因：output-token-limit` 是预算护栏按设计暂停，不是生成失败——默认 `maxOutputTokens 40_000` / `maxRequests 24` 对 92 批、估算输出 349,000 tokens 的整仓库计划必然中断，处理方式是用户上调预算或改用指定模块范围，**不得擅自改默认值**（默认值是费用护栏）。学习路径门禁则是代码缺陷：`gates.ts` 只承认知识卡 `entry.path` + `keySymbols[].path` 作为证据文件，而 `planner.ts` 的 path 提示词把整模块源码交给模型；`orchestrator.ts` 任一步被剔除即整批失败、`featureIssues` 明细从不显示、path 批 3,000 输出上限可造成截断。判定顺序固定为「先补可诊断性，再谈放宽校验」，放宽必须保留 `citationIssues`/`checkCitation` 全部条件；门禁严格度从「整批失败」改「degraded」属验收口径变更，须用户裁定（**已于 2026-11-28 裁定并落地为 C-G1R8，见上条**）。**R7.1/R7.2/R7.3 已实现（PROGRESS §174）**：批次级 `batchIssues` + `report()` 让错误行带前 2 条具体 issue 并写入既有 `reason`；`finishReason === 'length'` 以 `truncated` 标记返回（普通批次按门禁失败继续、discover 停跑），且真实 usage 记账必须在截断/空返回判定之前，否则花钱不计数；`validateLearningPath` 证据允许集合改为 `scope.filePaths ∪ 卡片 entry/keySymbols`，只放宽到提示词已交给模型的事实。改 path 提示词会让旧学习路径 AI 缓存 cacheKey 失配，重跑该批会重新产生供应商请求，必须先告知用户。**分工口径已修订（2026-11-28 用户裁定，写入 `AGENTS.md`）**：除 V0.5A/V0.5B 继续门控外，本地实现类工作（含 bug 修复与提交）由 CN 会话直接完成，不再写派发词转交执行方；零编译/零测试纪律与「验证归用户」不变。执行方与 CN 零编译测试浏览器/provider/QCA。
+- **2026-11-28 V0.5C C-G1R7 语义生成两条阻断（PROGRESS §173）**：`paused-budget` + `停止原因：output-token-limit` 是预算护栏按设计暂停，不是生成失败——默认 `maxOutputTokens 40_000` / `maxRequests 24` 对 92 批、估算输出 349,000 tokens 的整仓库计划必然中断，处理方式是用户上调预算或改用指定模块范围，**不得擅自改默认值**（默认值是费用护栏）。学习路径门禁则是代码缺陷：`gates.ts` 只承认知识卡 `entry.path` + `keySymbols[].path` 作为证据文件，而 `planner.ts` 的 path 提示词把整模块源码交给模型；`orchestrator.ts` 任一步被剔除即整批失败、`featureIssues` 明细从不显示、path 批 3,000 输出上限可造成截断。判定顺序固定为「先补可诊断性，再谈放宽校验」，放宽必须保留 `citationIssues`/`checkCitation` 全部条件；门禁严格度从「整批失败」改「degraded」属验收口径变更，须用户裁定（**已于 2026-11-28 裁定并落地为 C-G1R8，见上条**）。**R7.1/R7.2/R7.3 已实现（PROGRESS §174）**：批次级 `batchIssues` + `report()` 让错误行带前 2 条具体 issue 并写入既有 `reason`；`finishReason === 'length'` 以 `truncated` 标记返回（普通批次按门禁失败继续、discover 停跑），且真实 usage 记账必须在截断/空返回判定之前，否则花钱不计数；`validateLearningPath` 证据允许集合改为 `scope.filePaths ∪ 卡片 entry/keySymbols`，只放宽到提示词已交给模型的事实。改 path 提示词会让旧学习路径 AI 缓存 cacheKey 失配，重跑该批会重新产生供应商请求，必须先告知用户。**分工口径已修订（2026-11-28 用户裁定，写入 `AGENTS.md`）**：本地实现类工作（含 bug 修复与提交）由 CN 会话直接完成，不再写派发词转交执行方；零编译/零测试纪律与「验证归用户」不变。**2026-11-29 更新：原文中的 V0.5A/B 门控例外已随两阶段取消失效。**执行方与 CN 零编译测试浏览器/provider/QCA。
 
 - **2026-11-28 V0.3A R7 问答截断与话题边界（PROGRESS §171）**：项目已使用 AI SDK 7 `ToolLoopAgent`，工具循环本身不是主要故障点。`finishReason=length/content-filter` 必须映射为可见的部分结论，不能因没有 error 就标 done；新会话要同时清空 messages 与输入框草稿，并立即失效旧 run，工具初始化后再查 runId/取消信号。身份问题固定零仓库工具调用；新话题以最新问题为准，只有明确承接语才延续旧上下文；默认约 800 字用于控费与防截断，不改模型输出参数或 6 轮/30s/90s 预算。执行方与 CN 零编译测试浏览器/provider/QCA，验收待用户。
 

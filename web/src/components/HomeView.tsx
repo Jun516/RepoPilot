@@ -5,12 +5,22 @@ import { ARCHIVE_VERSION } from '../lib/learning/profileStore'
 import { ArrowRightIcon, CompassIcon } from './Icons'
 import { ImportDialog } from './ImportDialog'
 import { RepoHealthCard } from './RepoHealthCard'
+import { MasteryRing } from './MasteryRing'
 import { MyRepositories } from './MyRepositories'
 
 const SEMANTIC_LABEL: Record<string, string> = {
   qca: 'QCA 生成 · 已校验',
   'fixture-handwritten': '语义层 fixture',
   mock: '语义层 mock',
+}
+
+const CAPABILITY_STATE_LABEL: Record<string, string> = {
+  ready: '已就绪',
+  generating: '生成中',
+  partial: '部分可用',
+  'not-generated': '未生成',
+  unsupported: '不支持',
+  failed: '失败',
 }
 
 const PATH_STEPS: { label: string; hint: string; view: 'map' | 'ask' | 'source' | 'challenges' }[] = [
@@ -107,6 +117,22 @@ export function HomeView() {
     return { mastered, learningCount, unseen, pending: summary.pendingMistakes, weak, recommendation, allMastered, hasData }
   }, [hasSemantic, learningProfile, pathModuleIds, semanticModules])
 
+  const stageRows = useMemo(() => {
+    if (!repository) return [] as { label: string; value: string; state: string }[]
+    const cap = repository.capabilities
+    const hasDemo = Boolean(cap.structuralDemo || cap.semanticDemo)
+    const rawSemantic = repository.provenance.semantic ?? ''
+    const semanticSource = SEMANTIC_LABEL[rawSemantic] ?? (rawSemantic || 'byok')
+    return [
+      { label: '结构解析', value: `真实文件 ${repository.files.length} · 符号 ${repository.symbols.length} · 文件级依赖 ${repository.graph.edges.length}`, state: 'ready' },
+      { label: '语义模块', value: hasSemantic ? `模块卡 ${semanticModules.length} 张 · ${semanticSource}` : '未生成（当前为免费结构模式）', state: hasSemantic ? 'ready' : 'not-generated' },
+      { label: '2.5D 演示', value: cap.semanticDemo ? '语义机制演示（已校验动作）' : hasDemo ? '文件级结构演示，非运行追踪' : '当前范围无可演示结构', state: hasDemo ? 'ready' : 'unsupported' },
+      { label: '源码与引用', value: cap.source ? `可点击引用溯源 · 提交 ${repository.repo.version.slice(0, 7)}` : '源码未就绪', state: cap.source ? 'ready' : 'unsupported' },
+      { label: '学习挑战', value: cap.challenges ? `${repository.challenges?.length ?? 0} 题 · 本地确定性判分` : '挑战未生成', state: cap.challenges ? 'ready' : 'not-generated' },
+      { label: '文件级影响', value: cap.fileImpact ? '基于真实静态依赖的文件级影响' : '仅展示静态依赖图', state: cap.fileImpact ? 'ready' : 'unsupported' },
+    ]
+  }, [hasSemantic, repository, semanticModules])
+
   const moduleName = (id: string) => semanticModules.find((m) => m.id === id)?.name ?? id
 
   const gotoModule = (id: string) => {
@@ -144,16 +170,38 @@ export function HomeView() {
       <div className="home-inner">
         <header className="home-hero">
           <div className="home-hero-text">
-            <h1>Repo<span>Pilot</span> · 开源项目学习教练</h1>
+            <span className="home-hero-eyebrow">AI 驱动的开源项目学习助手</span>
+            <h1>从「看不懂」到「敢修改」<span>Repo<em>Pilot</em></span></h1>
             <p>理解 → 验证 → 动手。基于真实源码证据的学习闭环：地图、示例问答、引用溯源与挑战答题。</p>
+            <div className="home-hero-actions">
+              <button className="btn btn-primary home-start" type="button" onClick={() => enterRepo('zustand')}>
+                <CompassIcon /> 从 zustand 开始体验
+              </button>
+              <button className="btn home-import" type="button" onClick={() => setImportOpen(true)}>导入其他仓库</button>
+            </div>
           </div>
-          <div className="home-hero-actions">
-            <button className="btn btn-primary home-start" type="button" onClick={() => enterRepo('zustand')}>
-              <CompassIcon /> 从 zustand 开始体验
-            </button>
-            <button className="btn home-import" type="button" onClick={() => setImportOpen(true)}>导入其他仓库</button>
-          </div>
+          <svg className="home-hero-art" viewBox="0 0 220 150" aria-hidden>
+            <defs>
+              <linearGradient id="hero-art-a" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stopColor="#f97316" />
+                <stop offset="100%" stopColor="#7c3aed" />
+              </linearGradient>
+            </defs>
+            <rect x="18" y="26" width="128" height="86" rx="12" fill="var(--surface)" stroke="var(--line-strong)" />
+            <rect x="30" y="40" width="52" height="8" rx="4" fill="url(#hero-art-a)" opacity="0.85" />
+            <rect x="30" y="56" width="86" height="6" rx="3" fill="var(--line-strong)" />
+            <rect x="30" y="70" width="70" height="6" rx="3" fill="var(--line)" />
+            <rect x="30" y="84" width="94" height="6" rx="3" fill="var(--line)" />
+            <rect x="150" y="52" width="56" height="46" rx="10" fill="var(--honey-soft)" stroke="var(--honey)" />
+            <circle cx="178" cy="70" r="7" fill="url(#hero-art-a)" />
+            <path d="M146 76 H150" stroke="var(--honey-deep)" strokeWidth="2" />
+            <rect x="122" y="104" width="72" height="26" rx="9" fill="var(--violet-soft)" stroke="rgba(124,58,237,0.3)" />
+            <text x="158" y="121" textAnchor="middle" fontSize="11" fill="var(--violet)" fontFamily="var(--font-mono)">pack.json</text>
+          </svg>
         </header>
+
+        <div className="home-workbench">
+        <div className="home-left">
 
         {repository && !pack && (
           <section className="home-current-import" aria-label="当前导入仓库">
@@ -173,13 +221,58 @@ export function HomeView() {
           </section>
         )}
 
-        {repository && <RepoHealthCard repo={repository} cards={pack?.modules ?? repository.modules ?? []} />}
+        <section className="home-repos" aria-label="仓库卡片">
+          <div className="home-section-head">
+            <h2>精选学习项目</h2>
+            <span className="home-section-note">四份真实仓库工件 · 语义层来源已标注</span>
+          </div>
+          {repos.length === 0 ? (
+            <div className="view-empty">
+              <h3>仓库清单暂不可用</h3>
+              <p>当前工件已加载，但未能读取仓库索引。可重试加载，不影响已打开的仓库。</p>
+              <button className="btn btn-primary" type="button" onClick={() => void load()}>重试加载</button>
+            </div>
+          ) : (
+            <div className="home-repo-grid">
+              {repos.map((repo) => {
+                const stats = repo.id === repoId ? currentStats : null
+                return (
+                  <article key={repo.id} className={`home-repo-card${repo.id === repoId ? ' current' : ''}`}>
+                    <div className="home-repo-card-head">
+                      <h3>{repo.github}</h3>
+                      <span className="home-repo-tag mono">{repo.tag}</span>
+                    </div>
+                    <span className={`home-semantic ${repo.semantic === 'qca' ? 'qca' : 'fixture'}`}>
+                      {SEMANTIC_LABEL[repo.semantic] ?? repo.semantic}
+                    </span>
+                    <dl className="home-stats">
+                      <div><dt>模块</dt><dd>{stats ? stats.modules : '—'}</dd></div>
+                      <div><dt>挑战</dt><dd>{stats ? stats.challenges : '—'}</dd></div>
+                      <div><dt>路径步</dt><dd>{stats ? stats.steps : '—'}</dd></div>
+                      <div><dt>文件</dt><dd>{stats ? stats.files : '—'}</dd></div>
+                      <div><dt>符号</dt><dd>{stats ? stats.symbols : '—'}</dd></div>
+                      <div><dt>关系边</dt><dd>{stats ? stats.edges : '—'}</dd></div>
+                    </dl>
+                    <p className="home-repo-commit mono">
+                      {stats ? `commit ${stats.commit.slice(0, 7)}` : '切换后查看结构统计'}
+                    </p>
+                    <button className="btn home-enter" type="button" onClick={() => enterRepo(repo.id)}>
+                      进入学习 <ArrowRightIcon />
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
         <MyRepositories refreshKey={repositoryRefresh} onOpen={openImport} onGenerate={openGeneratedImport} />
 
-        <section className="home-path" aria-label="30 秒评委快速体验路径">
+        <section className="home-path" aria-label="推荐学习路径">
           <div className="home-path-head">
-            <h2>30 秒评委快速体验</h2>
-            <p>{pack || !hasSemantic ? '无需 Key、无需配置。选择仓库后依次走完体验路径。' : '当前导入仓库已发布 BYOK 语义层；请沿真实证据走完学习闭环。'}</p>
+            <h2>推荐学习路径</h2>
+            <span className="home-path-badge">无需 Key</span>
+            <p>{pack || !hasSemantic ? '选择仓库后按顺序走完即可体验完整闭环；全程只读真实工件，不执行仓库代码。' : '当前导入仓库已发布 BYOK 语义层；请沿真实证据走完学习闭环。'}</p>
           </div>
           <ol className="home-path-steps">
             <li className="home-path-step">
@@ -215,6 +308,70 @@ export function HomeView() {
             ))}
           </ol>
         </section>
+
+        <p className="home-guidance">
+          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。QCA 为可选平台路径，默认关闭。当前仓库统计来自已加载的真实工件，其他仓库切换后查看；不含访问量、耗时、命中率等运行时量。
+        </p>
+        </div>
+
+        <aside className="home-right" aria-label="仓库概览与学习档案">
+          <section className="home-panel home-progress" aria-label="学习进度概览">
+            <div className="home-panel-head">
+              <h2>学习进度</h2>
+              <span className="home-panel-note">本机档案 · 按仓库版本隔离</span>
+            </div>
+            <div className="home-progress-top">
+              <MasteryRing mastered={learning?.mastered ?? 0} learning={learning?.learningCount ?? 0} total={semanticModules.length} size={96} />
+              <ul className="home-progress-stats">
+                <li><b>{learning?.mastered ?? 0}</b><span>已掌握模块</span></li>
+                <li><b>{learning?.learningCount ?? 0}</b><span>学习中</span></li>
+                <li><b>{learning?.pending ?? 0}</b><span>待复习错题</span></li>
+                <li><b>{semanticModules.length}</b><span>模块总数</span></li>
+              </ul>
+            </div>
+            <ol className="home-stages">
+              {stageRows.map((row) => (
+                <li key={row.label} className="home-stage" data-state={row.state}>
+                  <span className="home-stage-dot" aria-hidden />
+                  <div className="home-stage-text">
+                    <b>{row.label}</b>
+                    <span>{row.value}</span>
+                  </div>
+                  <em>{CAPABILITY_STATE_LABEL[row.state] ?? row.state}</em>
+                </li>
+              ))}
+              {!repository && <li className="home-stage"><span>仓库工件加载中…</span></li>}
+            </ol>
+            {!hasSemantic && (
+              <p className="home-panel-foot">语义模块、掌握度与挑战需 BYOK/QCA 生成；结构模式不会用文件数据伪造学习记录。</p>
+            )}
+          </section>
+
+          {repository && <RepoHealthCard repo={repository} cards={pack?.modules ?? repository.modules ?? []} />}
+
+          <section className="home-panel home-capabilities" aria-label="核心能力">
+            <div className="home-panel-head">
+              <h2>核心能力</h2>
+              <span className="home-panel-note">全部基于本地真实工件</span>
+            </div>
+            <div className="home-cap-grid">
+              <article className="home-cap-card">
+                <h3>只读取证问答</h3>
+                <p>Agent 仅调用 6 个只读工具取证，回答附可点击的源码引用；未通过校验的引用会降级显示。</p>
+                <span className="home-cap-badge">{repository?.capabilities.agent ? '已就绪' : '待配置'}</span>
+              </article>
+              <article className="home-cap-card">
+                <h3>文件级修改影响</h3>
+                <p>从真实静态依赖推导受影响文件，明确标注为文件级，不含运行时调用链与函数级推断。</p>
+                <span className="home-cap-badge">{repository?.capabilities.fileImpact ? '已就绪' : '仅静态依赖'}</span>
+              </article>
+              <article className="home-cap-card">
+                <h3>2.5D 结构演示</h3>
+                <p>沿学习路径聚焦模块与一跳邻居，仅播放已通过证据门禁的动作，可随时显示完整上下文。</p>
+                <span className="home-cap-badge">{repository?.capabilities.semanticDemo ? '语义演示' : repository?.capabilities.structuralDemo ? '结构演示' : '不可用'}</span>
+              </article>
+            </div>
+          </section>
 
         <section className="home-profile" aria-label="本机学习档案">
           <div className="home-profile-head">
@@ -297,52 +454,8 @@ export function HomeView() {
             <p className="home-profile-note">检测到损坏或未来版本档案，已停用持久化以保护原值；本次会话仍可学习，但不会写入本机存储。</p>
           )}
         </section>
-
-        <section className="home-repos" aria-label="仓库卡片">
-          <h2>四个真实仓库</h2>
-          {repos.length === 0 ? (
-            <div className="view-empty">
-              <h3>仓库清单暂不可用</h3>
-              <p>当前工件已加载，但未能读取仓库索引。可重试加载，不影响已打开的仓库。</p>
-              <button className="btn btn-primary" type="button" onClick={() => void load()}>重试加载</button>
-            </div>
-          ) : (
-            <div className="home-repo-grid">
-              {repos.map((repo) => {
-                const stats = repo.id === repoId ? currentStats : null
-                return (
-                  <article key={repo.id} className={`home-repo-card${repo.id === repoId ? ' current' : ''}`}>
-                    <div className="home-repo-card-head">
-                      <h3>{repo.github}</h3>
-                      <span className="home-repo-tag mono">{repo.tag}</span>
-                    </div>
-                    <span className={`home-semantic ${repo.semantic === 'qca' ? 'qca' : 'fixture'}`}>
-                      {SEMANTIC_LABEL[repo.semantic] ?? repo.semantic}
-                    </span>
-                    <dl className="home-stats">
-                      <div><dt>模块</dt><dd>{stats ? stats.modules : '—'}</dd></div>
-                      <div><dt>挑战</dt><dd>{stats ? stats.challenges : '—'}</dd></div>
-                      <div><dt>路径步</dt><dd>{stats ? stats.steps : '—'}</dd></div>
-                      <div><dt>文件</dt><dd>{stats ? stats.files : '—'}</dd></div>
-                      <div><dt>符号</dt><dd>{stats ? stats.symbols : '—'}</dd></div>
-                      <div><dt>关系边</dt><dd>{stats ? stats.edges : '—'}</dd></div>
-                    </dl>
-                    <p className="home-repo-commit mono">
-                      {stats ? `commit ${stats.commit.slice(0, 7)}` : '切换后查看结构统计'}
-                    </p>
-                    <button className="btn home-enter" type="button" onClick={() => enterRepo(repo.id)}>
-                      进入学习 <ArrowRightIcon />
-                    </button>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-        </section>
-
-        <p className="home-guidance">
-          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。QCA 为可选平台路径，默认关闭。当前仓库统计来自已加载的真实工件，其他仓库切换后查看；不含访问量、耗时、命中率等运行时量。
-        </p>
+        </aside>
+        </div>
       </div>
       {importOpen && <ImportDialog onClose={closeImport} onOpen={openImport} onRestored={() => setRepositoryRefresh((value) => value + 1)} />}
     </div>

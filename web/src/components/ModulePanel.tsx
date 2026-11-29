@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { LAYER_META, useApp } from '../store'
 import { CitationChip } from './CitationChip'
-import { ArrowRightIcon, CodeIcon, TargetIcon, XIcon } from './Icons'
+import { ArrowRightIcon, CodeIcon, CompassIcon, TargetIcon, XIcon } from './Icons'
 
 export function ModulePanel({ moduleId, goal }: { moduleId: string; goal?: {reason:string; files:string[]} }) {
   const pack = useApp((s) => s.pack)
@@ -10,6 +10,7 @@ export function ModulePanel({ moduleId, goal }: { moduleId: string; goal?: {reas
   const selectModule = useApp((s) => s.selectModule)
   const openSource = useApp((s) => s.openSource)
   const openChallenges = useApp((s) => s.openChallenges)
+  const askQuestion = useApp((s) => s.askQuestion)
 
   const module = pack?.modules.find((m) => m.id === moduleId) ?? repository?.modules?.find((m) => m.id === moduleId)
 
@@ -24,6 +25,8 @@ export function ModulePanel({ moduleId, goal }: { moduleId: string; goal?: {reas
   const challengeCount = pack?.challenges.filter((c) => c.moduleId === module.id).length
     ?? repository?.challenges.filter((c) => c.moduleId === module.id).length ?? 0
   const symbols = pack?.symbols ?? repository?.symbols ?? []
+  const pathSteps = pack?.learningPath?.steps ?? repository?.learningPath?.steps ?? []
+  const stepIndex = pathSteps.findIndex((s) => s.moduleId === module.id)
 
   return (
     <motion.aside
@@ -62,6 +65,28 @@ export function ModulePanel({ moduleId, goal }: { moduleId: string; goal?: {reas
 
         <div className="panel-section-label">入口源码</div>
         <CitationChip cite={module.entry} label="模块入口" />
+
+        <div className="panel-section-label">建议学习顺序</div>
+        <div className="panel-order">
+          <span className="panel-order-no mono">{stepIndex >= 0 ? `第 ${stepIndex + 1} / ${pathSteps.length} 步` : '未编入路径'}</span>
+          <p className="panel-order-note">
+            {stepIndex >= 0
+              ? stepIndex === 0
+                ? '路径起点：先读这个模块的入口与关键符号，再看它依赖谁。'
+                : `建议在路径第 ${stepIndex} 步之后阅读；自由探索模式下顺序仅为建议。`
+              : '学习路径未收录该模块，可按依赖入度与文件规模自由排序阅读。'}
+          </p>
+        </div>
+        <div className="panel-ask-row">
+          <button
+            className="btn"
+            type="button"
+            onClick={() => askQuestion(`模块「${module.name}」的职责、入口与主要依赖是什么？请附可点击的源码引用。`, { mode: 'byok' })}
+          >
+            <CompassIcon /> 问 AI 取证
+          </button>
+          <span className="panel-ask-note">带入问答页 BYOK 输入框；Key 仅存页面内存，不自动发送。</span>
+        </div>
 
         <div className="panel-section-label">关键符号（tree-sitter 解析）</div>
         <div className="symbol-list">

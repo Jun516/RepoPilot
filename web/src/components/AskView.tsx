@@ -448,6 +448,7 @@ export function AskView() {
   const repoId = useApp((s) => s.repoId)
   const repository = useApp((s) => s.repository)
   const pack = useApp((s) => s.pack)
+  const askSeed = useApp((s) => s.askSeed)
   const [mode, setMode] = useState<AskMode>('example')
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -456,6 +457,12 @@ export function AskView() {
   useEffect(() => {
     if (repository && !pack) setMode('byok')
   }, [repository, pack])
+
+  // 模块卡/推荐提问带入的种子优先于默认模式；无 pack 的导入仓库只有 BYOK 真实路径可作答。
+  useEffect(() => {
+    if (!askSeed) return
+    setMode(pack ? askSeed.mode : 'byok')
+  }, [askSeed, pack])
 
   useEffect(() => {
     if (!ASK_MOCK && mode === 'qca') void realLoadSessions(repoId)

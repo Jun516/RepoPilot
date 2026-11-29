@@ -178,6 +178,8 @@ export function ByokMode() {
   const repoId = useApp((s) => s.repoId)
   const repository = useApp((s) => s.repository)
   const pack = useApp((s) => s.pack)
+  const askSeed = useApp((s) => s.askSeed)
+  const clearAskSeed = useApp((s) => s.clearAskSeed)
   const commit = repository?.repo.version ?? ''
   const repoKey = `${repoId}@${commit}`
   const inputRef = useRef<HTMLInputElement>(null)
@@ -199,6 +201,18 @@ export function ByokMode() {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [session.messages[session.messages.length - 1]?.text, session.messages.length, repoKey])
+
+  // 带入的提问种子：默认只填入输入框；auto 且配置就绪时直接发起真实请求（点击推荐提问即取证回答）。
+  useEffect(() => {
+    if (!askSeed || askSeed.mode !== 'byok') return
+    const seed = askSeed.question
+    clearAskSeed()
+    if (inputRef.current) inputRef.current.value = seed
+    if (askSeed.auto && ready && !streaming && isConfigReady(config)) {
+      void startRun(repoKey, seed)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }, [askSeed, clearAskSeed, config, ready, repoKey, streaming])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
