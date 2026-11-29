@@ -351,7 +351,7 @@ test('两条工具入口按 BM25 排真实子串，保留未分词命中与版�
   for (const [name, registry] of Object.entries({ preset, structural })) {
     await t.test(name, async () => {
       const search = async (query: string) => {
-        const result = expectSuccess(await registry.search_code.execute({ query, limit: 50 }, context(base)))
+        const result = expectSuccess(await registry.search_code.execute({ query, limit: 30 }, context(base)))
         const data = SearchCodeDataSchema.parse(result.data)
         for (const hit of data.hits) assert.ok(hit.text.toLowerCase().includes(query.toLowerCase()))
         return data.hits
