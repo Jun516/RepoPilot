@@ -13,12 +13,13 @@ export interface SemanticMapSource {
 
 export function repositorySemanticMapSource(repository: LearningRepositoryView): SemanticMapSource | null {
   if (!repository.modules?.length) return null
+  const moduleIds = new Set(repository.modules.map((module) => module.id))
   return {
     repo: { name: repository.repo.name, tag: repository.repo.version.slice(0, 12) },
     modules: repository.modules,
     graph: {
       nodes: repository.modules.map((module) => ({ id: module.id, moduleId: module.id, x: 0, y: 0 })),
-      edges: repository.semanticGraph ?? [],
+      edges: (repository.semanticGraph ?? []).filter((edge) => moduleIds.has(edge.from) && moduleIds.has(edge.to)),
     },
     learningPath: repository.learningPath,
     symbols: repository.symbols,

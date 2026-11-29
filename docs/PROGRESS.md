@@ -2607,3 +2607,17 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/agent/tools.ts`、`web/src/lib/generation/planner.ts`、`TASKS.md`（新增 `#### V0.5C-G1R18`）、`README.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验包括同会话/新会话重复工具调用命中、切仓库/版本不串缓存、语义重生成后不读旧模块卡、失败结果可重试、运行配置变化仍命中、跨选择入口复用、模型/provider/分析版本/提示词变化按预期失效、缓存不含 Key。C-G1 仍未验收。
+
+## 188. V0.5C · C-G1R19 修复语义地图悬空边导致的白屏（2026-11-29，Qoder CN）
+
+**用户证据**：重新导入仓库并打开后，页面只剩背景色，顶部导航也未渲染。截图没有提供浏览器异常栈。
+
+**静态定位的崩溃路径**：`buildSemanticGraph` 按全部模块范围与真实文件依赖构建语义图，知识卡模块则按门禁结果发布；未通过知识卡门禁或零符号能力边界模块可能没有知识卡，却仍可留在语义图边中。`repositorySemanticMapSource` 只把已有知识卡模块作为节点，却原样消费全部 `semanticGraph`。随后 `MapInner` 遍历悬空边时读取 `layout.edgeRoutes[e.id].sourceHandle`，而 `routeEdges` 已跳过缺少端点的边、不会生成 route，因此抛出渲染异常并导致 React 整棵树卸载。
+
+**修复**：`web/src/lib/mapLayout.ts` 的 `repositorySemanticMapSource` 先建立已有知识卡模块 ID 集合，再过滤语义图，只保留 `from` 与 `to` 都在该集合中的真实边。该修改只影响地图展示，不生成占位模块、不编造依赖、不修改语义工件或门禁，也不改变缓存与能力状态。
+
+**边界**：未修改冻结 `packages/schema`/`SCHEMA_VERSION`、生成器、缓存、Key 边界或 QCA 回退；未新增依赖；未运行编译/测试/浏览器/真实 provider/QCA。
+
+**变更文件**：`web/src/lib/mapLayout.ts`、`TASKS.md`（新增 `#### V0.5C-G1R19`）、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验：重新导入原仓库并打开不再白屏；部分模块有知识卡时只显示这些节点及相互真实边；全部无知识卡时回落结构地图；预置仓库与完整语义仓库无回归。若仍白屏，需回传浏览器 Console 首条异常栈继续定位，不能把静态修复当作用户现场验收。
