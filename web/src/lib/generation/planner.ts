@@ -103,16 +103,38 @@ function scopeForPaths(analysis: RepoAnalysisArtifact, paths: string[]): Semanti
   }))
 }
 
+const FILE_SCOPE_PREFIX = 'repopilot:file:'
+
+export function discoveredGenerationScopes(artifact: SemanticLayerArtifact | null): SemanticModuleScope[] {
+  return artifact?.moduleScopes.filter((module) => !module.id.startsWith(FILE_SCOPE_PREFIX)) ?? []
+}
+
+export function generationModuleScopes(analysis: RepoAnalysisArtifact, artifact: SemanticLayerArtifact | null): SemanticModuleScope[] {
+  const semanticScopes = artifact?.moduleScopes ?? []
+  const coveredPaths = new Set(semanticScopes.flatMap((module) => module.filePaths))
+  const fileScopes = analysis.files
+    .map((file) => file.path)
+    .sort((a, b) => a.localeCompare(b))
+    .filter((path) => !coveredPaths.has(path))
+    .map((path) => ({
+      id: `${FILE_SCOPE_PREFIX}${hash(path)}`,
+      name: path,
+      filePaths: [path],
+    }))
+  return [...semanticScopes, ...fileScopes]
+}
+
 function selectedScopes(
   analysis: RepoAnalysisArtifact,
   artifact: SemanticLayerArtifact | null,
   scope: GenerationScope,
 ): { scopes: SemanticModuleScope[]; fallback: boolean } {
   if (scope.kind !== 'repository') {
-    const selected = artifact?.moduleScopes.filter((module) => module.id === scope.moduleId) ?? []
+    const selected = generationModuleScopes(analysis, artifact).filter((module) => module.id === scope.moduleId)
     return { scopes: selected, fallback: selected.length === 0 }
   }
-  if (artifact && artifact.moduleScopes.length > 0) return { scopes: artifact.moduleScopes, fallback: false }
+  const discovered = discoveredGenerationScopes(artifact)
+  if (discovered.length > 0) return { scopes: discovered, fallback: false }
   return { scopes: scopeForPaths(analysis, analysis.files.map((file) => file.path).sort()), fallback: true }
 }
 

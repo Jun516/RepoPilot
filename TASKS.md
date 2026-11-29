@@ -991,6 +991,17 @@ Commit 顺序与标题：
 - **实现（仅 `web/src/lib/generation/orchestrator.ts`，+6/−1）**：新增内部 `clip(text, max)`（`text.length <= max` 原样返回，否则 `slice(0, max - 61) + '…' + slice(-60)`），`gateFailureText` 的首条与末条消息改用 `clip(…, 160)`。未改提示词、门禁条件、契约、UI、预算默认值或依赖。
 - **验收清单（全部由用户执行）**：① 复跑「指定模块 · `shadow_memory.__main__`」应走能力边界（芯片 `ready（降级）`、无红色 `bad_request` 行、请求数不含被跳过的 cards/path 批、结束提示含「能力边界：1 个模块范围内没有可引用的真实符号…」）；② 若仍出现门禁失败，错误行末段必须保留「本批提示词含 N 个候选符号」而不再被截断；③ 本地 harness 的 12 条断言只证明代码路径形状，**不替代浏览器与真实 provider 复验**，C-G1 验收口径不变。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；本轮的离线 harness 属用户明确要求的例外，在仓库外临时目录运行后已删除、未入库。
 
+#### V0.5C-G1R15 · 首次语义生成前开放指定文件范围（2026-11-29 CN 直接修复，验收待用户）
+
+- **用户证据**：打开 BYOK 语义生成页后，「指定模块」选项为灰色，点击没有反应。
+- **根因**：`GenerationView.tsx` 的可选范围只来自 `semanticLayer?.moduleScopes`；首次生成前 `semanticLayer` 为 `null`，所以 `modules.length === 0`，选项被禁用。结构工件 `analysis.files` 已经可用，但未进入选择器。
+- **口径**：尚未发现语义模块时，按 `analysis.files` 的真实路径提供确定性单文件范围；已发现的语义模块优先，已被语义范围覆盖的文件不重复列出。单文件范围仍走同一 planner、门禁与缓存，不绕过生成流程；整仓库生成不得因存在单文件范围而跳过模块发现。不改冻结 schema、提示词、预算、依赖或 Key 边界。
+- **实现**：
+  1. `web/src/lib/generation/planner.ts` 新增 `generationModuleScopes` 与 `discoveredGenerationScopes`；单文件范围使用 `repopilot:file:` 前缀，整仓库发现与完整性判定只认真实语义范围。
+  2. `web/src/components/GenerationView.tsx` 从结构工件派生可选范围，结构工件尚未读取完时显示等待提示，加载后可直接选择单文件。
+  3. `web/src/lib/generation/orchestrator.ts` 在非整仓库运行前将选中的真实文件范围登记进临时工件并重建语义图，使后续卡片、路径与门禁按该范围执行；旧 ready 功能失败保留逻辑不变。
+- **验收清单（全部由用户执行）**：① 刷新页面后结构工件加载完成，「指定模块」应可选，下拉至少包含 `shadow_memory/__main__.py` 与 `shadow_memory/core.py`；② 选择 `shadow_memory/core.py` 后估算与生成批次应只对应该文件，生成的知识卡引用不得越出该文件；③ 选择 `shadow_memory/__main__.py` 应沿用 R13 零请求能力边界降级；④ 单文件生成后切回「整个仓库」，不得只重跑该文件，仍应执行语义模块发现并覆盖其余范围；⑤ 已发现语义模块的仓库不重复显示其覆盖文件。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
+
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 
 - **目标**：支持整仓库、模块及单功能增量生成，基础结构就绪后立即学习；每个功能独立生成、校验和发布，AI 失败可局部恢复且不阻塞其他功能。

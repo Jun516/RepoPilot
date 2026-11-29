@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { SemanticFeature } from '@repopilot/repository'
 import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../lib/agent/session'
 import { generateSemanticLayer } from '../lib/generation/orchestrator'
-import { createGenerationPlan, generationProviderHost, resolveGenerationPlan } from '../lib/generation/planner'
+import { createGenerationPlan, generationModuleScopes, generationProviderHost, resolveGenerationPlan } from '../lib/generation/planner'
 import { getImportAnalysis } from '../lib/import/storage'
 import {
   DEFAULT_GENERATION_BUDGET,
@@ -49,7 +49,7 @@ export function GenerationView() {
   const controller = useRef<AbortController | null>(null)
   const model = modelOverride.trim() || config?.model.trim() || ''
   const running = progress?.status === 'running' || progress?.status === 'preparing'
-  const modules = semanticLayer?.moduleScopes ?? []
+  const modules = useMemo(() => analysis ? generationModuleScopes(analysis, semanticLayer) : [], [analysis, semanticLayer])
   const currentModule = modules.find((module) => module.id === selectedModuleId)
 
   useEffect(() => {
@@ -161,6 +161,8 @@ export function GenerationView() {
           {scope.kind === 'module' && <label className="agent-field"><span>模块</span><select className="agent-input" value={scope.moduleId ?? ''} onChange={(event) => { setScope({ kind: 'module', moduleId: event.target.value }); setConfirmed(false) }}>
             {modules.map((module) => <option key={module.id} value={module.id}>{module.name}</option>)}
           </select></label>}
+          {scope.kind === 'module' && modules.length === 0 && <p className="generation-hint">正在读取当前仓库的结构工件；加载后可按真实文件选择生成范围。</p>}
+          {scope.kind === 'module' && modules.length > 0 && <p className="generation-hint">已发现的语义模块优先显示；其余范围按真实文件列出，可直接选择单个文件生成。</p>}
           <div className="generation-features">
             {(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <label key={feature} className="generation-check"><input type="checkbox" checked={features.includes(feature)} onChange={() => toggleFeature(feature)} /><span>{FEATURE_LABELS[feature]}</span></label>)}
           </div>

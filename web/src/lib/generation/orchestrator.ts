@@ -16,7 +16,7 @@ import {
   validateModuleScopes,
   validateSemanticModules,
 } from './gates'
-import { createGenerationPlan, generationConfigHash, generationProviderHost, parseJsonCandidate, resolveGenerationPlan } from './planner'
+import { createGenerationPlan, discoveredGenerationScopes, generationConfigHash, generationModuleScopes, generationProviderHost, parseJsonCandidate, resolveGenerationPlan } from './planner'
 import { requestGenerationBatch } from './provider'
 import { getGenerationBatch, putGenerationBatch, putSemanticArtifact } from './storage'
 import {
@@ -88,7 +88,7 @@ function featureState(artifact: SemanticLayerArtifact, feature: SemanticFeature,
 }
 
 function requestedModules(artifact: SemanticLayerArtifact, scope: GenerationScope): string[] {
-  return scope.kind === 'repository' ? artifact.moduleScopes.map((module) => module.id) : [scope.moduleId ?? ''].filter(Boolean)
+  return scope.kind === 'repository' ? discoveredGenerationScopes(artifact).map((module) => module.id) : [scope.moduleId ?? ''].filter(Boolean)
 }
 
 export async function generateSemanticLayer(options: GenerateSemanticOptions): Promise<GenerationResult> {
@@ -106,6 +106,14 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     ? structuredClone(options.current)
     : emptySemanticArtifact(options.analysis, model, providerHost, configHash))
   const previousArtifact = structuredClone(artifact)
+  if (options.scope.kind !== 'repository') {
+    const selectedModuleId = options.scope.moduleId
+    const selected = generationModuleScopes(options.analysis, artifact).find((module) => module.id === selectedModuleId)
+    if (selected && !artifact.moduleScopes.some((module) => module.id === selected.id)) {
+      artifact.moduleScopes = mergeById(artifact.moduleScopes, [selected])
+      artifact.graph = buildSemanticGraph(artifact.moduleScopes, options.analysis.depEdges)
+    }
+  }
   const previousStates = new Map(options.features.map((feature) => [feature, artifact.features[feature].state]))
   for (const feature of options.features) featureState(artifact, feature, 'running')
   const signals = new AbortController()

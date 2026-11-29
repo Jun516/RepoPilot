@@ -2540,3 +2540,22 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **未做的事**：未改产品代码、提示词、契约、依赖或锁文件；未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作。
 
 **验证状态**：README 内容与最终提交验收待用户；C-G1 及其他开放验收项状态不变。
+
+## 184. V0.5C · C-G1R15 首次语义生成前开放指定文件范围（2026-11-29，Qoder CN）
+
+**用户证据**：截图显示 BYOK 生成页的「指定模块」选项为灰色禁用，用户反馈「打开后，无法选择指定模块，点击没用」。
+
+**根因**：选择器的数据源是 `semanticLayer?.moduleScopes ?? []`，而首次语义生成前 `semanticLayer` 为 `null`。结构分析工件虽已包含真实 `analysis.files`，此前只用于仓库级发现，没有进入模块选择器，因此页面把「尚未发现语义模块」误呈现为「没有可选范围」。
+
+**修复**：
+
+- `web/src/lib/generation/planner.ts` 新增 `generationModuleScopes(analysis, artifact)`：已发现的语义范围优先，其余按 `analysis.files` 的真实路径生成确定性单文件范围，id 使用 `repopilot:file:` 前缀，名称直接显示文件路径；已被任何语义范围覆盖的文件不重复列出。
+- 同文件新增 `discoveredGenerationScopes(artifact)`，仅过滤 `repopilot:file:` 前缀。仓库级规划与完成判定使用该集合，保证只生成过单文件后，再选「整个仓库」仍会执行语义模块发现，不会把一次文件级运行误当作全仓发现完成。
+- 非仓库范围在 planner 中通过 `generationModuleScopes` 解析；`web/src/lib/generation/orchestrator.ts` 在规划前把选中的真实文件范围登记进临时 `artifact.moduleScopes` 并重建语义图，使既有卡片、学习路径、演示、挑战和门禁都按该范围执行。`previousArtifact` 仍在此前克隆，重新生成失败时旧 ready 内容恢复逻辑不变。
+- `web/src/components/GenerationView.tsx` 改为从结构工件派生可选范围；工件未读完时显示明确等待提示，加载后显示「已发现的语义模块优先显示；其余范围按真实文件列出」说明。
+
+**边界**：没有新增文件级生成器或旁路，单文件范围仍进入现有 planner/orchestrator/gates/cache；没有修改任何批次提示词文本，因此既有缓存键不因本轮变化；未改冻结 `packages/schema`/`SCHEMA_VERSION`、`packages/repository` 契约、预算默认值、依赖、锁文件、QCA 回退或 Key 内存边界。未触发 QCA，未读取 `pipeline/.env`。
+
+**变更文件**：`web/src/lib/generation/planner.ts`、`web/src/lib/generation/orchestrator.ts`、`web/src/components/GenerationView.tsx`、`TASKS.md`（新增 `#### V0.5C-G1R15`）、`docs/HANDOFF.md`（头部、§1、§6、§7、§8.76、§10、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。待用户刷新后确认「指定模块」可选、单文件计划只覆盖所选文件、零符号文件仍走 R13 能力边界、单文件运行不阻断后续整仓库发现。C-G1 仍未验收。
