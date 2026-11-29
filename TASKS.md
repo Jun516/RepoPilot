@@ -1038,21 +1038,24 @@ Commit 顺序与标题：
 - **实现**：在 `web/src/lib/mapLayout.ts` 的 `repositorySemanticMapSource` 中，以已有知识卡模块 ID 为白名单过滤 `semanticGraph`，只保留两端节点都存在的真实语义边；不创建占位模块、不编造依赖，也不改语义工件和门禁。
 - **验收清单（全部由用户执行）**：① 重新导入原仓库并打开，不再白屏，顶部导航与地图正常显示；② 仅部分模块有知识卡时，地图只显示这些模块及其相互之间的真实边，不报错；③ 全部模块均无知识卡时正常回落结构地图；④ 切回预置仓库与已有完整语义仓库无回归。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
-#### V0.5C-G1R20 · QCA 陌生仓库单模块语义生成验证（2026-11-29 CN 直接实现，验收待用户）
+#### V0.5C-G1R20 · QCA 陌生仓库单模块语义生成验证（2026-11-29，已由 R22 撤回）
 
-- **用户目标**：先开放 QCA 验证陌生仓库，再根据真实体验决定是否保留；不是用 QCA 替换 BYOK，也不代表已批准公开发布。
-- **验证范围**：仅已导入仓库的单个指定模块，仅「知识卡与学习路径」；固定模型 `qfmodel`。BYOK 仍为默认，BYOK 失败不得自动回退 QCA，QCA 也不得扩展为整仓库、机制演示或挑战生成。
-- **服务端**：新增认证同源路由 `POST /functions/v1/app/api/semantic/generate`，接收浏览器按既有 planner 生成的 prompt/feature/kind；Function 使用平台托管 `QODER_PAT` 调用 QCA，不接收、不保存、不打印 BYOK Key，不向 QCA 暴露工具，不写数据库。Cloud Agent/Environment 按配置指纹查找后懒创建；SSE 仅在明确终态且非空输出时返回候选，记录真实会话 ID 与可空 credits。
-- **客户端**：生成页新增默认 BYOK / 实验 QCA 选择；QCA 强制单模块与知识卡，展示发送范围、站点 credits 警告及独立确认。候选仍通过同一套浏览器门禁后才发布；QCA 缓存身份与 BYOK 隔离，usage 缺失显示「未知」而非 0。
-- **来源与契约**：`packages/repository` 的 `SemanticProvenance.kind` 由 `byok` 扩为 `byok | qca`，视图按每功能 provenance 显示 QCA 实验标签。此项仅对 R20 获批路径 supersede C-G1 旧表述「provenance 只能为 byok，不得写 qca」；冻结 `packages/schema`/`SCHEMA_VERSION` 不动，fixture 仍不得冒充 QCA。
-- **验收清单（全部由用户执行）**：① 用户完成 web 与 functions 构建，并明确批准私有站点 `prepare_site`/`publish_site` 后，选择陌生已导入仓库；② 生成页切换 QCA，仅可选择单个模块与知识卡/学习路径，BYOK Key 不参与 QCA 请求；③ 单模块生成显示 QCA 会话与真实/未知 credits，候选通过引用、符号、范围与路径门禁后显示 QCA 实验来源；④ QCA 与 BYOK 缓存不混用，切换模型/服务商/仓库版本不串结果；⑤ QCA 失败不自动改走 BYOK，BYOK 失败也不自动改走 QCA；⑥ 站点保持 private，不新增数据库表，Secret/PAT 不出现在聊天、日志、命令参数或提交中。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
+- **历史状态**：曾新增 QCA 单模块知识卡/学习路径实验入口，未完成构建、部署或真实 QCA 验证；用户决定退回该实验之前的 BYOK 路线。
+- **取代口径**：当前产品与任务范围以 R22 为准，R20 不再是待部署、待验收或待选型任务。历史交付记录保留在 PROGRESS §189，不当作现行功能。
 
 #### V0.5C-G1R21 · 修复 Vite Worker 格式与代码分割冲突（2026-11-29 CN 直接实现，验收待用户）
 
 - **用户证据**：在 Node.js `v22.18.0`、Vite `6.4.6` 下执行 `npm run build --workspace=@repopilot/web`，完成 595 个模块转换后失败；致命错误为 `Invalid value for option "worker.format" - UMD and IIFE output formats are not supported for code-splitting builds.`，定位到 `web/src/lib/repository/parserClient.ts`。
 - **根因与修复**：Vite 6 未配置 `worker.format` 时默认使用 `iife`，而当前构建允许代码分割，二者不兼容；仓库中的结构解析与调用图 Worker 均以 `type: 'module'` 创建。`web/vite.config.ts` 显式设置 `worker: { format: 'es' }`，让产物格式与模块 Worker 一致并允许拆分。
-- **范围**：只改 Vite 构建配置，不改 Worker 业务逻辑、QCA/BYOK 生成、依赖、锁文件、冻结 `packages/schema`/`SCHEMA_VERSION` 或平台资源。`fs/promises` 被浏览器兼容层外部化的警告不是本次致命错误，本轮不扩大处理。
+- **范围**：只改 Vite 构建配置，不改 Worker 业务逻辑、生成流程、依赖、锁文件、冻结 `packages/schema`/`SCHEMA_VERSION` 或平台资源。`fs/promises` 被浏览器兼容层外部化的警告不是本次致命错误，本轮不扩大处理。
 - **验收清单（全部由用户执行）**：① 重新执行 `npm run build --workspace=@repopilot/web`，确认不再出现 `worker.format` 致命错误；② 再执行 `npm run build:functions`；③ 构建成功后由用户进行既有浏览器回归，重点确认结构解析与调用图 Worker 能启动并返回结果；④ 若出现新的运行时错误，回传首条异常与 Worker 错误信息，不以构建结束代替功能验收。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
+
+#### V0.5C-G1R22 · 撤回 QCA 单模块语义实验（2026-11-29 CN 直接实现，验收待用户）
+
+- **用户裁定**：退回设置 QCA 之前的版本；撤销 R20 实验，不改变 R21 已交付的 Worker 构建修复，也不删除历史提交。
+- **实现范围**：反向应用 R20 的 Function 语义路由、QCA provider、生成页选项、缓存隔离分支、usage/会话展示和 QCA provenance；恢复 BYOK 默认路线与原有 Ask 可选 QCA 问答边界。保留 R21 的 `worker: { format: 'es' }`。
+- **台账范围**：R20 在 TASKS 中标记为已撤回，HANDOFF 当前状态移除待部署事项，PROGRESS 保留 §189/§190 并追加 R22 撤回记录。
+- **验收清单（全部由用户执行）**：① 生成页不再出现 QCA 语义实验选项，BYOK 连接、开始生成和清除 Key 的现有入口保持可用；② 生成来源仅保留既有结构、BYOK 与 fixture 标注，不出现 R20 的 QCA 实验标签；③ Function 不再暴露 `/api/semantic/generate`，既有 Ask 问答路由未被本轮撤销；④ `web/vite.config.ts` 的 `worker: { format: 'es' }` 仍在，R21 修复不回退；⑤ 提交范围不含 `.RepoPilot.qoder.site`、`pipeline/.env` 或用户未要求纳入的 `package-lock.json` 顺序变化。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
 
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 

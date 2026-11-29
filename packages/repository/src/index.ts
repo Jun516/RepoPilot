@@ -218,7 +218,7 @@ export const SemanticUsageSchema = z.object({
 export type SemanticUsage = z.infer<typeof SemanticUsageSchema>
 
 export const SemanticProvenanceSchema = z.object({
-  kind: z.enum(['byok', 'qca']),
+  kind: z.literal('byok'),
   providerHost: z.string().min(1),
   model: z.string().min(1),
   generationConfigHash: z.string().min(1),

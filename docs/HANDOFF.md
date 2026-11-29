@@ -1,11 +1,11 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-29（**V0.5C C-G1R21 已修复 Vite Worker 默认 `iife` 与代码分割冲突，显式改为 ES module；用户构建复验待进行**）：R20 QCA 单模块语义实验入口已提交，R19 语义地图悬空边白屏已修复；R18 工具结果缓存与稳定生成缓存键、R17 的完整体验优先且仅保留防死循环与最多 3 次可恢复错误重试口径不变。C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-29（**V0.5C C-G1R22 已撤回 R20 QCA 单模块语义实验，恢复 BYOK 默认路线；R21 Vite Worker ES module 构建修复保留**）：R19 语义地图悬空边白屏已修复；R18 工具结果缓存与稳定生成缓存键、R17 的完整体验优先且仅保留防死循环与最多 3 次可恢复错误重试口径不变。C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
-> **2026-11-29 V0.5C C-G1R21 Vite Worker 构建格式修复（CN 直接实现，验收待用户）**：用户在 Node.js `v22.18.0`、Vite `6.4.6` 下构建 web，595 个模块转换完成后报 `worker.format` 的 UMD/IIFE 与代码分割不兼容。Vite 6 默认 `iife`，而结构解析与调用图 Worker 均为模块 Worker；现于 `web/vite.config.ts` 显式设置 `worker: { format: 'es' }`，允许拆分并匹配模块 Worker。只改构建配置，未改 Worker 逻辑、QCA/BYOK、依赖或冻结 schema；`fs/promises` 外部化警告非致命错误，未处理。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重跑 web/functions 构建与既有浏览器回归。
+> **2026-11-29 V0.5C C-G1R21 Vite Worker 构建格式修复（CN 直接实现，验收待用户）**：用户在 Node.js `v22.18.0`、Vite `6.4.6` 下构建 web，595 个模块转换完成后报 `worker.format` 的 UMD/IIFE 与代码分割不兼容。Vite 6 默认 `iife`，而结构解析与调用图 Worker 均为模块 Worker；现于 `web/vite.config.ts` 显式设置 `worker: { format: 'es' }`，允许拆分并匹配模块 Worker。只改构建配置，未改 Worker 逻辑、依赖或冻结 schema；`fs/promises` 外部化警告非致命错误，未处理。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重跑 web/functions 构建与既有浏览器回归。
 >
-> **2026-11-29 V0.5C C-G1R20 QCA 陌生仓库单模块语义验证入口（CN 直接实现，验收与私有部署待用户）**：用户要求先开放 QCA 验证陌生仓库，再根据真实体验决定是否保留。现生成页默认仍为 BYOK，新增实验 QCA 选项，仅允许单个指定模块的知识卡与学习路径，固定 `qfmodel`；认证 Function 路由复用浏览器 prompt 与同一套门禁，使用平台托管 `QODER_PAT`，不接收 BYOK Key、不暴露工具、不写数据库。QCA 与 BYOK 缓存隔离，真实/未知 credits 与 QCA 会话 ID 可见，来源标为「QCA 语义层 · 已校验（实验）」。BYOK 与 QCA 互不自动回退；冻结 `packages/schema`/`SCHEMA_VERSION` 未动，`packages/repository` 的来源枚举仅对 R20 获批路径兼容增加 `qca`。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；下一步由用户构建并明确批准私有站点准备/发布后验收。
+> **2026-11-29 V0.5C C-G1R22 撤回 QCA 单模块语义实验（CN 直接实现，验收待用户）**：用户决定退回设置 QCA 之前的版本。现通过新提交反向撤销 R20 的 Function 语义路由、QCA provider、生成页实验选项、缓存/usage/会话分支与 QCA 来源标签，恢复 BYOK 默认路线；既有 Ask 的可选 QCA 问答不属于 R20，保留。R21 的 `worker: { format: 'es' }` 继续保留，PROGRESS §189/§190 历史不回删。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；R20 未验证，不记为成功。
 >
 > **2026-11-29 V0.5C C-G1R19 语义地图悬空边白屏修复（CN 直接实现，验收待用户）**：用户重新导入后打开仓库，整页只剩背景色。静态排查定位到一条确定崩溃路径：语义图按模块范围构建，可包含未通过知识卡门禁或零符号边界模块的边；地图节点却只来自已有知识卡，`MapInner` 读取缺失节点的 `layout.edgeRoutes[e.id].sourceHandle` 时抛错。现由 `repositorySemanticMapSource` 只保留两端都有知识卡模块的真实语义边，不补假节点、不改工件或门禁。部分语义模块与全结构回退场景均需用户刷新复验；执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 >
@@ -49,10 +49,9 @@
 
 ## 1. 此刻状态
 
-**V0.5C C-G1R21 Vite Worker 构建格式已修复、用户构建复验待进行（2026-11-29，PROGRESS §190）**：用户执行 web 构建时，595 个模块转换完成后被 `worker.format` 致命错误阻断：Vite 6 默认 `iife`，但 UMD/IIFE 不支持代码分割。仓库的结构解析与调用图 Worker 均声明为模块 Worker，现于 `web/vite.config.ts` 显式设置 `worker: { format: 'es' }`。未改 Worker 业务、QCA/BYOK、依赖或冻结 schema；`fs/promises` 外部化警告不是本次致命错误。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重跑 web/functions 构建，再回归 Worker 运行时行为。
+**V0.5C C-G1R22 QCA 单模块语义实验已撤回、用户验收待进行（2026-11-29，PROGRESS §191）**：按用户「退回要设置 QCA 那会的版本」的要求，R20 新增的 Function 语义路由、QCA provider、实验选项、缓存/usage/会话分支与来源标签均已反向撤销，恢复 BYOK 默认路线；既有 Ask 可选 QCA 问答保留。R21 的 `worker: { format: 'es' }` 保留，PROGRESS §189/§190 历史不回删。R20 未构建、未部署、未真实调用，不记为验证成功。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
 
-**V0.5C C-G1R20 QCA 陌生仓库单模块语义验证入口已实现、验收与私有部署待用户（2026-11-29，PROGRESS §189）**：用户要求先开放 QCA 验证陌生仓库，再决定是否保留。现生成页默认仍为 BYOK，新增实验 QCA 选项，仅允许单个指定模块的知识卡与学习路径，固定 `qfmodel`；认证 Function 路由复用浏览器 prompt 与同一套门禁，使用平台托管 `QODER_PAT`，不接收 BYOK Key、不暴露工具、不写数据库。QCA 与 BYOK 缓存隔离，真实/未知 credits 与 QCA 会话 ID 可见，来源标为「QCA 语义层 · 已校验（实验）」。BYOK 与 QCA 互不自动回退；冻结 `packages/schema`/`SCHEMA_VERSION` 未动，`packages/repository` 的来源枚举仅对 R20 获批路径兼容增加 `qca`。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；下一步由用户构建并明确批准私有站点准备/发布后验收。
-
+**V0.5C C-G1R21 Vite Worker 构建格式已修复、用户构建复验待进行（2026-11-29，PROGRESS §190）**：用户执行 web 构建时，595 个模块转换完成后被 `worker.format` 致命错误阻断：Vite 6 默认 `iife`，但 UMD/IIFE 不支持代码分割。仓库的结构解析与调用图 Worker 均声明为模块 Worker，现于 `web/vite.config.ts` 显式设置 `worker: { format: 'es' }`。未改 Worker 业务、依赖或冻结 schema；`fs/promises` 外部化警告不是本次致命错误。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重跑 web/functions 构建，再回归 Worker 运行时行为。
 **V0.5C C-G1R19 语义地图悬空边白屏修复已实现、验收待用户（2026-11-29，PROGRESS §188）**：语义图由全部模块范围构建，而地图节点只取已通过门禁的知识卡模块；两者集合不完全相等时，`MapInner` 会为悬空边读取不存在的 route 并抛错。`repositorySemanticMapSource` 现按知识卡模块 ID 过滤语义边，仅绘制两端都存在的真实依赖，不编造节点，不改语义工件、门禁或冻结 schema。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重新导入打开并走查部分语义与结构回退场景。
 
 **V0.5C C-G1R18 工具结果缓存与稳定生成缓存键已实现、验收待用户（2026-11-29，PROGRESS §187）**：Agent `tools.ts` 增加页面内存缓存，键由仓库身份（pack/analysis 类型、完整版本、分析哈希）、工具名与稳定排序后的校验参数组成；`get_module_card`/`get_architecture` 再加入 `modules`/`semanticGraph` 内容签名，避免同一分析版本重生成语义后复用旧卡。成功结果缓存，错误或抛错立即移除，在途 Promise 去重，每次返回前克隆。`planner.ts` 的 `generationConfigHash` 只含模型与 provider host，批次键升级为 `semantic-v2` 并移除 `scopeKind`，因此运行配置与选择入口不再导致重生成。旧 `semantic-v1` 缓存预期一次性失配，旧工件不自动删除。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
@@ -479,12 +478,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
-- [ ] **平台事项 5 — C-G1R20 QCA 私有部署与真实单模块验证**：用户构建复验 + 明确批准 — 阻塞 QCA 陌生仓库实测。首次 web 构建被 R21 的 Vite Worker 格式冲突阻断，配置已修复但尚未复验；需先由用户重新执行 `npm run build --workspace=@repopilot/web` 与 `npm run build:functions`，随后逐项确认同一私有站点的 `prepare_site` / `publish_site`；保持 private、不改数据库结构。站点后端与 qoder capability 已 ready，`QODER_PAT` 由平台托管，无需新建应用 Secret 或读取 Secret 值。未获逐步授权前不得上传、发布或发起真实 QCA 生成。
-
+- [x] ~~**平台事项 5 — C-G1R20 QCA 私有部署与真实单模块验证**~~ — **2026-11-29 随 R22 撤回**：用户决定退回设置 QCA 之前的版本，R20 实验入口与部署验收均不再属于当前任务；未执行 prepare/publish 或真实 QCA 调用。
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
 - [x] ~~V0.3 平台四步 — 第一步：建站草稿 + 开 Sites 后端 + 平台 PAT~~ — **2026-11-26 完成（§8.40）**：站点 `repopilot`（host `repopilot-z5tgpx7srge.qoder.zone`，private，未发布）、backend `ready`（database/functions/qoder/storage）、`function_backend`、DB 0 表、`QODER_PAT` 平台托管、credits 0。首跑失败与重试见 §8.39/§8.40。
 - [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
-- [ ] **平台事项 1 — V0.3B 平台收尾**：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布与可选真实 QCA，**不阻塞 V0.3A BYOK、V0.4 或 V0.5C 本地技术验证/开发**。DB 已完成；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。用户操作：选择是否继续发布，并逐步批准部署、发布及可选 QCA；`CLOUD_AGENTS_ORIGIN` 已由 R20 按 CN 运行时事实配置，平台托管 `QODER_PAT` 无需手工录入。Secret/PAT 只在 Site Settings 录入。
+- [ ] **平台事项 1 — V0.3B 平台收尾**：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布与可选真实 QCA，**不阻塞 V0.3A BYOK、V0.4 或 V0.5C 本地技术验证/开发**。DB 已完成；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。用户操作：选择是否继续发布，并逐步批准部署、发布及可选 QCA；QCA 默认关闭，启用时才填 `CLOUD_AGENTS_ORIGIN` 并确认模型。Secret/PAT 只在 Site Settings 录入。
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
 - [x] ~~**平台事项 2 — httpie/fastify 真实 open 挑战题及契约扩展**~~ — **已接受延期，不阻塞当前阶段**。2026-11-22 用户接受 fixture 演示；2026-11-27 进一步确定 V0.4 只做本机学习闭环，开放题继续参考答案对照 + 用户自评。冻结 schema 只有 choice/judge；只有未来恢复真实 open 题时，才需批准 `ChallengeType`/answerKey 形状，并另行授权 QCA 重生成与 credits。用户当前操作：无；维持延期即可。
 - [x] ~~**C-R 是否需要 Sites Function 代理下载 GitHub 归档**~~ — **2026-11-27 实测后判定：不需要，已关闭**。ZIP 归档确实无法浏览器直连（`codeload`/`render` 无跨域），但逐文件路线完全可用：`api.github.com` 取 `git/trees?recursive=1` + `raw.githubusercontent.com` 取内容，zustand 51 文件并发 8 全成功（5.9 秒），`/rate_limit` 显示 raw 不计 API 配额。因此不开后端、不部署 Function、不建 Secret/PAT、不要 GitHub Token。见 §8 与 PROGRESS §121。
@@ -494,29 +492,26 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 
-**四条历史平台主题的现状**：① V0.3B 收尾仍开放，只阻塞发布/可选 QCA；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测超出当前范围。另新增 **平台事项 5（R20 QCA 私有部署与真实单模块验证）**，只阻塞本次 QCA 实验，不阻塞本地实现。当前待用户处理的是 ① 是否继续公开发布、④ 是否改变产品范围、⑤ 是否构建并逐步批准 private 部署；②③ 无需操作。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。
+**四条历史平台主题的现状**：① V0.3B 收尾仍开放，只阻塞发布/可选 QCA；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测超出当前范围。真正尚待用户选择的是 ① 是否继续发布和 ④ 是否改变产品范围；②③ 无需操作。四条均不阻塞 V0.5C 本地技术验证与开发。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。
 
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V0.5C C-G1R22 撤回 QCA 单模块语义实验（2026-11-29，代码 + 台账轮，验收待用户）**：
+
+- `functions/app.ts`、`functions/lib/server-config.ts`：撤销 R20 的 `/api/semantic/generate` 路由与语义 QCA 配置，恢复既有 Ask 路由和原服务端配置；删除 `functions/lib/semantic-generation.ts`。
+- `web/src/lib/generation/{provider,types,orchestrator,planner,gates}.ts`、`web/src/components/{GenerationView,HomeView,TopBar}.tsx`：撤销 QCA 语义 provider、实验选项、缓存/usage/会话分支与来源标签，恢复 BYOK 默认生成路线。
+- `packages/repository/src/{index,adapter}.ts`：恢复 R20 之前的 provenance 形状与来源展示；冻结 `packages/schema`/`SCHEMA_VERSION` 不动。
+- `TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`：R20 标记已撤回，PROGRESS 保留历史并追加 §191；关闭 R20 私有部署平台事项。
+- 保留 R21 的 `worker: { format: 'es' }`；未改依赖或锁文件；`.RepoPilot.qoder.site` 与 `pipeline/.env` 不纳入提交。
 
 **V0.5C C-G1R21 Vite Worker 格式与代码分割冲突修复（2026-11-29，代码 + 台账轮，验收待用户）**：
 
 - `web/vite.config.ts`：显式设置 `worker: { format: 'es' }`。Vite 6 默认 `iife`，Rollup 不允许 UMD/IIFE 与代码分割同时使用；现有结构解析与调用图 Worker 均为 `type: 'module'`，ES 输出与声明一致并允许拆分。
 - `TASKS.md`：新增 `#### V0.5C-G1R21`，记录用户构建错误、根因、最小修复和用户复验清单。
 - `docs/HANDOFF.md`、`docs/PROGRESS.md`：本轮台账（头部说明、§1、§5、§6、§7、§8、§9、§10、§11、PROGRESS §190）。
-- 未改 Worker 业务逻辑、QCA/BYOK、依赖、锁文件、冻结 `packages/schema`/`SCHEMA_VERSION` 或平台配置；`.RepoPilot.qoder.site` 不纳入提交。
-
-**V0.5C C-G1R20 QCA 单模块陌生仓库验证入口（2026-11-29，代码 + 文档轮，验收与部署待用户）**：
-
-- `functions/lib/server-config.ts`：`CLOUD_AGENTS_ORIGIN` 写为平台运行时返回的 `https://api.qoder.com.cn`，既有问答 QCA 路径与新语义路径共用可信 origin。
-- `functions/app.ts`、新文件 `functions/lib/semantic-generation.ts`：新增认证同源 `POST /api/semantic/generate`，JSON 上限 1,000,000 字节；校验 prompt/feature/kind，仅接受 `knowledge-card` 的 cards/path。按配置指纹查找并懒创建 Cloud Environment/Agent，创建会话、发送用户消息、消费 SSE，只有明确 idle 终态且输出非空才返回；拒绝 requires_action、失败、空输出与不完整流，返回会话 ID、模型及可空 credits。无工具、无 DB 写、无 prompt/凭证日志。
-- `web/src/lib/generation/provider.ts`、`types.ts`、`orchestrator.ts`、`planner.ts`、`gates.ts`：新增 QCA provider 分支、稳定错误映射、AbortSignal、可空 credits 与最近会话；QCA 配置哈希加入 provider 身份，与 BYOK 缓存隔离；语义 provenance 支持 qca。候选校验、重试、原子发布与 BYOK 行为不变。
-- `web/src/components/GenerationView.tsx`：新增默认 BYOK / 实验 QCA 单选；QCA 固定 `qfmodel`、单模块、仅知识卡与路径，展示资料外发与站点 credits 警告、独立确认、真实/未知 credits 和会话 ID；不要求 BYOK Key，不自动回退。
-- `packages/repository/src/index.ts`、`adapter.ts`、`web/src/components/TopBar.tsx`、`HomeView.tsx`：来源枚举兼容 `qca`，按功能 provenance 标注 QCA 实验来源，不再误显示为免费结构模式。
-- `TASKS.md`、`docs/ARCHITECTURE.md`：新增 R20 范围与验收，明确仅此获批路径 supersede 旧「provenance 不得为 qca」表述；README 暂不把实验能力写成永久承诺。
-- 未修改冻结 `packages/schema`/`SCHEMA_VERSION`，未新增数据库表、依赖或平台写操作；`.RepoPilot.qoder.site` 不纳入提交。
-
+- 未改 Worker 业务逻辑、依赖、锁文件、冻结 `packages/schema`/`SCHEMA_VERSION` 或平台配置；`.RepoPilot.qoder.site` 不纳入提交。
 **V0.5C C-G1R19 语义地图悬空边白屏修复（2026-11-29，代码 + 文档轮，验收待用户）**：
 
 - `web/src/lib/mapLayout.ts`：`repositorySemanticMapSource` 先收集已有知识卡模块 ID，再过滤 `semanticGraph`，只保留两端节点都在知识卡集合中的真实语义边。
@@ -659,12 +654,9 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 7. 决策
 
+- **V0.5C C-G1R22 撤回实验而非回退历史（2026-11-29）**：用户要求退回 QCA 实验之前的产品状态，因此用新提交反向撤销 R20；不删除提交、不改写 PROGRESS 历史，也不回退 R21 的独立 Worker 修复。既有 Ask 的可选 QCA 问答早于 R20，保留其默认关闭、平台门控与 BYOK 失败不自动回退边界。
+- **R22 只恢复既有 BYOK 路线**：移除 R20 新增的语义 QCA 路由、provider、UI、缓存分支和 provenance 扩展；不顺手引入替代 provider、不改冻结 schema、不扩大平台操作。R20 没有真实验证证据，撤回不描述为功能失败或 QCA 不稳定结论。
 - **V0.5C C-G1R21 Worker 产物格式跟随模块 Worker（2026-11-29）**：项目只使用 `type: 'module'` Worker，因此 Vite 构建统一输出 ES module，不保留默认 `iife` 后再压制代码分割。该配置只解决产物格式冲突，不证明 Worker 运行时行为；构建与浏览器回归仍归用户。`fs/promises` 兼容警告不冒充故障，也不在本轮静默改依赖。
-
-- **V0.5C C-G1R20 QCA 是可移除实验，不改变默认路线（2026-11-29）**：用户要先验证陌生仓库再决定去留，因此 QCA 仅作为生成页显式选项；BYOK 保持默认，双向都不得自动回退。QCA 只开放单模块知识卡/学习路径，固定 `qfmodel`，不扩展整仓库、演示或挑战，以免把实验扩成未批准的架构替换。
-- **R20 的 QCA 来源是获批契约加法**：`packages/repository` 的 `SemanticProvenance.kind` 允许 `qca`，只用于真实 QCA 候选且通过同一门禁后的工件；不得手写语义层冒充。冻结 `packages/schema`/`SCHEMA_VERSION` 不动，fixture 标注不删不改。C-G1 旧「不得写 qca」仅由 R20 明确 supersede。
-- **R20 凭据与缓存隔离（2026-11-29）**：QCA 只由 Function 使用平台托管 `QODER_PAT`；浏览器 QCA 请求不携带 BYOK Key，Function 不向 QCA 暴露工具、不写 DB。QCA 的 generationConfigHash 必须包含 provider 身份，BYOK 哈希保持 R18 形状不变，两类成功缓存不得混用。credits 未回报时为 null/未知，不能记为 0。
-
 - **V0.5C C-G1R19 语义地图只画已发布节点之间的边（2026-11-29）**：语义图按模块范围构建，知识卡按门禁结果发布，两者不保证同集合。地图消费层必须只绘制两端都有已发布模块的真实边；不得通过补占位卡或修改语义工件掩盖缺失知识卡。该过滤只影响展示，不改变生成结果、缓存或能力状态。
 
 - **V0.5C C-G1R18 缓存身份口径（2026-11-29）**：工具结果缓存只放页面内存，按「仓库完整版本 + 分析身份 + 工具名 + 标准化参数」复用成功结果；结构工具可跨会话命中，`get_module_card`/`get_architecture` 必须额外按模块卡/语义图内容签名隔离，因为重生成语义不会改变 analysisHash。在途请求去重、返回克隆、失败不缓存。生成缓存键中的配置身份只含模型与 provider host，预算/超时/请求数/重试和 `scopeKind` 均不参与；相同实际 prompt 应跨选择入口复用。升级 `semantic-v2` 会让旧 `semantic-v1` 一次性失配，这是预期代价，不通过兼容读取旧键掩盖。
@@ -776,10 +768,9 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 8. 验证证据
 
+**V0.5C C-G1R22（2026-11-29，PROGRESS §191）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。R20 没有构建、部署或真实 QCA 证据，不记为验证成功。待验：生成页不再出现 R20 QCA 实验选项且 BYOK 现有入口可用；来源展示恢复；Function 不再暴露 `/api/semantic/generate`；既有 Ask 路由未被撤销；R21 的 Worker ES module 配置仍在；提交未含站点描述文件、`.env` 或用户未要求纳入的锁文件排序变化。
+
 **V0.5C C-G1R21（2026-11-29，PROGRESS §190）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。用户截图是唯一运行时证据：Node.js `v22.18.0`、Vite `6.4.6`，595 模块转换后因 `worker.format` 与代码分割冲突失败。本轮只依据 Vite 默认值与现有模块 Worker 声明做静态定位并修改配置；需用户重跑 web/functions 构建，再确认结构解析与调用图 Worker 能启动并返回结果。构建成功不代替浏览器功能验收。
-
-**V0.5C C-G1R20（2026-11-29，PROGRESS §189）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。当前只有静态代码与文档交付，没有 QCA 稳定性、SSE 事件名、函数部署或真实 credits 证据。用户需先构建 web/functions，并逐步批准私有站点准备与发布，再验收单模块范围、中文候选门禁、QCA 来源、缓存隔离、双向不回退和 private/DB/Secret 边界。
-
 **V0.5C C-G1R19（2026-11-29，PROGRESS §188）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验：重新导入原仓库并打开不再白屏；仅部分模块有知识卡时只显示这些节点及相互真实边；全部无知识卡时回落结构地图；预置仓库与完整语义仓库无回归。用户截图只证明白屏现象，未提供浏览器异常栈，本轮根因为静态代码路径定位。
 
 **V0.5C C-G1R18（2026-11-29，PROGRESS §187）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验：同会话与新会话的相同结构工具调用命中；切仓库/版本不串缓存；语义重生成后模块卡/架构读取新内容；失败工具结果下次可重试；仅改预算/超时/重试时生成缓存仍命中；同模块跨选择入口复用；模型、provider、分析版本、提示词变化按预期失效；缓存不含 API Key。旧 `semantic-v1` 首次失配不计为故障。
@@ -1904,7 +1895,7 @@ node scripts\verify\mobile-overflow-check.mjs
 ## 9. 顺手发现
 
 - **R21 的 `fs/promises` 外部化警告未处理（2026-11-29）**：用户构建日志同时显示 `web-tree-sitter/tree-sitter.js` 的 Node 模块被浏览器兼容层外部化。它不是本轮 `worker.format` 致命错误，也未证明会影响 Worker 运行；保持依赖不动，若用户构建成功后 Worker 出现加载异常，再按首条真实错误定位。
-- **R20 QCA 运行链尚未实测（2026-11-29，本轮不改）**：真实 SSE 的终态/错误事件名、`qfmodel` 可用性、Function 执行时长、冷启动并发创建资源与 credits 回报都只有静态实现，必须由部署后的真实单模块验证确认。若失败，应保留当前 private 站点与候选门禁，不因一次失败自动扩大范围或回退。
+- **R20 的真实 QCA 稳定性没有证据（2026-11-29，随 R22 关闭）**：R20 未构建、未部署、未真实调用，因此不能据此判断 QCA 比 BYOK 更稳定或更不稳定；后续若用户重新提出该实验，需另行批准范围与平台步骤。
 - **语义边与知识卡节点可能不同集合**（2026-11-29 R19，已修复展示层崩溃）：`buildSemanticGraph` 按全部模块范围与真实依赖构图，知识卡则可因门禁失败或能力边界缺席。原地图把全部语义边直接交给只含知识卡节点的布局，悬空边会触发空 route 异常。修复只在 `repositorySemanticMapSource` 过滤两端非知识卡节点的边；语义工件仍保留完整范围事实，未伪造占位模块。
 - **工具结果缓存没有容量淘汰策略**（2026-11-29 R18，本轮不改）：当前按页面生命周期保留成功结果，长页面中调用很多不同查询会持续增加内存；刷新即清空。先以命中率与正确性为验收目标，若用户实测有内存问题，再裁定 LRU/容量上限，不预先增加资源边界。
 - **完整源码 prompt 会放大供应商上下文压力**（2026-11-29 R17，已知取舍）：移除源码裁剪后，大模块或整仓发现批次可能超过供应商上下文窗口，或产生更高 token 费用。按用户“完整体验优先”决定不重新加入隐式上限；供应商拒绝或截断时必须明确失败。若后续要优化，应做显式的范围拆分与可解释降级，不能暗中截断。
@@ -1972,10 +1963,9 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
+1. **V0.5C C-G1R22 用户验收（2026-11-29，PROGRESS §191）**：打开生成页确认不再有 R20 QCA 实验选项，BYOK 连接、生成与清除 Key 的现有入口保持可用；检查来源标签恢复，Function 不再暴露 R20 语义路由而既有 Ask 路由仍在；确认 R21 Worker 配置未回退。不需要为 R20 再做私有部署或真实 QCA 调用。
+
 1. **V0.5C C-G1R21 用户构建复验（2026-11-29，PROGRESS §190）**：重新执行 `npm run build --workspace=@repopilot/web`，确认不再出现 `worker.format` 致命错误；随后执行 `npm run build:functions`。构建成功后进行既有浏览器回归，重点确认结构解析与调用图 Worker 能启动并返回结果；若出现新异常，回传首条异常与 Worker 错误信息，不把构建结束当功能通过。
-
-1. **V0.5C C-G1R20 用户构建、批准私有部署并验收（2026-11-29，PROGRESS §189）**：先由用户执行 `npm run build --workspace=@repopilot/web` 与 `npm run build:functions`；构建成功后，明确批准同一私有站点的 `prepare_site`，核对草稿后再明确批准 `publish_site`。站点保持 private，不改数据库结构，不读取或打印 Secret/PAT。部署完成后选择一个陌生已导入仓库的单个模块，切换 QCA 并确认 credits 警告，验证中文知识卡/路径通过门禁、来源为 QCA 实验、credits 未知不显示 0、QCA/BYOK 缓存不混用、双向不自动回退。若失败，回传页面错误码与 QCA session ID（不要回传 Key/PAT），再据真实结果修复；验证后再由用户决定保留或移除 QCA 入口。
-
 1. **V0.5C C-G1R19 用户验收（2026-11-29，PROGRESS §188）**：重新导入原仓库并打开，确认顶部导航和地图恢复；若仅部分模块有知识卡，地图应只显示这些节点及相互真实边；全部无知识卡时应回落结构地图。再回归一个预置仓库和一个完整语义仓库。若仍白屏，需回传浏览器 Console 的首条异常栈，不能仅凭背景色重复调整。
 
 1. **V0.5C C-G1R18 用户验收（2026-11-29，PROGRESS §187）**：先在同一页面重复相同只读工具查询并新建会话复问，确认结果复用；再切仓库/版本确认不串缓存，重生成语义后确认模块卡与架构使用新内容。生成侧仅改预算/超时/重试应命中 `semantic-v2`，同一模块从指定/当前模块进入应复用；模型、服务商、分析版本或提示词变化才应失效。失败结果不得长期缓存，Key 不得进入缓存。R15–R18 均未验收前，C-G1 不得标记完成。
@@ -2004,9 +1994,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 11. 给 Qoder 的记忆更新
 
+- **2026-11-29 V0.5C C-G1R22 QCA 实验撤回（PROGRESS §191）**：用户明确要求退回设置 QCA 之前的版本。**现行口径**：R20 单模块语义 QCA 实验已撤回，不再作为待部署或待验收任务；BYOK 恢复默认生成路线。既有 Ask 的可选 QCA 问答早于 R20，仍保留且默认关闭、平台写操作逐项确认。撤回用新提交保留历史，不删除 R20/R21 记录；R21 的 `worker: { format: 'es' }` 必须保留。R20 没有真实构建/部署/QCA 证据，不推断 QCA 稳定性。执行方与 CN 零编译/测试/浏览器/provider/QCA、零平台写，验收归用户。
 - **2026-11-29 V0.5C C-G1R21 Vite Worker 构建格式（PROGRESS §190）**：用户在 Node 22.18 / Vite 6.4.6 构建 web，595 模块转换后报 `worker.format` 的 UMD/IIFE 与代码分割冲突。**长期口径**：仓库的结构解析与调用图 Worker 都是 `type: 'module'`，`web/vite.config.ts` 必须显式使用 `worker: { format: 'es' }`；Vite 6 默认 `iife` 不能直接搭配代码分割。该配置只解决构建格式，不证明 Worker 运行正常。`fs/promises` 被浏览器兼容层外部化是警告而非本轮致命错误，未改依赖。执行方与 CN 零编译/测试/浏览器/provider/QCA、零平台写；用户需重跑 web/functions 构建并回归 Worker 行为。
-- **2026-11-29 V0.5C C-G1R20 QCA 单模块陌生仓库实验（PROGRESS §189）**：用户明确要先开放 QCA 验证陌生仓库，再决定是否保留。**范围口径**：BYOK 仍是默认；QCA 是显式、可移除实验，仅单模块知识卡/学习路径、固定 `qfmodel`，不用于整仓库/演示/挑战，双向均不得自动回退。Function 认证路由 `/api/semantic/generate` 只转发浏览器 planner 的候选请求，平台托管 `QODER_PAT` 仅在服务端使用，不接收 BYOK Key、不暴露工具、不写 DB；浏览器仍负责同一套引用/符号/范围/路径门禁与原子发布。QCA generationConfigHash 必须带 provider 身份，BYOK 保持 R18 哈希形状；缓存不混用。credits 缺失为 null/未知，不能记 0。`packages/repository` 的 provenance 允许 `qca` 是 R20 获批的兼容加法，仅对真实且过门禁的 QCA 工件；冻结 `packages/schema`/`SCHEMA_VERSION` 不动，fixture 不改不冒充。**部署纪律**：先由用户构建 web/functions，再逐项明确批准同一 private 站点的 `prepare_site`/`publish_site`；后端/qoder 已 ready，无需新建应用 Secret，不读取 Secret/PAT 值。未构建、未部署、未真实调用 QCA 前不得声称稳定或通过；失败只按错误码/session ID 诊断，不擅自扩大范围。执行方与 CN 零编译/测试/浏览器/provider/QCA、零平台写。
-
 - **2026-11-29 V0.5C C-G1R19 语义地图悬空边白屏（PROGRESS §188）**：用户重新导入后整页白屏。静态定位到确定崩溃路径：语义图按全部模块范围构建，地图节点只来自通过门禁的知识卡；`MapInner` 遍历悬空边时读取不存在的 `layout.edgeRoutes[e.id].sourceHandle`，抛错后 React 整树卸载。**长期口径**：地图消费层只画两端都有已发布知识卡节点的真实语义边；不得补假节点、不得改语义工件或门禁。当前只修复 `repositorySemanticMapSource` 的展示过滤，用户需重新导入打开验收；若仍白屏，必须拿 Console 首条异常栈继续定位。执行方与 CN 零编译/测试/浏览器/provider/QCA。
 
 - **2026-11-29 V0.5C C-G1R18 工具结果缓存与稳定生成缓存键（PROGRESS §187）**：用户反馈缓存命中率低，明确要求实现工具结果缓存和稳定生成缓存键。**长期口径**：① Agent 六工具成功结果只存页面内存，刷新清空；键含仓库类型/完整版本/分析哈希、工具名、递归稳定排序后的校验参数；参数对象键顺序不影响命中。② 结构工具可跨会话复用；`get_module_card`/`get_architecture` 额外按 `modules`/`semanticGraph` 内容签名隔离，因为语义重生成不改 analysisHash，不能读旧卡。③ 在途相同请求共享 Promise，返回前 `structuredClone`，失败/抛错删键，绝不缓存失败或 Key。④ 生成缓存键前缀 `semantic-v2`；`generationConfigHash` 只含模型/provider host，预算/超时/请求数/重试与 `scopeKind` 不进入键，相同 prompt 跨范围入口复用。⑤ 旧 `semantic-v1` 一次性失配是预期代价；模型/provider/分析版本/提示词/工件版本或实际 prompt 变化仍失效，旧工件保留到新候选通过。执行方与 CN 零编译/测试/浏览器/provider/QCA，C-G1 未验收。

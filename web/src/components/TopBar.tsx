@@ -146,9 +146,9 @@ export function TopBar() {
           </div>
         )}
         {repository && !pack && (
-          <div className={`fixture-badge ${repository.provenance.semantic === 'byok' || repository.provenance.semantic === 'qca' ? 'byok' : 'fixture'}`} title={repository.provenance.semantic === 'byok' ? '语义层由你的 BYOK 服务商生成，并通过结构、引用与演示门禁。' : repository.provenance.semantic === 'qca' ? '语义层由站点 QCA 生成，并通过结构、引用与演示门禁。' : '真实源码、符号和文件级依赖已就绪；语义层与挑战尚未生成。'}>
+          <div className={`fixture-badge ${repository.provenance.semantic === 'byok' ? 'byok' : 'fixture'}`} title={repository.provenance.semantic === 'byok' ? '语义层由你的 BYOK 服务商生成，并通过结构、引用与演示门禁。' : '真实源码、符号和文件级依赖已就绪；语义层与挑战尚未生成。'}>
             <span className="fixture-dot" />
-            <span>{repository.provenance.semantic === 'byok' ? 'BYOK 语义层 · 已校验' : repository.provenance.semantic === 'qca' ? 'QCA 语义层 · 已校验（实验）' : '免费结构模式'}</span>
+            <span>{repository.provenance.semantic === 'byok' ? 'BYOK 语义层 · 已校验' : '免费结构模式'}</span>
           </div>
         )}
         {semantic && (

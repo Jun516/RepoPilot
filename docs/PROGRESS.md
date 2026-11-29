@@ -2651,3 +2651,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/vite.config.ts`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。用户需重新执行 web 与 functions 构建，并通过既有浏览器回归确认结构解析和调用图 Worker 实际可用；构建成功不代替运行时验收，R20 私有部署与真实 QCA 验证仍等待逐步授权。
+
+## 191. V0.5C · C-G1R22 撤回 QCA 单模块语义生成实验（2026-11-29，Qoder CN）
+
+**用户裁定**：「我们还是退回到要设置 QCA 那会的版本吧」。据此通过新的反向提交撤销 R20，不重置或删除既有历史；R21 的 Vite Worker ES module 构建修复保留。
+
+**撤回范围**：移除 R20 新增的 Function `/api/semantic/generate` 与 `functions/lib/semantic-generation.ts`，恢复 `functions/lib/server-config.ts` 原配置；前端移除 QCA 语义 provider、实验选项、QCA 缓存/usage/会话分支及来源标签；`packages/repository` 恢复原有 provenance 形状。既有 Ask 的可选 QCA 问答能力不属于 R20，不在撤回范围。冻结 `packages/schema`/`SCHEMA_VERSION` 未动。
+
+**保留范围**：`web/vite.config.ts` 的 `worker: { format: 'es' }` 继续保留；§189 的 R20 交付记录与 §190 的 R21 修复记录均保留。`.RepoPilot.qoder.site` 与用户安装依赖产生的 `package-lock.json` 排序变化不纳入提交。
+
+**变更文件**：`functions/app.ts`、`functions/lib/server-config.ts`、删除 `functions/lib/semantic-generation.ts`、`web/src/lib/generation/{types,planner,provider,orchestrator,gates}.ts`、`web/src/components/{GenerationView,HomeView,TopBar}.tsx`、`packages/repository/src/{index,adapter}.ts`、`TASKS.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；验收待用户。待验：生成页恢复 BYOK 路线且不再显示 R20 QCA 实验入口；既有 Ask 路由未受影响；来源标注恢复；R21 Worker 配置仍在；提交范围未含站点描述文件或 `.env`。R20 未验证，不记为成功；R22 仅记录撤回交付。

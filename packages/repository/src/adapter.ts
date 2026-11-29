@@ -2,7 +2,6 @@ import {
   REPOSITORY_ARTIFACT_VERSION,
   type Capability,
   type CapabilityStatus,
-  type SemanticFeature,
   LearningRepositoryViewSchema,
   SemanticLayerArtifactSchema,
   type LearningRepositoryView,
@@ -115,10 +114,6 @@ export function applySemanticLayerToLearningRepositoryView(
     || parsed.data.scopeHash !== view.scope.scopeHash
     || parsed.data.analysisHash !== view.provenance.analysis) return view
   const semantic = parsed.data
-  const providerLabel = (feature: SemanticFeature) => {
-    const kind = semantic.featureProvenance[feature]?.kind ?? semantic.provenance.kind
-    return kind === 'qca' ? 'QCA' : 'BYOK'
-  }
   const cardsReady = semantic.features['knowledge-card'].state === 'ready' && semantic.modules.length > 0
   const demoReady = semantic.features['mechanism-demo'].state === 'ready' && semantic.demoScenes.length > 0
   const challengesReady = semantic.features.challenges.state === 'ready' && semantic.challenges.length > 0
@@ -142,16 +137,16 @@ export function applySemanticLayerToLearningRepositoryView(
     capabilityStatus: {
       ...view.capabilityStatus,
       semanticDemo: demoReady
-        ? { state: 'ready', reason: `${providerLabel('mechanism-demo')} 机制演示已通过演示门禁` }
-        : { state: semantic.features['mechanism-demo'].state === 'failed' ? 'failed' : 'not-generated', reason: semantic.features['mechanism-demo'].reason ?? `尚未生成通过的 ${providerLabel('mechanism-demo')} 机制演示` },
+        ? { state: 'ready', reason: 'BYOK 机制演示已通过演示门禁' }
+        : { state: semantic.features['mechanism-demo'].state === 'failed' ? 'failed' : 'not-generated', reason: semantic.features['mechanism-demo'].reason ?? '尚未生成通过的 BYOK 机制演示' },
       challenges: challengesReady
-        ? { state: 'ready', reason: `${providerLabel('challenges')} 挑战已通过结构与引用门禁` }
-        : { state: semantic.features.challenges.state === 'failed' ? 'failed' : 'not-generated', reason: semantic.features.challenges.reason ?? `尚未生成通过的 ${providerLabel('challenges')} 挑战` },
+        ? { state: 'ready', reason: 'BYOK 挑战已通过结构与引用门禁' }
+        : { state: semantic.features.challenges.state === 'failed' ? 'failed' : 'not-generated', reason: semantic.features.challenges.reason ?? '尚未生成通过的 BYOK 挑战' },
       agent: cardsReady
-        ? { state: 'ready', reason: `结构工具与 ${providerLabel('knowledge-card')} 模块语义工具可用` }
+        ? { state: 'ready', reason: '结构工具与 BYOK 模块语义工具可用' }
         : view.capabilityStatus.agent,
     },
-    provenance: { ...view.provenance, semantic: semantic.provenance.kind },
+    provenance: { ...view.provenance, semantic: 'byok' },
   })
 }
 

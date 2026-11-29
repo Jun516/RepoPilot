@@ -15,12 +15,7 @@ function hash(text: string): string {
 }
 
 export function generationConfigHash(config: GenerationConfig): string {
-  const identity: { model: string | null; providerHost: string | null; provider?: string } = {
-    model: config.model ?? null,
-    providerHost: config.providerHost ?? null,
-  }
-  if (config.provider === 'qca') identity.provider = 'qca'
-  return hash(JSON.stringify(identity))
+  return hash(JSON.stringify({ model: config.model ?? null, providerHost: config.providerHost ?? null }))
 }
 
 export function generationProviderHost(baseUrl: string): string {
