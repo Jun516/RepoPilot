@@ -1,8 +1,8 @@
 # TASKS — RepoPilot 当前任务与验收目录
 
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
-> **当前状态（2026-11-28）**：V0.4 A1–A4 与 A3R 已提交；V0.5A C1 已交付 `52c418c`（独立调用图契约 + not-run CLI，尚非真实分析器），经 C1R/C1R2 定向返修后，用户 CLI 复验四仓库全部通过；8 个 `call-graph.json` not-run 骨架已提交，**C1 正式关闭**。V0.5C 第一批 1/2/3、第二批 4 两小段与第二批 5 关键技术验证均已通过；候选演示门禁完整 Console 复验 46/46、调用图浏览器适配完整 Console 复验 20/20，均 `failures:[]`、`PASS`，**第二批 4/5 正式关闭**。**C-R1/R2 已由用户完整 20/20 验收通过并正式关闭；真实 zustand 导入 53 文件 / 344,161 字节 / 11,492 行，第二次复用 raw=0。C-B1 最小两文件真实导入已复验成功（succeeded / 2 files / 2 symbols / persist），C-B2 统一适配层与免费结构体验已实现；两项完整验收待用户，当前按顺序准备 C-G1。** C-R 成功只代表源码快照持久化，解析/结构/语义/调用图尚未执行。四仓 not-run 仍为文件级，真实四仓无人工 gold，C2+ 真实分析器仍未派发。
-> **当前阶段 = V0.5C C-B1/C-B2 用户验收**。C-B1 最小 smoke 已通过，C-B2 已实现；完整验收后进入 C-G1 业务实现；V0.5B 仍由订阅模型负责。第一批 1（2026-11-27 用户浏览器实测 7 项，HANDOFF §8 / PROGRESS §121）：`api.github.com` 的 metadata/search/tags/git-trees 与 `raw.githubusercontent.com` 全部可直连，zustand 51 个源码文件并发 8 全成功（5.9 秒 / 0.32MB），`/rate_limit` 证明 raw 不计 API 配额；**archive/ZIP 下载实测被 CORS 拒绝**。C-R 获取路线据此定案为「1 次 `git/trees?recursive=1` + N 次 raw 逐文件」，Function 代理与 `fflate` 均不需要，安全口径由 ZIP 防护改为 git 树条目过滤（symlink `120000` 拒绝、gitlink `160000` 跳过）。第一批 2（2026-11-28 用户浏览器实测，HANDOFF §8.50 / PROGRESS §123）：**零新增依赖**，Worker 内解析 167 文件 / 29,800 行，行结构与冻结 pack `mismatch=0`、符号含行号逐条一致，主线程最大帧间隔 6ms，`terminate()` 中途取消后页面健康；实测缺口是 Worker 侧堆内存不可测。第二批 5（HANDOFF §8.61 / PROGRESS §145–§150）：完整 20/20 通过，zustand 51 文件 / 295 nodes / 443 edges / 366 unresolved，Worker 338ms、最大帧间隔 6.2ms；真实产物仍保持 file fallback。C-G 依赖基础结构工件与 BYOK 生成门控；C-M 数据模型从 C-R 开始预留；C2 真实调用图分析器尚未派发，函数级能力仍以 C2/C3 准确性门禁为前置。2026-11-28 用户批准 `docs/ARCHITECTURE.md` 逐段改法：C-R 定案树+raw、删除 ZIP 与 Function 代理、`provider: 'github' | 'local'`、git 树与本地文件夹确定性过滤；`ROADMAP.md` 与 R2 的 `filter`/`tree.ts`/`content.ts` 口径已同步。
+> **当前状态（2026-11-29）**：当前阶段为 **V0.5C C-M 用户验收**。C-R1/R2 已正式关闭；C-B1/C-B2、C-G1/C-G2、C-M1/M3 与 C-M2R1/R2/R3 的实现已交付，均不得把实现当验收通过。最新提交为 `90dc9f8`；C-M1、C-M2、C-M3 与真实 BYOK 仍待用户签字。四预置仓库的调用图仍是 not-run 文件级，真实四仓无人工 gold。
+> **范围变更（2026-11-29 用户确认）**：**V0.5A/B 取消，不再作为当前任务、V1.0 或公开发布前置**。C1 的独立契约/not-run CLI、第二批 5 的浏览器候选分析器与准确性门禁仅保留为历史技术资产；C2–C5 与 I1–I4 不再派发。当前产品只承诺文件级静态依赖与文件级影响，不宣传 caller/callee、函数级调用流、AI 修改意图或函数级影响预测。重新启动该方向须用户另行明确批准。
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 >
 > **2026-11-29 运行边界修订（覆盖历史 B1、R1、R2 与 C-G1 的预算/截断口径）**：用户明确要求撤销影响完整体验的人为边界，费用不做本地管控。现行口径为 Agent 仅保留 64 步防死循环硬上限；不设应用层请求/总时长、会话历史、工具结果、证据数量或固定回答长度限制。语义生成默认关闭请求数/token/时长预算，不设置本地批次输出 token 上限，不裁剪模块源码；仅保留最多 3 次可恢复错误重试与用户主动停止。Key 安全、只读工具白名单、源码不可信、引用/结构门禁、禁止 QCA 回退和冻结 schema 不变。历史条目保留审计，不再作为现行实现或验收要求。
@@ -723,7 +723,11 @@ Commit 顺序与标题：
 - **验收**：推荐可解释、可拒绝、可重算；全完成时给明确完成态；不诱导跳过证据查看。
 - **明确不做**：不做云端个性化、不做跨仓库混合排名。
 
-### C1 · 独立调用图契约与工件（已关闭）
+### V0.5A/B · 函数级调用图与修改影响（2026-11-29 用户确认取消）
+
+- **现行范围**：C1 与浏览器候选分析器的历史交付保留；C2–C5、I1–I4 全部取消，不再派发、验收或作为 V1.0/公开发布前置。当前只交付文件级依赖与文件级影响，重新启动须用户另行明确批准。
+
+### C1 · 独立调用图契约与工件（历史已关闭，V0.5A/B 已取消）
 
 - **落点**：新建 `packages/callgraph/`；独立 `call-graph.json`；pipeline 新增独立命令；前端只读加载。
 - **契约最低字段**：
@@ -735,10 +739,10 @@ Commit 顺序与标题：
 - **2026-11-27 用户 CLI 验收**：执行 `npm run callgraph --workspace=@repopilot/pipeline -- --repo zustand` 退出码 1，报 `pack.repo.id (undefined) 与请求仓库 (zustand) 不一致`。根因是冻结 `RepoMetaSchema` 只有 `owner/name/url/commit/version/tag`，没有 `id`；CLI 的 `pack.repo.id` 校验与工件 `repo.id` 赋值均读取了不存在的字段。该问题会阻断四个预置仓库的 CLI 骨架生成，C1 尚不能签字。
 - **2026-11-27 用户 C1R 复验**：zustand/fastify/preact 已成功生成两处 `status=not-run`、`gate=not-evaluated`、零 edges 的骨架（日志节点数分别 14/202/170，静态文件亦核对到对应身份与零边）；httpie 退出码 1，报 `pack.repo.name (cli) 与请求仓库 (httpie) 不一致`。根因不是 httpie pack 损坏，而是 C1R 把应用 repoId 与 GitHub 仓库名当作恒等值；`pipeline/src/repos.ts` 的权威关系是 `id=httpie → github=httpie/cli`，所以 pack 的 `name=cli` 正确而 CLI 校验错误。
 - **C1R2 定向返修（代码已落地）**：CLI 复用既有 `repoById(repo)`，先确认请求 id 属于预置注册表，再比较 `${pack.repo.owner}/${pack.repo.name}` 与 `spec.github`；调用图 `repo.id` 改用 `spec.id`，版本继续读取 `pack.repo.commit`。未新增仓库硬编码，未修改冻结 `packages/schema`/`SCHEMA_VERSION`、callgraph 契约、既有 pack/artifacts 或依赖。
-- **2026-11-27 C1R2 用户 CLI 复验与 C1 关闭**：httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；四处 artifact 与四处 web 数据均核对为规范 `repo.id`、完整 `repo.commit`、`status=not-run`、`gate=not-evaluated`、`edges=[]`。8 个骨架随本轮提交，C1 正式关闭。该结论只证明独立契约、身份映射和 not-run 骨架可用，不表示 analyzer、真实调用边或准确性门禁已经完成；下一步进入 V0.5C 第一批技术验证，C2 另行派发。
+- **2026-11-27 C1R2 用户 CLI 复验与 C1 关闭**：httpie/zustand/fastify/preact 全部成功，节点数分别 567/14/202/170；四处 artifact 与四处 web 数据均核对为规范 `repo.id`、完整 `repo.commit`、`status=not-run`、`gate=not-evaluated`、`edges=[]`。8 个骨架随本轮提交，C1 正式关闭。该结论只证明独立契约、身份映射和 not-run 骨架可用，不表示 analyzer、真实调用边或准确性门禁已经完成；后续浏览器候选分析器已完成有限技术验证，C2–C5 的产品化已于 2026-11-29 取消。
 - **明确不做**：不触碰 QCA、不改冻结 pack、不硬编码仓库关系；C2 分析器与 C1 返修分开，不借本次返修提前实现真实调用边。
 
-### C2 · TS/JS 与 Python 分语言分析器
+### C2 · TS/JS 与 Python 分语言分析器（已取消）
 
 - **TS/JS**：ts-morph 确定解析为主，Jelly 提供 possible 边；Python：PyCG 为主，Pyright 按需辅助。
 - **验收**：
@@ -748,7 +752,7 @@ Commit 顺序与标题：
   - 输出标明 resolved/possible/unresolved 与 basis/toolVersion。
 - **新增依赖**：开始前由 CN 批准具体包与版本；不得自行引入 SCIP/CodeQL 替代方案。
 
-### C3 · 调用图准确性门禁
+### C3 · 调用图准确性门禁（已取消）
 
 - **范围**：建立人工标注集 + 自动 oracle 报告，按仓库分别门禁。
 - **建议阈值**：精确率 ≥95%、召回率 ≥85%、callSite 可定位率 100%；阈值调整需用户裁定并记录原因。
@@ -759,7 +763,7 @@ Commit 顺序与标题：
   - 限定运行时间/内存；超限给出明确失败而非截断后冒充完整图。
 - **用户验证**：准确性验证脚本由用户执行；执行方只编写分析器、标注集与报告生成器，不运行编译或测试。
 
-### C4 · 准确性门禁与临时文件级降级
+### C4 · 准确性门禁与临时文件级降级（已取消）
 
 - **规则**：每个仓库独立判定；未过门禁只允许该仓库临时降级。
 - **UI 验收**：
@@ -769,7 +773,7 @@ Commit 顺序与标题：
   - 导出门禁报告入口，显示未通过原因与版本。
 - **明确不做**：不把临时降级写成最终目标；不跨仓库共享通过状态；不伪造缺失边。
 
-### C5 · caller/callee 下钻与源码定位
+### C5 · caller/callee 下钻与源码定位（已取消）
 
 - **落点**：新增 `get_callers`、`get_callees`、`get_call_path` 只读工具；新增调用图视图/面板。
 - **验收**：
@@ -779,27 +783,27 @@ Commit 顺序与标题：
   - 切换仓库/版本加载对应图；旧图迟到响应不污染当前视图。
 - **明确不做**：不展示运行时调用次数/耗时；不把 possible 边说成真实执行。
 
-### I1 · AI 修改意图分析
+### I1 · AI 修改意图分析（已取消）
 
 - **范围**：用户选择源码符号并描述修改意图，Agent 结合当前源码与调用图给出“可能受影响位置 + 依据 + 不确定性”。
 - **验收**：每个判断有 callSite/源码引用；无调用图仓库明确降级；模型输出不自动写代码；用户需确认后才应用任何后续动作。
 - **事实边界**：区分静态可达、可能受影响、运行时已验证；不得编造测试结果。
 
-### I2 · 影响预测挑战
+### I2 · 影响预测挑战（已取消）
 
 - **范围**：让用户先预测修改影响，再查看证据对照与解析。
 - **验收**：使用同一仓库/版本真实调用图或明确文件级降级；答案可追溯；记录本机结果但不做复杂 AI 判分。
 - **明确不做**：不用虚构影响数量凑题；不把模型猜测当标准答案。
 
-### I3 · 回归测试建议
+### I3 · 回归测试建议（已取消）
 
 - **范围**：根据受影响符号、现有测试文件与 callSite 生成“建议补测点”，而非自动执行。
 - **验收**：建议引用真实测试/源码；标明未执行与不确定性；无测试时明确“未找到相关测试”，不编造测试名。
 - **明确不做**：不自动运行仓库测试、不声称回归通过。
 
-### I4 · 2.5D 动态调用流与信息面板
+### I4 · 2.5D 动态调用流与信息面板（已取消函数级部分；既有机制演示保留）
 
-- **范围**：在既有演示引擎视觉语言上新增函数级调用流，保留 2.5D 动态信息面板。
+- **历史范围（2026-11-29 起不再派发）**：原计划在既有演示引擎视觉语言上新增函数级调用流，并保留 2.5D 动态信息面板。函数级调用流部分随 V0.5A/B 取消；既有 2.5D 机制演示与动态信息面板继续保留并回归。
 - **验收**：
   - 只展示 C1–C3 已通过门禁的静态调用事实。
   - 节点/边状态区分 resolved/possible/unresolved；未通过仓库走文件级降级。
@@ -807,9 +811,9 @@ Commit 顺序与标题：
   - 不新增 three.js，除非用户另行批准；不显示虚构运行时指标。
 - **明确不做**：不把动画节奏说成真实执行顺序/耗时；不重写已签字的地图与演示行为。
 
-### V0.5C · 自定义仓库搜索与导入（正式功能，C-R 已验收关闭，C-B/C-G/C-M 未派发）
+### V0.5C · 自定义仓库搜索与导入（正式功能，C-R 已验收关闭，C-B/C-G/C-M 已实现待用户验收）
 
-> **四阶段顺序**：C-R 获取与预检 → C-B 基础解析与免费体验 → C-G BYOK 完整生成 → C-M 导入管理与回归验收。C-R/B 可与 V0.5A 并行；C-G 依赖 C-B 稳定工件；C-M 的数据模型从 C-R 开始预留。
+> **四阶段顺序**：C-R 获取与预检 → C-B 基础解析与免费体验 → C-G BYOK 完整生成 → C-M 导入管理与回归验收。C-G 依赖 C-B 稳定工件；C-M 的数据模型从 C-R 开始预留。V0.5A/B 已于 2026-11-29 取消，不再与本阶段并行或作为前置。
 >
 > **共同红线**：保留四个预置仓库；不执行导入仓库代码；不消耗站点所有者 QCA；Key 仅内存；不把模型生成内容冒充静态调用图；不改冻结 `packages/schema`/`SCHEMA_VERSION`；不自行新增外部依赖；平台写、GitHub Secret、Function 代理、云同步和 DB 表均须另行批准。执行方零编译、零测试、零浏览器，验收全部由用户执行。
 
@@ -913,7 +917,7 @@ Commit 顺序与标题：
 
 #### V0.5C-G1R7 · 语义门禁失败可诊断化与学习路径证据口径（2026-11-28 CN 诊断并直接实现，验收待用户）
 
-- **交付状态（2026-11-28）**：R7.1/R7.2/R7.3/R7.4 已实现，未运行编译/测试/浏览器/真实 provider。按用户 2026-11-28 裁定（已写入 `AGENTS.md` 分工节）：除 V0.5A/V0.5B 仍门控外，本地实现类工作由本会话直接完成，不再写派发词转交执行方。
+- **交付状态（2026-11-28）**：R7.1/R7.2/R7.3/R7.4 已实现，未运行编译/测试/浏览器/真实 provider。按用户 2026-11-28 裁定（已写入 `AGENTS.md` 分工节）：本地实现类工作由本会话直接完成，不再写派发词转交执行方。原文中的 V0.5A/B 门控例外已于 2026-11-29 随两阶段取消而失效；如重新启动函数级方向，须用户另行明确批准。
 
 - **用户证据**：maplemem `abf3625` 刷新重试后，`issues is not defined` 已消失；页面进入 `生成进度 · paused-budget`，`等待下一批请求 · 14/92 批`，`请求 19`、耗时 141.1 秒、供应商输入 61,611 / 输出 37,771 / 总计 99,382，`停止原因：output-token-limit`，红色错误行 `bad_request · 组织学习路径 · shadow_memory.__main__未通过语义门禁。`，当前语义工件三功能仍 `failed`。
 - **CN 只读诊断（两个互相独立的阻断）**：
@@ -1165,6 +1169,22 @@ Commit 顺序与标题：
 
 - **范围**：补齐根目录 `README.md`，只描述当前真实完成能力、启动方式、安全边界与未完成项；不新增产品功能。
 - **验收**：包含项目定位、已实现能力、Node ≥22 / `prepare:wasm` / dev 启动步骤、免费与 BYOK 模式差异、Key 仅内存边界、仓库结构、当前未完成项和权威文档链接；不宣称未执行的测试通过，不宣称函数级调用图、G2/M1、公开部署或 QCA 已完成。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
+
+## V1.0-UI · 全站视觉与推荐提问扩充（2026-11-29 用户批准，CN 直接实现，验收待用户）
+
+### UI-1 · 视觉 Token + 顶栏 + 首页 + 学习地图 + 动态演示
+
+- **范围**：`web/src/styles.css` 追加 V1.0 UI-1 段（橙紫渐变 Hero、橙色激活胶囊、SVG 渐变掌握度环、统一卡片/徽章阴影）；`TopBar.tsx` 单行紧凑化（**6 个 tab 文案与顺序不变**）；`HomeView.tsx` 删除全部「评委」文案、改「推荐学习路径」，桌面 ≥1100px 左主栏 + 右侧栏工作台（右栏含掌握度环、真实阶段状态、结构体检摘要、核心能力亮点）；`MapView.tsx` 速读工具条独立成 `.map-toolbar` + 左栏掌握度环 + 代表环定位；`ModulePanel.tsx` 建议学习顺序与「问 AI」按钮；`DemoView.css` 收紧右侧指标条。
+- **硬约束**：`.tab` 文案与数量、`.mode-btn`「学习路径/自由探索」、`.react-flow__node-module` 数量、`.module-panel:not(.tour-panel)`、`.panel-foot .btn-primary`、`.step-item`、`.demo-step` 数量、`.step-timeline`、`.tour-panel` 全部保持；`.map-actions` 按钮顺序不变；不新增依赖、不改冻结 schema；桌面多栏只写在 `@media (min-width:1100px)` 内，390×844 沿用既有单栏与 `overflow-x: clip`。
+- **验收（代码与文档产出）**：首页无「评委」字样；右栏数字全部来自 `repository`/`pack`/`learningProfile`，无写死营销数字、无学习时长与「N/M 个阶段」伪字段；能力亮点按 `capabilityStatus` 真实分档；HANDOFF/PROGRESS 已更新并独立 commit。
+
+### UI-2 · 学习挑战 + 问答三栏与推荐提问 + 源码页对齐
+
+- **范围**：`ChallengesView.tsx` 桌面三栏（左掌握度、中题目、右本机档案）；`AskView.tsx`/`ask/ExampleMode.tsx`/`ask/ByokMode.tsx` 三栏（左会话与推荐提问、中回答、右证据溯源 + 可折叠模型接入设置）；`web/src/data/exampleConversations.ts` 每仓 +1~2 条推荐提问；导入仓库 BYOK 动态推荐提问。
+- **硬约束**：`.ask-view`/`.ask-msg`/`.ask-msg-text`/`.ask-input-field`/`.ask-send-btn`/`.ask-retry-btn`/`.ask-mode-btn[data-mode]`+`.active`/`.ask-error`/`.ask-session-item`/`.ask-new-btn`/`.ask-empty`/`.ask-cite-degraded`/`.ask-mock-badge`/`.ask-tools`/`.cite-chip`（mock 末条恰 2 个且在 `.ask-msg-text` 之后同级）保持；`.challenges-inner`/`.challenge-card`/`.open-challenge-card`/`.verdict`/`.path-order-challenge` 保持；示例回答引用必须能在对应 `artifacts/<repo>/<commit>/pack.json` 的 `source` 中逐字对上，`anchor` 落在区间内；导入仓未配置 Key 时只展开设置，不生成假回答。
+- **验收（代码与文档产出）**：陌生导入仓推荐提问只取真实 hub 文件或真实模块名；右栏证据列表与消息引用同源；HANDOFF/PROGRESS 已更新并独立 commit。
+
+---
 
 ## 归档说明与禁止事项（2026-11-27 修订）
 

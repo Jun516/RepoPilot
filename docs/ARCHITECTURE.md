@@ -1,9 +1,10 @@
-# RepoPilot 技术架构设计（BYOK Agent + 离线函数级调用图）
+# RepoPilot 技术架构设计（BYOK Agent + 自定义仓库导入）
 
-- 更新：2026-11-28
+- 更新：2026-11-29
 - 前置文档：[ROADMAP.md](./ROADMAP.md)、[TASKS.md](../TASKS.md)、[HANDOFF.md](./HANDOFF.md)
 - 产品定位：开源项目**学习教练**，核心闭环「理解 → 验证 → 动手」，以真实源码证据和可操作的影响分析建立可信度。
 - 当前形态：面向比赛评委的专业级 Agent PoC；默认示例问答 + BYOK Agent，QCA 作为保留但默认关闭的可选路径。
+- **当前范围（2026-11-29 用户确认）**：只交付文件级静态依赖与文件级影响。V0.5A/V0.5B 已取消，不再是 V1.0 或公开发布前置；本文 §3.3、§4、§6A.4A 及 CallGraphArtifact 相关内容仅保留为历史技术设计，不构成当前产品承诺。既有 2.5D 机制演示与动态信息面板继续保留。
 - 赛事合规已由用户确认，本文件不再把「是否允许 BYOK / 是否必须 QCA」列为待调查事项。
 
 ---
@@ -16,10 +17,11 @@
 | Agent 框架 | **Vercel AI SDK 7 + `@ai-sdk/openai-compatible` 首选；Pi Agent Core + Pi AI 备选** | AI SDK 有明确浏览器支持、内建轮数/停止/流式工具事件与更完整的安全控制 |
 | QCA | **保留 F1–F4 既有实现，默认关闭；不作为 BYOK 演示前置，不自动回退** | 保留平台能力与未来空间，同时避免 Key 失败时偷偷消耗 QCA credits |
 | 浏览器工具 | **本地只读工具**，只访问当前仓库、当前版本的预索引工件 | 浏览器不能安全地读任意本地文件或执行 shell；工具必须白名单化 |
-| 函数级调用图 | **离线生成独立 `call-graph.json`**，分语言分析器组合 | 不改冻结 pack schema；分析器可复用；静态结论可标注确定/可能/未解析 |
-| TS/JS 调用图 | **ts-morph（符号确定解析）+ Jelly（可能调用补充）** | 类型/符号准确性与跨文件动态覆盖互补 |
-| Python 调用图 | **PyCG 为主，Pyright 按需辅助** | PyCG 直接产出调用位置、候选 callee 与 unresolved 原因 |
-| 调用图门禁 | **精确率 ≥95%、召回率 ≥85%、位置可定位率 100%、确定性输出** | 未达门禁的仓库只允许临时退回文件级并明确标注 |
+| 当前依赖与影响 | **文件级 import/reexport 静态依赖与文件级反向依赖影响** | 真实、可溯源；不冒充函数调用或运行时影响 |
+| 函数级调用图（历史） | **V0.5A 已取消**；独立 `call-graph.json` 与候选分析器保留 | 不改冻结 pack schema；历史技术资产不进入当前产品与发布前置 |
+| TS/JS 调用图（历史） | ts-morph + Jelly 原方案保留，不再继续产品化 | 类型/符号准确性与跨文件动态覆盖互补 |
+| Python 调用图（历史） | PyCG + 可选 Pyright 原方案保留，不再继续产品化 | PyCG 可产出调用位置、候选 callee 与 unresolved 原因 |
+| 调用图门禁（历史） | 原目标准确率 ≥95%、召回率 ≥85%、位置可定位率 100% | V0.5A/B 已取消；历史门禁验证不恢复函数级产品范围 |
 | 学习进度 | **仅本机 localStorage，按 `repoId + repoVersion` 隔离** | 当前六张 DB 表不含学习者档案；不做跨账号云同步 |
 | 自定义仓库 | **V0.5C 正式功能：GitHub 搜索/链接/本地文件夹 + 免费结构模式 + 可选 BYOK 完整模式** | 四个预置仓库保留；导入不消耗 QCA，功能覆盖与内容质量分开验收 |
 | 导入运行时 | **浏览器优先，Web Worker + WebAssembly 静态解析** | GitHub 逐文件路线已实测直连；若将来出现无法直连的语言/仓库形态，停下报备，不静默增加服务端代理 |
@@ -38,11 +40,6 @@ flowchart TB
     subgraph Offline["离线分析（本地，零 QCA）"]
         FETCH[仓库快照] --> PARSE[tree-sitter 符号/文件依赖]
         PARSE --> PACK[Knowledge Pack / Public Pack / Answer Key]
-        PARSE --> TS[ts-morph + Jelly]
-        PARSE --> PY[PyCG + 可选 Pyright]
-        TS --> CG[独立 call-graph.json]
-        PY --> CG
-        CG --> GATE[准确性基准与质量门禁]
     end
 
     subgraph Site["Qoder Sites"]
@@ -54,7 +51,7 @@ flowchart TB
             IDB[(IndexedDB 我的仓库)]
             ADAPTER[统一仓库适配层]
             TOOLS[本地只读工具注册表]
-            UI[地图 / 源码 / 挑战 / 2.5D / 调用图]
+            UI[地图 / 源码 / 挑战 / 2.5D / 文件级影响]
             LOCAL[localStorage 学习进度]
             QCAUI[可选 QCA 模式]
         end
@@ -68,7 +65,6 @@ flowchart TB
     PROVIDER[用户指定的 OpenAI 兼容服务]
 
     PACK -->|静态 JSON| ADAPTER
-    CG -->|静态 JSON| ADAPTER
     IMPORT --> WORKER --> IDB --> ADAPTER
     ADAPTER --> TOOLS
     ADAPTER --> UI
@@ -79,6 +75,8 @@ flowchart TB
     FN --> DB
     FN -->|平台 QODER_PAT| QCA
 ```
+
+> 上图只画当前产品链路。V0.5A/B 的函数级调用图、caller/callee 与函数级影响已于 2026-11-29 取消；相关历史设计保留在 §3.3、§4 与 §6A.4A，不再挂载到当前适配层。
 
 ### 1.1 三条运行路径
 
@@ -101,7 +99,7 @@ flowchart TB
 ### 1.2 模块职责
 
 **前端 `web/`**
-- 学习地图、源码查看、挑战、2.5D 演示、调用图下钻、影响预测。
+- 学习地图、源码查看、挑战、2.5D 机制演示、文件级依赖与影响。
 - Agent 配置与运行态、真实工具记录、引用 chip、安全提示。
 - 本机学习档案与掌握度状态。
 - 不持久化 API Key，不执行 shell，不读取任意本地文件。
@@ -113,7 +111,7 @@ flowchart TB
 
 **共享仓库适配 `packages/repository/`（V0.5C）**
 - 定义独立结构工件、语义层工件、导入任务与统一仓库视图。
-- 将预置 pack、导入分析工件、SemanticLayerArtifact、CallGraphArtifact 适配为同一 UI 契约。
+- 将预置 pack、导入分析工件与 SemanticLayerArtifact 适配为同一 UI 契约；CallGraphArtifact 仅作为历史独立资产保留，不进入当前产品视图。
 - 按真实能力暴露工具、挑战、演示和影响分析，不把缺失语义层包装成完整模块卡。
 
 **证据 `packages/evidence/`**
@@ -123,8 +121,7 @@ flowchart TB
 
 **离线管线 `pipeline/`**
 - 继续产出 pack、public pack、answer key、generation report。
-- 新增独立 `callgraph` 命令，不调用 `npm run index` 的非 dry-run 形态，不触发 QCA。
-- 调用图按仓库 commit 版本化，并同步到 `web/public/data/<repo>/`。
+- 历史 `callgraph` 独立命令与 not-run 骨架保留；V0.5A/B 已取消，不再继续真实分析器或把调用图同步到当前产品数据链。该命令不调用 `npm run index` 的非 dry-run 形态，不触发 QCA。
 
 **Function `functions/`**
 - 仅服务于可选 QCA 路径与既有会话/协调器。
@@ -248,9 +245,11 @@ AgentMessage {
 - 浏览器入口不得读取或返回 `answer`、`explanation`、answer key。
 - 工具输出继续带 `Citation[]`，展示前逐条 `checkCitation`。
 
-### 3.3 调用图工具（V0.5A 起）
+### 3.3 调用图工具（V0.5A 原方案，2026-11-29 已取消）
 
-在独立调用图门禁通过后新增：
+> 以下工具与返回形状仅保留历史设计，不再派发、验收或宣传。当前六工具继续按文件级结构与 BYOK 语义能力交付。
+
+原计划在独立调用图门禁通过后新增：
 
 - `get_callers(functionId, options)`
 - `get_callees(functionId, options)`
@@ -261,7 +260,9 @@ AgentMessage {
 
 ---
 
-## 4. 函数级调用图
+## 4. 函数级调用图（历史技术设计，V0.5A 已取消）
+
+> 本节保留原契约、分析器与门禁方案供审计。2026-11-29 用户取消 V0.5A/B 后，不再实施或验收本节目标，也不将其作为 V1.0/公开发布前置；重新启动须用户另行明确批准。
 
 ### 4.1 独立工件
 
@@ -370,9 +371,9 @@ CallGraphEdge {
 ### 5.3 挑战范围
 
 - 现有 choice/judge：确定性判分。
-- 影响预测挑战：基于调用图候选集确定性判分。
 - 开放题：只做文本作答、参考答案对照、自评；不做 AI 自动评分。
 - 真实 open 题仍受冻结 schema 限制，不自行手写冒充 QCA 产物。
+- 影响预测挑战属已取消的 V0.5B 历史范围，不在当前挑战集内。
 
 ---
 
@@ -401,8 +402,8 @@ CallGraphEdge {
 | 源码浏览 | `SourceView.tsx:13` 默认路径写死 `src/vanilla.ts` | 改为工件入口/首个文件；CodePane/CitationChip 直接复用 |
 | Agent | provider/session/tool-loop 可复用；工具入口受完整 pack 限制 | 免费模式暴露结构工具，完整模式暴露六工具；同一 Agent 运行时 |
 | 挑战 | challenges+modules+answerKey 为硬依赖 | 免费模式不伪造挑战；完整模式生成后复用现有判分与掌握度 |
-| 影响预测 | 当前未实现；只有文件级依赖和受限源码线索 | 免费模式先交付文件级反向依赖影响；函数级影响等待 V0.5A/B |
-| 函数调用图 | C1 只有契约和 not-run CLI，无 analyzer、真实边或产物 | 不得用于导入仓库的真实函数图；C2+ 与门禁仍是前置 |
+| 影响预测 | 当前未实现；只有文件级依赖和受限源码线索 | 免费模式交付文件级反向依赖影响；函数级影响随 V0.5A/B 取消 |
+| 函数调用图 | C1 只有契约和 not-run CLI，无 analyzer、真实边或产物 | 历史资产不得用于真实函数图；V0.5A/B 已取消，C2+ 不再是当前前置 |
 | 持久化 | 只有 localStorage 学习档案和导出，无 IndexedDB/导入恢复 | 新增 IndexedDB 仓库库；学习档案继续 localStorage |
 | 语义来源 | 冻结 schema 仅允许 `fixture-handwritten/qca/mock`，且 modules/challenges 至少 1 | 纯结构和 BYOK 工件使用独立契约，不冒充 QCA |
 
@@ -433,14 +434,14 @@ SemanticLayerArtifact             # BYOK 完整模式，可选
                 budget, usage, stopReason }
 - gate: { structure, citations, dependencies, challenges, demo }
 
-CallGraphArtifact                 # V0.5A，可选
+CallGraphArtifact                 # 历史独立资产，V0.5A 已取消，不进入当前产品
 - status / gate / nodes / edges / unresolved
 ```
 
 - `RepoAnalysisArtifact` 只描述静态事实，不要求 modules/challenges；`scope` 是仓库身份的一部分，结构覆盖率以过滤后适用解析器的候选文件为分母，跳过/失败/不支持分别计数。2026-11-28 C-B1 实现将草案的 `source` 定名为 `sourceProvenance`（来源）/`sourceText`（源码）；`.d.ts` 纳入索引并标 `declarationFile`，TSX/JSX 仅扩浏览器，独立契约位于 `packages/repository/src/index.ts`，不改冻结 schema。
 - C-B1 的 WASM 采用方案 A：`npm run prepare:wasm` 从根依赖复制到 `web/public/wasm/`（忽略、不入库），版本权威留在 `pipeline/package.json`。IndexedDB v2 的源码与静态分析缓存独立，先保存源码再解析；内存 API 不可用时显式标记，不冒充达标。C-B1 实现交付不等于用户验收通过，入口为 HANDOFF §8.63。
 - `SemanticLayerArtifact` 与 QCA pack 分离，避免把 BYOK 写成 `qca`，也避免为了 provenance 改冻结 schema。`demoScenes` 在生成层校验为现有 `DemoScene` 结构，在视图层重新验证；不是冻结 pack 字段。
-- 四个预置仓库通过 `pack → view` 适配器进入同一视图；导入仓库通过 `analysis + optional semantic + optional callgraph → view`。
+- 四个预置仓库通过 `pack → view` 适配器进入同一视图；导入仓库通过 `analysis + optional semantic → view`。历史 callgraph 不挂载当前适配层。
 - 如果用户宁愿最小扩展 `GeneratorMetaSchema.semantic`，必须单独批准；当前计划不依赖该改动。
 
 ### 6A.2A 分析范围、版本与复用键
@@ -480,14 +481,14 @@ LearningRepositoryView
 - groups: StructuralGroup[] | SemanticModule[]
 - graph / learningPath? / challenges? / answerKey?
 - demoScenes?
-- callgraph?
+- callgraph?  # 历史字段，当前不填充、不展示
 - capabilities: {
     source, symbolSearch, codeSearch, dependencies,
     structuralDemo, semanticDemo, agent, challenges,
-    fileImpact, functionImpact
+    fileImpact, functionImpact  # functionImpact 历史能力，当前固定 unsupported
   }
 - capabilityStatus: Record<Capability, CapabilityStatus>
-- provenance: { analysis, semantic?, callgraph? }
+- provenance: { analysis, semantic? }  # 历史 callgraph provenance 不进入当前产品
 
 CapabilityStatus = ready | generating | partial | not-generated | unsupported | failed
 FeatureKind = knowledge-card | mechanism-demo | challenges
@@ -502,7 +503,7 @@ FeatureGenerationKey = { repoId, repoVersion, scopeHash, moduleId?, feature, art
 - `get_module_card` 与 `get_architecture` 按对应语义工件是否 ready 独立返回结果或 `semantic_unavailable`，不把结构分组包装成语义模块卡。源码、索引、依赖和本地 Agent 工具不依赖语义生成；源码、索引、本地工具和用户 BYOK 模型齐备时即可开始真实问答，不等待知识卡、演示、挑战或全仓库完成。
 - `search_symbols/search_code/read_source/get_dependencies` 复用现有核心；入口校验改为分析工件。
 - 挑战页在无 challenges 时显示“该仓库尚未生成学习挑战”，不显示空题卡或假答案。
-- 调用图能力只有 `status=complete` 且 `gate=passed` 才开启；否则只显示文件级依赖。预置仓库的离线 callgraph 与导入仓库的浏览器分析结果分别挂载，不能互相继承能力位。
+- 历史调用图能力曾要求 `status=complete` 且 `gate=passed`；V0.5A/B 已取消，当前不开放 caller/callee 或函数级视图，只展示文件级依赖与影响。
 - `ready` 是能力事实，不是任务成功口号；`generated` 仅表示模型产物已写入，必须再通过门禁才变为 `ready`。`unsupported` 与 `failed` 有不同原因和恢复入口。
 
 ### 6A.3A 功能级解锁与完成度
@@ -528,9 +529,11 @@ FeatureGenerationKey = { repoId, repoVersion, scopeHash, moduleId?, feature, art
 - 文件依赖不称“函数调用”。
 - 结构演示只展示展开、聚焦、依赖流向和源码证据，不宣称运行顺序、耗时或状态变化。
 - 静态影响只表示“依赖关系上可能受影响”，不表示运行时一定执行；局部分析只覆盖 scope 内依赖。
-- 函数级影响分析在 V0.5A/B 门禁通过前不开放。
+- 函数级影响分析不在当前范围；V0.5A/B 已于 2026-11-29 取消。
 
-### 6A.4A 导入调用图与预置离线调用图
+### 6A.4A 导入调用图与预置离线调用图（历史设计，V0.5A 已取消）
+
+> 以下为取消前的技术方案，保留供审计，不再作为当前实施或验收步骤。当前导入仓库只交付文件级依赖与影响；既有 callgraph/not-run 与浏览器候选分析器不得冒充真实函数级能力。
 
 - 四个预置仓库的 callgraph 是现有离线分析链路的独立产物；导入仓库必须在浏览器 Worker 内另行产出并过相同的 `status/gate/accuracy` 约束，不能因仓库使用同一语言就复用预置图。
 - 先验证 ts-morph/Jelly 或 PyCG/Pyright 的可移植部分、WASM/JS 依赖与 Worker 资源成本；Node CLI、文件系统、子进程和原生二进制不得直接进入浏览器。
@@ -652,7 +655,7 @@ ImportJob
 
 ### 6A.7 我的仓库与版本管理
 
-- IndexedDB 保存仓库元数据、源码快照、结构工件、AI 功能工件、调用图和导入检查点；学习档案仍按 `repoId + repoVersion` 存 localStorage。
+- IndexedDB 保存仓库元数据、源码快照、结构工件、AI 功能工件和导入检查点；历史 CallGraphArtifact 不进入当前产品持久化链路。学习档案仍按 `repoId + repoVersion` 存 localStorage。
 - 导入仓库的 `repoVersion` 优先使用 commit，无 commit 的本地文件夹导入使用内容哈希；结构读取校验 scopeHash/parserConfigHash，AI 读取另校验 analysisHash、模型/生成配置/提示词/工件版本与功能粒度。
 - 支持继续学习、免费升级完整、重新生成指定模块/功能、切换版本/scope、删除和导出恢复；每个仓库/版本/scope 有独立功能完成面板与恢复入口。重新生成失败不删除当前有效语义工件。
 - IndexedDB 使用事务或临时版本原子切换；配额/事务失败不把部分数据标为成功。损坏、未来 schemaVersion 或哈希不匹配时拒绝挂载并保留旧版本。
@@ -680,7 +683,7 @@ ImportJob
 | 第一批 2 | Worker/WASM 解析 | B1 | **已通过**：167 文件/29,800 行 mismatch=0，符号含行号一致，主线程最大帧间隔 6ms，terminate 真取消；Worker 堆内存与真实 50,000 行仍未测 |
 | 第一批 3 | 统一数据适配 | B2 | **已通过（2026-11-28 用户浏览器实测，候选适配层）**：四 pack 确定性/完整性、两种入口公共结构字段收敛、语义功能独立解锁、provenance 分离与 not-run 函数图锁定成立；C-B2 业务实现尚未派发 |
 | 第二批 4 | 结构化演示生成 | G1/G2 | **已通过并关闭（2026-11-28）**：确定性 `buildScene` 与候选门禁两小段均完成用户验收，完整 Console 脚本 46/46、`failures:[]`、`PASS`；不代表真实 AI 输出/provider/缓存/六态/原子发布或 C-G 业务实现完成 |
-| 第二批 5 | 调用图浏览器适配 | B1/B2 | **已通过并关闭（2026-11-28）**：完整 Console 20/20、`failures:[]`、`PASS`；静态 tree-sitter Worker、独立人工 gold 门禁、身份/位置/统计校验与文件级降级成立。zustand 51 文件 / 295 nodes / 443 edges / 366 unresolved，338ms、最大帧间隔 6.2ms；不把 not-run、合成 gold 或真实 Worker 运行当四仓真实函数图 |
+| 第二批 5 | 调用图浏览器适配（历史技术验证） | B1/B2 | **技术验证已通过并关闭（2026-11-28），不恢复 V0.5A/B 产品化**：完整 Console 20/20、`failures:[]`、`PASS`；静态 tree-sitter Worker、独立人工 gold 门禁、身份/位置/统计校验与文件级降级成立。zustand 51 文件 / 295 nodes / 443 edges / 366 unresolved，338ms、最大帧间隔 6.2ms；不把 not-run、合成 gold 或真实 Worker 运行当四仓真实函数图 |
 
 第一批关键路径成立后才开展第二批。陌生仓库验收另选未参与开发调优的公开 JS/TS/Python 仓库，记录来源、commit/license、scope 与真实覆盖；不得为验收仓库硬编码模块、路径、依赖、答案或演示。大型局部导入、网络中断、预算耗尽、异常目录与 git 树条目负例按真实能力状态验收，不修改测试输入换取通过。
 
@@ -693,7 +696,7 @@ ImportJob
 - **C-G：大**。BYOK 工件生成、分批预算、检查点、质量门禁和内容质量验收是主要风险。
 - **C-M：中**。IndexedDB、版本管理、导出恢复和统一回归工作量中等，但必须尽早定义契约。
 
-建议 C-R/B 与 V0.5A 并行；C-G 在 C-B 工件稳定后实施；C-M 的数据模型从 C-R 开始预留，避免最后返工。
+按 C-R 获取预检 → C-B 免费结构体验 → C-G BYOK 完整生成 → C-M 导入管理与统一回归的顺序实施；C-G 依赖 C-B 工件稳定，C-M 的数据模型从 C-R 开始预留。V0.5A/B 已取消，不再与 C-R/B 并行，也不再作为后续阶段前置。
 
 ---
 
@@ -704,11 +707,11 @@ ImportJob
 | 模块/符号/文件依赖 | 离线解析与既有工件 | 结构事实 |
 | 分析范围/覆盖率 | scope + 过滤清单 + 解析结果 | 当前 scope 覆盖事实，不代表全仓库 |
 | BYOK 模块卡/机制说明 | 用户 provider + 证据门禁 | AI 语义解释，不是静态分析事实 |
-| BYOK 演示动作 | 结构化输出 + source/callgraph 证据 | 源码机制线索；不是运行时追踪 |
+| BYOK 演示动作 | 结构化输出 + 真实 source/citation 证据 | 源码机制线索；不是运行时追踪，也不依赖已取消的函数级调用图 |
 | 示例问答 | curated，引用真实工件 | 示例解释，明确非实时模型 |
 | BYOK 工具记录 | AI SDK 真实事件 | 实际调用过程 |
 | 引用有效性 | `checkCitation` | 位置/版本/锚点有效 |
-| 函数调用边 | 静态分析器 | resolved/possible/unresolved，不是运行时真相 |
+| 函数调用边（历史资产） | 静态分析器 | resolved/possible/unresolved，不是运行时真相；V0.5A/B 已取消，不进入当前产品展示 |
 | 掌握度 | 本机答题记录 | 学习者状态 |
 | 2.5D 结构量 | pack + 当前步骤现算 | 结构计数 |
 | 运行时量 | 无事实来源 | 禁止展示 |
@@ -737,10 +740,10 @@ ImportJob
 | V0.3A | 默认示例 + BYOK Agent + 六工具 + 工具记录 + 浏览器兼容性验证 |
 | V0.3B | 项目首页、评委快速入口、视觉统一、公开发布 |
 | V0.4 | 本机掌握度、学习档案、错题复习、推荐 |
-| V0.5A | 独立调用图、准确性门禁、caller/callee 源码下钻 |
-| V0.5B | AI 修改意图、影响预测挑战、回归建议、2.5D 调用流 |
-| V0.5C | GitHub 搜索/链接/本地文件夹导入、免费结构模式、BYOK 完整模式、我的仓库、统一适配层 |
-| V1.0 | 完整体验打磨、演示脚本、参赛材料一致性 |
+| V0.5A | **2026-11-29 已取消**；独立调用图、准确性门禁、caller/callee 源码下钻仅保留历史资产 |
+| V0.5B | **2026-11-29 已取消**；AI 修改意图、影响预测挑战、回归建议、函数级调用流不再产品化 |
+| V0.5C | GitHub 搜索/链接/本地文件夹导入、免费结构模式、BYOK 完整模式、我的仓库、统一适配层；当前验收阶段 |
+| V1.0 | 完整体验打磨、演示脚本、参赛材料一致性；按文件级能力交付，不要求函数级调用图 |
 
 ---
 
@@ -753,10 +756,10 @@ ImportJob
 | 提示注入 | 仓库内容标为不可信；工具只读白名单；不执行源码指令 |
 | Agent 无限循环/费用 | 64 步防死循环硬上限、有限重试、显式停止；不设费用预算 |
 | 工具逻辑重复 | 抽取共享核心；Function 与浏览器不同校验入口 |
-| 静态调用图误报/漏报 | 分语言组合、resolved/possible/unresolved、人工标注门禁 |
-| 调用图拖慢初赛交付 | 先离线试点，不阻塞 V0.3A/B；未达门禁按仓库临时降级 |
+| 文件级依赖被误称为调用 | 只展示 import/reexport 与反向依赖；明确 scope 和静态边界，不编造函数调用或运行时数据 |
+| 历史调用图资产被误宣传 | V0.5A/B 已取消；not-run、possible/unresolved 边和候选分析器只作历史资产，不进入当前产品承诺 |
 | 视觉参考被误当成数据来源 | 只复用设计语言；所有数字与关系来自真实工件或本机状态 |
-| 平台误操作 | 平台写仍逐项确认；BYOK 与调用图本地开发不触发平台 |
+| 平台误操作 | 平台写仍逐项确认；BYOK 与本地开发不触发平台 |
 | 任意仓库抓取失控 | 公共仓库 MVP、体积/行数/条目上限、子目录、超时取消、只读不执行 |
 | git 树条目与本地导入风险 | symlink `120000` 拒绝、gitlink `160000`/非 blob 跳过、`undefined` size 排除求和、扩展名/单文件体积/行数过滤、本地同等过滤与内容哈希版本 |
 | 浏览器内存/WASM 性能 | Worker 隔离、分批解析、真实进度、超限缩范围，不静默截断 |
