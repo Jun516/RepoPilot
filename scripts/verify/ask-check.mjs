@@ -229,7 +229,7 @@ const browser = await launch()
 try {
   const { page } = await newPage(browser, 1440, 900)
   const col = attachCollector(page)
-  await gotoApp(page)
+  await gotoApp(page, APP)
   await openAsk(page)
 
   // ===== J4 · mock 未启动：错误态 + 重试按钮，不白屏 =====
@@ -522,7 +522,7 @@ try {
   const mob = await newPage(browser, 390, 844)
   const mcol = attachCollector(mob.page)
   mcol.phase = 'mobile'
-  await gotoApp(mob.page)
+  await gotoApp(mob.page, APP)
   const ovMap = await mob.page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }))
   r.ok('390 地图视图无横向溢出（6 tab）', ovMap.sw <= ovMap.iw + 1, `${ovMap.sw}/${ovMap.iw}`)
   await openAsk(mob.page)
