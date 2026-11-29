@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-29（**V0.5C C-G1R7–R14 语义门禁可诊断化 + 学习路径降级 + 形状字段级原因 + 知识卡死批次跳过 + Python 入口文件符号支持核查 + 零符号模块按能力边界记降级 + 门禁失败消息保留尾部诊断计数已实现，C-G2 检查点/恢复设计口径已落档，验收待用户**）：独立语义工件、范围/单功能生成、请求前预算检查、独立 AI 缓存、取消/有限重试、真实 usage、候选门禁与失败保留旧 ready 功能已接通；语义地图、BYOK 演示、挑战判分、本机进度和语义 Agent 工具已消费发布数据。C-G1R1 已修复语义存储语法；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复用户白屏。**下一步由用户刷新页面：先按预算提示（输出 ≥360,000 / 请求 ≥100 或改指定模块）重试 maplemem，复验门禁错误行是否带明细、学习路径降级芯片与 `gate.structure=degraded`；再跑一次「指定模块 · `shadow_memory.__main__`」，R13 起该场景应显示芯片 `知识卡与学习路径：ready（降级）`、`gate.structure=degraded`、无红色 `bad_request` 行且请求数不含被跳过的 cards/path 批（R14 另修：两批以上失败时错误行不再截掉尾部的候选符号计数）；若仍显示「本批提示词含 N 个候选符号」且 N>0，则不属能力边界，仍按门禁失败处理并转模型输出质量路线；通过后完成 C-G1 最小真实 provider 与页面走查，再进入 C-G2 检查点/恢复与六态管理。** C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-29（**V0.5C C-G1R7–R14 语义门禁可诊断化 + 学习路径降级 + 形状字段级原因 + 知识卡死批次跳过 + Python 入口文件符号支持核查 + 零符号模块按能力边界记降级 + 门禁失败消息保留尾部诊断计数已实现；V1.0-R1 根目录参赛 README 已补齐；C-G2 检查点/恢复设计口径已落档，验收待用户**）：独立语义工件、范围/单功能生成、请求前预算检查、独立 AI 缓存、取消/有限重试、真实 usage、候选门禁与失败保留旧 ready 功能已接通；语义地图、BYOK 演示、挑战判分、本机进度和语义 Agent 工具已消费发布数据。C-G1R1 已修复语义存储语法；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复用户白屏。**下一步由用户刷新页面：先按预算提示（输出 ≥360,000 / 请求 ≥100 或改指定模块）重试 maplemem，复验门禁错误行是否带明细、学习路径降级芯片与 `gate.structure=degraded`；再跑一次「指定模块 · `shadow_memory.__main__`」，R13 起该场景应显示芯片 `知识卡与学习路径：ready（降级）`、`gate.structure=degraded`、无红色 `bad_request` 行且请求数不含被跳过的 cards/path 批（R14 另修：两批以上失败时错误行不再截掉尾部的候选符号计数）；若仍显示「本批提示词含 N 个候选符号」且 N>0，则不属能力边界，仍按门禁失败处理并转模型输出质量路线；通过后完成 C-G1 最小真实 provider 与页面走查，再进入 C-G2 检查点/恢复与六态管理。** C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
 >
 > **2026-11-28 V0.3A R7**：BYOK 问答截断与话题隔离已修复、验收待用户。工具循环仍复用 AI SDK 7 `ToolLoopAgent`；本轮处理 `finishReason=length/content-filter` 未提示、新会话输入框旧草稿与取消竞态，并在提示词中明确身份问题零工具调用、新话题不主动延续旧内容。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 >
@@ -34,6 +34,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V1.0-R1 根目录 README 已补齐、验收待用户（2026-11-29，用户明确要求「帮我写根目录 README」，PROGRESS §183）**：新增 [README.md](../README.md)，按当前真实交付编写：项目定位为「理解 → 验证 → 动手」学习教练；覆盖四预置仓、GitHub 搜索/链接/本地文件夹导入、免费 structure-only 模式、BYOK 知识卡/机制演示/学习路径/挑战/六工具问答、本机学习闭环、技术栈、Node ≥22 与 `npm run prepare:wasm` 启动步骤、Key 仅内存与 provider 直连边界、预算建议、目录结构、安全事实边界和权威文档链接。README 明确列出 C-G2、C-M1、C-M2、V0.5A/B、V0.3B/V1.0 未完成或未验收，不宣称测试通过、函数级调用图、公开部署或 QCA 已完成。本轮纯文档，未改产品代码、提示词、契约、依赖或锁文件；执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
 **V0.5C C-G1R14 门禁失败消息保留尾部诊断计数已实现、验收待用户（2026-11-29，用户要求「跑一下 `shadow_memory.__main__` 复验」后由 CN 直接修复，PROGRESS §182）**：真实那一步 CN 做不了——BYOK Key 按红线 9 只存页面内存且刷新即清，`maplemem` 的结构工件在用户浏览器 IndexedDB 里，浏览器与真实 provider 验收按分工归用户。本轮改为**仓库外临时离线 harness**：esbuild 把 `web/src/lib/generation/orchestrator.ts` 连同 stub 的 `./provider`/`./storage`/`./demoGate` 打成一次性 Node 模块，用 R13 的 fixture（`shadow_memory/__main__.py` 零符号 + `shadow_memory/core.py` 一个符号）跑三条场景 12 条断言，**零供应商请求、零 credits、零 IndexedDB**。结果：S1 能力边界（`requests = 0`、`cardState = ready`、`gate.structure = degraded`、`status = completed`、reason 含「能力边界」、无 `error` 行）、S2 正向对照（2 请求 → `passed`，1 卡 1 步）、S3 反向对照（有候选符号却返回空 `keySymbols` → 仍 `gate-failed`/`failed`，未误标 degraded）均按设计工作，R13 分支本身无缺陷；12 条里唯一失败暴露一条**既有**管道缺陷——`gateFailureText` 在 `messages.length > 1` 时对每条消息 `slice(0, 160)`，把 R11 加在句子尾部的「本批提示词含 N 个候选符号」整段切掉，而这恰好只在 cards + path 两批同时失败（真实故障场景）时发生，用户最需要的计数被吃掉。已新增 `clip(text, max)`：`text.length <= max` 原样返回，否则保留头部 `max - 61` + `…` + 原文末 60 字符，`gateFailureText` 的首条与末条改走 `clip(…, 160)`；`failureReason` 的 420 字符总预算与其它一切（提示词、门禁条件、契约、UI、预算默认值、依赖）未动。harness 已删除、未入库，**不替代浏览器与真实 provider 复验**。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA（本轮的离线 harness 属用户明确要求的例外，零花费）。
 
@@ -555,6 +557,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - `TASKS.md`：新增 `#### V0.5C-G1R14`（问题 / 口径 / 实现 / 验收清单）。
 - `docs/HANDOFF.md`、`docs/PROGRESS.md`：本轮台账（头部说明、§1、§6、§7、§8.74、§10 第 5 项、§11、PROGRESS §182）。
 
+**V1.0-R1（2026-11-29，纯文档轮，用户要求根目录 README，验收待用户）**：
+
+- 新增根目录 `README.md`：参赛定位、已实现能力、免费/BYOK 差异、安装启动、技术栈、目录结构、安全边界、当前未完成项和文档导航。
+- `TASKS.md`：新增 `### V1.0-R1`，验收只覆盖文档真实性与范围，不写测试通过承诺。
+- `docs/HANDOFF.md`、`docs/PROGRESS.md`：本轮台账（头部说明、§1、§6、§7、§8.75、§11、PROGRESS §183）。
+- 未改产品代码、提示词、契约、依赖或锁文件；未运行编译/测试/浏览器/真实 provider/QCA。
+
 **已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收，不伪装成已通过。
 
 ## 7. 决策
@@ -656,6 +665,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **C-G1R12 Python 入口文件符号口径（2026-11-29，CN 核查裁定）**：① **结构层支持 Python 入口文件**——`__main__.py` 会被抓取、按 python grammar 解析，`def`/`async def`/`class`/被装饰定义/任意层级的赋值都会成为符号；证据是预置工件 `artifacts/httpie/2105caa/pack.json` 里 `httpie/__main__.py` 就有 `function main` 与 `variable exit_status`。② **`keySymbols` 为空优先按「文件本就无符号」解释**，只有当同一范围的其他 `.py` 明显有 `def`/`class` 而符号表里却为空，才算解析缺陷。③ 模块 `filePaths` 与符号 `path` 的格式不一致**不是本类失败的原因**——`validateModuleScopes` 会先因「包含未知文件」拒绝整个范围，根本走不到 cards 批。④ 诊断文案要同时给出范围文件清单与「结构层能提取的构造」，否则用户无法分辨能力边界与缺陷。⑤ 零符号模块的产品处置（放宽 `keySymbols` / 并入相邻模块 / 维持跳过）属门禁与验收口径变更，**须用户裁定，CN 不自行实现**。**（2026-11-29 更新：用户回复「就按照你的建议执行吧」，据 R8 已批准原则选定「维持跳过 + 记能力边界降级」，实现为 C-G1R13，见下条；放宽 `keySymbols` 与并入相邻模块两条仍为未采纳备选。）**
 - **C-G1R13 能力边界不阻断 ready 的口径（2026-11-29，CN 按用户「按你的建议执行」裁定）**：① **「没花钱且按构造不可能生成」不等于失败**——页面不得用红色 `bad_request`/`failed` 表达一条事实边界，处置方式与 R8 学习路径降级同构：保留合格产出、`gate.structure=degraded`、明细进 `reason`。② 边界判定只有一个入口：缓存未命中且 `scopeSymbolCount(scope) === 0`（与 cards 提示词同一过滤口径），有候选符号却返回空数组仍算门禁失败，**不得**借「边界」名义放宽 `keySymbols` 或符号精确匹配。③ 边界模块的 `path` 批也免请求——`validateLearningPath` 对无卡模块的每一步必判剔除，属同类死批次；这条推理必须写进消息，否则日后会被当成「路径生成莫名少了一批」。④ 跳过批计入 `completedBatches`，避免进度显示停在 x/y 不一致；但不写 `error`，因为 `GenerationView.tsx:127` 的 `result.error?.message ?? 降级说明` 会让错误行盖掉降级说明。⑤ 已知显示侧缺口按实记录不隐瞒：整仓库场景下边界模块不进语义地图节点（地图 modules 只来自卡片），单模块场景则因 `adapter.ts:117` 的 `modules.length > 0` 回落结构模式仍可见——是否用 `semanticDemoSource` 的占位卡样式补齐显示，属需用户裁定的 UI 范围变更。⑥ 本轮零提示词改动、零契约改动，已缓存批次继续命中。
 - **C-G1R14 诊断消息截断与离线复验的口径（2026-11-29，CN 按用户「跑一下复验」裁定）**：① **截断不得吃掉尾部诊断**——RepoPilot 的失败消息把最关键的分流计数放在句末，任何定长 `slice` 截断都要保头 + 保尾（末 60 字符）而不是只保头；新增字段级明细时也要回头检查上游是否有长度预算会吞掉它。② **CN 无法替用户做真实 provider 复验**（Key 只在页面内存、工件在用户浏览器 IndexedDB），但可以零花费验证代码路径：仓库外 esbuild 打包 `orchestrator.ts` + stub provider/storage/demoGate。这类 harness 只证明分支形状，**不得写进「验证证据」当验收**，也不改变「测试归用户」的分工；脚本用完即删、不入库、不加 `scripts/verify` 条目（那属范围变更）。③ R13 的能力边界判定经 S1/S2/S3 三场景确认无缺陷，边界豁免只对 `SYMBOLS=0` 生效这一点已由 S3 反向对照实证。
+- **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤，并把 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 明确列为未完成或未验收。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
 
@@ -1731,6 +1741,18 @@ node scripts\verify\mobile-overflow-check.mjs
 
 **验证状态**：以上只证明代码路径形状，**不构成 C-G1 验收**。浏览器 + 真实 provider 的「指定模块 · `shadow_memory.__main__`」复验仍待用户执行（判据见 §10 第 5 项 (h)/(i)）。
 
+### 8.75 V1.0-R1 根目录 README 与参赛提交材料（2026-11-29，PROGRESS §183）
+
+**依据**：用户明确要求「帮我写根目录 README」。核查根目录原有文件与 `package.json`、`web/package.json`、`web/vite.config.ts`、`.gitignore`、`scripts/copy-wasm.mjs`、`docs/ROADMAP.md` 后确认：此前没有根 README；Node 要求 ≥22；安装依赖后须先执行 `npm run prepare:wasm` 再启动或构建；开发服务器默认 `127.0.0.1:5173`；`functions/` 是可选 Deno 路径且不进 npm workspace。
+
+**产出**：根目录 [README.md](../README.md)。内容包括「理解 → 验证 → 动手」定位、四预置仓、GitHub 搜索/链接/本地文件夹导入、免费 structure-only 模式、BYOK 知识卡/演示/学习路径/挑战与六工具问答、本机学习闭环、技术栈、安装启动/构建/类型检查/回归命令、Key 仅内存与 provider 直连边界、预算建议、目录结构、安全事实边界、当前未完成项及权威文档链接。
+
+**真实性约束**：README 明确标注 C-G2、C-M1、C-M2、V0.5A/B、V0.3B/V1.0 未完成或未验收；不宣称测试通过、函数级调用图、公开部署或 QCA 已完成；不提供虚构截图、性能数据、star 数或外部演示链接。README 不替代验收，用户仍需执行命令和浏览器走查。
+
+**变更文件**：`README.md`（新增）、`TASKS.md`（新增 `### V1.0-R1`）、`docs/HANDOFF.md`、`docs/PROGRESS.md`。未改产品代码、提示词、契约、依赖或锁文件。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；README 内容验收与最终提交验收待用户。
+
 ## 9. 顺手发现
 
 - **台账里的 `orchestrator.ts:NNN` 行号引用会随轮次漂移**（2026-11-29 R14 期间发现，本轮不改）：§1/§7/§8 里多处引用形如 `orchestrator.ts:324`、`:75–81`、`:138–139`，本轮新增 `clip` 5 行就让它们各偏 5 行；历史轮次的引用按规矩不回填（`docs/PROGRESS.md` 只追加、不重写历史）。后续新写台账优先引**符号名 + 文件**（如 `orchestrator.ts` 的 `gateFailureText`）而不是行号，只有必须定位单次故障现场时才写行号并标注当时版本 commit。
@@ -1814,6 +1836,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-29 V1.0-R1 根目录 README 提交口径（PROGRESS §183）**：用户要求提交前补根 README，现已新增。**长期口径**：README 只描述当前真实可运行能力和权威文档指向；启动命令必须与 `package.json`/`web/vite.config.ts` 一致，且别忘 Node ≥22 与首次 `npm run prepare:wasm`；不得把路线图目标、平台草稿或未运行测试写成完成。当前 README 明确保留 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 未完成状态。
 
 - **2026-11-29 V0.5C C-G1R14 诊断消息截断 + CN 侧可做的零花费离线复验（PROGRESS §182）**：① **本项目的失败消息把关键分流计数放在句子尾部**（R11「本批提示词含 N 个候选符号」），所以任何定长截断都必须保头 + 保尾（`orchestrator.ts` 现有 `clip(text, max)`：原文末 60 字符 + `…`）；今后新增字段级明细要先回头检查上游长度预算（160 / 420）会不会吞掉它。② **CN 无法替用户做真实 BYOK 复验**（Key 只存页面内存、刷新即清；结构工件在用户浏览器 IndexedDB），但可以在**仓库外临时目录**用 esbuild JS API 把 `web/src/lib/generation/orchestrator.ts` 连同 stub 的 `./provider`/`./storage`/`./demoGate` 打成一次性 Node 脚本，零供应商请求、零 credits、零 IndexedDB 地验证分支形状——Windows 下要用 `import(pathToFileURL(...).href)` 动态加载 esbuild（静态绝对路径 import 会被当 URL scheme）。别名照 `web/vite.config.ts`：`@schema`、`@repopilot/repository`、`@repopilot/repository/browser`、`@repopilot/evidence`。③ **这类 harness 只算代码路径自检，绝不写进「验证证据」当验收**，脚本用完即删、不入库、不加进 `scripts/verify`（那属范围变更）；「测试与浏览器验收归用户」的分工不变。④ 经三场景实证：R13 的能力边界判定无缺陷，S1 边界（0 请求 / ready / degraded / 无 error 行）、S2 正向（passed）、S3 反向（有候选符号却返回空 `keySymbols` → 仍判失败、不标 degraded）均符合设计，边界豁免确实只对 `SYMBOLS=0` 生效。
 

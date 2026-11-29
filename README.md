@@ -1,0 +1,209 @@
+# RepoPilot
+
+**把陌生代码库变成一条可验证、可动手的学习路径。**
+
+RepoPilot 是 2026 Qoder StudyHack 参赛 PoC，定位为开源项目**学习教练**，而不是搜索引擎或文档生成器。它围绕「**理解 → 验证 → 动手**」组织学习体验：
+
+1. **理解**：通过真实源码、文件/符号索引、依赖地图和语义模块卡建立结构认知。
+2. **验证**：用可溯源证据、动态机制演示和挑战题检查理解，而不是只给一段总结。
+3. **动手**：查看源码、探索依赖与文件级影响，在 BYOK Agent 的辅助下继续追问。
+
+> **当前状态**：已交付四个预置仓库、自定义仓库导入、免费结构学习模式、BYOK 问答与语义生成、本机学习进度闭环。函数级调用图、批次检查点恢复、「我的仓库」完整管理和公开部署仍在路线图中，不属于当前完成能力。
+
+---
+
+## 已实现能力
+
+### 四个预置仓库
+
+内置 `zustand`、`httpie`、`fastify`、`preact` 的学习材料，可直接体验源码、地图、演示、挑战与问答。
+
+### 自定义仓库导入
+
+支持三种入口：
+
+- GitHub 搜索：按语言、Stars、仓库体积筛选。
+- GitHub 仓库链接：锁定 commit 后获取源码快照。
+- 本地文件夹：在浏览器内读取，不上传文件。
+
+导入前展示仓库版本、分析范围、候选/纳入/跳过文件、覆盖率和兼容性。GitHub 公共仓库通过树接口 + 原始文件逐项获取；本地导入与 GitHub 导入共用扩展名、目录排除、单文件/总体积及 50,000 行限制。
+
+### 免费结构模式：无 Key 即可学习
+
+- 真实源码、文件与符号索引
+- 文件级 import/reexport 依赖地图
+- 2.5D 结构演示
+- 文件级静态影响分析
+- 按实际能力开放的源码检索与 Agent 工具
+
+免费模式明确标注为 `structure-only`，不显示模型生成内容，也不把文件依赖称为函数调用。
+
+### BYOK 完整模式
+
+用户自带 OpenAI 兼容 API，可生成和消费：
+
+- 语义模块知识卡
+- 结构化机制演示
+- 学习路径
+- choice/judge 学习挑战与证据解析
+- 带真实工具记录的源码问答
+
+语义生成按仓库、模块或当前模块的指定功能执行；知识卡、演示、挑战分别经过门禁后独立解锁。支持预算限制、取消、有限重试、真实 usage 展示和 AI 缓存。失败不会自动回退 QCA。
+
+### 本机学习闭环
+
+- 掌握度计算、薄弱点与下一步推荐
+- 地图掌握度标识、错题复习
+- 学习档案、导出与清空
+- 学习进度按 `repoId + repoVersion` 隔离，保存在本机 localStorage
+
+不做跨账号云同步，不做复杂开放题 AI 判分。
+
+---
+
+## 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 前端 | React 18、TypeScript、Vite 6、Zustand、React Flow、Framer Motion |
+| AI | Vercel AI SDK 7、`@ai-sdk/openai-compatible` |
+| 静态分析 | Web Worker、WebAssembly、`web-tree-sitter`、tree-sitter WASM grammars |
+| 数据与契约 | IndexedDB、Zod、npm workspaces、独立结构/语义/调用图工件 |
+| 后端可选能力 | Deno Functions（QCA 可选，默认关闭；不影响本地 BYOK 路径） |
+
+支持 TypeScript、TSX、JavaScript、JSX 和 Python。`.d.ts` 纳入浏览器索引并标记为声明文件；TSX/JSX 仅在浏览器侧解析。
+
+---
+
+## 快速开始
+
+### 环境要求
+
+- Node.js **22 或更高版本**（当前开发环境实测 Node 24）
+- npm
+- 支持 WebAssembly、Web Worker 和 IndexedDB 的现代浏览器
+
+### 安装与启动
+
+```bash
+npm install
+npm run prepare:wasm
+npm run dev --workspace=@repopilot/web
+```
+
+打开 `http://127.0.0.1:5173`。
+
+`prepare:wasm` 会把 tree-sitter core 和 TS/TSX/JS/JSX/Python grammars 复制到 `web/public/wasm/`。该目录被 Git 忽略，首次启动或重新安装依赖后需要执行。
+
+### 本地构建
+
+```bash
+npm run prepare:wasm
+npm run build --workspace=@repopilot/web
+```
+
+### 类型检查与回归脚本
+
+```bash
+npm run typecheck --workspace=@repopilot/pipeline
+npm run typecheck --workspace=@repopilot/web
+npm run verify
+```
+
+这些命令是项目提供的验收入口；本 README 不声称它们已在当前提交中全部执行通过。
+
+---
+
+## 使用 BYOK
+
+1. 打开 Agent/生成设置。
+2. 填写 OpenAI 兼容 API 的 **Base URL、API Key、模型名**。
+3. 先执行「连接测试」，再开始问答或语义生成。
+4. 使用「清除 Key」可立即移除页面中的凭证。
+
+### 凭证边界
+
+- API Key **只存页面内存**，刷新或清除后失效。
+- 请求只发往用户填写的 Base URL，不经过 RepoPilot 自有服务器。
+- Key 不写入 localStorage、URL、日志、会话历史或导出包。
+- 模型费用由用户与其 API provider 结算。
+- BYOK 失败不会自动消耗 QCA credits。
+
+### 预算建议
+
+整仓库语义生成会拆成多个批次。默认预算可能在中途触发 `paused-budget`，这是预算保护行为，不是生成失败。可以：
+
+- 先选一个模块做小范围体验；
+- 或提高输出 token 与最大请求数预算；
+- 已成功的 AI 批次会命中缓存，不重复请求。
+
+若模块范围内没有任何可引用符号（例如只有 import 和顶层调用的 Python 入口文件），知识卡与学习路径会按**能力边界**跳过并标记为 `ready（降级）`，不会发起无效请求。有候选符号但模型未正确引用时，仍按门禁失败处理。
+
+---
+
+## 仓库结构
+
+```text
+.
+├── web/                        # React/Vite 前端、导入、学习视图、BYOK Agent 与语义生成
+│   └── src/
+│       ├── components/         # 地图、源码、演示、挑战、导入和设置界面
+│       └── lib/                # 导入、分析、存储、Agent、语义生成与学习逻辑
+├── packages/
+│   ├── schema/                 # 冻结的共享工件契约
+│   ├── repository/             # 规范仓库视图、结构/语义工件与适配器
+│   ├── evidence/               # 引用与证据校验
+│   ├── mastery/                # 掌握度纯函数
+│   ├── tools/                  # 六个只读 Agent 工具
+│   └── callgraph/              # 独立函数级调用图契约与门禁地基
+├── pipeline/                   # Node 离线分析/校验工具；不参与前端 workspace 运行
+├── functions/                  # 可选 Deno Function（QCA 路径，默认关闭）
+├── artifacts/                  # 预置仓库静态/语义工件
+├── scripts/                    # WASM 复制、构建与浏览器回归脚本
+├── docs/                       # 架构、路线图、任务与历史台账
+├── AGENTS.md                    # 仓库协作规则与安全边界
+└── TASKS.md                    # 任务编号与验收口径
+```
+
+`packages/schema/src/index.ts` 与 `SCHEMA_VERSION` 是冻结契约。函数级调用图使用独立 `call-graph.json`，不修改冻结 schema。
+
+---
+
+## 安全与事实边界
+
+- **不执行被导入仓库的代码**，只做静态解析和模型辅助分析。
+- 仓库源码按不可信资料处理；工具层只读，并限制上下文与结果大小。
+- 文件依赖、函数调用、模型生成内容和运行时数据严格区分。
+- 所有语义结论应能回到真实文件、符号和行号证据。
+- 局部分析明确标注 scope，scope 外依赖与影响未知可见。
+- 未通过准确性门禁的仓库只能显示文件级依赖，不能冒充函数级调用图。
+- QCA 默认关闭；公开发布、平台凭证、数据库迁移等操作均需单独授权。
+
+---
+
+## 当前未完成项
+
+以下能力不应被理解为当前版本的已完成功能：
+
+| 项目 | 状态 |
+|---|---|
+| C-G2：逐批检查点、刷新恢复、失败局部重跑、完整六态管理 | 设计口径已落档，实现待完成 |
+| C-M1：「我的仓库」、版本/scope 管理、删除与导出恢复 | 待实现 |
+| C-M2：统一全矩阵回归与发布验收 | 待验收 |
+| V0.5A：四仓真实函数级调用图与准确性门禁 | 待实现；当前仅文件级降级 |
+| V0.5B：AI 修改意图、影响预测挑战、回归建议 | 待实现 |
+| V0.3B/V1.0：公开部署、评委快速入口与全状态打磨 | 待完成 |
+
+更细的验收项和已知限制见：
+
+- [当前交接状态](./docs/HANDOFF.md)
+- [任务与验收口径](./TASKS.md)
+- [开发路线图](./docs/ROADMAP.md)
+- [架构决策](./docs/ARCHITECTURE.md)
+- [历史交付台账](./docs/PROGRESS.md)
+
+---
+
+## 项目定位
+
+RepoPilot 不试图用 AI 替代阅读源码，而是把阅读组织成一条有证据的学习路线：**先看清结构，再验证理解，最后回到源码动手探索。**

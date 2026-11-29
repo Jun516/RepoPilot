@@ -2519,3 +2519,24 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **未做的事**：未改 R13 的边界判定与 `recordBoundary`、未改 `planner.ts` 提示词文本、`gates.ts`/`provider.ts` 校验与请求逻辑、`packages/repository` 契约、`packages/schema`/`SCHEMA_VERSION`、UI 组件、预算默认值、依赖与锁文件；未新增 `scripts/verify` 条目；未触发 QCA；未读取 `pipeline/.env`；未做浏览器实测。
 
 **验证状态**：离线 harness 只证明代码路径形状，**不构成 C-G1 验收**。待用户在浏览器以「指定模块 · `shadow_memory.__main__`」复跑，确认芯片 `ready（降级）`、`gate.structure=degraded`、无红色 `bad_request` 行、请求数不含被跳过的两批、结束提示含「能力边界：1 个模块…」，且地图走结构模式；若仍出现门禁失败，错误行末段应带「本批提示词含 N 个候选符号」。C-G1 仍未验收。
+
+## 183. V1.0 · R1 根目录 README 与参赛提交材料（2026-11-29，Qoder CN）
+
+**触发**：用户明确要求「帮我写根目录 README」。提交盘点发现仓库根目录没有 README，而参赛材料需要一份能独立说明项目定位、运行方式、真实能力与限制的入口文档。
+
+**产出**：新增根目录 `README.md`，包含：
+
+- 「理解 → 验证 → 动手」学习教练定位与闭环说明。
+- 当前真实交付：四预置仓、GitHub 搜索/链接/本地文件夹导入、免费结构模式、BYOK 知识卡/机制演示/学习路径/挑战与六工具问答、本机学习闭环。
+- 技术栈与 Node ≥22 要求；`npm install` → `npm run prepare:wasm` → `npm run dev --workspace=@repopilot/web`，默认 `127.0.0.1:5173`。
+- 构建、类型检查与回归脚本入口；不写未执行的通过结论。
+- BYOK 配置、连接测试、Key 仅内存、provider 直连、预算与能力边界降级说明。
+- 仓库结构、安全事实边界、当前未完成项与 `docs/` 权威文档导航。
+
+**真实性边界**：明确列出 C-G2、C-M1、C-M2、V0.5A/B、V0.3B/V1.0 未完成或未验收；不宣称函数级调用图、公开部署、QCA 或测试已经完成。README 不替代浏览器与真实 provider 验收。
+
+**变更文件**：`README.md`（新增）、`TASKS.md`（新增 `### V1.0-R1`）、`docs/HANDOFF.md`（头部说明、§1、§6、§7、§8.75、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**未做的事**：未改产品代码、提示词、契约、依赖或锁文件；未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作。
+
+**验证状态**：README 内容与最终提交验收待用户；C-G1 及其他开放验收项状态不变。
