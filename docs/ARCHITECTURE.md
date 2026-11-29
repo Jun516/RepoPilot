@@ -191,6 +191,7 @@ AgentMessage {
 - 不裁剪会话历史、工具结果或证据列表；模型上下文上限由供应商显式报错，不以本地静默截断替代。
 - 不设置固定回答字数；提示词只要求结论完整、证据充分，避免无进展地重复工具调用。
 - 用户可随时停止；切换仓库或版本仍会终止旧请求并隔离迟到响应。
+- 六个只读工具的成功结果按仓库完整版本、分析身份、工具名与标准化参数在页面内存中缓存，跨会话复用但刷新即清空；语义工具额外按模块卡/语义图内容签名隔离。失败结果不缓存，在途相同请求去重，返回前克隆，Key 不进入缓存。
 
 ### 2.4 Provider 兼容性
 
@@ -446,7 +447,7 @@ CallGraphArtifact                 # V0.5A，可选
 
 - GitHub 仓库身份使用规范化 `owner/repo`；移动分支/tag 在预检后解析为完整 commit，逐文件获取与 `RepoAnalysisArtifact.repo.commit` 一致。本地文件夹导入无 commit 时按确定性文件清单与内容计算 `contentHash`。
 - 静态复用键为 `repoKey + repoVersion + scopeHash + parserConfigHash`。同仓库不同 commit、本地导入内容变化或不同子目录均不覆盖旧工件；相同键已有成功工件时提示打开/继续，不重复下载或解析。
-- AI 工件复用键为 `analysisHash + model + generationConfigHash + promptVersion + artifactVersion + 功能粒度`。模型、提示词、生成配置或工件版本变化只使对应 AI 缓存失效，不触发源码下载、Worker 解析或 analysisHash 重算。
+- AI 工件复用键为 `analysisHash + model + generationConfigHash + promptVersion + artifactVersion + 功能粒度 + 批次身份`。`generationConfigHash` 只包含模型与 provider host，不包含预算、超时、请求数或重试次数；选择入口（整仓库/指定模块/当前模块）也不进入批次键。模型、服务商、提示词、工件版本或实际 prompt 变化只使对应 AI 缓存失效，不触发源码下载、Worker 解析或 analysisHash 重算。
 - `scopeHash` 由 scopeRoot、纳入/排除规则和确定性文件过滤结果计算；`filterHash` 单独记录规则版本。目录选择、过滤规则或 parserConfig 变化都必须生成新结构工件并重新计算 analysisHash。
 - scope 外 import/reexport 保留 `{ targetPath, outOfScope: true }` 标记，不补造 scope 外文件、符号或依赖节点。影响分析报告区分“已覆盖 scope 内影响”和“scope 外未知”。
 - 子目录范围在所有相关界面显示“局部分析”；`ready` 只表示当前 scope 的适用能力完成，不表示全仓库完成。

@@ -15,7 +15,7 @@ function hash(text: string): string {
 }
 
 export function generationConfigHash(config: GenerationConfig): string {
-  return hash(JSON.stringify({ model: config.model ?? null, providerHost: config.providerHost ?? null, budget: config.budget }))
+  return hash(JSON.stringify({ model: config.model ?? null, providerHost: config.providerHost ?? null }))
 }
 
 export function generationProviderHost(baseUrl: string): string {
@@ -149,7 +149,7 @@ export function createGenerationPlan(
   const identity = { analysisHash: analysis.analysisHash, model, generationConfigHash: generationConfigHash(config), promptVersion: PROMPT_VERSION, artifactVersion: ARTIFACT_VERSION }
   const make = (feature: SemanticFeature, moduleId: string | undefined, kind: GenerationBatchPlan['kind'], label: string, prompt: string, maxOutput: number): GenerationBatchPlan => {
     const candidate = { feature, moduleId, kind, label, prompt, estimatedInputTokens: estimateTokens(prompt), estimatedOutputTokens: config.budget.maxOutputTokens > 0 ? Math.min(maxOutput, config.budget.maxOutputTokens) : maxOutput }
-    const cacheKey = `semantic-v1:${hash(JSON.stringify({ ...identity, feature, scopeKind: scope.kind, batch: batchIdentity(candidate) }))}`
+    const cacheKey = `semantic-v2:${hash(JSON.stringify({ ...identity, feature, batch: batchIdentity(candidate) }))}`
     return { ...candidate, cacheKey }
   }
   const batches: GenerationBatchPlan[] = []

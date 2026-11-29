@@ -2591,3 +2591,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/agent/types.ts`、`tool-loop.ts`、`tools.ts`、`history.ts`、`session.ts`、`web/src/components/ask/ByokMode.tsx`、`docs/prompts/ask.md`、`web/src/lib/generation/types.ts`、`orchestrator.ts`、`provider.ts`、`planner.ts`、`web/src/components/GenerationView.tsx`、`README.md`、`TASKS.md`、`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验包括 Agent 超过 6 步仍可完成、无人为时长/历史/工具结果截断、生成不再默认预算暂停、无本地输出 token 上限或源码裁剪、供应商真实限制明确失败，以及主动停止/64 步防循环/最多 3 次重试仍有效。C-G1 仍未验收。
+
+## 187. V0.5C · C-G1R18 工具结果缓存与稳定生成缓存键（2026-11-29，Qoder CN）
+
+**用户要求**：提高 BYOK Agent 缓存命中率；解释缓存代价后，明确要求「实现工具结果缓存和稳定生成缓存键」。
+
+**Agent 工具缓存**：`web/src/lib/agent/tools.ts` 新增页面内存 `Map<string, Promise<AgentToolOutput>>`，只缓存成功结果，刷新即清空。缓存键由仓库身份、工具名与标准化后的校验参数组成：预置 pack 身份包含 owner/name 与完整 commit，导入分析身份包含 repo id、完整版本与 `provenance.analysis`；参数递归排序对象键，避免 JSON 键顺序变化造成假未命中。`get_module_card` 与 `get_architecture` 额外加入 `modules`/`semanticGraph` 内容签名，其余四个结构工具不随语义重生成失效——因为语义适配只改变模块内容，不会改变 `analysisHash`，不能只按分析版本缓存语义工具。相同在途请求共享 Promise，返回前 `structuredClone` 防止调用方修改缓存，工具错误或抛错时删除对应项，失败结果不缓存。
+
+**稳定生成缓存键**：`web/src/lib/generation/planner.ts` 的 `generationConfigHash` 只保留模型与 provider host，预算、超时、请求数和重试次数不再进入生成身份。批次缓存键由 `semantic-v1` 升级为 `semantic-v2`，身份中移除 `scopeKind`，因此同一模块从「指定模块」或「当前模块」进入、且实际 prompt 相同时可复用；模型、provider、analysisHash、提示词/工件版本或实际 prompt 变化仍使对应批次失效。
+
+**已知代价**：`semantic-v2` 不兼容读取旧 `semantic-v1`，已有语义批次会一次性失配，用户重新生成会产生真实请求与 usage；旧已发布工件在新候选通过门禁前继续保留，不先删后生成。工具缓存当前没有容量淘汰，长页面可能增加内存占用，先按命中率与正确性验收，再决定是否增加上限。
+
+**边界**：未修改冻结 `packages/schema`/`SCHEMA_VERSION`、语义门禁、只读工具白名单、Key 仅页面内存与 provider 直连边界、禁止 QCA 回退；未新增依赖，未读取 `pipeline/.env`，未触发 QCA。
+
+**变更文件**：`web/src/lib/agent/tools.ts`、`web/src/lib/generation/planner.ts`、`TASKS.md`（新增 `#### V0.5C-G1R18`）、`README.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验包括同会话/新会话重复工具调用命中、切仓库/版本不串缓存、语义重生成后不读旧模块卡、失败结果可重试、运行配置变化仍命中、跨选择入口复用、模型/provider/分析版本/提示词变化按预期失效、缓存不含 Key。C-G1 仍未验收。
