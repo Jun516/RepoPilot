@@ -1047,6 +1047,13 @@ Commit 顺序与标题：
 - **来源与契约**：`packages/repository` 的 `SemanticProvenance.kind` 由 `byok` 扩为 `byok | qca`，视图按每功能 provenance 显示 QCA 实验标签。此项仅对 R20 获批路径 supersede C-G1 旧表述「provenance 只能为 byok，不得写 qca」；冻结 `packages/schema`/`SCHEMA_VERSION` 不动，fixture 仍不得冒充 QCA。
 - **验收清单（全部由用户执行）**：① 用户完成 web 与 functions 构建，并明确批准私有站点 `prepare_site`/`publish_site` 后，选择陌生已导入仓库；② 生成页切换 QCA，仅可选择单个模块与知识卡/学习路径，BYOK Key 不参与 QCA 请求；③ 单模块生成显示 QCA 会话与真实/未知 credits，候选通过引用、符号、范围与路径门禁后显示 QCA 实验来源；④ QCA 与 BYOK 缓存不混用，切换模型/服务商/仓库版本不串结果；⑤ QCA 失败不自动改走 BYOK，BYOK 失败也不自动改走 QCA；⑥ 站点保持 private，不新增数据库表，Secret/PAT 不出现在聊天、日志、命令参数或提交中。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
 
+#### V0.5C-G1R21 · 修复 Vite Worker 格式与代码分割冲突（2026-11-29 CN 直接实现，验收待用户）
+
+- **用户证据**：在 Node.js `v22.18.0`、Vite `6.4.6` 下执行 `npm run build --workspace=@repopilot/web`，完成 595 个模块转换后失败；致命错误为 `Invalid value for option "worker.format" - UMD and IIFE output formats are not supported for code-splitting builds.`，定位到 `web/src/lib/repository/parserClient.ts`。
+- **根因与修复**：Vite 6 未配置 `worker.format` 时默认使用 `iife`，而当前构建允许代码分割，二者不兼容；仓库中的结构解析与调用图 Worker 均以 `type: 'module'` 创建。`web/vite.config.ts` 显式设置 `worker: { format: 'es' }`，让产物格式与模块 Worker 一致并允许拆分。
+- **范围**：只改 Vite 构建配置，不改 Worker 业务逻辑、QCA/BYOK 生成、依赖、锁文件、冻结 `packages/schema`/`SCHEMA_VERSION` 或平台资源。`fs/promises` 被浏览器兼容层外部化的警告不是本次致命错误，本轮不扩大处理。
+- **验收清单（全部由用户执行）**：① 重新执行 `npm run build --workspace=@repopilot/web`，确认不再出现 `worker.format` 致命错误；② 再执行 `npm run build:functions`；③ 构建成功后由用户进行既有浏览器回归，重点确认结构解析与调用图 Worker 能启动并返回结果；④ 若出现新的运行时错误，回传首条异常与 Worker 错误信息，不以构建结束代替功能验收。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
+
 #### V0.5C-G2 · 增量生成、批次检查点与质量门禁
 
 - **目标**：支持整仓库、模块及单功能增量生成，基础结构就绪后立即学习；每个功能独立生成、校验和发布，AI 失败可局部恢复且不阻塞其他功能。

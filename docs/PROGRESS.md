@@ -2639,3 +2639,15 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`functions/app.ts`、`functions/lib/server-config.ts`、新文件 `functions/lib/semantic-generation.ts`、`web/src/lib/generation/{types,planner,provider,orchestrator,gates}.ts`、`web/src/components/{GenerationView,HomeView,TopBar}.tsx`、`packages/repository/src/{index,adapter}.ts`、`TASKS.md`、`docs/ARCHITECTURE.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。用户先执行 web 与 functions 构建，再逐步明确批准同一 private 站点的 `prepare_site`/`publish_site`。部署后需验收单模块范围、中文候选门禁、QCA 来源、真实/未知 credits、缓存隔离、双向不回退以及 private/DB/Secret 边界。当前没有 QCA 稳定性或真实 credits 证据，C-G1 仍未验收。
+
+## 190. V0.5C · C-G1R21 修复 Vite Worker 格式与代码分割冲突（2026-11-29，Qoder CN）
+
+**用户证据**：执行 `npm run build --workspace=@repopilot/web`，Node.js `v22.18.0`、Vite `6.4.6`，595 个模块转换完成后失败。致命错误为 `[vite:worker-import-meta-url] Invalid value for option "worker.format" - UMD and IIFE output formats are not supported for code-splitting builds.`，入口指向 `web/src/lib/repository/parserClient.ts`。
+
+**静态定位**：Vite 6 在未配置 `worker.format` 时默认 `iife`；Rollup 不允许 UMD/IIFE 与代码分割同时使用。项目的结构解析 Worker 与调用图 Worker 都以 `type: 'module'` 创建，因此构建配置应输出 ES module，而不是 classic Worker 格式。该错误发生在 Worker 打包阶段，不是 QCA 路由、生成器或缺失模块导致的。
+
+**修复**：`web/vite.config.ts` 增加 `worker: { format: 'es' }`。只调整构建产物格式，使 Worker 允许代码分割，并与现有模块 Worker 声明一致；未改 Worker 业务代码、生成流程、依赖、锁文件、冻结 schema 或平台配置。`fs/promises` 外部化警告仍可能存在，它不是本轮致命错误，也未验证其运行时影响。
+
+**变更文件**：`web/vite.config.ts`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。用户需重新执行 web 与 functions 构建，并通过既有浏览器回归确认结构解析和调用图 Worker 实际可用；构建成功不代替运行时验收，R20 私有部署与真实 QCA 验证仍等待逐步授权。
