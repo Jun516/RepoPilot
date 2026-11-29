@@ -28,6 +28,15 @@ import {
 
 export type View = 'home' | 'map' | 'demo' | 'source' | 'challenges' | 'ask' | 'generate'
 export type MapMode = 'free' | 'guided'
+export type AskViewMode = 'example' | 'byok' | 'qca'
+
+// 跨视图提问种子：模块卡/推荐提问点击后带入问答页。auto=true 表示点击即发起（仅 BYOK 已配置时）。
+export interface AskSeed {
+  question: string
+  mode: AskViewMode
+  auto: boolean
+  nonce: number
+}
 
 export interface SourceTarget {
   path: string
@@ -104,6 +113,9 @@ interface AppState {
   assessOpen: (challengeId: string, assessment: OpenSelfAssessment) => void
   retryOpen: (challengeId: string) => void
   setMobileFiles: (open: boolean) => void
+  askSeed: AskSeed | null
+  askQuestion: (question: string, opts?: { mode?: AskViewMode; auto?: boolean }) => void
+  clearAskSeed: () => void
   clearLearningProfile: () => void
 }
 
@@ -134,6 +146,7 @@ export const useApp = create<AppState>((set, get) => ({
   openFixtureEnabled: false,
   openAnswers: {},
   mobileFilesOpen: false,
+  askSeed: null,
   learningProfile: null,
   learningStorage: 'persistent',
 
@@ -180,9 +193,9 @@ export const useApp = create<AppState>((set, get) => ({
         loadState: 'ready',
         learningProfile,
         learningStorage: getStorageStatus(),
-        ...((switching || get().repository?.repo.version !== repository.repo.version) ? { sourceHistory: [], pinnedSource: null, sourceTarget: null } : {}),
+        ...((switching || get().repository?.repo.version !== repository.repo.version) ? { sourceHistory: [], pinnedSource: null, sourceTarget: null, askSeed: null } : {}),
         ...(switching
-          ? { answers: {}, openAnswers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', reviewOnly: false, view: 'map' as View }
+          ? { answers: {}, openAnswers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', reviewOnly: false, askSeed: null, view: 'map' as View }
           : {}),
       })
     } catch (e) {
@@ -233,6 +246,7 @@ export const useApp = create<AppState>((set, get) => ({
         sourceTarget: null,
         challengeFilter: 'all',
         reviewOnly: false,
+        askSeed: null,
         view: 'map',
       })
       return true
@@ -362,6 +376,17 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   setMobileFiles: (mobileFilesOpen) => set({ mobileFilesOpen }),
+
+  askQuestion: (question, opts) => {
+    const trimmed = question.trim()
+    if (!trimmed) return
+    set({
+      askSeed: { question: trimmed, mode: opts?.mode ?? 'byok', auto: Boolean(opts?.auto), nonce: (get().askSeed?.nonce ?? 0) + 1 },
+      view: 'ask',
+    })
+  },
+
+  clearAskSeed: () => set({ askSeed: null }),
 
   clearLearningProfile: () => {
     const { repoId, repository } = get()
