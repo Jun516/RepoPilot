@@ -2559,3 +2559,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/planner.ts`、`web/src/lib/generation/orchestrator.ts`、`web/src/components/GenerationView.tsx`、`TASKS.md`（新增 `#### V0.5C-G1R15`）、`docs/HANDOFF.md`（头部、§1、§6、§7、§8.76、§10、§11）、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。待用户刷新后确认「指定模块」可选、单文件计划只覆盖所选文件、零符号文件仍走 R13 能力边界、单文件运行不阻断后续整仓库发现。C-G1 仍未验收。
+
+## 185. V0.5C · C-G1R16 语义生成内容统一简体中文（2026-11-29，Qoder CN）
+
+**用户证据**：`shadow_memory/api.py` 的 BYOK 知识卡已成功生成，但模块讲解与关键事实均为英文；用户要求「能否让模型按照中文输出」。
+
+**根因**：`web/src/lib/generation/planner.ts` 的 `systemPrompt()` 明确要求「所有 prose 使用仓库源码语言，除非请求另有说明」。maplemem 源码为英文，因此模型忠实地生成了英文学习内容；这不是解析或门禁失败。
+
+**修复**：只修改共用系统提示，要求所有 human-readable prose 使用简体中文，覆盖模块名、标语、概述、明细、学习路径标题、演示 narration/panel、挑战题干/选项/解析；同时明确文件路径、符号名、代码标识符、ID、枚举值和 JSON 键保持原样。所有语义批次共用该系统提示，因此一次修改覆盖知识卡、路径、机制演示和挑战。
+
+**缓存副作用**：`batchIdentity` 包含 prompt，系统提示变化会改变所有语义批次的 cacheKey，已有英文缓存不再命中；用户重新生成会重新请求供应商。当前已发布英文工件不会自动删除，只有重新生成并通过门禁后才替换为中文工件。
+
+**边界**：未改 schema、门禁条件、预算默认值、模型配置、依赖、Key 边界或 QCA 回退；未运行编译/测试/浏览器/真实 provider/QCA。
+
+**变更文件**：`web/src/lib/generation/planner.ts`、`TASKS.md`（新增 `#### V0.5C-G1R16`）、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。待用户重新生成真实文件，确认学习内容为中文、代码标识保持原样、门禁仍通过且旧英文缓存未被误用。C-G1 仍未验收。
