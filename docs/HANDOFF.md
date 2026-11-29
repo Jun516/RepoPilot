@@ -51,7 +51,7 @@
 
 ## 1. 此刻状态
 
-**V1.0-UI 三批已交付，待用户验收（2026-11-29，用户批准 CN 直接实现）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）= `19a3e27` + `788c320`（补提交漏加的 `web/src/store.ts` 提问种子通道）；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1 条）= `3546dda`；**UI-3（用户实测反馈三项修复：示例模式推荐提问本地接话、问答页去 QCA 入口、首页四仓真实统计）= 本轮提交，见 §6/§8/PROGRESS §204**。6 个 tab 文案与全部 verify 选择器/数量契约保持不变，零新增依赖，`packages/schema` 未动。**尚未有任何编译/测试/浏览器证据**——验收由用户跑 typecheck/build/`npm run verify`/浏览器，清单见 §8 的 UI-1/UI-2/UI-3 条目；UI-2 遗留的范围裁定与 UI-4 视觉对齐批次计划见 §10。
+**V1.0-UI 四批已交付，待用户验收（2026-11-29 用户批准 CN 直接实现；UI-4 基准 = 用户 2026-11-29 重新贴出的参考图）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）= `19a3e27` + `788c320`（补提交漏加的 `web/src/store.ts` 提问种子通道）；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1 条）= `3546dda`；UI-3（用户实测反馈三项修复：示例模式推荐提问本地接话、问答页去 QCA 入口、首页四仓真实统计）= `b1fb0fb`，见 §6/§8/PROGRESS §204；**UI-4a（首页视觉对齐参考图：Hero 层级 + 「或试试」chips + 仓库卡头像/语言/分层标签/体积 + 路径编号卡箭头 + 右栏图标标题）= 本轮提交，见 §6/§8/PROGRESS §205**。6 个 tab 文案与全部 verify 选择器/数量契约保持不变，零新增依赖，`packages/schema` 未动。**尚未有任何编译/测试/浏览器证据**——验收由用户跑 typecheck/build/`npm run verify`/浏览器，清单见 §8 的 UI-1/UI-2/UI-3/UI-4a 条目；UI-4b~e（地图/挑战/问答/演示四页）计划见 §10。
 
 F4–F7 已实现，C-M 待验收。
 
@@ -526,6 +526,17 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V1.0 UI-4a · 首页视觉对齐参考图 1（2026-11-30，CN 直接实现，PROGRESS §205）**：
+
+- `web/src/components/Icons.tsx`：`CompassIcon` 之后追加 6 个描边图标 `SparkIcon/LayersIcon/TrophyIcon/GraphIcon/BookIcon/SearchIcon`（沿用既有 `base(p)`：viewBox 24、`stroke: currentColor`、`strokeWidth 2`、不设 width/height，尺寸一律由容器 CSS 给）。既有图标一律未改，`PlayIcon/ShieldIcon/CompassIcon/ArrowRightIcon` 复用。
+- `web/src/components/HomeView.tsx`：  - 新增派生标签工具：`LANG_BY_EXT` + `extLang(path)`（预置卡：`pack.files` 是冻结契约的 `FileEntry{path,size,lineCount}`，无 `language` 字段，只能按真实后缀计数）、`REPO_LANG_LABEL`（导入仓库：`repository.files[].language` 本就是 `typescript|tsx|javascript|python|config`，直接计数）、共享 `topLabels(items, label)`（取前 2）与 `formatBytes(bytes)`。`PackStats` 加 `langs/bytes`，体积分别取 `FileEntry.size` 与 `RepositoryFile.bytes`。**没有编造任何语言/领域标签**：映射表未命中的后缀与 `config` 一律不进卡片。实测四仓语言：zustand=TypeScript（16 个 .ts / 53 KB）、httpie=Python（78 / 296 KB）、fastify=JavaScript（32 / 251 KB）、preact=JavaScript+TypeScript（30 js + 11 ts / 307 KB）。
+  - Hero：eyebrow 前加 `SparkIcon`；副文案改 `.home-hero-lede`；CTA 行下新增 `.home-hero-alt`「或试试」仓库 chips（复用 `.home-repo-chip`，点击 `enterRepo`）。
+  - 仓库卡：新增 `.home-repo-avatar`（slug 前 2 字母大写 + 品牌渐变）、`.home-repo-ident` 包 h3、`.home-repo-badges` 汇总语义徽标 + 语言 pill；commit 行改为两个 `<span>`（`commit xxxxxxx` 与 `源码 N KB/MB`）。统计仍 6 格、全部来自各仓 pack 真实字段。
+  - 推荐学习路径：标题加 `LayersIcon`，新增 `.btn.btn-primary.home-quickstart`「快速上手入口」（`enterRepo(repoId || 'zustand')`，即当前仓库的学习地图），口径与 AGENTS.md:24 / ROADMAP 的「快速上手入口」一致；原「30 秒评委」字样仍为零。
+  - 右栏标题加图标：学习进度 `TrophyIcon`、核心能力 `SparkIcon`、本机学习档案 `BookIcon`、精选学习项目 `GraphIcon`；三张能力卡 h3 加 `SearchIcon/ShieldIcon/PlayIcon`。
+- `web/src/styles.css`：末尾追加 UI-4a 段（Hero 层级、`.home-hero-alt`、标题图标尺寸、`.home-repo-avatar/-ident/-badges`、`.home-lang-pill`、`.home-stats` 上下虚线分隔、`.home-enter` 满宽、`.home-path-head` flex + `.home-path-title` + `.home-quickstart`、≥1100px 路径卡箭头 `::after`）。多栏/箭头伪元素仍只在 `@media (min-width: 1100px)` 内，390×844 行为不变。
+- 契约核对：`.tab` 数量与文案未动；首页仅 `ask-check` J6 断言 `.home-view` 存在、`v05c-r.console.js` 用 `.home-import`（保留且仍是第二顺位按钮）；图标都塞在 h2/h3 的**子元素**位置且 SVG 无文本节点，`textContent.trim()` 不变——`repo-switch`/`qca-check` 断言的 `.hud-title h2` 与 `learningpath-check` 断言的 `.tour-panel h2` 属地图页，本轮未加图标。未动 `packages/schema`、`SCHEMA_VERSION`、依赖、`scripts/verify/` 与平台状态；`package-lock.json` 抖动与两个未跟踪文件未提交。
+
 **V1.0 UI-3 · 示例模式推荐提问接话、问答页去 QCA 入口、首页四仓真实统计（2026-11-29，用户实测反馈后 CN 直接实现，PROGRESS §204）**：
 
 - `web/src/lib/ask/exampleMatch.ts`（新）：把推荐提问文案与当前仓库 curated 示例逐轮做信号比对（文件路径 6/5 > 标识符 4 > 中文二元组 1，`MIN_SCORE=7`），命中返回那一轮的 `{answer, citations}`，未命中返回 `null`。不猜语义、不用同义词表。
@@ -779,6 +790,12 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+- **UI-4 首页的语言标签一律从工件真实字段推导，不写死**：预置卡按 `pack.files[].path` 后缀计数取前 2（`LANG_BY_EXT` 只列实际出现的 ts/js/py 家族），导入仓库卡按 `repository.files[].language` 计数（`REPO_LANG_LABEL` 故意**不收 `config`**，配置文件不算语言）。两者共用 `topLabels(items, labelFn)`。曾考虑的「分层 pill」被删：实测四个 pack 的 `modules[].layer` 都恰好覆盖 core/binding/middleware/utility 四层，画出来是四张卡一模一样的填充物，不提供信息。源码体积 `formatBytes` 只做显示格式化，数值来自 `FileEntry.size` / `RepositoryFile.bytes`。
+- **两张卡的统计口径必须各自内部一致**：当前仓库卡的 `files/bytes/langs` 全部来自 `repository.files`（整仓真实文件），预置卡全部来自该仓 `pack.files`（工件收录集）。不混用——同一个 `dl` 里出现「文件（整仓）+ 源码体积（pack 子集）」会误导，这正是 UI-3 记进 §9 的联合来源坑。`RepositoryFile` 的字节字段名是 **`bytes`** 而不是 `size`，写错会静默得 `NaN KB`。
+- **标题图标一律作 h2/h3 的子元素、且不放进被断言的 h2**：SVG 无文本节点，`textContent.trim()` 不变；但 `repo-switch`/`qca-check` 逐字比较 `.hud-title h2`（`{repo.name} 学习地图`）、`learningpath`/`three-repo` 比较 `.tour-panel .panel-title`，所以地图页那两个元素本轮起不加入口图标。
+- **新增的「快速上手入口」按钮走 `enterRepo(repoId || 'zustand')`**：与 AGENTS.md:24 / ROADMAP 改后的口径同名，行为是进当前仓库学习地图（路径第 1 步已在做同样的事）；不复用「30 秒评委」措辞，也不新增顶级导航。
+- **UI-4 视觉段继续追加在文件末尾、多栏规则守在 `@media (min-width: 1100px)`**：CSS 追加策略与 UI-1/UI-2/UI-3 一致——后面的同特异性规则覆盖前面的，但 `max-width:640/960` 既有响应式块不会被新的固定宽度干扰；390×844 的 `.home-*` 行为因此完全不变（`mobile-overflow-check` 在 `gotoApp` 后第一次采样就是首页，任何新固定宽度都会当场 FAIL）。
+
 - **示例模式点推荐提问不再切到 BYOK（2026-11-29 用户实测指令）**：先在 curated 示例里匹配真实答案并接成连续对话；未命中就如实说没有对应示例答案，把「切到 BYOK」留成用户自己按的按钮。理由：示例模式的契约是「无 Key、非实时模型」，自动跳去要 Key 等于把两条路径混在一起。
 - **`exampleMatch` 的命中门槛用权重而不是相似度**：路径信号 6/5、标识符 4、中文二元组 1，`MIN_SCORE=7` 要求至少一个路径/标识符级命中再加重叠。同义词表与向量相似度都会让「看起来像」的问题拿到不相干答案，那是伪造。
 - **QCA 只删 UI，不删 F4 传输**：`conversation` 组件同时服务 mock 契约（`ask-check` 依赖 12 帧固定脚本与 `.ask-mock-badge`），把 `!ASK_MOCK` 分支整段拆掉会碰到冻结的 mock 行为。故只摘掉入口，段头注明当前不可达；真要彻底退役 QCA 需用户单独批准一次清理。
@@ -949,6 +966,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0 UI-4a（2026-11-30，PROGRESS §205）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。本轮的核对全部是静态阅读：① 用 Explore 盘出 `scripts/verify` 全部 13 脚本的 DOM 契约表，逐条确认与首页相关的只有 `ask-check:407` 断言 `.home-view` 存在与（不在 run-all 的）`v05c-r.console.js:65` 用 `.home-import`——两者都保留，`.home-*` 内层类无任何脚本断言；② 确认 `repo-switch`/`qca-check` 逐字比较 `.hud-title h2`、`learningpath`/`three-repo` 比较 `.tour-panel .panel-title`，故本轮起地图页这两个元素不加入口图标；③ 确认 `mobile-overflow-check` 第一次采样即首页 390×844（`scrollW <= innerW+1` 且零「未裁剪越界元素」），新 CSS 未引入固定宽度、无 `nowrap`，多栏与箭头伪元素守在 `@media (min-width: 1100px)`。验收待用户：① `npm run typecheck --workspace=@repopilot/web`（风险点：`PackStats` 新增 `langs/bytes` 两字段的初始化、`topLabels` 泛型推断、`currentStats` 与 `PackStats` 两种来源在 `stats` 处的联合、`{stats && <span>}` 的可空子节点）；② `npm run build` 与 `npm run verify` 重点 `mobile-overflow-check`（首页自由模式 + 导览三刻采样）、`ask-check`（J6 `.tab`===6 与首页可进入）、`qca-check`/`repo-switch`（顶栏徽标与 HUD 标题不受 Icons 追加影响）；③ 1440×900 与 390×844 肉眼核对：四张卡的 `源码 N KB/MB` 是否与静态实测（53/296/251/307 KB）一致、语言 pill 是否分别出 TypeScript / Python / JavaScript / JavaScript+TypeScript、「快速上手入口」是否落在同一行右侧、路径卡箭头分隔是否只在宽屏出现；④ `presetStats` 四次 `fetch` 失败时（离线构建）卡片仍显示「—」与「工件统计读取中」，不得变成 0。`repository.files` 的字节字段是 **`bytes`** 不是 `size`，写错会静默显示 `NaN KB`。
 
 **V1.0 UI-3（2026-11-29，PROGRESS §204）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。本轮静态核对只有两项：① `grep -rn "qca" scripts/verify/*.mjs` 命中仅 `generator.semantic === 'qca'`（demo 来源标注）与 `qca-check.mjs` 的 `.fixture-badge`「QCA 生成」+ `.progress-ring-label` `0/N`，**无任何脚本断言问答页存在 QCA 模式按钮**，故删入口不破坏 verify；② `AskView.tsx` 里 `.ask-mock-badge` 的「mock · 非真实模型」由 `ask-check` 断言，本轮把 badge 三元收成无条件渲染后该文案仍在（原 `qca` 分支本来不产出此文案）。`exampleMatch` 的权重与 `MIN_SCORE=7` 属静态推演，**未实测命中率**。验收待用户：① `npm run typecheck --workspace=@repopilot/web`（风险点：`AskViewMode` 收窄后所有 `askQuestion(..., { mode })` 调用方、`presetStats` 的 `Object.fromEntries` 类型、`realLoadSessions` 变为未引用）；② `npm run verify` 重点 `ask-check`（`.ask-mode-btn` 现只 2 个、`data-mode="byok"].active`、`.tab`===6 与 J6–J10）、`qca-check`（工件来源标签与 `0/N` 不受影响）、`switch-matrix`（`.filter-pill` 数）、`mobile-overflow-check`（首页四卡新增 blurb/统计行后 390×844 零横向溢出）；③ 浏览器行为：示例模式点「推荐提问」须出现「你」气泡 + 「助手」气泡（命中示例给答案与引用、未命中给诚实说明 + 手点「填到 BYOK 输入框」），证据轨道出现 `E01…` 且可跳源码；切换示例会话后追问清零；首页四张预置卡不切仓库即显示各自真实计数；问答页只剩「示例 / BYOK Agent」两个模式按钮。
 
@@ -2102,6 +2121,12 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+- **`demo-mechanism-check.mjs` 里藏着对源码文本的静态断言（UI-4e 最硬的锁）**：`web/src/components/DemoView.tsx` 必须**恰好 1 处** `useMemo(() => buildScene(pack), [pack])`（AST 级，依赖数组恰为 `[pack]`）；`engine.tsx`/`camera.ts`/`DemoView.css`/`isoLayout.ts` 逐字要求与禁词清单见 §11 契约盘点（含禁止 `600`、`neighbors.length`、`fittedZoom`、`node.scale`、`auto-fit`、`flex: 1 0 280px`、`isoLayout` 里的 `scale`，必须保留 `height: 270px`、`repeat(auto-fill, 384px)`、`width: min(360px, 100%)`、`flex: 1 0 420px; min-height: 420px`、`var(--demo-canvas-fit-height, 280px)`）。UI-4e 只做排版收敛，这些字符串一律不能重写；本轮未动演示侧。
+- **`ask-check.mjs:397-400` 扫 `web/src` 全部字面 `http(s)://` 主机名**：白名单只有 `127.0.0.1` / `localhost`，唯一豁免是 `AgentSettings.tsx` 里完整等于 `https://your-provider/v1` 的占位符。参考图里若要复刻任何外链、Logo 或图片地址，一律 FAIL——UI-4b~e 只能用内联 SVG 与 CSS。
+- **`engine-check` 的 `.demo-empty` 期望与源码逐字冲突**：脚本要求文本含「没有可演示的学习路径」，`DemoView.tsx:89` 实为「当前工件没有可演示的结构。」，全库 grep 无前者。说明该空态分支在当前四仓工件下从未被触发（否则 verify 早 FAIL）。属既有断言缺陷，记下来待用户裁定要不要把空态文案与脚本对齐，UI-4e 不顺手改。
+- **两张卡的字节字段名不同源**：`FileEntry`（冻结 schema）是 `{path,size,lineCount}` 且**无 `language`**；`RepositoryFile` 是 `{path,language,bytes,lineCount,...}`。任何从 UI 反推「统一取 `f.size`」的写法在导入仓库上会静默得 `NaN`，UI-4a 因此把两条路径分开写。
+- **顶栏 tab 名与地图页两处文本受逐字断言锁定**：`ask-check:405` 要 `.tab` 恰 6 个，`lib.mjs:97` 按 `textContent.includes(name)` 找 首页/学习地图/动态演示/源码浏览/学习挑战/问答；参考图的「项目探索」「AI 教练」等命名**不能照抄**。同理 `repo-switch`/`qca-check` 逐字比 `.hud-title h2`（`{repo.name} 学习地图`），`learningpath`/`three-repo` 比 `.tour-panel .panel-title` —— UI-4b 想在这两个元素里加图标或改措辞都会 FAIL。
+
 - **UI-3 删掉 QCA 入口后，`AskView.tsx` 的 F4 真实传输段变成不可达**：`realLoadSessions`、`!ASK_MOCK` 分支与相关状态仍在文件里（约 150 行），只是没有任何 UI 路径能触发。按红线 6/「不删历史技术资产」保留，段头已注明；若用户确认彻底退役 QCA 问答，需单独一轮清理，别顺手删——`ask-check` 的 mock 契约与这段共用 `conversation` 组件。
 - **`exampleMatch` 对「为什么 X 排在 Y 之后」这类比较式问题容易只命中 1 个标识符而落到诚实回退**：`MIN_SCORE=7` 要求路径级或两个标识符级信号。这是有意取舍（宁可明说没有，不给不相干答案），但真实命中率要用户点击后才能判断，若过严再调权重。
 - **首页 `presetStats` 只在挂载时读一次四份 `pack.json`**：预置工件是静态产物所以够用；若将来 `pack.json` 改成构建期注入或加语义层，四张卡不会自动刷新，得挂到 `load()` 之后。
@@ -2198,7 +2223,13 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 ## 10. 下一步
 
 - **UI-3 已交付，等用户验收（2026-11-29，PROGRESS §204）**：三项实测反馈修复全部入库（示例模式推荐提问本地接话 / 问答页去 QCA 入口 / 首页四仓真实统计）。验收清单见 §8 的 UI-3 条目：typecheck → web 构建 → `npm run verify`（重点 `ask-check`/`qca-check`/`switch-matrix`/`mobile-overflow-check`）→ 示例模式点推荐提问看气泡接话与证据轨道 → 首页四卡不切仓库即有计数。失败请保留首条失败标签、控制台报错与截图，定点返修。
-- **UI-4 视觉对齐批次（下一步，基准 = 用户 2026-11-29 重新贴出的 5 张参考图）**：按页做「每页顶部 hero 带 + 高密度卡片 + 底部步骤轨 + 证据列表 `E01` 卡 + 回答模式卡」的排版收敛，逐页提交（首页 → 学习地图 → 学习挑战 → 问答 → 动态演示）。**红线不变**：复刻排版与画风，不复刻参考图里的「开发者小林」人设、`3,200+/10,000+/95%` 假指标、第 7 个「修改影响预测」tab 与「给评委的精简演示路径」文案；问答页参考图里的 QCA 卡已被用户新指令（去 QCA 入口）覆盖，不回填。所有 verify 选择器与文字/数量隐契约（6 个 tab、`.mode-btn` 两标签、`.panel-foot .btn-primary`「查看源码」、`.step-item`/`.demo-step`/`.challenge-card` 计数、`.tour-panel.bottom<=845`、390×844 零横向溢出、`.ask-mock-badge` mock 文案）在改版前逐条对照 `scripts/verify/`，改完仍由用户跑。
+- **UI-4a 首页已交付，待验收（2026-11-30，PROGRESS §205）**：范围与验收清单见 §6/§8。下一步继续 UI-4b 学习地图。
+- **UI-4b~e 剩余批次（基准 = 用户 2026-11-29 重新贴出的参考图，已定位在 `C:\Users\28894\Downloads\ChatGPT 图像 2026年11月27日 13_20_27-*.png` 六张 1672×941）**：按页做「每页顶部 hero 带 + 高密度卡片 + 底部步骤轨 + 证据列表 `E01` 卡 + 回答模式卡」的排版收敛，逐页提交（学习地图 → 学习挑战 → 问答 → 动态演示）。**改版前逐条对照的契约清单已盘完**（见 §9 与本轮 Explore 盘点）：
+  - **地图页**：`.react-flow__node-band` 数量与 `top` 严格递增（utility→binding→middleware→core）、`.module-panel:not(.tour-panel)` 恰 1、`.map-actions .icon-btn:nth-child(2)` 必须是「重播」、`.step-item:nth-child(5)` 必须是第 5 步（父元素内不得插兄弟节点）、`.tour-nav .btn-green`/`.tour-actions .btn-primary`/`.btn-honey` 三类各一、390×844 要 `.step-timeline.bottom <= .tour-panel.top+2` 且 `.tour-panel.bottom <= 845`；`.mode-btn` 两态文案「学习路径」/「自由探索」互斥；`.hud-title h2` 与 `.tour-panel .panel-title` 文本逐字锁定，不加图标。
+  - **挑战页**：`.filter-pill[0]` 文案「全部」、`.challenge-card` 数 = pack 题数且 ≥8、`.open-challenge-card` 默认 0、`.progress-ring-label` 恰 `0/N`、`.challenge-type.mono` 文本 = 题 ID 大写、`.option-key` judge 为 `✓`/`✗`、open 卡内禁止 `.verdict` 与「回答正确/错误」；`switch-matrix` 的 EXPECT 表按 pill 顺序算应然题数，pill 顺序不能变。
+  - **问答页**：`.ask-mode-btn` 只剩 示例 / BYOK Agent（`data-mode` example/byok）、`.ask-mock-badge` 含「mock」+「非真实模型」且 390 下 `right <= innerWidth+1`、`.ask-msg-text` 内**不得**出现 chip（chip 是 `.ask-citations` 兄弟节点）、J2 恰 1 user + 1 assistant、12 帧文本逐字、J10 降级文案「引用路径不存在: src/middleware/persist.ts」、外链白名单见 §9。
+  - **演示页**：见 §9 第一条的源码文本锁；另有 `.demo-control-btn` 恰 4、移动端 `.demo-canvas-wrap.height` = 270±1、`viewBox` 1200×620、metrics 8 行标签逐字有序、`.demo-view` 文本禁 `(调用次数|耗时|命中率|队列深度|并发数)[:：]?\d`。
+  **红线不变**：复刻排版与画风，不复刻参考图里的「开发者小林」人设、`3,200+/10,000+/95%` 假指标、第 7 个「修改影响预测」tab 与「给评委的精简演示路径」文案；问答页参考图里的 QCA 卡已被用户新指令（去 QCA 入口）覆盖，不回填。改完仍由用户跑。
 - **UI-1/UI-2 交付仍待验收（2026-11-29，PROGRESS §202/§203）**：两批代码 + `store.ts` 补提交全部入库，实现范围见 §6；验收清单见 §8 的 UI-2/§203 条目（typecheck → web 构建 → `npm run verify` 全量 → 1440×900 与 390×844 肉眼走查 → 真实 BYOK 点推荐提问验证据轨道）。**任一处失败请保留首条失败标签、控制台报错与截图**，按具体现象定点返修，不整批回退。
 - UI-2 遗留的范围裁定（**未经用户批准不动**）：① 纯 `pack` 无 `repository` 时推荐提问缺 hub/环/孤岛三条，是否改用 `pack.depEdges` 现算文件级入度；② 右栏「可折叠模型设置」本轮未做（BYOK 设置入口仍在 `.ask-sessions` 的 `.ask-new-btn`），要否把面板移进右轨；③ 首页右栏 336px 与 1100–1280px 区间的密度取舍。
 - 用户验收 UI-1/UI-2 后再谈 V0.3B 公开发布（平台写操作逐项单独确认）。
@@ -2267,6 +2298,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **V1.0 UI-4a 首页视觉对齐已交付、待用户验收（2026-11-30，PROGRESS §205）**：UI-4 是「按参考图收敛画风与排版、逐页提交」的批次序列，UI-4a=首页（Hero 层级 + 「或试试」chips + 仓库卡头像/语言 pill/源码体积 + 路径编号卡箭头 + 右栏图标标题 + 「快速上手入口」按钮）。**新确立的口径与坑**：① 卡片标签必须从工件推导——预置卡按 `pack.files[].path` 后缀（`FileEntry` 无 `language`），导入仓库按 `repository.files[].language` 枚举（`config` 不算语言），四仓 `modules[].layer` 恰好都是完整四层，所以「分层 pill」属填充物已删；② `FileEntry.size` vs `RepositoryFile.bytes` 字段名不同，两张卡的统计口径不得混用；③ `scripts/verify` 对首页只有 `.home-view` 存在性断言（`ask-check:407`），`.home-*` 内层类可自由改版；④ 但对演示侧有**源码文本级静态断言**（`useMemo(() => buildScene(pack), [pack])` 唯一 + `camera.ts`/`engine.tsx`/`DemoView.css`/`isoLayout.ts` 的逐字串与禁词），UI-4e 只能动排版不能重写这些；⑤ `ask-check` 扫 `web/src` 全部 `http(s)://` 字面量，白名单只有 `127.0.0.1`/`localhost` 与 `AgentSettings.tsx` 的 `https://your-provider/v1`，改版不得引入任何外链；⑥ tab 名与 `.hud-title h2`/`.tour-panel .panel-title` 文本逐字锁定，参考图的「项目探索」「AI 教练」等命名不得照抄。
 
 - **V1.0 UI-3 已交付、待用户验收（2026-11-29，PROGRESS §204）**：三件事——① 示例模式的「推荐提问」必须在示例会话内本地接话（新增 `web/src/lib/ask/exampleMatch.ts`：路径 6/文件名 5/标识符 4/中文二元组 1，`MIN_SCORE=7`；命中即复用该 turn 的答案与引用并标「来自预置示例《…》第 N 轮 · curated-example」，未命中只如实说明 + 用户手点「填到 BYOK 输入框」），**永不自动切 BYOK、永不自动发请求**；② 问答页 UI 只剩「示例 / BYOK Agent」，`AskMode`/`AskViewMode` 同步收窄掉 `'qca'`，F4 真实传输代码保留为不可达资产；③ 首页四张预置卡各自并行 `fetch('/data/<id>/pack.json')` 显示真实统计，越界推断（访问量/耗时/命中率）禁写。**口径**：「QCA 路径保留但默认关闭」现细化为「QCA 仅作为 `functions/` 侧保留资产，问答页无入口」，工件来源标注与红线 6 不变。
 - **V1.0 UI-1/UI-2 已交付、待用户验收（2026-11-29）**：两批代码 + `store.ts` 补提交全部入库，状态口径是「实现已交付，待用户验收」，不得写成「通过」。UI 侧新增的类名族是 `AskRail.tsx`（`.ask-pane-tabs/.ask-reco-*/.ask-quick*/.ask-rail*/.ask-evidence-*`）、ChallengesView（`.challenges-workbench/.ch-side-*/.ch-pending-*`）、SourceView（`.source-ask-btn`）。

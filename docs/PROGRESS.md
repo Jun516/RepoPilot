@@ -2833,3 +2833,19 @@ DemoView 将选定的场景与来源一起交给 DemoEngine 和 DemoPanel。预�
 `styles.css` 末尾追加 UI-3 段（追问轮次的 assistant 左边框、`.ask-reco-source`、`.ask-reco-actions/-note`、`.ask-reco-byok-btn`、`.home-repo-blurb`），只用既有 `--ink-2/--ink-3/--violet/--line/--surface` Token 与 `--radius-sm`，不改任何既有选择器、不新增依赖。
 
 执行方未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；唯一执行的核对是 `grep` 范围检查（`scripts/verify` 无 QCA 模式按钮断言；`.ask-mock-badge` 的 mock 文案仍由 AskView 分支提供）与静态阅读；验收待用户（typecheck → web 构建 → `npm run verify` 重点 `ask-check`/`qca-check`/`switch-matrix`/`mobile-overflow-check` → 示例模式点推荐提问看接话气泡与证据轨道 → 首页四卡不切仓库即有计数）。C-M、UI-1、UI-2 仍待验收；UI-4 视觉对齐按用户重贴的 5 张参考图另批进行。
+
+## 205. V1.0 UI-4a · 首页视觉对齐参考图（2026-11-30，CN 直接实现，验收待用户）
+
+UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批次序列（首页 → 学习地图 → 学习挑战 → 问答 → 动态演示，每页一个 commit）。本轮 UI-4a 只做首页。
+
+`web/src/components/Icons.tsx` 在 `CompassIcon` 之后追加 6 个描边图标 `SparkIcon/LayersIcon/TrophyIcon/GraphIcon/BookIcon/SearchIcon`，一律复用既有 `base(p)`（viewBox 0 0 24 24、`stroke: currentColor`、`strokeWidth 2`、不设 width/height），尺寸全部由容器 CSS 给；既有图标零改动。
+
+`web/src/components/HomeView.tsx`：`PackStats` 加 `langs: string[]` 与 `bytes: number`。语言标签两条来源分开写死，避免编造——预置卡 `topLabels(files, (f) => extLang(f.path))` 按 `pack.files[].path` 后缀计数（`LANG_BY_EXT` 只列 ts/mts/cts/tsx/js/mjs/cjs/jsx/py），因为冻结契约的 `FileEntry` 只有 `{path,size,lineCount}`、没有 `language`；导入仓库卡 `topLabels(repository.files, (f) => REPO_LANG_LABEL[f.language])` 直接用 `RepositoryFile.language` 枚举，映射表刻意不收 `config`（配置文件不算语言）。体积分别取 `FileEntry.size` 与 `RepositoryFile.bytes`，`formatBytes` 只做显示格式化。静态实测四仓：zustand 16 个 .ts / 53 KB / TypeScript，httpie 78 / 296 KB / Python，fastify 32 / 251 KB / JavaScript，preact 30 js + 11 ts / 307 KB / JavaScript+TypeScript。曾按 `modules[].layer` 做「分层 pill」，实测四仓 `layer` 恰好都覆盖 core/binding/middleware/utility 四层，四张卡一模一样属填充物，已删。
+
+首页排版：Hero 的 eyebrow 加 `SparkIcon`、副文案改 `.home-hero-lede`、CTA 下新增 `.home-hero-alt`「或试试」仓库 chips；仓库卡加 `.home-repo-avatar`（slug 前两字母大写 + `--grad-brand-strong` 渐变徽标）、`.home-repo-ident` 包标题、`.home-repo-badges` 汇总语义徽标与语言 pill，commit 行拆成两个 span（`commit xxxxxxx` 与 `源码 N KB/MB`）；推荐学习路径标题加 `LayersIcon` 并新增 `.btn.btn-primary.home-quickstart`「快速上手入口」（`enterRepo(repoId || 'zustand')`，与 AGENTS.md:24 / ROADMAP 改后口径同名，「30 秒评委」字样仍为零）；右栏标题加图标（学习进度 `TrophyIcon`、核心能力 `SparkIcon`、本机学习档案 `BookIcon`、精选学习项目 `GraphIcon`），三张能力卡 h3 加 `SearchIcon/ShieldIcon/PlayIcon`。
+
+`styles.css` 末尾追加 UI-4a 段：标题图标尺寸（图标是 h2/h3 的子元素且 SVG 无文本节点，`textContent.trim()` 不变）、`.home-repo-avatar/-ident/-badges`、`.home-lang-pill`、`.home-stats` 上下虚线分隔、`.home-enter` 满宽、`.home-path-head` flex + `.home-path-title` + `.home-quickstart`（`margin-left:auto`）。多栏与路径卡箭头 `::after` 全部守在 `@media (min-width: 1100px)` 内，390×844 行为与 UI-1~UI-3 一致。
+
+契约盘点（只读，逐行核对 `scripts/verify`）：首页侧只有 `ask-check:407` 断言 `.home-view` 存在、不在 run-all 的 `v05c-r.console.js:65` 使用 `.home-import`（保留），`.home-*` 内层类零断言。同时记下后续批次的硬锁：`demo-mechanism-check` 有源码文本级静态断言（`DemoView.tsx` 唯一 `useMemo(() => buildScene(pack), [pack])`、`camera.ts`/`engine.tsx`/`DemoView.css`/`isoLayout.ts` 的逐字串与禁词），`ask-check:397` 扫 `web/src` 全部 `http(s)://` 字面量（白名单仅 `127.0.0.1`/`localhost` + `AgentSettings.tsx` 占位符），`.tab` 必须 6 个且文案锁定，`.hud-title h2` 与 `.tour-panel .panel-title` 逐字比较——地图与演示两页改版只能动排版。另记一处既有断言缺陷：`engine-check` 期望 `.demo-empty` 文本「没有可演示的学习路径」，`DemoView.tsx:89` 实为「当前工件没有可演示的结构。」，该空态分支在当前工件下从未触发。
+
+执行方未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；本轮执行的核对只有只读 `grep`、逐行读 `scripts/verify` 与一次静态读四份 `pack.json` 统计扩展名/字节数；验收待用户（typecheck → web 构建 → `npm run verify` 重点 `mobile-overflow-check`/`ask-check`/`qca-check`/`repo-switch` → 1440×900 与 390×844 首页走查）。C-M、UI-1、UI-2、UI-3 仍待验收；下一步 UI-4b 学习地图。
