@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { getModuleProgress, getPendingMistakeIds, recommendNextModule, summarizeMastery } from '@repopilot/mastery'
 import { useApp } from '../store'
 import { ARCHIVE_VERSION } from '../lib/learning/profileStore'
+import { parseGithubLink } from '../lib/import/github'
 import {
   ArrowRightIcon,
   BookIcon,
@@ -14,7 +15,7 @@ import {
   SparkIcon,
   TrophyIcon,
 } from './Icons'
-import { ImportDialog } from './ImportDialog'
+import { ImportDialog, type ImportDialogInitialValues } from './ImportDialog'
 import { RepoHealthCard } from './RepoHealthCard'
 import { MasteryRing } from './MasteryRing'
 import { MyRepositories } from './MyRepositories'
@@ -62,21 +63,8 @@ const REPO_BLURB: Record<string, string> = {
   preact: '体积小、性能优的 React 替代方案',
 }
 
-interface PackStats {
-  modules: number
-  challenges: number
-  steps: number
-  files: number
-  symbols: number
-  edges: number
-  commit: string
-  langs: string[]
-  bytes: number
-}
-
-// 预置卡的 pack.files 是冻结契约里的 FileEntry{path,size,lineCount}，没有 language 字段，语言标签只能按真实后缀计数；
-// 导入仓库的 repository.files 自带 language 字段（typescript/tsx/javascript/python/config），直接用它。
-// 两个映射表只列实际会出现的取值，未命中的后缀/字段一律不进卡片，避免编造标签。
+// 预置卡从 FileEntry.path 的后缀派生语言，从 FileEntry.size 统计字节。
+// 导入仓库独立展示，RepositoryFile 的 language / bytes 不进入这组统计。
 const LANG_BY_EXT: Record<string, string> = {
   ts: 'TypeScript',
   mts: 'TypeScript',
@@ -87,13 +75,6 @@ const LANG_BY_EXT: Record<string, string> = {
   cjs: 'JavaScript',
   jsx: 'JavaScript React',
   py: 'Python',
-}
-
-const REPO_LANG_LABEL: Record<string, string> = {
-  typescript: 'TypeScript',
-  tsx: 'TypeScript React',
-  javascript: 'JavaScript',
-  python: 'Python',
 }
 
 function topLabels<T>(items: T[], label: (item: T) => string | undefined): string[] {
@@ -108,6 +89,33 @@ function topLabels<T>(items: T[], label: (item: T) => string | undefined): strin
 function extLang(path: string): string | undefined {
   const dot = path.lastIndexOf('.')
   return dot < 0 ? undefined : LANG_BY_EXT[path.slice(dot + 1).toLowerCase()]
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function packStats(value: unknown) {
+  if (!isRecord(value)) return null
+  const count = (items: unknown) => Array.isArray(items) ? items.length : null
+  const files: unknown[] | null = Array.isArray(value.files) ? value.files : null
+  const langs = files?.every((f): f is { path: string } => isRecord(f) && typeof f.path === 'string' && f.path.length > 0)
+    ? topLabels(files, f => extLang(f.path)) : null
+  const bytes = files?.reduce<number | null>((sum, f) => {
+    if (sum === null || !isRecord(f) || typeof f.size !== 'number' || !Number.isSafeInteger(f.size) || f.size < 0) return null
+    return sum + f.size
+  }, 0) ?? null
+  return {
+    modules: count(value.modules),
+    challenges: count(value.challenges),
+    steps: isRecord(value.learningPath) ? count(value.learningPath.steps) : null,
+    files: count(files),
+    symbols: count(value.symbols),
+    edges: isRecord(value.graph) ? count(value.graph.edges) : null,
+    commit: isRecord(value.repo) && typeof value.repo.commit === 'string' && value.repo.commit.trim() ? value.repo.commit : null,
+    langs,
+    bytes,
+  }
 }
 
 function formatBytes(bytes: number): string {
@@ -130,14 +138,33 @@ export function HomeView() {
   const clearLearningProfile = useApp((s) => s.clearLearningProfile)
   const selectModule = useApp((s) => s.selectModule)
   const [confirmClear, setConfirmClear] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
+  const [importInitial, setImportInitial] = useState<ImportDialogInitialValues | null>(null)
+  const [exploreInput, setExploreInput] = useState('')
+  const [exploreError, setExploreError] = useState('')
   const [repositoryRefresh, setRepositoryRefresh] = useState(0)
   const closeImport = useCallback(() => {
-    setImportOpen(false)
+    setImportInitial(null)
     setRepositoryRefresh((value) => value + 1)
   }, [])
   const openGeneratedImport = async (reuseKey: string) => {
     if (await openImport(reuseKey)) setView('generate')
+  }
+
+  const exploreRepository = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const value = exploreInput.trim()
+    if (!value) return
+    if (/^https?:\/\//i.test(value)) {
+      try {
+        parseGithubLink(value)
+      } catch {
+        setExploreError('请输入有效的 HTTPS GitHub 仓库链接，例如 github.com/pmndrs/zustand。')
+        return
+      }
+      setImportInitial({ initialTab: 'link', initialLink: value })
+    } else {
+      setImportInitial({ initialTab: 'search', initialQuery: value })
+    }
   }
 
   const enterRepo = (id: string) => {
@@ -145,54 +172,29 @@ export function HomeView() {
     setView('map')
   }
 
-  const currentStats = repository
-    ? {
-        modules: pack?.modules.length ?? repository.modules?.length ?? null,
-        challenges: pack?.challenges.length ?? repository.challenges?.length ?? null,
-        steps: pack?.learningPath?.steps.length ?? repository.learningPath?.steps.length ?? null,
-        files: repository.files.length,
-        symbols: repository.symbols.length,
-        edges: repository.modules?.length ? repository.semanticGraph?.length ?? 0 : repository.graph.edges.length,
-        commit: repository.repo.version,
-        langs: topLabels(repository.files, (f) => REPO_LANG_LABEL[f.language]),
-        bytes: repository.files.reduce((n, f) => n + f.bytes, 0),
-      }
-    : null
+  const currentStats = useMemo(() => packStats(pack), [pack])
   const semanticModules = pack?.modules ?? repository?.modules ?? []
   const hasSemantic = semanticModules.length > 0
   const pathSteps = pack ? PATH_STEPS : hasSemantic ? IMPORTED_SEMANTIC_PATH_STEPS : STRUCTURAL_PATH_STEPS
 
   // 预置仓库的 pack 是静态工件，直接并行读四份，让四张卡都显示真实计数而不是等用户切换仓库。
-  const [presetStats, setPresetStats] = useState<Record<string, PackStats>>({})
+  const [presetStats, setPresetStats] = useState<Record<string, ReturnType<typeof packStats>>>({})
   useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const rows = await Promise.all(repos.map(async (r) => {
-        try {
-          const res = await fetch(`/data/${r.id}/pack.json`)
-          if (!res.ok) return null
-          const p = await res.json()
-          const files = (p.files ?? []) as Array<{ path: string; size: number }>
-          const stats: PackStats = {
-            modules: p.modules?.length ?? 0,
-            challenges: p.challenges?.length ?? 0,
-            steps: p.learningPath?.steps?.length ?? 0,
-            files: p.files?.length ?? 0,
-            symbols: p.symbols?.length ?? 0,
-            edges: p.graph?.edges?.length ?? 0,
-            commit: p.repo?.commit ?? '',
-            langs: topLabels(files, (f) => extLang(f.path)),
-            bytes: files.reduce((n, f) => n + f.size, 0),
-          }
-          return [r.id, stats] as const
-        } catch {
-          return null
-        }
-      }))
-      if (!cancelled) setPresetStats(Object.fromEntries(rows.filter((row): row is readonly [string, PackStats] => row !== null)))
-    })()
-    return () => { cancelled = true }
-  }, [repos])
+    const controller = new AbortController()
+    setPresetStats({})
+    const readStats = async (id: string) => {
+      let stats: ReturnType<typeof packStats> = null
+      try {
+        const response = await fetch(`/data/${id}/pack.json`, { signal: controller.signal })
+        if (response.ok) stats = packStats(await response.json())
+      } catch { /* 读取失败与合法的空集合分开显示。 */ }
+      if (!controller.signal.aborted) setPresetStats(previous => ({ ...previous, [id]: stats }))
+    }
+    for (const repo of repos) {
+      if (!pack || repo.id !== repoId) void readStats(repo.id)
+    }
+    return () => controller.abort()
+  }, [pack, repoId, repos])
 
   const pathModuleIds = useMemo(() => {
     const ids = pack?.learningPath?.steps.map((s) => s.moduleId)
@@ -274,20 +276,28 @@ export function HomeView() {
   return (
     <div className="home-view">
       <div className="home-inner">
+        <div className="home-workbench">
+        <div className="home-left">
         <header className="home-hero">
           <div className="home-hero-text">
-            <span className="home-hero-eyebrow"><SparkIcon /> AI 驱动的开源项目学习助手</span>
-            <h1>从「看不懂」到「敢修改」<span>Repo<em>Pilot</em></span></h1>
-            <p className="home-hero-lede">理解 → 验证 → 动手。基于真实源码证据的学习闭环：分层地图、示例问答、引用溯源与挑战答题。</p>
-            <div className="home-hero-actions">
-              <button className="btn btn-primary home-start" type="button" onClick={() => enterRepo('zustand')}>
-                <CompassIcon /> 从 zustand 开始体验
-              </button>
-              <button className="btn home-import" type="button" onClick={() => setImportOpen(true)}>导入其他仓库</button>
+            <div className="home-hero-brandline">
+              <strong className="home-hero-brand">Repo<em>Pilot</em></strong>
+              <span className="home-hero-eyebrow"><SparkIcon /> 开源项目学习教练</span>
             </div>
-            {repos.length > 0 && (
-              <div className="home-hero-alt">
-                <span className="home-hero-alt-label">或试试</span>
+            <h1>从「看不懂」到「敢修改」</h1>
+            <p className="home-hero-lede">看地图理清模块关系，读源码验证理解，再用挑战检验所学。</p>
+            <form className="home-hero-search" role="search" aria-label="探索 GitHub 仓库" onSubmit={exploreRepository}>
+              <SearchIcon />
+              <input type="text" aria-label="仓库关键词或 GitHub 链接"
+                placeholder="输入仓库关键词，或粘贴 GitHub 仓库链接"
+                value={exploreInput} aria-invalid={Boolean(exploreError)}
+                aria-describedby={exploreError ? 'home-explore-error' : undefined}
+                onChange={(event) => { setExploreInput(event.target.value); setExploreError('') }} />
+              <button type="submit" className="btn btn-primary home-explore" disabled={!exploreInput.trim()}>探索仓库</button>
+            </form>
+            {exploreError && <p className="home-hero-error" id="home-explore-error" role="alert">{exploreError}</p>}
+            <div className="home-hero-alt">
+                {repos.length > 0 && <span className="home-hero-alt-label">或试试</span>}
                 {repos.map((repo) => (
                   <button
                     key={repo.id}
@@ -298,31 +308,52 @@ export function HomeView() {
                     {repo.github.split('/')[1] ?? repo.id}
                   </button>
                 ))}
-              </div>
-            )}
+                <button className="btn home-import" type="button" onClick={() => setImportInitial({})}>导入其他仓库</button>
+            </div>
           </div>
-          <svg className="home-hero-art" viewBox="0 0 220 150" aria-hidden>
+          <svg className="home-hero-art" viewBox="0 0 252 170" aria-hidden="true" focusable="false">
             <defs>
-              <linearGradient id="hero-art-a" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0%" stopColor="#f97316" />
-                <stop offset="100%" stopColor="#7c3aed" />
+              <linearGradient id="home-screen-frame" x2=".9" y2="1">
+                <stop stopColor="#c7b6ff" /><stop offset=".48" stopColor="#7050d8" /><stop offset="1" stopColor="#423480" />
               </linearGradient>
+              <linearGradient id="home-screen-glass" x2="1" y2="1">
+                <stop stopColor="#f5eeff" /><stop offset=".6" stopColor="#cab7ff" /><stop offset="1" stopColor="#9476e3" />
+              </linearGradient>
+              <linearGradient id="home-book-cover" x2="1" y2="1">
+                <stop stopColor="#ffc788" /><stop offset="1" stopColor="#eb7f44" />
+              </linearGradient>
+              <radialGradient id="home-device-shadow"><stop stopColor="#73529b" stopOpacity=".32" /><stop offset="1" stopColor="#73529b" stopOpacity="0" /></radialGradient>
             </defs>
-            <rect x="18" y="26" width="128" height="86" rx="12" fill="var(--surface)" stroke="var(--line-strong)" />
-            <rect x="30" y="40" width="52" height="8" rx="4" fill="url(#hero-art-a)" opacity="0.85" />
-            <rect x="30" y="56" width="86" height="6" rx="3" fill="var(--line-strong)" />
-            <rect x="30" y="70" width="70" height="6" rx="3" fill="var(--line)" />
-            <rect x="30" y="84" width="94" height="6" rx="3" fill="var(--line)" />
-            <rect x="150" y="52" width="56" height="46" rx="10" fill="var(--honey-soft)" stroke="var(--honey)" />
-            <circle cx="178" cy="70" r="7" fill="url(#hero-art-a)" />
-            <path d="M146 76 H150" stroke="var(--honey-deep)" strokeWidth="2" />
-            <rect x="122" y="104" width="72" height="26" rx="9" fill="var(--violet-soft)" stroke="rgba(124,58,237,0.3)" />
-            <text x="158" y="121" textAnchor="middle" fontSize="11" fill="var(--violet)" fontFamily="var(--font-mono)">pack.json</text>
+            <ellipse cx="136" cy="146" rx="108" ry="16" fill="url(#home-device-shadow)" />
+            <path d="m41 130 144-9 35 12-145 14z" fill="#a99ae6" />
+            <path d="m41 130 34 11 145-12v5L75 148l-34-12z" fill="#806bbd" />
+            <g transform="translate(68 33) matrix(1 -.08 -.12 1 0 0)">
+              <rect x="4" y="-3" width="150" height="100" rx="9" fill="#4f3c95" />
+              <rect width="150" height="100" rx="9" fill="url(#home-screen-frame)" />
+              <rect x="6" y="6" width="138" height="87" rx="5" fill="url(#home-screen-glass)" />
+              <path d="M11 7h128q4 0 4 4v6H7v-6q0-4 4-4" fill="#7356b9" />
+              <g fill="#f6d6bf"><circle cx="126" cy="12" r="1.6" /><circle cx="132" cy="12" r="1.6" /><circle cx="138" cy="12" r="1.6" /></g>
+              <rect x="13" y="23" width="31" height="62" rx="3" fill="#fff" opacity=".67" />
+              <path d="M19 33h17m-17 8h12m-12 8h16m-16 8h11" stroke="#b4a0d7" strokeWidth="3" strokeLinecap="round" />
+              <path d="m72 44-9 8 9 8m18-16 9 8-9 8m-6-21-7 25" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+            <g transform="translate(175 62) rotate(6)">
+              <rect x="3" y="3" width="54" height="60" rx="8" fill="#bca8d8" opacity=".5" />
+              <rect width="54" height="60" rx="8" fill="#fff8f3" stroke="#e9d7df" />
+              <g fill="#9676d8"><circle cx="12" cy="15" r="5" /><circle cx="12" cy="30" r="5" /><circle cx="12" cy="45" r="5" /></g>
+              <path d="m10 15 1.5 1.5 3-3m-4.5 16.5 1.5 1.5 3-3m-4.5 16.5 1.5 1.5 3-3" fill="none" stroke="white" strokeWidth="1.4" />
+              <path d="M23 15h20M23 30h15m-15 15h18" stroke="#c5aec9" strokeWidth="3" strokeLinecap="round" />
+            </g>
+            <g transform="translate(29 64) rotate(-9)">
+              <rect x="3" y="3" width="34" height="34" rx="9" fill="#df9257" />
+              <rect width="34" height="34" rx="9" fill="url(#home-book-cover)" />
+              <path d="m12 12-5 5 5 5m10-10 5 5-5 5m-3-13-4 16" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+            <path d="m161 137 39-5 27 10-40 6z" fill="#ffc899" />
+            <path d="m161 137 26 11v6l-26-11z" fill="#ed9559" />
+            <path d="m187 148 40-6v6l-40 6z" fill="#ffe3c6" />
           </svg>
         </header>
-
-        <div className="home-workbench">
-        <div className="home-left">
 
         {repository && !pack && (
           <section className="home-current-import" aria-label="当前导入仓库">
@@ -356,10 +387,12 @@ export function HomeView() {
           ) : (
             <div className="home-repo-grid">
               {repos.map((repo) => {
-                const stats = repo.id === repoId ? currentStats : presetStats[repo.id] ?? null
+                const isCurrent = Boolean(pack && repo.id === repoId)
+                const stats = isCurrent ? currentStats : presetStats[repo.id]
+                const incomplete = stats === null || (stats && Object.values(stats).includes(null))
                 const slug = repo.github.split('/')[1] ?? repo.id
                 return (
-                  <article key={repo.id} className={`home-repo-card${repo.id === repoId ? ' current' : ''}`}>
+                  <article key={repo.id} className={`home-repo-card${isCurrent ? ' current' : ''}`}>
                     <div className="home-repo-card-head">
                       <span className="home-repo-avatar mono" aria-hidden>{slug.slice(0, 2).toUpperCase()}</span>
                       <div className="home-repo-ident">
@@ -376,18 +409,25 @@ export function HomeView() {
                         <span key={lang} className="home-lang-pill">{lang}</span>
                       ))}
                     </div>
-                    <dl className="home-stats">
-                      <div><dt>模块</dt><dd>{stats ? stats.modules : '—'}</dd></div>
-                      <div><dt>挑战</dt><dd>{stats ? stats.challenges : '—'}</dd></div>
-                      <div><dt>路径步</dt><dd>{stats ? stats.steps : '—'}</dd></div>
-                      <div><dt>文件</dt><dd>{stats ? stats.files : '—'}</dd></div>
-                      <div><dt>符号</dt><dd>{stats ? stats.symbols : '—'}</dd></div>
-                      <div><dt>关系边</dt><dd>{stats ? stats.edges : '—'}</dd></div>
-                    </dl>
-                    <p className="home-repo-commit mono">
-                      <span>{stats?.commit ? `commit ${stats.commit.slice(0, 7)}` : '工件统计读取中'}</span>
-                      {stats && <span>源码 {formatBytes(stats.bytes)}</span>}
-                    </p>
+                    {stats && (
+                      <>
+                        <dl className="home-stats">
+                          <div><dt>模块</dt><dd>{stats.modules ?? '—'}</dd></div>
+                          <div><dt>挑战</dt><dd>{stats.challenges ?? '—'}</dd></div>
+                          <div><dt>路径步</dt><dd>{stats.steps ?? '—'}</dd></div>
+                          <div><dt>文件</dt><dd>{stats.files ?? '—'}</dd></div>
+                          <div><dt>符号</dt><dd>{stats.symbols ?? '—'}</dd></div>
+                          <div><dt>关系边</dt><dd>{stats.edges ?? '—'}</dd></div>
+                        </dl>
+                        <p className="home-repo-commit mono">
+                          {stats.commit && <span>commit {stats.commit.slice(0, 7)}</span>}
+                          {stats.bytes !== null && <span>源码 {formatBytes(stats.bytes)}</span>}
+                        </p>
+                      </>
+                    )}
+                    {stats === undefined || incomplete ? (
+                      <p className="home-repo-stat-status">{stats === undefined ? '读取中' : '统计暂不可用'}</p>
+                    ) : null}
                     <button className="btn home-enter" type="button" onClick={() => enterRepo(repo.id)}>
                       进入学习 <ArrowRightIcon />
                     </button>
@@ -445,70 +485,6 @@ export function HomeView() {
             ))}
           </ol>
         </section>
-
-        <p className="home-guidance">
-          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。四张精选卡的统计直接读自各自的真实工件（`data/仓库名/pack.json`），导入仓库以本机结构工件为准；不含访问量、耗时、命中率等运行时量。
-        </p>
-        </div>
-
-        <aside className="home-right" aria-label="仓库概览与学习档案">
-          <section className="home-panel home-progress" aria-label="学习进度概览">
-            <div className="home-panel-head">
-              <h2><TrophyIcon /> 学习进度</h2>
-              <span className="home-panel-note">本机档案 · 按仓库版本隔离</span>
-            </div>
-            <div className="home-progress-top">
-              <MasteryRing mastered={learning?.mastered ?? 0} learning={learning?.learningCount ?? 0} total={semanticModules.length} size={96} />
-              <ul className="home-progress-stats">
-                <li><b>{learning?.mastered ?? 0}</b><span>已掌握模块</span></li>
-                <li><b>{learning?.learningCount ?? 0}</b><span>学习中</span></li>
-                <li><b>{learning?.pending ?? 0}</b><span>待复习错题</span></li>
-                <li><b>{semanticModules.length}</b><span>模块总数</span></li>
-              </ul>
-            </div>
-            <ol className="home-stages">
-              {stageRows.map((row) => (
-                <li key={row.label} className="home-stage" data-state={row.state}>
-                  <span className="home-stage-dot" aria-hidden />
-                  <div className="home-stage-text">
-                    <b>{row.label}</b>
-                    <span>{row.value}</span>
-                  </div>
-                  <em>{CAPABILITY_STATE_LABEL[row.state] ?? row.state}</em>
-                </li>
-              ))}
-              {!repository && <li className="home-stage"><span>仓库工件加载中…</span></li>}
-            </ol>
-            {!hasSemantic && (
-              <p className="home-panel-foot">语义模块、掌握度与挑战需 BYOK/QCA 生成；结构模式不会用文件数据伪造学习记录。</p>
-            )}
-          </section>
-
-          {repository && <RepoHealthCard repo={repository} cards={pack?.modules ?? repository.modules ?? []} />}
-
-          <section className="home-panel home-capabilities" aria-label="核心能力">
-            <div className="home-panel-head">
-              <h2><SparkIcon /> 核心能力</h2>
-              <span className="home-panel-note">全部基于本地真实工件</span>
-            </div>
-            <div className="home-cap-grid">
-              <article className="home-cap-card">
-                <h3><SearchIcon /> 只读取证问答</h3>
-                <p>Agent 仅调用 6 个只读工具取证，回答附可点击的源码引用；未通过校验的引用会降级显示。</p>
-                <span className="home-cap-badge">{repository?.capabilities.agent ? '已就绪' : '待配置'}</span>
-              </article>
-              <article className="home-cap-card">
-                <h3><ShieldIcon /> 文件级修改影响</h3>
-                <p>从真实静态依赖推导受影响文件，明确标注为文件级，不含运行时调用链与函数级推断。</p>
-                <span className="home-cap-badge">{repository?.capabilities.fileImpact ? '已就绪' : '仅静态依赖'}</span>
-              </article>
-              <article className="home-cap-card">
-                <h3><PlayIcon /> 2.5D 结构演示</h3>
-                <p>沿学习路径聚焦模块与一跳邻居，仅播放已通过证据门禁的动作，可随时显示完整上下文。</p>
-                <span className="home-cap-badge">{repository?.capabilities.semanticDemo ? '语义演示' : repository?.capabilities.structuralDemo ? '结构演示' : '不可用'}</span>
-              </article>
-            </div>
-          </section>
 
         <section className="home-profile" aria-label="本机学习档案">
           <div className="home-profile-head">
@@ -591,10 +567,89 @@ export function HomeView() {
             <p className="home-profile-note">检测到损坏或未来版本档案，已停用持久化以保护原值；本次会话仍可学习，但不会写入本机存储。</p>
           )}
         </section>
+ 
+        <p className="home-guidance">
+          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。四张精选卡的统计直接读自各自的真实工件（`data/仓库名/pack.json`），导入仓库以本机结构工件为准；不含访问量、耗时、命中率等运行时量。
+        </p>
+        </div>
+
+        <aside className="home-right" aria-label="仓库概览与学习步骤">
+          <section className="home-panel home-progress" aria-label="学习进度概览">
+            <div className="home-panel-head">
+              <h2><TrophyIcon /> 学习进度</h2>
+              <span className="home-panel-note">本机档案 · 按仓库版本隔离</span>
+            </div>
+            <div className="home-progress-top">
+              <MasteryRing mastered={learning?.mastered ?? 0} learning={learning?.learningCount ?? 0} total={semanticModules.length} size={96} />
+              <ul className="home-progress-stats">
+                <li><b>{learning?.mastered ?? 0}</b><span>已掌握模块</span></li>
+                <li><b>{learning?.learningCount ?? 0}</b><span>学习中</span></li>
+                <li><b>{learning?.pending ?? 0}</b><span>待复习错题</span></li>
+                <li><b>{semanticModules.length}</b><span>模块总数</span></li>
+              </ul>
+            </div>
+            <ol className="home-stages">
+              {stageRows.map((row) => (
+                <li key={row.label} className="home-stage" data-state={row.state}>
+                  <span className="home-stage-dot" aria-hidden />
+                  <div className="home-stage-text">
+                    <b>{row.label}</b>
+                    <span>{row.value}</span>
+                  </div>
+                  <em>{CAPABILITY_STATE_LABEL[row.state] ?? row.state}</em>
+                </li>
+              ))}
+              {!repository && <li className="home-stage"><span>仓库工件加载中…</span></li>}
+            </ol>
+            {!hasSemantic && (
+              <p className="home-panel-foot">当前为免费结构模式。可使用 BYOK 生成语义模块与挑战，答题后记录本机掌握度。</p>
+            )}
+          </section>
+
+          {repository && <RepoHealthCard repo={repository} cards={pack?.modules ?? repository.modules ?? []} />}
+
+          <section className="home-panel home-capabilities" aria-label="核心能力">
+            <div className="home-panel-head">
+              <h2><SparkIcon /> 核心能力</h2>
+              <span className="home-panel-note">全部基于本地真实工件</span>
+            </div>
+            <div className="home-cap-grid">
+              <article className="home-cap-card">
+                <h3><SearchIcon /> 只读取证问答</h3>
+                <p>Agent 仅调用 6 个只读工具取证，回答附可点击的源码引用；未通过校验的引用会降级显示。</p>
+                <span className="home-cap-badge">{repository?.capabilities.agent ? '已就绪' : '待配置'}</span>
+              </article>
+              <article className="home-cap-card">
+                <h3><ShieldIcon /> 文件级修改影响</h3>
+                <p>从真实静态依赖推导受影响文件，明确标注为文件级，不含运行时调用链与函数级推断。</p>
+                <span className="home-cap-badge">{repository?.capabilities.fileImpact ? '已就绪' : '仅静态依赖'}</span>
+              </article>
+              <article className="home-cap-card">
+                <h3><PlayIcon /> 2.5D 结构演示</h3>
+                <p>沿学习路径聚焦模块与一跳邻居，仅播放已通过证据门禁的动作，可随时显示完整上下文。</p>
+                <span className="home-cap-badge">{repository?.capabilities.semanticDemo ? '语义演示' : repository?.capabilities.structuralDemo ? '结构演示' : '不可用'}</span>
+              </article>
+            </div>
+          </section>
+
+          <section className="home-panel home-step-track" aria-label="学习步骤快捷入口">
+            <div className="home-panel-head"><h2><CompassIcon /> 学习步骤</h2></div>
+            <ol>
+              {pathSteps.map((step, index) => (
+                <li key={step.view}>
+                  <button type="button" onClick={() => setView(step.view)}>
+                    <span className="home-track-number" aria-hidden>{index + 1}</span>
+                    <span className="home-track-label">{step.label}</span>
+                    <ArrowRightIcon />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
         </aside>
         </div>
       </div>
-      {importOpen && <ImportDialog onClose={closeImport} onOpen={openImport} onRestored={() => setRepositoryRefresh((value) => value + 1)} />}
+      {importInitial && <ImportDialog {...importInitial} onClose={closeImport} onOpen={openImport} onRestored={() => setRepositoryRefresh((value) => value + 1)} />}
     </div>
   )
 }

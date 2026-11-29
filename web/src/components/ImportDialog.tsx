@@ -52,16 +52,28 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function ImportDialog({ onClose, onOpen, onRestored }: { onClose: () => void; onOpen: (reuseKey: string) => Promise<boolean>; onRestored?: (reuseKey: string) => void }) {
-  const [tab, setTab] = useState<ImportTab>('search')
-  const [query, setQuery] = useState('')
+export interface ImportDialogInitialValues {
+  initialTab?: ImportTab
+  initialQuery?: string
+  initialLink?: string
+}
+
+interface ImportDialogProps extends ImportDialogInitialValues {
+  onClose: () => void
+  onOpen: (reuseKey: string) => Promise<boolean>
+  onRestored?: (reuseKey: string) => void
+}
+
+export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search', initialQuery = '', initialLink = '' }: ImportDialogProps) {
+  const [tab, setTab] = useState<ImportTab>(initialTab)
+  const [query, setQuery] = useState(initialQuery)
   const [language, setLanguage] = useState('')
   const [minStars, setMinStars] = useState(0)
   const [maxSizeKb, setMaxSizeKb] = useState(100_000)
   const [searchResult, setSearchResult] = useState<SearchResult | null>(null)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
-  const [link, setLink] = useState('')
+  const [link, setLink] = useState(initialLink)
   const [preflighting, setPreflighting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [snapshot, setSnapshot] = useState<GithubSnapshot | null>(null)

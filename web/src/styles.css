@@ -1375,7 +1375,6 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   .home-inner { max-width: 1340px; padding: 24px 26px 56px; gap: 20px; }
   .home-workbench { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 20px; align-items: start; }
   .home-left, .home-right { gap: 20px; }
-  .home-right { position: sticky; top: 2px; max-height: calc(100vh - var(--topbar-h) - 28px); overflow-y: auto; }
   .home-hero-art { display: block; }
   .home-repo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-path-steps { flex-direction: row; flex-wrap: wrap; gap: 10px; }
@@ -1553,4 +1552,119 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
     content: '›'; position: absolute; right: -8px; top: 50%; transform: translateY(-50%);
     font-size: 16px; line-height: 1; color: var(--ink-3); opacity: 0.55;
   }
+}
+
+/* UI-4aR1 · 顶栏先为仓库操作和进度环留位，中间导航在窄屏可独立滚动。 */
+.app:not(.spotlight) .workspace-topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(8px, 1.2vw, 20px);
+  padding-inline: clamp(10px, 1.5vw, 24px);
+  background: #fffdfc;
+}
+.workspace-topbar .tabs { min-width: 0; margin-left: 0; overflow-x: auto; scrollbar-width: none; }
+.workspace-topbar .tabs::-webkit-scrollbar { display: none; }
+.workspace-topbar .tab { flex: none; white-space: nowrap; }
+.workspace-topbar .tab:focus-visible { outline-offset: -2px; }
+.workspace-topbar .progress-ring { flex: 0 0 38px; }
+.workspace-topbar .topbar-right { min-width: 0; gap: clamp(4px, .65vw, 10px); }
+@media (min-width: 641px) {
+  .workspace-topbar .tab { padding-inline: clamp(7px, .75vw, 13px); }
+  .workspace-topbar .repo-switch { max-width: clamp(95px, 9vw, 148px); }
+  .workspace-topbar .repo-badge { max-width: clamp(120px, 14vw, 230px); min-width: 0; padding-inline: 9px; }
+  .workspace-topbar .repo-badge > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workspace-topbar .fixture-badge, .workspace-topbar .spotlight-toggle { white-space: nowrap; }
+}
+
+/* 工作台限定在首页，随 home-view 单层滚动。 */
+.home-view {
+  color: #252339;
+  background: linear-gradient(140deg, #fbf4f5, #fdf9f4 47%, #f7f6fc);
+}
+.home-view .home-inner { max-width: 1600px; }
+.home-view .home-workbench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.home-view .home-left, .home-view .home-right { min-width: 0; gap: 16px; }
+.home-view :is(.home-panel,.home-profile,.home-path,.my-repos,.home-repos,.health-card) {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #eee7e6;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px rgba(52, 32, 56, .055);
+}
+.home-view .home-repos, .home-view .health-card { padding: 16px; }
+.home-view .home-panel-head, .home-view .home-section-head { flex-wrap: wrap; }
+.home-view .home-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center;
+  padding: clamp(18px, 2vw, 32px); gap: 12px;
+  border-color: #eedfdf; background: radial-gradient(ellipse at 98% 84%, #fce0cb, transparent 46%),
+    linear-gradient(115deg, #fffaf4, #f5f0ff 78%, #fff3eb);
+}
+.home-view .home-hero-text { min-width: 0; }
+.home-hero-brandline { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 7px; }
+.home-hero-brand { font-weight: 800; font-size: clamp(26px, 2.3vw, 38px); line-height: 1.1; font-style: italic; letter-spacing: -.045em; }
+.home-hero-brand em, .home-hero-brand span { color: #e56b18; }
+.home-hero-brandline .home-hero-eyebrow { margin: 0; color: #52449b; background: #eee9ff; border-color: #dfd9fa; }
+.home-view .home-hero h1 { font-size: clamp(22px, 1.8vw, 32px); line-height: 1.32; }
+.home-view .home-hero-lede { font-size: 13px; }
+.home-hero-search {
+  display: flex; gap: 8px; align-items: center; min-width: 0; width: 100%; margin-block: 16px 10px;
+  padding: 5px 5px 5px 12px; background: #fff; border: 1px solid #d9d4e1;
+  border-radius: 12px; box-shadow: 0 3px 9px rgba(46, 36, 68, .065);
+}
+.home-hero-search:focus-within { border-color: #8972c5; }
+.home-hero-search > svg { width: 18px; height: 18px; flex: none; color: #655d7c; }
+.home-hero-search input { flex: 1 1 0; min-width: 0; width: 0; padding: 6px 0; border: 0; background: transparent; color: #262337; font-size: 14px; }
+.home-hero-search input:focus-visible { outline: 2px solid #c3b2e4; outline-offset: 1px; border-radius: 2px; }
+.home-hero-search .home-explore { flex: none; background: #e86812; color: white; border: 0; padding: 9px 14px; border-radius: 8px; font-weight: 700; }
+.home-hero-search .home-explore:disabled { background: #a79a8d; }
+.home-hero-text .home-hero-error { color: #a1342c; }
+.home-view .home-hero-art { width: 100%; height: auto; max-width: 260px; justify-self: end; }
+.home-view .home-repo-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.home-view .home-repo-card { padding: 12px; min-width: 0; border-color: #eae6ef; background: linear-gradient(155deg, #fff, #fbfaff); box-shadow: 0 2px 8px #28203f0a; }
+.home-view .home-repo-card.current { border-color: #e9ad7d; }
+.home-view .home-repo-card-head { flex-wrap: wrap; gap: 7px; }
+.home-view .home-repo-ident { flex: 1 1 70px; }
+.home-view .home-repo-tag { max-width: 100%; overflow-wrap: anywhere; }
+.home-view .home-repo-blurb { font-size: 12px; margin: 0; }
+.home-view .home-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 8px; }
+.home-view .home-stats dd, .home-view .home-repo-commit { overflow-wrap: anywhere; }
+.home-view .home-repo-avatar { background: #353249; }
+.home-view .home-repo-card:nth-child(2) .home-repo-avatar { background: #d6ecba; color: #2e5033; }
+.home-view .home-repo-card:nth-child(3) .home-repo-avatar { background: #252733; }
+.home-view .home-repo-card:nth-child(4) .home-repo-avatar { background: #7251c1; }
+.home-view .home-repo-stat-status { margin: 4px 0; font-size: 12px; color: var(--ink-3); }
+.home-view .my-repo-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.home-view .my-repo-row { background: transparent; border: 0; border-top: 1px solid #eae6ef; border-radius: 0; padding: 12px 0; gap: 6px; }
+.my-repo-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.my-repo-summary .my-repo-card-head { align-items: center; justify-content: start; }
+.my-repo-summary .my-repo-card-head > div { min-width: 0; overflow-wrap: anywhere; }
+.my-repo-primary { margin: 0; }
+.my-repo-details > summary { width: fit-content; cursor: pointer; color: var(--ink-2); font-size: 12px; }
+.my-repo-details[open] > :not(summary) { margin-top: 10px; }
+.home-view .home-right .ui-ring, .home-view .home-right .ui-ring svg { max-width: 100%; }
+.home-view .home-step-track ol { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.home-step-track button { display: flex; gap: 9px; align-items: center; width: 100%; padding: 7px; text-align: left;
+  color: var(--ink-2); border: 0; background: transparent; border-radius: 7px; }
+.home-step-track button:hover { color: #563d91; background: #f7f3fd; }
+.home-step-track button svg { width: 14px; height: 14px; flex: none; margin-left: auto; }
+.home-track-number { color: #674b99; background: #f2ecfc; font: 600 11px var(--font-mono); border-radius: 6px; padding: 3px 5px; }
+
+@media (min-width: 1100px) {
+  .home-view .home-workbench { grid-template-columns: minmax(0, 1fr) clamp(288px, 24vw, 360px); }
+  .home-view .home-hero { grid-template-columns: minmax(0, 1fr) minmax(145px, 23%); }
+  .home-view .home-repo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1360px) {
+  .home-view .home-repo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .app:not(.spotlight) .workspace-topbar { gap: 4px; padding-inline: 6px; }
+  .workspace-topbar .brand { gap: 4px; }
+  .workspace-topbar .brand-mark { width: 24px; height: 24px; }
+  .workspace-topbar .tab { padding-inline: 4px; }
+  .workspace-topbar .repo-switch { width: 68px; }
+  .home-view .home-hero { padding: 16px; }
+  .home-hero-search { gap: 5px; padding-left: 8px; }
+  .home-hero-search .home-explore { padding-inline: 9px; }
+  .my-repo-summary { grid-template-columns: minmax(0, 1fr); }
 }

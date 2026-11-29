@@ -81,13 +81,11 @@ export function TopBar({ spotlight, onSpotlight, rememberFocus }: { spotlight:bo
   const semantic = pack ? SEMANTIC_META[pack.generator.semantic] ?? SEMANTIC_META['fixture-handwritten']! : null
 
   return (
-    <header className="topbar">
+    <header className="topbar workspace-topbar">
       <div className="brand">
         <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden>
-          <rect width="32" height="32" rx="8" fill="#241c14" />
-          <circle cx="16" cy="16" r="9" fill="none" stroke="#e8930c" strokeWidth="2.5" />
-          <path d="M16 7 L18.5 13.5 L16 16 L13.5 13.5 Z" fill="#e8930c" />
-          <circle cx="16" cy="16" r="2.4" fill="#f7f3ec" />
+          <rect width="32" height="32" rx="8" fill="#ed731c" />
+          <path d="m10.5 11-5 5 5 5m11-10 5 5-5 5m-4-12-4 14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
         <div>
           <div className="brand-name">
@@ -103,6 +101,8 @@ export function TopBar({ spotlight, onSpotlight, rememberFocus }: { spotlight:bo
             key={id}
             className={`tab${view === id ? ' active' : ''}`}
             onClick={() => setView(id)}
+            aria-label={label}
+            title={label}
             aria-current={view === id ? 'page' : undefined}
           >
             <Icon />

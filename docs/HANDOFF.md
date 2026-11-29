@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-29 · V0.5A/B 取消决定已同步；当前交付与待验项见 §1、§10。
+> 最后更新：2026-11-30 · V1.0 UI-4aR1 首页与顶栏已交付，浏览器验收项见 §10，构建与类型检查记录见 §8。
 >
 > **2026-11-29 用户确认取消 V0.5A/V0.5B**：因验收门槛过高且实现结果不确定，用户决定不继续函数级调用图与函数级修改影响。两阶段不再是当前任务、V1.0 或公开发布前置；C1、浏览器候选分析器与准确性门禁保留为历史技术资产，C2–C5 与 I1–I4 不再派发。当前产品只承诺文件级静态依赖与文件级影响，不宣传 caller/callee、函数级调用流、AI 修改意图或函数级影响预测。主线改为完成 C-M 用户验收 → V0.3B 公开体验 → V1.0 收口。本轮纯文档，未改产品代码、契约、依赖或平台状态。
 >
@@ -50,6 +50,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-11-30 · V1.0 UI-4aR1**　从 `main@3472dcf` 实现首页与顶栏，对照首页参考图调整搜索入口、仓库列表、学习路径与右栏。web build 通过，web typecheck 改前、改后均报告 37 条既有诊断，完整签名与次数见 §8。实现已交付，视觉与浏览器验收待用户，检查项见 §10。
 
 **V1.0-UI 四批已交付，待用户验收（2026-11-29 用户批准 CN 直接实现；UI-4 基准 = 用户 2026-11-29 重新贴出的参考图）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）= `19a3e27` + `788c320`（补提交漏加的 `web/src/store.ts` 提问种子通道）；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1 条）= `3546dda`；UI-3（用户实测反馈三项修复：示例模式推荐提问本地接话、问答页去 QCA 入口、首页四仓真实统计）= `b1fb0fb`，见 §6/§8/PROGRESS §204；**UI-4a（首页视觉对齐参考图：Hero 层级 + 「或试试」chips + 仓库卡头像/语言/分层标签/体积 + 路径编号卡箭头 + 右栏图标标题）= 本轮提交，见 §6/§8/PROGRESS §205**。6 个 tab 文案与全部 verify 选择器/数量契约保持不变，零新增依赖，`packages/schema` 未动。**【2026-11-30 用户实测打回】** UI-3（`b1fb0fb`）往 `.home-guidance` 的 JSX 文本里写了 `` `data/<repo>/pack.json` ``，`<repo>` 被 Babel 当作组件开标签 → `HomeView.tsx` 整文件解析失败 → 首页白屏（vite 报 `Expected corresponding JSX closing tag for <repo>`）。已改为全角括号 + `data/仓库名/pack.json`，见 §6/§9/PROGRESS §206。**尚未有任何编译/测试/浏览器证据**——验收由用户跑 typecheck/build/`npm run verify`/浏览器，清单见 §8 的 UI-1/UI-2/UI-3/UI-4a 条目；UI-4b~e（地图/挑战/问答/演示四页）计划见 §10。
 
@@ -502,6 +504,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**UI-4aR1** 全部改动位于本地，未执行平台操作。开放平台事项仍为 2 条（下列事项 1、4）。本轮 build/typecheck 临时授权仅适用于 UI-4aR1，流程事项 6 的长期规则仍待另行裁定。
+
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
 - [x] ~~**V0.5C C-M1 是否需要平台侧配合**~~ — **2026-11-29 确认无**：仓库枚举、六态面板、定向删除、导出恢复与配额错误全部在浏览器 IndexedDB + 本地代码；无数据库迁移、无网络恢复、无 provider/QCA、无发布动作。开放平台事项仍为下述 2 条（平台事项 1、4）。
@@ -526,6 +530,14 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0 UI-4aR1（2026-11-30）**
+
+- `web/src/components/TopBar.tsx`、`web/src/styles.css` 给仓库选择器和真实答题进度环留出空间，中间导航可收缩。预置仓库保留原有六个页签，导入仓库按既有条件显示「语义生成」。
+- `web/src/components/HomeView.tsx`、`ImportDialog.tsx` 将 Hero 关键词或合法 GitHub 链接带入现有弹窗。独立的「导入其他仓库」按钮打开默认面板。四个导入页签和 body portal 均保留。
+- `HomeView.tsx`、`styles.css` 将精选预置仓库排为四列、两列或单列。统计区区分零值、加载与不可用。学习档案位于推荐路径之后。右栏随页面滚动，包含渐变进度环、仓库结构体检（`.health-card`）、核心能力与学习步骤入口。
+- `web/src/components/MyRepositories.tsx` 将仓库信息与常用操作排成紧凑行，次要详情可展开。六态能力、生成任务、免费结构模式、导出与二次确认删除均保留。当前导入仓库提示仍在首页。
+- `TASKS.md` 登记范围、临时授权和用户验收口径，`docs/PROGRESS.md` §207 追加交付记录。
 
 **V1.0 UI-4a 修复 · 首页白屏（2026-11-30，用户实测打回，PROGRESS §206）**：
 
@@ -798,6 +810,12 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**UI-4aR1**
+
+- Hero 在本地裁去首尾空白。具有 HTTP(S) 前缀的输入交给既有 `parseGithubLink` 校验，错误在首页提示。普通关键词进入仓库搜索。弹窗只在挂载时使用预填值，由用户在弹窗内发起原有流程。
+- 首页统计从真实工件读取。预置文件体积取 `FileEntry.size`，导入仓库沿用 `RepositoryFile.bytes` 与其语言字段。有效零值照实显示，未加载与数据缺失采用不同文案。
+- 右栏步骤直接复用 `pathSteps` 和 `setView`。顶部进度取实际答对题数和总题数。首页与顶栏均使用局部样式。
+
 - **UI-4 首页的语言标签一律从工件真实字段推导，不写死**：预置卡按 `pack.files[].path` 后缀计数取前 2（`LANG_BY_EXT` 只列实际出现的 ts/js/py 家族），导入仓库卡按 `repository.files[].language` 计数（`REPO_LANG_LABEL` 故意**不收 `config`**，配置文件不算语言）。两者共用 `topLabels(items, labelFn)`。曾考虑的「分层 pill」被删：实测四个 pack 的 `modules[].layer` 都恰好覆盖 core/binding/middleware/utility 四层，画出来是四张卡一模一样的填充物，不提供信息。源码体积 `formatBytes` 只做显示格式化，数值来自 `FileEntry.size` / `RepositoryFile.bytes`。
 - **两张卡的统计口径必须各自内部一致**：当前仓库卡的 `files/bytes/langs` 全部来自 `repository.files`（整仓真实文件），预置卡全部来自该仓 `pack.files`（工件收录集）。不混用——同一个 `dl` 里出现「文件（整仓）+ 源码体积（pack 子集）」会误导，这正是 UI-3 记进 §9 的联合来源坑。`RepositoryFile` 的字节字段名是 **`bytes`** 而不是 `size`，写错会静默得 `NaN KB`。
 - **标题图标一律作 h2/h3 的子元素、且不放进被断言的 h2**：SVG 无文本节点，`textContent.trim()` 不变；但 `repo-switch`/`qca-check` 逐字比较 `.hud-title h2`（`{repo.name} 学习地图`）、`learningpath`/`three-repo` 比较 `.tour-panel .panel-title`，所以地图页那两个元素本轮起不加入口图标。
@@ -974,6 +992,133 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0 UI-4aR1 · 2026-11-30**
+
+- 用户仅对本轮授权 web build 与改前、改后各一次 web typecheck。基线为 `main@3472dcf`。
+- `npm run build --workspace=@repopilot/web` 首次因沙箱拒绝 Vite 读取上级路径而中止。同一命令获准重试后退出码 0，Vite 完成 609 个模块的构建，postbuild 扫描通过。构建输出含 web-tree-sitter 的模块外部化及 eval 警告。
+- `npm run typecheck --workspace=@repopilot/web` 改前、改后均以非零退出。按文件路径、TS 错误码及完整错误消息逐项计数，仅忽略诊断位置。两次均为 19 个文件、27 种签名、37 条诊断，每种签名次数完全相同。
+- 未执行 verify、dev/preview、浏览器、真实 provider、QCA 或平台操作。布局、交互与浏览器回归待用户验收。
+
+<details>
+<summary>既有 TypeScript 错误清单（改前次数 → 改后次数，路径相对 web workspace）</summary>
+
+~~~text
+4 → 4  ../packages/repository/src/adapter.ts  TS2532
+  Object is possibly 'undefined'.
+
+3 → 3  ../packages/repository/src/adapter.ts  TS18048
+  'semantic.features.challenges' is possibly 'undefined'.
+
+1 → 1  ../packages/repository/src/index.ts  TS2345
+  Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BufferSource'.
+    Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'ArrayBufferView<ArrayBuffer>'.
+      Types of property 'buffer' are incompatible.
+        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.
+          Type 'SharedArrayBuffer' is not assignable to type 'ArrayBuffer'.
+            Types of property '[Symbol.toStringTag]' are incompatible.
+              Type '"SharedArrayBuffer"' is not assignable to type '"ArrayBuffer"'.
+
+1 → 1  src/components/ChallengesView.tsx  TS18048
+  'repository.capabilityStatus.challenges' is possibly 'undefined'.
+
+3 → 3  src/components/GenerationView.tsx  TS2532
+  Object is possibly 'undefined'.
+
+1 → 1  src/components/HomeView.tsx  TS18048
+  'repository.capabilityStatus.semanticDemo' is possibly 'undefined'.
+
+1 → 1  src/components/ImportDialog.tsx  TS18047
+  'preflight' is possibly 'null'.
+
+1 → 1  src/components/MapView.tsx  TS18048
+  'repository.capabilityStatus.semanticDemo' is possibly 'undefined'.
+
+1 → 1  src/components/MapView.tsx  TS18048
+  'repository.capabilityStatus.agent' is possibly 'undefined'.
+
+1 → 1  src/components/ModulePanel.tsx  TS18048
+  'repository.challenges' is possibly 'undefined'.
+
+1 → 1  src/components/MyRepositories.tsx  TS2532
+  Object is possibly 'undefined'.
+
+3 → 3  src/lib/callgraph/callgraph.worker.ts  TS2345
+  Argument of type 'ArrayBuffer' is not assignable to parameter of type 'string | Uint8Array<ArrayBufferLike>'.
+    Type 'ArrayBuffer' is missing the following properties from type 'Uint8Array<ArrayBufferLike>': BYTES_PER_ELEMENT, buffer, byteOffset, copyWithin, and 24 more.
+
+1 → 1  src/lib/callgraph/callgraph.worker.ts  TS2322
+  Type 'Node' is not assignable to type 'BrowserSyntaxNode'.
+    Types of property 'namedChildren' are incompatible.
+      Type '(Node | null)[]' is not assignable to type 'readonly BrowserSyntaxNode[]'.
+        Type 'Node | null' is not assignable to type 'BrowserSyntaxNode'.
+          Type 'null' is not assignable to type 'BrowserSyntaxNode'.
+
+1 → 1  src/lib/generation/demoGate.ts  TS2353
+  Object literal may only specify known properties, and 'challenges' does not exist in type 'DemoGateSource'.
+
+2 → 2  src/lib/generation/demoGate.ts  TS18046
+  'at' is of type 'unknown'.
+
+1 → 1  src/lib/generation/demoGate.ts  TS18046
+  'init' is of type 'unknown'.
+
+1 → 1  src/lib/generation/demoGate.ts  TS18046
+  'update' is of type 'unknown'.
+
+1 → 1  src/lib/generation/gates.ts  TS2532
+  Object is possibly 'undefined'.
+
+1 → 1  src/lib/generation/gates.ts  TS2322
+  Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; line: number; endLine: number; exported: boolean; }[]' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }[]'.
+    Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; line: number; endLine: number; exported: boolean; }' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }'.
+      Types of property 'kind' are incompatible.
+        Type '"function" | "type" | "class" | "interface" | "const" | "variable" | "method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+          Type '"method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+
+1 → 1  src/lib/generation/orchestrator.ts  TS2532
+  Object is possibly 'undefined'.
+
+1 → 1  src/lib/generation/orchestrator.ts  TS2552
+  Cannot find name 'putGenerationJob'. Did you mean 'getGenerationJob'?
+
+1 → 1  src/lib/import/job.ts  TS2322
+  Type '{ code: string; stage: ImportStage; message: string; retryable: boolean; suggestion: string; } | null' is not assignable to type 'ImportJobError'.
+    Type 'null' is not assignable to type 'ImportJobError'.
+
+1 → 1  src/lib/import/local.ts  TS2339
+  Property 'entries' does not exist on type 'FileSystemDirectoryHandle'.
+
+1 → 1  src/lib/import/preflight.ts  TS2345
+  Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BufferSource'.
+    Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'ArrayBufferView<ArrayBuffer>'.
+      Types of property 'buffer' are incompatible.
+        Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.
+          Type 'SharedArrayBuffer' is not assignable to type 'ArrayBuffer'.
+            Types of property '[Symbol.toStringTag]' are incompatible.
+              Type '"SharedArrayBuffer"' is not assignable to type '"ArrayBuffer"'.
+
+1 → 1  src/lib/import/storage.ts  TS2304
+  Cannot find name 'conflict'.
+
+1 → 1  src/lib/mapLayout.ts  TS2322
+  Type '{ id: string; name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; declarationFile: boolean; exported: boolean; }[]' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }[]'.
+    Type '{ id: string; name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; declarationFile: boolean; exported: boolean; }' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }'.
+      Types of property 'kind' are incompatible.
+        Type '"function" | "type" | "class" | "interface" | "const" | "variable" | "method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+          Type '"method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+
+1 → 1  src/lib/repository/parserClient.ts  TS2769
+  No overload matches this call.
+    Overload 1 of 2, '(type: "abort", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | EventListenerOptions | undefined): void | undefined', gave the following error.
+      Argument of type '(() => void) | null' is not assignable to parameter of type '(this: AbortSignal, ev: Event) => any'.
+        Type 'null' is not assignable to type '(this: AbortSignal, ev: Event) => any'.
+    Overload 2 of 2, '(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions | undefined): void | undefined', gave the following error.
+      Argument of type '(() => void) | null' is not assignable to parameter of type 'EventListenerOrEventListenerObject'.
+        Type 'null' is not assignable to type 'EventListenerOrEventListenerObject'.
+~~~
+
+</details>
 
 **V1.0 UI-4a（2026-11-30，PROGRESS §205）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。本轮的核对全部是静态阅读：① 用 Explore 盘出 `scripts/verify` 全部 13 脚本的 DOM 契约表，逐条确认与首页相关的只有 `ask-check:407` 断言 `.home-view` 存在与（不在 run-all 的）`v05c-r.console.js:65` 用 `.home-import`——两者都保留，`.home-*` 内层类无任何脚本断言；② 确认 `repo-switch`/`qca-check` 逐字比较 `.hud-title h2`、`learningpath`/`three-repo` 比较 `.tour-panel .panel-title`，故本轮起地图页这两个元素不加入口图标；③ 确认 `mobile-overflow-check` 第一次采样即首页 390×844（`scrollW <= innerW+1` 且零「未裁剪越界元素」），新 CSS 未引入固定宽度、无 `nowrap`，多栏与箭头伪元素守在 `@media (min-width: 1100px)`。验收待用户：① `npm run typecheck --workspace=@repopilot/web`（风险点：`PackStats` 新增 `langs/bytes` 两字段的初始化、`topLabels` 泛型推断、`currentStats` 与 `PackStats` 两种来源在 `stats` 处的联合、`{stats && <span>}` 的可空子节点）；② `npm run build` 与 `npm run verify` 重点 `mobile-overflow-check`（首页自由模式 + 导览三刻采样）、`ask-check`（J6 `.tab`===6 与首页可进入）、`qca-check`/`repo-switch`（顶栏徽标与 HUD 标题不受 Icons 追加影响）；③ 1440×900 与 390×844 肉眼核对：四张卡的 `源码 N KB/MB` 是否与静态实测（53/296/251/307 KB）一致、语言 pill 是否分别出 TypeScript / Python / JavaScript / JavaScript+TypeScript、「快速上手入口」是否落在同一行右侧、路径卡箭头分隔是否只在宽屏出现；④ `presetStats` 四次 `fetch` 失败时（离线构建）卡片仍显示「—」与「工件统计读取中」，不得变成 0。`repository.files` 的字节字段是 **`bytes`** 不是 `size`，写错会静默显示 `NaN KB`。
 
@@ -2129,6 +2274,11 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**UI-4aR1 待用户裁定的两处既有回归断言**
+
+- `scripts/verify/v05c-r.console.js:73` 预期 3 个导入页签。当前弹窗含「恢复本机包」，实际有 4 个。
+- `scripts/verify/ask-check.mjs:192` 的 URL 扫描与既有 GitHub 导入 URL 存在冲突。Hero 占位文字及新增 SVG 均未引入完整外部 URL。两处脚本与既有导入功能均维持原状，本轮未运行脚本。
+
 - **`demo-mechanism-check.mjs` 里藏着对源码文本的静态断言（UI-4e 最硬的锁）**：`web/src/components/DemoView.tsx` 必须**恰好 1 处** `useMemo(() => buildScene(pack), [pack])`（AST 级，依赖数组恰为 `[pack]`）；`engine.tsx`/`camera.ts`/`DemoView.css`/`isoLayout.ts` 逐字要求与禁词清单见 §11 契约盘点（含禁止 `600`、`neighbors.length`、`fittedZoom`、`node.scale`、`auto-fit`、`flex: 1 0 280px`、`isoLayout` 里的 `scale`，必须保留 `height: 270px`、`repeat(auto-fill, 384px)`、`width: min(360px, 100%)`、`flex: 1 0 420px; min-height: 420px`、`var(--demo-canvas-fit-height, 280px)`）。UI-4e 只做排版收敛，这些字符串一律不能重写；本轮未动演示侧。
 - **`ask-check.mjs:397-400` 扫 `web/src` 全部字面 `http(s)://` 主机名**：白名单只有 `127.0.0.1` / `localhost`，唯一豁免是 `AgentSettings.tsx` 里完整等于 `https://your-provider/v1` 的占位符。参考图里若要复刻任何外链、Logo 或图片地址，一律 FAIL——UI-4b~e 只能用内联 SVG 与 CSS。
 - **`engine-check` 的 `.demo-empty` 期望与源码逐字冲突**：脚本要求文本含「没有可演示的学习路径」，`DemoView.tsx:89` 实为「当前工件没有可演示的结构。」，全库 grep 无前者。说明该空态分支在当前四仓工件下从未被触发（否则 verify 早 FAIL）。属既有断言缺陷，记下来待用户裁定要不要把空态文案与脚本对齐，UI-4e 不顺手改。
@@ -2230,6 +2380,13 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**UI-4aR1 用户浏览器验收**
+
+1. 用 1440×900 打开预置仓库，检查六个页签、切仓、来源标识、聚光灯、最右侧进度环及真实答对数/总数均可见。切到无 pack 导入仓库检查条件性页签。
+2. 在 1360、1359、1100、1099px 依次检查精选卡片为 4、2、2、1 列。在 390×844 检查首页无横向滚动、无未裁剪越界内容且可切仓。
+3. 分别提交空白、关键词、合法 GitHub 链接，以及 HTTP 和其他非法链接。检查空白或错误输入不发请求，合法输入进入对应页签并预填，可继续编辑。`.home-import` 独立打开默认导入弹窗，四个页签均可用。
+4. 滚动页面确认右栏无内部滚动条，底部步骤可跳转。检查左栏推荐路径之后的学习档案、薄弱模块、推荐、导出与清空。检查「我的仓库」六态详情、任务状态、打开、生成/恢复、导出及删除确认。删除和清空宜用可丢弃的本地记录验收。
+
 - **UI-3 已交付，等用户验收（2026-11-29，PROGRESS §204）**：三项实测反馈修复全部入库（示例模式推荐提问本地接话 / 问答页去 QCA 入口 / 首页四仓真实统计）。验收清单见 §8 的 UI-3 条目：typecheck → web 构建 → `npm run verify`（重点 `ask-check`/`qca-check`/`switch-matrix`/`mobile-overflow-check`）→ 示例模式点推荐提问看气泡接话与证据轨道 → 首页四卡不切仓库即有计数。失败请保留首条失败标签、控制台报错与截图，定点返修。
 - **UI-4a 首页已交付，待验收（2026-11-30，PROGRESS §205）**：范围与验收清单见 §6/§8。下一步继续 UI-4b 学习地图。
 - **UI-4b~e 剩余批次（基准 = 用户 2026-11-29 重新贴出的参考图，已定位在 `C:\Users\28894\Downloads\ChatGPT 图像 2026年11月27日 13_20_27-*.png` 六张 1672×941）**：按页做「每页顶部 hero 带 + 高密度卡片 + 底部步骤轨 + 证据列表 `E01` 卡 + 回答模式卡」的排版收敛，逐页提交（学习地图 → 学习挑战 → 问答 → 动态演示）。**改版前逐条对照的契约清单已盘完**（见 §9 与本轮 Explore 盘点）：
@@ -2306,6 +2463,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**UI-4aR1** 首页采用第 4 张参考图，仓库统计与学习进度继续使用实际数据。四个导入页签、预置仓库六个导航页签、窄屏切仓与聚光灯契约均保留。此轮 web typecheck 的比较单位是完整错误签名及出现次数。build 成功与 typecheck 无新增错误均不能替代浏览器视觉验收。用户临时授权到本轮为止。
 
 - **UI-4a 被用户实测打回一次，根因是我方「零编译」纪律的固有漏洞（2026-11-30，PROGRESS §206）**：JSX **文本节点**里写 `<repo>` 这类尖括号占位符会被 Babel 当成组件开标签，整个 `.tsx` 解析失败、页面白屏，而报错只指向后面那个 `</p>`，看起来像"排版改坏了"。纪律口径：① 往 JSX 文本里写路径/占位符一律用全角括号或中文词，尖括号只能出现在字符串字面量与注释里；② 同类风险静态可查（在 `web/src/**/*.tsx` 里搜「反引号内出现尖括号」的模式即可，本轮已全仓扫过，`web/src` 无残留；`pipeline/src/callgraph.ts` 的两处属于注释与字符串，安全）；③ **待用户裁定的流程问题**：现有「执行方零编译零测试」禁止任何 `tsc --noEmit`/`vite build`，代价就是这类语法错误只能由用户开 dev 才发现。已提议的最小替代是仅对**本轮改过的 `.tsx`** 跑一次 `esbuild.transformSync(src, {loader:'tsx'})`（vite 自带依赖，纯语法解析、不解析类型、不产出 bundle、秒级），它不属于 `npm run typecheck`/`build`/`verify` 任何一条，但**未经用户批准前我不擅自跑**。
 - **V1.0 UI-4a 首页视觉对齐已交付、待用户验收（2026-11-30，PROGRESS §205）**：UI-4 是「按参考图收敛画风与排版、逐页提交」的批次序列，UI-4a=首页（Hero 层级 + 「或试试」chips + 仓库卡头像/语言 pill/源码体积 + 路径编号卡箭头 + 右栏图标标题 + 「快速上手入口」按钮）。**新确立的口径与坑**：① 卡片标签必须从工件推导——预置卡按 `pack.files[].path` 后缀（`FileEntry` 无 `language`），导入仓库按 `repository.files[].language` 枚举（`config` 不算语言），四仓 `modules[].layer` 恰好都是完整四层，所以「分层 pill」属填充物已删；② `FileEntry.size` vs `RepositoryFile.bytes` 字段名不同，两张卡的统计口径不得混用；③ `scripts/verify` 对首页只有 `.home-view` 存在性断言（`ask-check:407`），`.home-*` 内层类可自由改版；④ 但对演示侧有**源码文本级静态断言**（`useMemo(() => buildScene(pack), [pack])` 唯一 + `camera.ts`/`engine.tsx`/`DemoView.css`/`isoLayout.ts` 的逐字串与禁词），UI-4e 只能动排版不能重写这些；⑤ `ask-check` 扫 `web/src` 全部 `http(s)://` 字面量，白名单只有 `127.0.0.1`/`localhost` 与 `AgentSettings.tsx` 的 `https://your-provider/v1`，改版不得引入任何外链；⑥ tab 名与 `.hud-title h2`/`.tour-panel .panel-title` 文本逐字锁定，参考图的「项目探索」「AI 教练」等命名不得照抄。
