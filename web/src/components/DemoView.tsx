@@ -23,7 +23,7 @@ export function DemoView({ pack, repository }: { pack?: PublicKnowledgePack; rep
     }
     return null
   }, [repository])
-  const scene = useMemo(() => semanticScene ?? (repository ? buildStructuralScene(repository) : pack ? buildScene(pack) : null), [semanticScene, pack, repository])
+  const scene = useMemo(() => semanticScene ?? (pack ? buildScene(pack) : repository ? buildStructuralScene(repository) : null), [semanticScene, pack, repository])
   const semantic = Boolean(semanticScene)
   const steps = scene?.steps ?? []
   const setView = useApp((s) => s.setView)

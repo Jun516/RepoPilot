@@ -2729,3 +2729,13 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/import/preflight.ts`、`storage.ts`、新文件 `web/src/lib/import/exportRestore.ts`、`web/src/lib/repository/analyzeImport.ts`、`web/src/lib/generation/storage.ts`、新文件 `web/src/components/MyRepositories.tsx`、`web/src/components/HomeView.tsx`、`web/src/components/ImportDialog.tsx`、`web/src/styles.css`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。
 
 **验证状态**：执行方未运行编译/测试/浏览器；验收待用户。待验包括：多版本/多 scope 独立枚举与删除、共享源码缓存保护、六态准确显示、打开/继续生成不串仓、删除二次确认与精确清理、导出确定性与无凭证、正常恢复可用、重复恢复不覆盖、未来版本/损坏/哈希不符/语义篡改负例、配额与损坏错误提示。无新增平台侧事项，开放平台事项仍 2 条（平台事项 1、4）。
+
+## 195. V0.5C · C-M2R1 修复预置仓库 2.5D 机制演示被结构兜底覆盖（2026-11-29，Qoder CN）
+
+**问题定位**：预置仓库同时传入 `pack` 与规范 `repository`；`DemoView.tsx:26` 原表达式 `semanticScene ?? (repository ? buildStructuralScene(repository) : pack ? buildScene(pack) : null)` 先命中 `repository`，导致四个预置仓库全部使用文件级结构演示，未进入既有预置机制演示链路。用户反馈对应 `demo-mode-check`、`demo-engine-check`、`demo-mechanism-check` 失败。
+
+**定点修改**：只改 `web/src/components/DemoView.tsx:26` 的派生顺序为 `semanticScene` → `pack ? buildScene(pack)` → `repository ? buildStructuralScene(repository)` → `null`。版本匹配且通过 `DemoSceneSchema` 的 BYOK 语义演示仍最高优先；预置 pack 恢复 `buildScene()` 机制演示；没有语义演示的导入仓库继续走 `buildStructuralScene()` 结构兜底。未修改两个构建器、DemoEngine/DemoPanel、场景契约、数据加载、缓存或门禁。
+
+**范围与边界**：同步更新 `docs/HANDOFF.md` 的当前状态、变更、决策、验证证据、下一步与长期记忆，并追加本 PROGRESS 小节。未修改冻结 `packages/schema`/`SCHEMA_VERSION`，未新增依赖，未改数据库或平台配置，未读取 `.env`，未调用真实 provider/QCA，未执行平台写操作。用户既有 `package-lock.json`、`.RepoPilot.qoder.site` 与 `RepoPilot-0.5-阶段性报告.md` 不纳入提交。无新增平台侧事项，开放事项仍 2 条（平台事项 1、4）。
+
+**验证状态**：执行方未运行编译/测试/浏览器；验收待用户。待用户重跑三个演示检查，并分别回归预置机制演示、BYOK 语义演示优先、导入仓库结构兜底三条路径。

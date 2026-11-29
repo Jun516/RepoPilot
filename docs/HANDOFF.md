@@ -49,6 +49,8 @@
 
 ## 1. 此刻状态
 
+**V0.5C C-M2R1 预置仓库 2.5D 机制演示优先级已修复、验收待用户（2026-11-29，PROGRESS §195）**：`DemoView.tsx` 的 `scene` 派生顺序改为 `semanticScene` → `pack ? buildScene(pack)` → `repository ? buildStructuralScene(repository)` → `null`。预置仓库同时携带 `pack` 与 `repository` 时，现由预置 pack 构建机制演示，不再被导入仓库结构兜底覆盖；已通过门禁的 BYOK 语义演示仍优先，无语义演示的导入仓库继续使用真实结构演示。本轮未运行编译/测试/浏览器/真实 provider/QCA，未修改 schema、依赖或平台状态；开放平台事项仍 2 条。
+
 **V0.5C C-M1 我的仓库、版本/Scope 管理、删除与无凭证导出恢复已实现、验收待用户（2026-11-29，PROGRESS §194）**：导入存储新增 `listImportAnalyses()` 与安全删除，生成存储新增最新任务查询及按 `analysisHash` 定向清理语义工件、任务与事件；两个存储层统一把配额与版本/哈希损坏映射为中文错误。首页新增「我的仓库」面板，按 `reuseKey`（仓库 + 锁定版本 + scopeHash）逐条展示来源、commit/contentHash、范围、文件/符号数与结构/知识卡/演示/挑战六态，支持打开学习、生成/继续恢复语义、导出本机包和二次确认删除；不新增顶级导航，四个预置仓库保留。新增 `exportRestore.ts`：导出包只含源码快照、结构工件与可选语义工件，JSON 键稳定排序；恢复前用 Zod、身份/源码哈希/scope/reuseKey/analysisHash、语义门禁与演示引用重验，拒绝未来版本、损坏、哈希不符和覆盖健康旧记录。跨 IndexedDB 数据库无法单事务完成，删除语义失败会恢复导入记录，恢复语义失败会移除刚写入的结构记录并仅清理本次新建的源码快照。未改冻结 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未读取 `.env`、未调用 provider/QCA、未执行平台写操作；执行方未运行编译/测试/浏览器；验收待用户。**本轮无新增平台侧事项，开放事项仍 2 条（平台事项 1、4）。**
 
 **V0.5C C-G2 检查点/刷新恢复 + R23 三处硬类型 Bug 修复已实现、验收待用户（2026-11-29，PROGRESS §193）**：按用户一次性任务交付两部分。**第一部分（R23 遗留硬类型 Bug）**：`provider.ts` 不再把 `middleware` 传给 `generateText`（该参数不存在），改为 `wrapLanguageModel({ model: baseModel, middleware: extractJsonMiddleware() })` 得到 `LanguageModelV4` 后同时用于结构化与文本回退两条路径；`parserClient.ts` 队列异常分支的越界 `reject(...)` 改为在范围内的 `request.reject(...)`，异常不再退化成 `ReferenceError`；`packages/repository/src/browser.ts` 的 `StructuralAnalysisInput.repo` 补上必需 `contentHash`（唯一调用方 `analyzeImport.ts` 已传 `preflight.repoVersion`），`orchestrator.ts` 的演示合并改用新增 `mergeDemoScene()` + `DEMO_SCENE_ID`，不再把无 `id` 的 `DemoScene` 塞进 `mergeById`。**第二部分（C-G2）**：IndexedDB `repopilot-semantic-generation` 升 `DATABASE_VERSION=2`，`onupgradeneeded` 增量新建 `jobs`（键 `jobId`，索引 `analysisHash`/`updatedAt`）与 `job_events`（键 `eventKey`，索引 `jobId`/`jobSequence` 唯一/`cacheKey`），既有 `batches`/`artifacts` 不动；每批写 `batch_started`/`batch_finished` 追加事件（事务内取最大 `sequence+1`），载荷含 `moduleId`/`feature`/`cacheKey`/结果五态/usage 增量/失败原因与四字段环境指纹，全部文本先经 `sanitizePersisted` 脱敏并截断 400 字符。`orchestrator.ts` 恢复前先做四字段指纹校验，不匹配即在发起任何请求前停止并提示（`resume-mismatch`）；已记录 `applied`/`skipped-cache` 的批次只从本机批次缓存幂等回放（不请求、不计用量、不重写缓存）；进度与真实用量一律由事件日志派生（`deriveState`），工件与计数是派生缓存；`complete` 与 `partial` 显式分离，每个未应用批次都带 `GenerationMissingMaterial` 说明缺哪批与为什么；无进展守卫分两级（同批重试诊断逐字相同即提前停止，整轮零新批次且零新诊断则 `no-progress` 硬停止）。`GenerationView.tsx` 打开/刷新时读取该 `analysisHash` 最近未完成任务，显示停止位置、批次计数、事件日志真实用量与缺失材料，指纹不匹配时禁止直接恢复，匹配时提供「填入 Key 后仅继续未完成批次」并提示在途请求可能已计费。新任务会把同结构工件下的旧未完成任务标记为已被取代。未动冻结 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未改 `worker: { format: 'es' }`、Key 内存边界与 QCA 不回退口径；持久化路径无 Key/Authorization/原始 SSE。**本轮无新增平台侧事项，开放事项仍 2 条；执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。**
@@ -506,6 +508,11 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V0.5C C-M2R1 修复预置仓库 2.5D 机制演示被结构兜底覆盖（2026-11-29，代码 + 台账轮，验收待用户）**：
+
+- `web/src/components/DemoView.tsx:26`：只调整 `scene` 派生表达式，按 `semanticScene`、`buildScene(pack)`、`buildStructuralScene(repository)`、`null` 的顺序取值；不改演示构建器、场景契约、渲染引擎或数据来源。
+- `docs/HANDOFF.md`、`docs/PROGRESS.md`：更新本轮状态与长期口径，追加 PROGRESS §195；未改 TASKS、架构、冻结 schema、依赖或用户既有锁文件。
+
 **V0.5C C-M1 我的仓库、版本/Scope 管理、删除与无凭证导出恢复（2026-11-29，代码 + 台账轮，验收待用户）**：
 
 - `web/src/lib/import/preflight.ts`：导出 `computeImportScopeHash()` 与 `computeImportReuseKey()`，把预检、存储校验、导出恢复统一到同一身份公式；`buildPreflight()` 直接计算 scopeHash/reuseKey，避免多份实现漂移。
@@ -697,6 +704,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 7. 决策
 
+- **V0.5C C-M2R1 演示来源按能力而非参数有无排序（2026-11-29）**：通过版本匹配与门禁的 BYOK `semanticScene` 最高优先；预置仓库的 `pack` 是既定机制演示事实，必须优先于同时存在的 `repository` 结构视图；导入仓库只有在没有语义演示时才使用结构演示兜底，未携带任何可用来源时为空态。不能用参数组合顺序代替产品优先级。
+
 - **V0.5C C-M1 仓库记录以 reuseKey 为管理单位（2026-11-29）**：同一仓库的不同 commit/contentHash、scope、过滤/解析配置必须独立展示与删除；`reuseKey = hash(repoKey, repoVersion, scopeHash, parserConfigHash)`。版本和范围不是同名覆盖关系，预置仓库不在本机导入删除集合内。
 - **V0.5C C-M1 删除按共享源码快照保守引用清理（2026-11-29）**：源码与文件缓存只有在该仓库版本的全部文件内容哈希都没有其他 scope 引用时才删除；目标结构工件、语义工件与生成日志始终按当前 reuseKey/analysisHash 精确删除。宁可保留可重建缓存，也不能让另一个 scope 失效。
 - **V0.5C C-M1 导出是白名单包而不是数据库转储（2026-11-29）**：只允许源码快照、`RepoAnalysisArtifact` 与可选 `SemanticLayerArtifact`；语义 provenance 只保留模型、时间、版本和 provider host，并拒绝疑似凭证。API Key、供应商连接配置、Authorization、问答历史和原始生成事件不进入包内。
@@ -830,6 +839,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤，并把 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 明确列为未完成或未验收。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V0.5C C-M2R1（2026-11-29，PROGRESS §195）**：执行方未运行编译/测试/浏览器；验收待用户
 
 **V0.5C C-M1（2026-11-29，PROGRESS §194）**：执行方未运行编译/测试/浏览器；验收待用户
 
@@ -2041,6 +2052,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
+1. **V0.5C C-M2R1 用户验收（2026-11-29，PROGRESS §195）**：由用户重跑 `demo-mode-check`、`demo-engine-check`、`demo-mechanism-check`，确认四个预置仓库恢复机制演示；再回归一个已通过演示门禁的 BYOK 仓库与一个无语义演示的导入仓库，分别确认语义演示优先和结构演示兜底未被改变。
+
 1. **V0.5C C-M1 用户验收（2026-11-29，PROGRESS §194）**：先由用户运行类型检查与 web 构建，再按以下顺序走查；本轮没有执行方运行时证据。
    ① **枚举与身份**：导入同一仓库的两个版本或同一版本的两个 scope，首页「我的仓库」应出现独立卡片，来源、锁定版本、范围、文件/符号数正确；四个预置仓库与顶级导航保持不变。
    ② **六态**：分别检查未生成、生成中、部分完成、就绪、失败、不支持（如无源码或纯配置）的结构/知识卡/演示/挑战徽章；失败与不支持不得显示成未生成，最近任务状态与批次进度应一致。
@@ -2089,6 +2102,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-29 V0.5C C-M2R1 演示来源优先级（PROGRESS §195）**：`DemoView.tsx` 同时收到预置 `pack` 与导入规范 `repository` 时，原表达式因先判断 `repository` 而把预置机制演示替换成文件级结构演示。**现行口径**：`scene = semanticScene ?? (pack ? buildScene(pack) : repository ? buildStructuralScene(repository) : null)`。已匹配仓库版本且通过门禁的 BYOK 语义演示始终优先；预置 pack 是机制演示事实，优先于结构兜底；导入仓库无语义演示时才退化为真实结构演示。不要按“哪个参数存在”推断产品优先级，也不得改构建器或伪造语义场景绕过门禁。执行方未运行编译/测试/浏览器，验收归用户。
 
 - **2026-11-29 V0.5C C-M1 仓库管理、删除与无凭证导出恢复（PROGRESS §194）**：用户要求实现 IndexedDB 仓库枚举、首页六态面板、安全删除、确定性无凭证导出与可校验恢复。**现行口径**：① 管理单位是 `reuseKey = hash(repoKey, repoVersion, scopeHash, parserConfigHash)`，不同版本/scope/过滤解析配置必须独立，不得同名覆盖。② 删除目标结构、语义、任务、事件按 reuseKey/analysisHash 精确清理；源码快照与文件缓存只有同仓库版本的文件内容哈希不再被其他 scope 引用时才可删除，预置仓库永不进入本机删除路径。③ 导出包格式 `repopilot-repository-package` v1，仅允许源码快照、`RepoAnalysisArtifact`、可选 `SemanticLayerArtifact`；稳定排序 JSON 键保证确定性。Key、Authorization、供应商连接配置、问答历史和原始生成事件严禁入包。④ 恢复必须 Zod + 源码字节/SHA-256/行数 + scopeHash/reuseKey/analysisHash + 语义门禁/演示引用全部通过；未来版本、损坏、哈希错位一律拒绝，健康旧记录存在时不得覆盖。⑤ 两个 IndexedDB 数据库不能单事务原子写，当前采用补偿：语义写失败移除新结构记录、仅删本次新建源码快照；语义删除失败恢复导入记录。⑥ 六态由真实结构、功能状态、实际内容和最近任务派生，failed/unsupported/partial 不得显示为 not-generated。⑦ 配额与版本/哈希损坏统一中文错误并指向「我的仓库」，不得静默截断或标记部分成功。**边界**：未改冻结 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未读取 `.env`、未调用 provider/QCA、零平台写；开放平台事项仍 2 条。执行方未运行编译/测试/浏览器，验收归用户。
 
