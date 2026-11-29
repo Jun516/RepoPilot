@@ -20,12 +20,17 @@ const honeyInkTheme: PrismTheme = {
 }
 
 interface CodePaneProps {
+  path?: string
+  portals?: Map<number,{literal:string; target:string}>
+  onPortal?: (path:string) => void
+  onLine?: (line:number,extend:boolean) => void
+  selected?: { startLine:number; endLine:number } | null
   code: string
   highlight?: { startLine: number; endLine: number } | null
   flashKey?: number
 }
 
-export function CodePane({ code, highlight, flashKey }: CodePaneProps) {
+export function CodePane({ code, highlight, flashKey, path, portals, onPortal, onLine, selected }: CodePaneProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -39,26 +44,33 @@ export function CodePane({ code, highlight, flashKey }: CodePaneProps) {
   }, [highlight?.startLine, highlight?.endLine, flashKey])
 
   return (
-    <div className="code-scroll" ref={scrollRef}>
-      <Highlight theme={honeyInkTheme} code={code.replace(/\n$/, '')} language="tsx">
+    <div className="code-scroll" data-source-path={path} ref={scrollRef}>
+      <Highlight theme={honeyInkTheme} code={code.replace(/\n$/, '')} language={path?.endsWith('.py') ? 'python' : 'tsx'}>
         {({ tokens, getLineProps, getTokenProps }) => (
           <pre key={flashKey ?? 0} className="code-pane" style={{ margin: 0, background: 'transparent' }}>
             {tokens.map((line, i) => {
               const lineNo = i + 1
               const inRange =
                 highlight && lineNo >= highlight.startLine && lineNo <= highlight.endLine
+              const portal = portals?.get(lineNo)
+              const first = line.find(t => t.content.trim())
+              const link = portal && first?.types.includes('keyword') && /^(from|import)$/.test(first.content.trim()) ? portal : undefined
+              const plain = line.map(t => t.content).join('')
+              const at = link ? plain.indexOf(link.literal, plain.indexOf(first!.content) + first!.content.length) : -1
+              const picked = selected && lineNo >= selected.startLine && lineNo <= selected.endLine
               const lineProps = getLineProps({ line })
               return (
                 <div
                   key={i}
                   {...lineProps}
                   data-line={lineNo}
-                  className={`code-line${inRange ? ' hl' : ''}${inRange && flashKey ? ' flash' : ''}`}
+                  className={`code-line${picked ? ' selection-line' : ''}${inRange ? ' hl' : ''}${inRange && flashKey ? ' flash' : ''}`}
                   style={{ ...lineProps.style, animationDelay: '0s' }}
                 >
-                  <span className="ln">{lineNo}</span>
+                  {onLine ? <button type="button" className="ln line-select" aria-label={`选择第 ${lineNo} 行`} aria-pressed={Boolean(picked)} onClick={e => onLine(lineNo,e.shiftKey)}>{lineNo}</button> : <span className="ln">{lineNo}</span>}
                   <span className="lc">
-                    {line.map((token, key) => (
+                    {link && at >= 0 ? <>{plain.slice(0,at)}<button type="button" className="import-portal" aria-label={`打开 ${link.target}`} aria-pressed={false}
+                        onClick={e => { e.stopPropagation(); if (e.detail === 0 || !window.getSelection()?.toString()) onPortal?.(link.target) }}>{link.literal}</button>{plain.slice(at+link.literal.length)}</> : line.map((token, key) => (
                       <span key={key} {...getTokenProps({ token })} />
                     ))}
                   </span>

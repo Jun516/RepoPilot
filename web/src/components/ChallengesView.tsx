@@ -5,6 +5,7 @@ import type { ModuleCard, PublicChallenge, PublicKnowledgePack } from '@schema'
 import { getPendingMistakeIds } from '@repopilot/mastery'
 import { LAYER_META, isCorrect, useApp } from '../store'
 import { OPEN_FIXTURES, gradeOpen, type OpenChallenge } from '../lib/openChallenges'
+import { PathOrderChallenge } from './PathOrderChallenge'
 import { CitationChip } from './CitationChip'
 import { CheckIcon, InfoIcon, RefreshIcon, XIcon } from './Icons'
 
@@ -233,7 +234,7 @@ function OpenChallengeCard({ ch, pack }: { ch: OpenChallenge; pack: PublicKnowle
   )
 }
 
-function RepositoryChallengesView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView; pathQuestion: React.ReactNode }) {
   const challenges = pack?.challenges ?? repository?.challenges ?? []
   const modules = pack?.modules ?? repository?.modules ?? []
   const filter = useApp((s) => s.challengeFilter)
@@ -370,6 +371,7 @@ function RepositoryChallengesView({ pack, repository }: { pack?: PublicKnowledge
           </section>
         )}
 
+        {pathQuestion}
         <div className="challenges-footnote">
           <InfoIcon />
           判分在浏览器本地完成（确定性比对，同答案同结果）；答案键与题目分离存储。开放题仅参考答案对照与用户自评，不做 AI 判分，不计客观题掌握度。
@@ -380,7 +382,17 @@ function RepositoryChallengesView({ pack, repository }: { pack?: PublicKnowledge
 }
 
 export function ChallengesView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
-  if (pack || repository?.capabilities.challenges) return <RepositoryChallengesView pack={pack} repository={repository} />
+  const filter = useApp(s => s.challengeFilter)
+  const reviewOnly = useApp(s => s.reviewOnly)
+  const steps = pack?.learningPath?.steps ?? repository?.learningPath?.steps
+  const repoId = pack?.repo.name ?? repository?.repo.id ?? ''
+  const version = pack?.repo.commit ?? repository?.repo.version ?? ''
+  const pathQuestion = steps && steps.length >= 3 && filter === 'all' && !reviewOnly
+    ? <PathOrderChallenge key={JSON.stringify([repoId,version,steps])} repoId={repoId} version={version} steps={steps}
+        modules={pack?.modules ?? repository?.modules ?? []} edges={pack?.graph.edges ?? repository?.semanticGraph ?? []} /> : null
+  if ((pack?.challenges.length ?? 0) > 0 || (repository?.capabilities.challenges && repository.challenges?.length))
+    return <RepositoryChallengesView pack={pack} repository={repository} pathQuestion={pathQuestion} />
+  if (pathQuestion) return <div className="view challenges-view"><div className="challenges-inner">{pathQuestion}</div></div>
   return (
     <div className="view challenges-view">
       <div className="challenges-inner">

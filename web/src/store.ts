@@ -65,6 +65,10 @@ interface AppState {
   mapMode: MapMode
   tourStep: number
   replayNonce: number
+  sourceHistory: Omit<SourceTarget, "nonce">[]
+  pinnedSource: string | null
+  pinSource: (path: string | null) => void
+  backSource: () => void
   sourceTarget: SourceTarget | null
   challengeFilter: string
   answers: Record<string, AnswerRecord>
@@ -121,6 +125,8 @@ export const useApp = create<AppState>((set, get) => ({
   mapMode: 'free',
   tourStep: 0,
   replayNonce: 0,
+  sourceHistory: [],
+  pinnedSource: null,
   sourceTarget: null,
   challengeFilter: 'all',
   answers: {},
@@ -174,6 +180,7 @@ export const useApp = create<AppState>((set, get) => ({
         loadState: 'ready',
         learningProfile,
         learningStorage: getStorageStatus(),
+        ...((switching || get().repository?.repo.version !== repository.repo.version) ? { sourceHistory: [], pinnedSource: null, sourceTarget: null } : {}),
         ...(switching
           ? { answers: {}, openAnswers: {}, selectedModuleId: null, hoveredModuleId: null, mapMode: 'free' as MapMode, tourStep: 0, sourceTarget: null, challengeFilter: 'all', reviewOnly: false, view: 'map' as View }
           : {}),
@@ -210,6 +217,8 @@ export const useApp = create<AppState>((set, get) => ({
         repository,
         semanticLayer,
         importReuseKey: reuseKey,
+        sourceHistory: [],
+        pinnedSource: null,
         answerKey: repository.answerKey ?? null,
         loadState: 'ready',
         error: null,
@@ -280,12 +289,19 @@ export const useApp = create<AppState>((set, get) => ({
   prevStep: () => get().gotoStep(get().tourStep - 1),
   replay: () => set({ replayNonce: get().replayNonce + 1 }),
 
-  openSource: (t) =>
-    set({
-      view: 'source',
-      sourceTarget: { ...t, nonce: Date.now() },
-      mobileFilesOpen: false,
-    }),
+  pinSource: (pinnedSource) => set({ pinnedSource }),
+  backSource: () => set(state => {
+    const previous = state.sourceHistory.at(-1)
+    if (!previous) return state
+    return { sourceHistory: state.sourceHistory.slice(0,-1), sourceTarget: { ...previous, nonce: Date.now() }, view: 'source', mobileFilesOpen: false }
+  }),
+  openSource: (target) => set(state => {
+    const defaultPath = state.pack?.source['src/vanilla.ts'] !== undefined ? 'src/vanilla.ts' : state.repository?.files[0]?.path
+    const previous: Omit<SourceTarget, "nonce"> | null = state.sourceTarget ?? (state.view === 'source' && defaultPath ? { path:defaultPath } : null)
+    const changed = previous && (previous.path !== target.path || previous.startLine !== target.startLine || previous.endLine !== target.endLine)
+    return { view:'source', sourceTarget:{ ...target, nonce:Date.now() }, mobileFilesOpen:false,
+      sourceHistory: previous && changed ? [...state.sourceHistory,previous] : state.sourceHistory }
+  }),
 
   openChallenges: (moduleId) =>
     set({ view: 'challenges', challengeFilter: moduleId ?? 'all' }),

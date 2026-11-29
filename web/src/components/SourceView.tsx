@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { LearningRepositoryView } from '@repopilot/repository'
 import type { PublicKnowledgePack } from '@schema'
 import { useApp } from '../store'
-import { CodePane } from './CodePane'
+import { SourceReader } from './SourceReader'
 import { FileIcon, FolderIcon, LocateIcon } from './Icons'
 
 function PresetSourceView({ pack }: { pack: PublicKnowledgePack }) {
@@ -11,7 +11,7 @@ function PresetSourceView({ pack }: { pack: PublicKnowledgePack }) {
   const mobileFilesOpen = useApp((s) => s.mobileFilesOpen)
   const setMobileFiles = useApp((s) => s.setMobileFiles)
 
-  const currentPath = sourceTarget?.path ?? 'src/vanilla.ts'
+  const currentPath = sourceTarget?.path ?? (pack.source['src/vanilla.ts'] !== undefined ? 'src/vanilla.ts' : pack.files[0]?.path ?? '')
   const file = pack.files.find((f) => f.path === currentPath)
   const code = pack.source[currentPath] ?? ''
 
@@ -98,7 +98,7 @@ function PresetSourceView({ pack }: { pack: PublicKnowledgePack }) {
           </div>
         )}
 
-        <CodePane code={code} highlight={highlight} flashKey={sourceTarget?.nonce} />
+        <SourceReader path={currentPath} code={code} highlight={highlight} flashKey={sourceTarget?.nonce} />
       </div>
     </div>
   )
@@ -148,7 +148,7 @@ function StructuralSourceView({ repository }: { repository: LearningRepositoryVi
             <span className="k">{symbol.kind}</span>{symbol.name}
           </button>
         ))}</div>}
-        <CodePane code={code} highlight={highlight} flashKey={sourceTarget?.nonce} />
+        <SourceReader path={currentPath} code={code} highlight={highlight} flashKey={sourceTarget?.nonce} />
         {repository.scope.partialAnalysis && <div className="source-scope-note">局部分析 · scopeRoot = {repository.scope.scopeRoot || '.'} · 仅展示已纳入工件 {repository.files.length} 个文件。</div>}
       </div>
     </div>

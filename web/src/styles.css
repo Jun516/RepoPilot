@@ -1254,3 +1254,17 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 .app.spotlight .brand,.app.spotlight .progress-ring,.app.spotlight .react-flow__minimap { display:none }
 .app.spotlight .topbar { min-height:38px; padding-block:3px }
 @media(max-width:640px){ .spotlight-label { display:none } .topbar:has(.spotlight-toggle) .tabs { min-width:0; overflow-x:auto } .goal-tools { max-height:18vh } }
+
+.source-reader,.reader-pane { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0 }
+.reader-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; padding:.35rem }
+.reader-tools button,.selection-explanation button,.path-order-challenge button { cursor:pointer; font:inherit; border:1px solid var(--line); background:var(--paper); border-radius:6px; padding:.25rem .5rem }
+.reader-panes { display:grid; grid-template-columns:minmax(0,1fr); flex:1; min-height:0 }
+.reader-panes.split { grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px }
+.reader-pane strong,.selection-explanation { overflow-wrap:anywhere; padding:.45rem }
+.selection-explanation { max-height:40%; overflow:auto; white-space:pre-wrap }
+.line-select,.import-portal { font:inherit; color:inherit; background:transparent; border:0; cursor:pointer }
+.import-portal { text-decoration:underline; padding:0; color:#8fd6a8 }
+.selection-line .lc { box-shadow:inset 2px 0 #76cbb9; background:#245a522e }
+.path-order-challenge { margin:1rem 0; padding:1rem; background:var(--paper); border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere }
+.path-order-challenge li { margin-block:.45rem }
+@media(max-width:640px){ .reader-panes.split { grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)) } .reader-tools small { font-size:10px } }
