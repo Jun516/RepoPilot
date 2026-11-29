@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import test from 'node:test'
+import { presetPackToLearningRepositoryView } from '@repopilot/repository'
 import {
   RepoKnowledgePackSchema,
   ToolResultSchema,
@@ -16,6 +17,7 @@ import {
   SearchCodeDataSchema,
   SearchSymbolsDataSchema,
   ToolNameSchema,
+  createStructuralTools,
   createTools,
   type ToolName,
 } from '../src/index.ts'
@@ -320,5 +322,57 @@ test('工具层源码不 import 前端代码', async () => {
   for (const file of files) {
     const source = await readFile(new URL(file, sourceDir), 'utf8')
     assert.doesNotMatch(source, /(?:from\s+|import\s*\()['"][^'"]*(?:web\/|@web)/)
+  }
+})
+
+test('两条工具入口按 BM25 排真实子串，保留未分词命中与版本门禁', async (t) => {
+  const path = 'test/search-fixture.ts'
+  const lines = [
+    'prequasarpost',
+    'readQuasarValue',
+    'read_quasar_value',
+    'quasar filler extended text with several unrelated terms',
+    'quasar quasar quasar',
+    '// 更新缓存条目',
+    '// 缓 和 存 分开',
+    'left?.right',
+    'left + right',
+  ]
+  const source = { [path]: lines.join('\n') }
+  const files = [{ path, size: Buffer.byteLength(source[path]), lineCount: lines.length }]
+  const base = packs.zustand
+  const preset = createTools({
+    ...base, files: [...base.files, ...files], source: { ...base.source, ...source },
+  })
+  const structural = createStructuralTools(presetPackToLearningRepositoryView({
+    repo: base.repo, files, source, symbols: [], depEdges: [],
+  }))
+
+  for (const [name, registry] of Object.entries({ preset, structural })) {
+    await t.test(name, async () => {
+      const search = async (query: string) => {
+        const result = expectSuccess(await registry.search_code.execute({ query, limit: 50 }, context(base)))
+        const data = SearchCodeDataSchema.parse(result.data)
+        for (const hit of data.hits) assert.ok(hit.text.toLowerCase().includes(query.toLowerCase()))
+        return data.hits
+      }
+      const ranked = await search('quasar')
+      assert.deepEqual(ranked, await search('QUASAR'))
+      assert.deepEqual(ranked, await search('quasar'))
+      assert.equal(ranked[0]?.line, 5)
+      const order = ranked.filter((hit) => hit.path === path).map((hit) => hit.line)
+      assert.deepEqual([...order].sort((a, b) => a - b), [1, 2, 3, 4, 5])
+      assert.equal(order.at(-1), 1) // 完整标识符中段只走字面召回，排在拆词命中之后。
+      assert.deepEqual((await search('UASARV')).map((hit) => hit.line), [2])
+      assert.deepEqual((await search('缓存')).filter((hit) => hit.path === path).map((hit) => hit.line), [6])
+      assert.deepEqual((await search('left?.right')).map((hit) => hit.line), [8])
+      assert.deepEqual(await search('Quasar Value'), [])
+      assert.deepEqual(await search('缓存幽灵'), [])
+      const mismatch = await registry.search_code.execute({ query: 'quasar' }, {
+        ...context(base), repoVersion: 'another-version',
+      })
+      assert.equal(mismatch.error?.code, 'REPO_VERSION_MISMATCH')
+      assert.deepEqual(mismatch.evidence, [])
+    })
   }
 })

@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-29 · C-M2R2，当前交付与待验项见 §1、§10。
+> 最后更新：2026-11-29 · C-M3，当前交付与待验项见 §1、§10。
 >
 > **2026-11-29 V0.5C C-G1R21 Vite Worker 构建格式修复（CN 直接实现，验收待用户）**：用户在 Node.js `v22.18.0`、Vite `6.4.6` 下构建 web，595 个模块转换完成后报 `worker.format` 的 UMD/IIFE 与代码分割不兼容。Vite 6 默认 `iife`，而结构解析与调用图 Worker 均为模块 Worker；现于 `web/vite.config.ts` 显式设置 `worker: { format: 'es' }`，允许拆分并匹配模块 Worker。只改构建配置，未改 Worker 逻辑、依赖或冻结 schema；`fs/promises` 外部化警告非致命错误，未处理。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，需用户重跑 web/functions 构建与既有浏览器回归。
 >
@@ -48,6 +48,8 @@
 ---
 
 ## 1. 此刻状态
+
+C-M3 已交付共享源码检索与单测源码。C-M2R2 的回归、C-M2 与真实 BYOK 仍待用户验收。
 
 C-M2R2 已修正 mock 回归入口地址。切换矩阵缺失败标签或堆栈，C-M2 待验。
 
@@ -510,6 +512,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+C-M3 · packages/tools/src/internal.ts 使用 MiniSearch 为真实命中行评分；packages/tools/package.json 与 package-lock.json 记录依赖，packages/tools/test/tools.test.ts 增加两个工具入口用例。
+
 C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify/ask-check.mjs 的两个入口均传入自管 preview 地址。
 
 **V0.5C C-M2R1 修复预置仓库 2.5D 机制演示被结构兜底覆盖（2026-11-29，代码 + 台账轮，验收待用户）**：
@@ -707,6 +711,8 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 **已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收，不伪装成已通过。
 
 ## 7. 决策
+
+以完整查询的大小写不敏感子串决定召回，以 BM25 评分、路径与行号决定顺序。分词保留英文完整标识符并拆 camelCase、snake_case；汉字按字符索引。
 
 公共助手保留默认 BASE，自管 preview 的调用方指定 APP。
 
@@ -930,6 +936,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+用户运行 tools 单测、tools/web 类型检查与 web 构建；在预置和导入仓库核对检索顺序、行号和引用，并继续 §196 的回归清单。
+
 用户复跑 ask-check、switch-matrix 和 5ca14fd 对应三个 demo 检查，再跑全量回归。若矩阵仍失败，请保留首条失败标签、状态快照和堆栈。
 
 1. **V0.5C C-M2R1 用户验收（2026-11-29，PROGRESS §195）**：由用户重跑 `demo-mode-check`、`demo-engine-check`、`demo-mechanism-check`，确认四个预置仓库恢复机制演示；再回归一个已通过演示门禁的 BYOK 仓库与一个无语义演示的导入仓库，分别确认语义演示优先和结构演示兜底未被改变。
@@ -982,6 +990,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+MiniSearch 只排序。符号维持精确优先和前缀规则，search_code 必须能在每一条返回的源码行找到完整查询串。
 
 ask-check 桌面和移动页必须使用同一 mock preview，即便总回归另设 RP_BASE_URL。
 

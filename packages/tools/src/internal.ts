@@ -1,3 +1,4 @@
+import MiniSearch from 'minisearch'
 import type { Citation, DepEdge, RepoSymbol } from '@repopilot/schema'
 import type { CodeHit, DependencyMatch, SourceLine, ToolPack } from './contracts.ts'
 
@@ -55,13 +56,19 @@ interface IndexedLine {
 }
 
 function tokenize(text: string): string[] {
-  return text.toLowerCase().match(/[\p{L}_$][\p{L}\p{N}_$]*/gu) ?? []
+  const words = text.replace(/(\p{Script=Han})/gu, ' $1 ').match(/[\p{L}\p{N}_$]+/gu) ?? []
+  return words.flatMap((word) => {
+    const parts = word.replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .split(/[\s_$]+/).filter(Boolean)
+    return parts.length === 1 && parts[0] === word ? [word] : [word, ...parts]
+  })
 }
 
 // 工具实例创建时从工件内打包源码建立倒排索引；运行时不再读取仓库或调用外部服务。
 export function createCodeSearcher(pack: ToolSource): (query: string) => CodeHit[] {
   const lines: IndexedLine[] = []
-  const postings = new Map<string, IndexedLine[]>()
+  const searchIndex = new MiniSearch<{ id: number; text: string }>({ fields: ['text'], tokenize })
 
   for (const path of Object.keys(pack.source).sort()) {
     const fileLines = sourceLines(pack, path) ?? []
@@ -75,33 +82,26 @@ export function createCodeSearcher(pack: ToolSource): (query: string) => CodeHit
         before: index > 0 ? [plainLines[index - 1]!] : [],
         after: index + 1 < plainLines.length ? [plainLines[index + 1]!] : [],
       }
+      searchIndex.add({ id: lines.length, text })
       lines.push(indexed)
-      for (const token of new Set(tokenize(text))) {
-        const list = postings.get(token) ?? []
-        list.push(indexed)
-        postings.set(token, list)
-      }
     }
   }
 
   return (query: string): CodeHit[] => {
     const normalized = query.trim().toLowerCase()
-    const terms = [...new Set(tokenize(normalized))]
-    let candidates: IndexedLine[] = []
+    if (!normalized) return []
+    const scores = new Map<number, number>()
+    for (const result of searchIndex.search(query.trim())) scores.set(result.id, result.score)
 
-    if (terms.length > 0 && terms.every((term) => postings.has(term))) {
-      const [smallest, ...rest] = terms
-        .map((term) => new Set(postings.get(term)!))
-        .sort((a, b) => a.size - b.size)
-      candidates = lines.filter((line) => smallest!.has(line) && rest.every((set) => set.has(line)))
+    // A token score can rank a literal hit, but cannot supply citation evidence.
+    // IDs follow sorted path and line order, including for unindexed substrings.
+    const candidates: number[] = []
+    for (const [id, line] of lines.entries()) {
+      if (line.lower.includes(normalized)) candidates.push(id)
     }
+    candidates.sort((a, b) => (scores.get(b) ?? 0) - (scores.get(a) ?? 0) || a - b)
 
-    // 精确关键词走倒排索引；子串、操作符或无关键词结果时做确定性的字面量回退。
-    if (candidates.length === 0) {
-      candidates = lines.filter((line) => line.lower.includes(normalized))
-    }
-
-    return candidates.map((line) => ({
+    return candidates.map((id) => lines[id]!).map((line) => ({
       path: line.path,
       line: line.line,
       text: line.text,
