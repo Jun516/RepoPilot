@@ -1385,3 +1385,99 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 @media (max-width: 900px) {
   .hud-progress { display: none; }
 }
+
+/* ============ V1.0 UI-2 · 问答三栏 / 证据轨道 / 挑战工作台 / 源码取证入口 ============ */
+/* 侧栏与轨道在 <1100px 隐藏（改由 .ask-quick 快捷 chips 承载），既有 640/960 响应式块不受影响。 */
+
+/* ---- 左栏双标签：会话对话 / 推荐提问 ---- */
+.ask-pane-tabs { display: flex; gap: 3px; flex: none; padding: 3px; border-radius: 999px; background: var(--paper-deep); }
+.ask-pane-tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: none; background: transparent; border-radius: 999px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); cursor: pointer; white-space: nowrap; transition: background 0.16s, color 0.16s; }
+.ask-pane-tab:hover { color: var(--ink-2); }
+.ask-pane-tab.active { background: var(--surface); color: var(--honey-deep); box-shadow: var(--shadow-1); }
+.ask-pane-tab .cnt { font-family: var(--font-mono); font-size: 10px; opacity: 0.75; }
+
+/* ---- 推荐提问列表（依据全部来自真实工件字段，不做营销话术） ---- */
+.ask-reco-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.ask-reco-item { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; transition: border-color 0.16s, background 0.16s; }
+.ask-reco-item:hover { border-color: var(--honey); background: var(--honey-soft); }
+.ask-reco-text { font-size: 12px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
+.ask-reco-basis { font-size: 10.5px; color: var(--ink-3); overflow-wrap: anywhere; }
+.ask-reco-note { margin: 4px 0 0; font-size: 10.5px; color: var(--ink-3); line-height: 1.6; }
+
+/* ---- 移动端 / 窄屏的推荐提问 chips（宽屏由左栏「推荐提问」标签承担） ---- */
+.ask-quick { display: none; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+.ask-quick-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 11.5px; cursor: pointer; text-align: left; }
+.ask-quick-chip:hover { border-color: var(--honey); color: var(--honey-deep); background: var(--honey-soft); }
+.ask-quick-chip svg { width: 12px; height: 12px; flex: none; color: var(--honey-deep); }
+@media (max-width: 1099px) { .ask-quick { display: flex; } }
+
+/* ---- 右栏证据轨道 ---- */
+.ask-rail { display: none; }
+.ask-rail-card { display: flex; flex-direction: column; gap: 9px; padding: 12px 13px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-1); }
+.ask-rail-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.ask-rail-title svg { width: 14px; height: 14px; flex: none; color: var(--honey-deep); }
+.ask-rail-cnt { margin-left: auto; font-size: 10.5px; color: var(--ink-3); }
+.ask-rail-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.ask-rail-kv > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.ask-rail-kv dt { font-size: 10px; color: var(--ink-3); }
+.ask-rail-kv dd { margin: 0; font-size: 11.5px; font-weight: 600; overflow-wrap: anywhere; }
+.ask-rail-note, .ask-rail-empty { margin: 0; font-size: 10.5px; color: var(--ink-3); line-height: 1.65; }
+.ask-evidence-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ask-evidence-list li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ask-evidence-item { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); cursor: pointer; text-align: left; }
+.ask-evidence-item:hover { border-color: var(--honey); background: var(--honey-soft); }
+.ask-evidence-id { flex: none; font-size: 10px; font-weight: 700; color: var(--honey-deep); }
+.ask-evidence-path { min-width: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-evidence-list small { font-size: 10px; color: var(--ink-3); }
+@media (min-width: 1100px) {
+  .ask-view-3col { display: grid; grid-template-columns: 214px minmax(0, 1fr) 266px; align-items: stretch; }
+  .ask-rail { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding: 14px 12px 16px; border-left: 1px solid var(--line); background: var(--paper-deep); }
+}
+@media (max-width: 640px) {
+  .ask-sessions { flex-wrap: wrap; }
+  .ask-pane-tabs { flex: 1 1 100%; }
+  .ask-reco-list { flex: 1 1 100%; max-height: 32vh; }
+  .ask-example-foot { padding: 4px 0 2px; }
+}
+.ask-example-foot { display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; }
+.ask-example-note { margin: 0; font-size: 11px; color: var(--ink-3); line-height: 1.65; }
+
+/* ---- 挑战页工作台：本机掌握度 / 按模块判分 / 待复习错题 ---- */
+.challenges-workbench { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+.challenges-side, .challenges-rail { display: none; }
+.ch-side-card { display: flex; flex-direction: column; gap: 10px; padding: 13px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-1); }
+.ch-side-title { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.ch-side-title svg { width: 14px; height: 14px; flex: none; color: var(--honey-deep); }
+.ch-side-cnt { margin-left: auto; font-size: 10.5px; color: var(--ink-3); }
+.ch-side-ring { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ch-side-note { margin: 0; font-size: 11px; color: var(--ink-3); line-height: 1.65; overflow-wrap: anywhere; }
+.ch-side-list, .ch-pending-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.ch-side-list li, .ch-pending-list li { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ch-side-list small, .ch-pending-list small { font-size: 10.5px; color: var(--ink-3); }
+.ch-side-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 12px; color: var(--ink-2); text-align: left; cursor: pointer; }
+.ch-side-item:hover { border-color: var(--honey); color: var(--honey-deep); }
+.ch-side-item.active { border-color: var(--honey); background: var(--honey-soft); color: var(--honey-deep); font-weight: 600; }
+.ch-side-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-side-nums { flex: none; font-size: 11px; color: var(--ink-3); }
+.ch-pending-item { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 11.5px; line-height: 1.55; text-align: left; color: var(--ink-2); cursor: pointer; }
+.ch-pending-item:hover { border-color: var(--honey); color: var(--honey-deep); }
+.ch-side-ask { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font-size: 12px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.ch-side-ask:hover { border-color: var(--honey); background: var(--honey-soft); color: var(--honey-deep); }
+.ch-side-ask svg { width: 14px; height: 14px; }
+.ch-side-facts { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; font-size: 11px; color: var(--ink-3); line-height: 1.65; }
+@media (min-width: 1100px) {
+  .challenges-workbench { display: grid; grid-template-columns: 264px minmax(0, 1fr) 292px; gap: 18px; align-items: start; width: min(1380px, 100%); margin: 0 auto; padding: 0 20px; }
+  .challenges-inner { width: 100%; max-width: none; padding: 24px 0 80px; }
+  .challenges-side, .challenges-rail { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0; max-height: calc(100vh - var(--topbar-h) - 24px); overflow-y: auto; min-width: 0; }
+}
+@media (max-width: 640px) {
+  .challenges-workbench { padding: 0; }
+}
+
+/* ---- 源码工具栏：问 AI 取证入口 ---- */
+.source-ask-btn { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.source-ask-btn svg { width: 14px; height: 14px; }
+@media (max-width: 640px) {
+  .source-toolbar { flex-wrap: wrap; gap: 8px 12px; }
+  .source-ask-btn { margin-left: 0; }
+}

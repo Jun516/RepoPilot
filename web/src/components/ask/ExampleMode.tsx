@@ -1,17 +1,47 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { citationLabel, useApp } from '../../store'
 import { getExamples } from '../../data/exampleConversations'
 import { openCitation, toAskCitations } from '../../lib/askCitations'
+import { recommendedQuestions } from '../../lib/ask/recommended'
+import { getConfigSnapshot, isConfigReady } from '../../lib/agent/session'
+import { AskEvidenceRail, AskPaneTabs, AskQuickChips, RecommendedPane, type RailEvidence } from './AskRail'
 
 // 示例模式（V0.3A B3，默认）：无 Key、零联网，展示 curated-example 预置问答。
 // 引用展示前逐条 checkCitation，点击走既有源码跳转；不冒充 QCA 或实时 Agent。
+// V1.0 UI-2：三栏（示例列表 / 对话 / 证据轨道），「推荐提问」标签带入 BYOK 真实取证。
 
 export function ExampleMode() {
   const repoId = useApp((s) => s.repoId)
   const pack = useApp((s) => s.pack)
+  const repository = useApp((s) => s.repository)
+  const selectedModuleId = useApp((s) => s.selectedModuleId)
   const examples = getExamples(repoId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [pane, setPane] = useState<'session' | 'reco'>('session')
   const active = examples.find((c) => c.id === selectedId) ?? examples[0]
+
+  const byokReady = isConfigReady(getConfigSnapshot())
+  const questions = useMemo(
+    () => recommendedQuestions({ pack, repository, moduleId: selectedModuleId ?? undefined }),
+    [pack, repository, selectedModuleId],
+  )
+
+  const railItems = useMemo<RailEvidence[]>(() => {
+    if (!active) return []
+    const rows: RailEvidence[] = []
+    active.turns.forEach((turn, ti) => {
+      toAskCitations(turn.citations, `rail:example:${active.id}:${ti}`).forEach((c, ci) => {
+        rows.push({
+          id: `E${String(rows.length + 1).padStart(2, '0')}`,
+          cite: c.cite,
+          origin: `第 ${ti + 1} 轮回答`,
+          ok: c.issues.length === 0,
+          issueText: c.issues.join('；'),
+        })
+      })
+    })
+    return rows
+  }, [active])
 
   if (!pack) {
     return (
@@ -27,22 +57,34 @@ export function ExampleMode() {
   }
 
   return (
-    <div className="ask-view">
+    <div className="ask-view ask-view-3col">
       <aside className="ask-sessions">
-        <div className="ask-session-list">
-          {examples.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              data-example-id={c.id}
-              className={`ask-session-item${active?.id === c.id ? ' active' : ''}`}
-              onClick={() => setSelectedId(c.id)}
-            >
-              <span className="ask-session-title">{c.title}</span>
-            </button>
-          ))}
-        </div>
-        <p className="ask-sessions-hint">示例对话来自真实工件与源码，非实时模型；无需 Key。</p>
+        <AskPaneTabs pane={pane} onChange={setPane} sessionLabel="示例对话" recoCount={questions.length} />
+        {pane === 'session' ? (
+          <>
+            <div className="ask-session-list">
+              {examples.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  data-example-id={c.id}
+                  className={`ask-session-item${active?.id === c.id ? ' active' : ''}`}
+                  onClick={() => setSelectedId(c.id)}
+                >
+                  <span className="ask-session-title">{c.title}</span>
+                </button>
+              ))}
+            </div>
+            <p className="ask-sessions-hint">示例对话来自真实工件与源码，非实时模型；无需 Key。</p>
+          </>
+        ) : (
+          <RecommendedPane
+            questions={questions}
+            mode="byok"
+            ready={byokReady}
+            hint={byokReady ? '点击后切到 BYOK 并直接发起真实取证请求。' : '未配置 Key：点击后只会在 BYOK 输入框里填好问题。'}
+          />
+        )}
       </aside>
 
       <section className="ask-main">
@@ -94,8 +136,29 @@ export function ExampleMode() {
               </div>
             )
           })}
+          {active && (
+            <div className="ask-example-foot">
+              <AskQuickChips questions={questions} mode="byok" ready={byokReady} />
+              <p className="ask-example-note">
+                示例为静态预置问答；想继续追问，切到上方「推荐提问」或「BYOK Agent」标签，由你的服务商真实取证回答。
+              </p>
+            </div>
+          )}
         </div>
       </section>
+
+      <AskEvidenceRail
+        items={railItems}
+        toolCount={0}
+        statusTitle="示例来源"
+        statusLines={[
+          { label: '数据源', value: 'curated-example' },
+          { label: '示例对话', value: String(examples.length) },
+          { label: '本例引用', value: String(railItems.length) },
+          { label: '真实文件', value: String(repository?.files.length ?? pack.files.length) },
+        ]}
+        footnote="示例问答为手工预置（generator.semantic 标注来源），每条引用都逐条校验源码行区间后才显示；不调用任何模型。"
+      />
     </div>
   )
 }

@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { LearningRepositoryView } from '@repopilot/repository'
 import type { ModuleCard, PublicChallenge, PublicKnowledgePack } from '@schema'
-import { getPendingMistakeIds } from '@repopilot/mastery'
+import { getPendingMistakeIds, summarizeMastery } from '@repopilot/mastery'
 import { LAYER_META, isCorrect, useApp } from '../store'
 import { OPEN_FIXTURES, gradeOpen, type OpenChallenge } from '../lib/openChallenges'
 import { PathOrderChallenge } from './PathOrderChallenge'
 import { CitationChip } from './CitationChip'
-import { CheckIcon, InfoIcon, RefreshIcon, XIcon } from './Icons'
+import { MasteryRing } from './MasteryRing'
+import { ArrowRightIcon, CheckIcon, InfoIcon, RefreshIcon, CompassIcon, XIcon } from './Icons'
 
 function Difficulty({ level }: { level: number }) {
   return (
@@ -247,6 +248,7 @@ function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: P
   const reviewOnly = useApp((s) => s.reviewOnly)
   const toggleReviewOnly = useApp((s) => s.toggleReviewOnly)
   const learningProfile = useApp((s) => s.learningProfile)
+  const askQuestion = useApp((s) => s.askQuestion)
 
   const pendingIds = useMemo(
     () => (learningProfile ? getPendingMistakeIds(learningProfile) : []),
@@ -283,8 +285,75 @@ function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: P
   }
   const answered = correct + wrong
 
+  // 侧栏只汇总本机档案的真实判分结果，不做任何估算或百分比包装。
+  const moduleScores = useMemo(
+    () =>
+      modulesWithChallenges.map(({ module, count }) => {
+        let done = 0
+        let hit = 0
+        for (const ch of challenges) {
+          if (ch.moduleId !== module.id) continue
+          const v = isCorrect(answerKey, ch.id, answers[ch.id])
+          if (v !== null) done++
+          if (v === true) hit++
+        }
+        return { module, count, done, hit }
+      }),
+    [answers, answerKey, challenges, modulesWithChallenges],
+  )
+  const mastery = learningProfile ? summarizeMastery(learningProfile) : null
+  const pendingCards = challenges.filter((c) => pendingSet.has(c.id)).slice(0, 5)
+  const firstPending = pendingCards[0]
+
   return (
     <div className="view challenges-view">
+      <div className="challenges-workbench">
+      <aside className="challenges-side" aria-label="挑战概览">
+        <div className="ch-side-card">
+          <h3 className="ch-side-title">本机掌握度</h3>
+          <div className="ch-side-ring">
+            <MasteryRing
+              mastered={mastery?.mastered ?? 0}
+              learning={mastery?.learning ?? 0}
+              total={mastery?.total ?? 0}
+              size={86}
+              caption="模块"
+            />
+            <p className="ch-side-note">
+              {mastery
+                ? `已掌握 ${mastery.mastered} / ${mastery.total} 个模块 · 学习中 ${mastery.learning} · 待复习错题 ${mastery.pendingMistakes} 题`
+                : '尚无本机学习档案；答题后这里出现真实统计，进度只存当前浏览器。'}
+            </p>
+          </div>
+        </div>
+        <div className="ch-side-card">
+          <h3 className="ch-side-title">按模块判分</h3>
+          <ul className="ch-side-list">
+            {moduleScores.map(({ module, count, done, hit }) => (
+              <li key={module.id}>
+                <button
+                  type="button"
+                  className={`ch-side-item${filter === module.id ? ' active' : ''}`}
+                  onClick={() => openChallenges(module.id)}
+                >
+                  <span className="ch-side-name">{module.name}</span>
+                  <span className="ch-side-nums mono">{hit}/{count}</span>
+                </button>
+                <small>{done === count ? `${count} 题已全部判分` : `已判分 ${done} · 未答 ${count - done}`}</small>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className={`ch-side-item ch-side-all${filter === 'all' && !reviewOnly ? ' active' : ''}`}
+            onClick={() => openChallenges()}
+          >
+            <span className="ch-side-name">全部题目</span>
+            <span className="ch-side-nums mono">{challenges.length}</span>
+          </button>
+        </div>
+      </aside>
+
       <div className="challenges-inner">
         <div className="challenges-head">
           <div>
@@ -376,6 +445,62 @@ function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: P
           <InfoIcon />
           判分在浏览器本地完成（确定性比对，同答案同结果）；答案键与题目分离存储。开放题仅参考答案对照与用户自评，不做 AI 判分，不计客观题掌握度。
         </div>
+      </div>
+
+      <aside className="challenges-rail" aria-label="错题与边界">
+        <div className="ch-side-card">
+          <h3 className="ch-side-title">
+            <RefreshIcon /> 待复习错题 <span className="ch-side-cnt mono">{pendingIds.length}</span>
+          </h3>
+          {pendingCards.length === 0 ? (
+            <p className="ch-side-note">最近一次判分里没有答错的题。答错后错题会自动进入这里，并可一键只重做错题。</p>
+          ) : (
+            <>
+              <ul className="ch-pending-list">
+                {pendingCards.map((ch) => (
+                  <li key={ch.id}>
+                    <button type="button" className="ch-pending-item" onClick={() => { if (!reviewOnly) toggleReviewOnly(); openChallenges(ch.moduleId) }} title="只重做错题并按该模块筛选">
+                      {ch.prompt}
+                    </button>
+                    <small>{modules.find((m) => m.id === ch.moduleId)?.name ?? ch.moduleId} · {ch.type === 'judge' ? '判断题' : '选择题'}</small>
+                  </li>
+                ))}
+              </ul>
+              {pendingIds.length > pendingCards.length && <p className="ch-side-note">另有 {pendingIds.length - pendingCards.length} 题未展示，开启错题复习可一次看全部。</p>}
+            </>
+          )}
+        </div>
+        <div className="ch-side-card">
+          <h3 className="ch-side-title">
+            <CompassIcon /> 把疑问带去取证
+          </h3>
+          <p className="ch-side-note">答错的题往往卡在「谁调用谁、状态存在哪」。可以让 BYOK Agent 只读源码给你带引用的解释。</p>
+          <button
+            type="button"
+            className="ch-side-ask"
+            onClick={() => askQuestion(
+              firstPending
+                ? `我在挑战题「${firstPending.prompt.slice(0, 40)}…」上答错了。请只读源码解释正确结论的依据，并附可点击的 file:line 引用。`
+                : '请挑一个模块，只读源码解释它的入口与主要依赖，并附可点击的 file:line 引用。',
+              { mode: 'byok' },
+            )}
+          >
+            <span>带入问答页追问</span>
+            <ArrowRightIcon />
+          </button>
+          <p className="ch-side-note">不会自动发送；Key 仅存页面内存。</p>
+        </div>
+        <div className="ch-side-card ch-side-limits">
+          <h3 className="ch-side-title">
+            <InfoIcon /> 事实边界
+          </h3>
+          <ul className="ch-side-facts">
+            <li>题目与答案键来自同一份语义工件，判分不依赖模型。</li>
+            <li>进度只写本机 localStorage，按仓库 + commit 隔离，不做云同步。</li>
+            <li>影响面按文件级静态依赖给出，不声称函数级或运行时结论。</li>
+          </ul>
+        </div>
+      </aside>
       </div>
     </div>
   )

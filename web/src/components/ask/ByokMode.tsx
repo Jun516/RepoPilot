@@ -1,4 +1,5 @@
-import { useEffect, useRef, useSyncExternalStore, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import type { Citation } from '@schema'
 import { citationLabel, useApp } from '../../store'
 import { AgentSettings } from '../AgentSettings'
 import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../../lib/agent/session'
@@ -6,7 +7,9 @@ import { runToolLoop } from '../../lib/agent/tool-loop'
 import { createAgentTools } from '../../lib/agent/tools'
 import { sessionHistory, toModelMessages } from '../../lib/agent/history'
 import { agentErrorText, type LimitReached, type ToolCallRecord } from '../../lib/agent/types'
-import { openCitation, toAskCitations, type AskCitation } from '../../lib/askCitations'
+import { openCitation, toAskCitations, validateCitation, type AskCitation } from '../../lib/askCitations'
+import { AskEvidenceRail, AskPaneTabs, AskQuickChips, RecommendedPane, type RailEvidence } from './AskRail'
+import { recommendedQuestions } from '../../lib/ask/recommended'
 import askPrompt from '../../../../docs/prompts/ask.md?raw'
 
 // BYOK 模式（V0.3A B3，主真实路径）：浏览器直连用户填写的 OpenAI 兼容服务。
@@ -20,6 +23,7 @@ interface ByokMessage {
   status: 'streaming' | 'done' | 'error' | 'interrupted'
   toolCalls: ToolCallRecord[]
   citations: AskCitation[]
+  evidence?: Record<string, Citation>
   errorCode?: string
   limitNote?: string
 }
@@ -89,7 +93,7 @@ async function startRun(repoKey: string, prompt: string, reuseId?: string) {
   const session = getSession(repoKey)
   const assistantId = reuseId ?? `byok-m${++seq}`
   if (reuseId) {
-    patchMessage(repoKey, reuseId, (m) => ({ ...m, text: '', status: 'streaming', toolCalls: [], citations: [], errorCode: undefined, limitNote: undefined }))
+    patchMessage(repoKey, reuseId, (m) => ({ ...m, text: '', status: 'streaming', toolCalls: [], citations: [], evidence: {}, errorCode: undefined, limitNote: undefined }))
   } else {
     session.messages = [
       ...session.messages,
@@ -143,6 +147,7 @@ async function startRun(repoKey: string, prompt: string, reuseId?: string) {
     status,
     toolCalls: result.toolCalls.length > 0 ? result.toolCalls : m.toolCalls,
     citations: toAskCitations(result.citations, `byok:${assistantId}`),
+    evidence: Object.keys(result.evidence ?? {}).length > 0 ? result.evidence : m.evidence,
     ...(result.error ? { errorCode: result.error.code } : {}),
     ...(limitNoteText(result.limitReached) ? { limitNote: limitNoteText(result.limitReached) } : {}),
   }))
@@ -180,6 +185,8 @@ export function ByokMode() {
   const pack = useApp((s) => s.pack)
   const askSeed = useApp((s) => s.askSeed)
   const clearAskSeed = useApp((s) => s.clearAskSeed)
+  const selectedModuleId = useApp((s) => s.selectedModuleId)
+  const sourceTarget = useApp((s) => s.sourceTarget)
   const commit = repository?.repo.version ?? ''
   const repoKey = `${repoId}@${commit}`
   const inputRef = useRef<HTMLInputElement>(null)
@@ -189,6 +196,32 @@ export function ByokMode() {
   const session = getSession(repoKey)
   const streaming = session.messages.some((m) => m.role === 'assistant' && m.status === 'streaming')
   const ready = isConfigReady(config)
+  const [pane, setPane] = useState<'session' | 'reco'>('session')
+
+  const questions = useMemo(
+    () => recommendedQuestions({ pack, repository, moduleId: selectedModuleId ?? undefined, filePath: sourceTarget?.path }),
+    [pack, repository, selectedModuleId, sourceTarget?.path],
+  )
+  const lastAssistant = useMemo(() => [...session.messages].reverse().find((m) => m.role === 'assistant'), [session.messages])
+  const railItems = useMemo<RailEvidence[]>(() => {
+    const map = lastAssistant?.evidence
+    if (!map || !lastAssistant) return []
+    const origin = new Map<string, string>()
+    for (const t of lastAssistant.toolCalls) for (const id of t.evidenceIds ?? []) if (!origin.has(id)) origin.set(id, t.toolName)
+    return Object.entries(map).map(([id, cite]) => {
+      const issues = validateCitation(cite, `rail:${id}`)
+      return { id, cite, origin: origin.get(id) ?? '工具证据', ok: issues.length === 0, issueText: issues.join('；') }
+    })
+  }, [lastAssistant])
+  const providerHost = useMemo(() => {
+    const url = ready ? config?.baseUrl ?? '' : ''
+    if (!url) return '未配置'
+    try {
+      return new URL(url).host
+    } catch {
+      return '地址无效'
+    }
+  }, [config, ready])
 
   useEffect(() => {
     if (activeRun && activeRun.repoKey !== repoKey) {
@@ -206,9 +239,11 @@ export function ByokMode() {
   useEffect(() => {
     if (!askSeed || askSeed.mode !== 'byok') return
     const seed = askSeed.question
+    const auto = askSeed.auto
     clearAskSeed()
     if (inputRef.current) inputRef.current.value = seed
-    if (askSeed.auto && ready && !streaming && isConfigReady(config)) {
+    if (auto && ready && !streaming && isConfigReady(config)) {
+      setPane('session')
       void startRun(repoKey, seed)
       if (inputRef.current) inputRef.current.value = ''
     }
@@ -223,24 +258,36 @@ export function ByokMode() {
   }
 
   return (
-    <div className="ask-view">
+    <div className="ask-view ask-view-3col">
       <aside className="ask-sessions">
-        <button className="ask-new-btn" type="button" onClick={() => setSettingsOpen((v) => !v)}>
-          {settingsOpen ? '收起设置' : 'BYOK 设置'}
-        </button>
-        <button
-          className="ask-new-btn"
-          type="button"
-          onClick={() => {
-            newSession(repoKey)
-            if (inputRef.current) inputRef.current.value = ''
-          }}
-        >
-          ＋ 新会话
-        </button>
-        <p className="ask-sessions-hint">
-          {ready ? '已配置 BYOK；Key 仅存页面内存，刷新即清除。' : '尚未配置；填写 Base URL / Key / 模型后即可提问。'}
-        </p>
+        <AskPaneTabs pane={pane} onChange={setPane} sessionLabel="会话对话" recoCount={questions.length} />
+        {pane === 'session' ? (
+          <>
+            <button className="ask-new-btn" type="button" onClick={() => setSettingsOpen((v) => !v)}>
+              {settingsOpen ? '收起设置' : 'BYOK 设置'}
+            </button>
+            <button
+              className="ask-new-btn"
+              type="button"
+              onClick={() => {
+                newSession(repoKey)
+                if (inputRef.current) inputRef.current.value = ''
+              }}
+            >
+              ＋ 新会话
+            </button>
+            <p className="ask-sessions-hint">
+              {ready ? '已配置 BYOK；Key 仅存页面内存，刷新即清除。' : '尚未配置；填写 Base URL / Key / 模型后即可提问。'}
+            </p>
+          </>
+        ) : (
+          <RecommendedPane
+            questions={questions}
+            mode="byok"
+            ready={ready}
+            hint={ready ? '点击即在当前会话发起真实取证请求，会调用你填写的服务商。' : '未配置 Key：点击只会把问题填入输入框，不会发送任何请求。'}
+          />
+        )}
       </aside>
 
       <section className="ask-main">
@@ -265,6 +312,7 @@ export function ByokMode() {
               {repository && !pack && (
                 <p>免费结构模式只提供真实文件、符号、源码和文件级依赖；语义模块卡与架构工具会返回 semantic_unavailable。</p>
               )}
+              <AskQuickChips questions={questions} mode="byok" ready={ready} />
             </div>
           )}
           {session.messages.map((m) => (
@@ -336,6 +384,19 @@ export function ByokMode() {
           )}
         </form>
       </section>
+
+      <AskEvidenceRail
+        items={railItems}
+        toolCount={lastAssistant?.toolCalls.length ?? 0}
+        statusTitle="本次运行"
+        statusLines={[
+          { label: '服务商', value: providerHost },
+          { label: '模型', value: ready ? config?.model ?? '—' : '未配置' },
+          { label: '工具调用', value: String(lastAssistant?.toolCalls.length ?? 0) },
+          { label: '已校验引用', value: String((lastAssistant?.citations ?? []).filter((c) => c.issues.length === 0).length) },
+        ]}
+        footnote="Key 只存页面内存；请求只发往你填写的 Base URL；工具全部只读，引用逐条校验后才显示。"
+      />
     </div>
   )
 }

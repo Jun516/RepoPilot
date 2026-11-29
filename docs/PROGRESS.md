@@ -2797,3 +2797,19 @@ DemoView 将选定的场景与来源一起交给 DemoEngine 和 DemoPanel。预�
 `styles.css` 末尾追加 V1.0 UI-1 段（`:root` 渐变 token、`.ui-ring`、Hero、首页工作台、地图 HUD/枢纽、模块卡条目），全部多栏与固定宽度规则只写在 `@media (min-width: 1100px)` 内，`.hud-progress` 在 ≤900px 隐藏以保持 390×844 既有行为；`.tab` 仍 6 个且文案未改。`DemoView.css` 指标卡由 23px/9px 收紧为 19px/7px，`.demo-tier` 等 verify 依赖的选择器未动。
 
 执行方未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；验收待用户。C-M 仍待验收。
+
+## 203. V1.0 UI-2 · 挑战/问答/源码三栏、推荐提问扩充与示例问答补强（2026-11-29，CN 直接实现，验收待用户）
+
+**台账勘误（先记这条）**：§202 写了「`store.ts` 新增 `askSeed/askQuestion/clearAskSeed`」，但 `19a3e27` 实际未 `git add` 该文件，提交独立检出不编译。本轮以独立补提交 `V1.0 UI-1 补提交 store 提问种子通道` 修正，未 amend 历史提交。教训入 HANDOFF §9/§11：`git add` 后要核对 `git show --stat` 与 message 是否一致。
+
+`web/src/lib/ask/recommended.ts`（新）把推荐提问做成确定性纯函数：入参只有 `pack`/`repository`/`selectedModuleId`/`sourceTarget.path`，输出 ≤6 条 `{id,text,basis}`。顺序为当前文件（文件级影响、符号职责、只读源码）→ 当前模块（模块卡职责、关键符号）→ 学习路径（第 1 步要解决什么、为什么第 2 步在其后）→ 前两个模块入口的对外 API 行号 → `repoHealth` 的枢纽入度 / Kosaraju 文件级 import 环 / 无入出边孤岛 → 兜底两条。`pack` 与 `repository` 的模块、符号、步骤类型不同名同源，先各自归一化成 `RecoModule/RecoSymbol/RecoStep`（`entry` 压平为 `entryPath`）再取非空来源，避免联合数组上的不安全方法调用。文案全部要求附 `file:line` 引用，`basis` 写真实来源条目，不出现统计编造或运行时断言。
+
+`web/src/components/ask/AskRail.tsx`（新）提供问答三栏共用件：`AskPaneTabs`（会话对话 / 推荐提问双标签）、`RecommendedPane`（点击经 `askQuestion(text,{mode,auto})` 发起，`auto` 只在 BYOK 且配置就绪时为真）、`AskQuickChips`（<1100px 的紧凑入口，≤3 条）、`AskEvidenceRail`（右栏：本次运行状态 KV + E 编号证据轨道，逐条 `validateCitation`，不合格只出降级文字，无证据时显示诚实空态）。
+
+`ByokMode.tsx` 改为 `.ask-view.ask-view-3col`，`ByokMessage` 新增 `evidence?: Record<string, Citation>` 承接工具循环的 E 编号映射，右栏状态卡显示服务商 host / 模型 / 工具调用数 / 已校验引用数；空态加 quick chips。`ExampleMode.tsx` 同步三栏化，把当前示例对话的引用临时编号为 `E01…` 渲染进证据轨道（不给 schema/工件加字段），徽标改为「示例对话 · curated-example」，无 `pack` 的导入仓库仍早返回。`ChallengesView.tsx` 加 `.challenges-workbench`：左栏本机掌握度（`summarizeMastery` + `MasteryRing`）与按模块真实判分，右栏待复习错题 Top5（点一条即开错题复习并筛到该模块）、「把疑问带去取证」（只填输入框，永不 `auto`）与事实边界清单；新组件一律用 `.ch-side-*`/`.ch-pending-*`，避开 `switch-matrix` 计数的 `.filter-pill` 与 `open-challenge-check` 断言的 `.progress-ring-label`。`SourceView.tsx` 预置与结构两个分支的工具栏末尾加共享 `AskFileButton`。
+
+`web/src/data/exampleConversations.ts` 248 → 384 行，四个预置仓库各 +1 条（`ex-zustand-persist` 中间件写回与恢复、`ex-httpie-output` 插件流水线格式化、`ex-fastify-lifecycle` 入口到用户 handler、`ex-preact-diff` 子节点复用与销毁），共 12 条会话 / 29 条引用。全部按用户批准的静态核对逐字比对 `web/public/data/<repo>/pack.json` 的 `source` 文本：路径在 `files` 内、`repoVersion === pack.repo.commit`、`endLine <= lineCount`、`anchor` 确实落在 `[startLine,endLine]` 行内，结果 `citations 29 failures 0`。两条答案里「几乎零开销」「显著减少 DOM 重建」这类无证据的性能断言已改写为文件级可核对的表述。
+
+`styles.css` 末尾追加 UI-2 段：三栏与 sticky 全在 `@media (min-width: 1100px)` 内（`.ask-view-3col` 214/1fr/266、`.challenges-workbench` 264/1fr/292，`.challenges-inner` 显式 `max-width:none`）；两条侧轨 `<1100px` 隐藏，窄屏由 `.ask-quick` 承接；`@media (max-width: 640px)` 让 `.ask-sessions` 换行承载标签、`.source-toolbar` 允许换行。`.tab` 仍 6 个、六大视图文案与 `scripts/verify/` 依赖的选择器均未改名，`packages/schema`/`SCHEMA_VERSION` 未动，零新增依赖，`package-lock.json` 的既有排序抖动未纳入提交。
+
+执行方未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；唯一执行的核算是上述只读 JSON 比对脚本与 `grep` 范围检查；验收待用户（typecheck → web 构建 → `npm run verify` → 1440×900 与 390×844 走查 → 真实 BYOK 点推荐提问验证据轨道）。C-M 与 UI-1 仍待验收。

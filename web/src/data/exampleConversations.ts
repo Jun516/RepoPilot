@@ -240,6 +240,142 @@ export const EXAMPLE_CONVERSATIONS: ExampleConversation[] = [
         ]
       }
     ]
+  },
+  {
+    "id": "ex-zustand-persist",
+    "repoId": "zustand",
+    "title": "persist 中间件如何写回与恢复状态",
+    "turns": [
+      {
+        "question": "persist 中间件是怎么把状态写进 storage，又是怎么在启动时恢复的？",
+        "answer": "入口是 src/middleware/persist.ts 的 persistImpl：形状是 (config, baseOptions) => (set, get, api) => …，也就是包在用户 creator 外面的工厂，本身不自己建 store。它先定义 setItem —— 用 options.partialize 挑出要持久化的字段，再调用 storage.setItem(options.name, { state, version })；紧接着接管 api.setState 并包装传给 config 的 set，所以每次状态更新都会顺带写回。恢复走 hydrate()：以 storage.getItem(options.name) 拿到已存快照，若版本号与 options.version 不同且有 options.migrate 就迁移（没有 migrate 会 console.error 并放弃），否则直接用存下来的 state；随后 options.merge(存储状态, 当前状态) 决定合并策略再 set。想核对具体分支，点击引用即可跳到源码行。",
+        "citations": [
+          {
+            "path": "src/middleware/persist.ts",
+            "startLine": 176,
+            "endLine": 177,
+            "anchor": "const persistImpl: PersistImpl = (config, baseOptions) => (set, get, api) => {",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          },
+          {
+            "path": "src/middleware/persist.ts",
+            "startLine": 210,
+            "endLine": 223,
+            "anchor": "const setItem = () => {",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          },
+          {
+            "path": "src/middleware/persist.ts",
+            "startLine": 259,
+            "endLine": 266,
+            "anchor": "return toThenable(storage.getItem.bind(storage))(options.name)",
+            "repoVersion": "9fed2eb2f3af672da9f7bf694b996df3831fc207"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ex-httpie-output",
+    "repoId": "httpie",
+    "title": "响应输出如何按插件流水线格式化",
+    "turns": [
+      {
+        "question": "httpie 打印响应时，格式化与上色是在哪里串起来的？",
+        "answer": "分两层。httpie/output/processing.py 的 Formatting 是委托者：__init__ 接收 groups（要启用哪几组处理器），从 plugin_manager.get_formatters_grouped() 取出该组的插件类，实例化后只保留 p.enabled 的插件放进 enabled_plugins；format_headers / format_body / format_metadata 都是同一个套路——把文本依次交给每个插件，后一个吃前一个的输出，format_body 还额外要求 is_valid_mime(mime) 才走插件。httpie/output/writer.py 的 build_output_stream_for_message 负责输出侧：按 output_options.kind 选 HTTPRequest 还是 HTTPResponse，再让 get_stream_type_and_kwargs 决定用哪个 stream 类与参数，最后 yield from 逐块产出字节。所以要改「显示成什么样」，先看这两处而不是 client.py。",
+        "citations": [
+          {
+            "path": "httpie/output/processing.py",
+            "startLine": 29,
+            "endLine": 42,
+            "anchor": "def __init__(self, groups: List[str], env=Environment(), **kwargs):",
+            "repoVersion": "2105caa49bae87c5809c274e407619a0de2639d1"
+          },
+          {
+            "path": "httpie/output/processing.py",
+            "startLine": 49,
+            "endLine": 53,
+            "anchor": "def format_body(self, content: str, mime: str) -> str:",
+            "repoVersion": "2105caa49bae87c5809c274e407619a0de2639d1"
+          },
+          {
+            "path": "httpie/output/writer.py",
+            "startLine": 122,
+            "endLine": 145,
+            "anchor": "def build_output_stream_for_message(",
+            "repoVersion": "2105caa49bae87c5809c274e407619a0de2639d1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ex-fastify-lifecycle",
+    "repoId": "fastify",
+    "title": "请求从入口到用户 handler 的链路",
+    "turns": [
+      {
+        "question": "一个请求进来后，fastify 是怎么一步步走到我写的 handler 的？",
+        "answer": "看 lib/handle-request.js 就够串起来。handleRequest(err, request, reply) 是这一段的入口：reply.sent 已为 true 直接返回；err 非空则置 reply[kReplyIsError] 并 reply.send(err) 走错误分支；随后按 request.method 落在 bodyless 还是 bodywith 集合决定后续处理，再进入 handler。往下是钩子顺序：preValidation → 校验 → preHandler，代码里显式判断 request[kRouteContext].preHandler !== null，有才用 preHandlerHookRunner 跑，没有就直接 preHandlerCallback，所以未注册 preHandler 的路由不会进入钩子运行器，直接进下一步。最后一棒是 preHandlerCallbackInner：context = request[kRouteContext]，try 里 result = context.handler(request, reply) 才是你注册路由时传的那个 handler；同步抛错会设 store.error、发错误事件再 reply.send(err) 转成错误响应。",
+        "citations": [
+          {
+            "path": "lib/handle-request.js",
+            "startLine": 24,
+            "endLine": 30,
+            "anchor": "function handleRequest (err, request, reply) {",
+            "repoVersion": "0c7413a8332a7892e12dcc351c27a190fefc0053"
+          },
+          {
+            "path": "lib/handle-request.js",
+            "startLine": 136,
+            "endLine": 145,
+            "anchor": "if (request[kRouteContext].preHandler !== null) {",
+            "repoVersion": "0c7413a8332a7892e12dcc351c27a190fefc0053"
+          },
+          {
+            "path": "lib/handle-request.js",
+            "startLine": 171,
+            "endLine": 190,
+            "anchor": "function preHandlerCallbackInner (err, request, reply, store) {",
+            "repoVersion": "0c7413a8332a7892e12dcc351c27a190fefc0053"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ex-preact-diff",
+    "repoId": "preact",
+    "title": "子节点 diff 何时复用、何时销毁",
+    "turns": [
+      {
+        "question": "diff 一列子节点时，preact 凭什么决定复用旧节点还是把它销毁？",
+        "answer": "匹配发生在 src/diff/children.js。constructNewChildrenArray 阶段已经把每个新 vnode 匹配到的旧下标写进 childVNode._index（没匹配到就是 -1），所以 diffChildren 里用 (~childVNode._index && oldChildren[childVNode._index]) || EMPTY_OBJ 取旧节点——取不到就拿 EMPTY_OBJ，等于按「全新挂载」处理。匹配上的旧 vnode 会被打上 MATCHED 标记；收尾时如果还有剩余旧节点，就遍历 oldChildren，把没有 MATCHED 的调 unmount 销毁 DOM（顺便把 oldDom 指针挪到下一个兄弟，避免插入位置错乱）。真正复用 DOM 的地方在 src/diff/index.js：newType 不是函数（即普通元素）时，直接把 oldVNode._dom 作为第一个参数传给 diffElementNodes，让它在同一个 DOM 节点上改属性，而不是删了重建。这就是为什么列表项的 key 决定命运：匹配上旧节点的走复用，没匹配上的进上面那个 unmount 分支被销毁。",
+        "citations": [
+          {
+            "path": "src/diff/children.js",
+            "startLine": 90,
+            "endLine": 95,
+            "anchor": "(~childVNode._index && oldChildren[childVNode._index]) || EMPTY_OBJ;",
+            "repoVersion": "c95929dd5bac761906626d27b484d9e82e2ba273"
+          },
+          {
+            "path": "src/diff/children.js",
+            "startLine": 359,
+            "endLine": 368,
+            "anchor": "if (oldVNode && !(oldVNode._flags & MATCHED)) {",
+            "repoVersion": "c95929dd5bac761906626d27b484d9e82e2ba273"
+          },
+          {
+            "path": "src/diff/index.js",
+            "startLine": 426,
+            "endLine": 429,
+            "anchor": "oldDom = newVNode._dom = diffElementNodes(",
+            "repoVersion": "c95929dd5bac761906626d27b484d9e82e2ba273"
+          }
+        ]
+      }
+    ]
   }
 ]
 

@@ -3,7 +3,22 @@ import type { LearningRepositoryView } from '@repopilot/repository'
 import type { PublicKnowledgePack } from '@schema'
 import { useApp } from '../store'
 import { SourceReader } from './SourceReader'
-import { FileIcon, FolderIcon, LocateIcon } from './Icons'
+import { CompassIcon, FileIcon, FolderIcon, LocateIcon } from './Icons'
+
+// V1.0 UI-2：工具栏尾部提供「问 AI 取证」入口，把当前文件带到问答页 BYOK 输入框（不自动发送）。
+function AskFileButton({ path }: { path: string }) {
+  const askQuestion = useApp((s) => s.askQuestion)
+  if (!path) return null
+  return (
+    <button
+      type="button"
+      className="btn btn-sm source-ask-btn"
+      onClick={() => askQuestion(`文件 ${path} 的职责、导出符号与被谁依赖？请只读源码并附可点击的 file:line 引用。`, { mode: 'byok' })}
+    >
+      <CompassIcon /> 问 AI 取证
+    </button>
+  )
+}
 
 function PresetSourceView({ pack }: { pack: PublicKnowledgePack }) {
   const sourceTarget = useApp((s) => s.sourceTarget)
@@ -80,6 +95,7 @@ function PresetSourceView({ pack }: { pack: PublicKnowledgePack }) {
               {highlight.endLine !== highlight.startLine ? `–${highlight.endLine}` : ''}
             </span>
           )}
+          <AskFileButton path={currentPath} />
         </div>
 
         {fileSymbols.length > 0 && (
@@ -142,6 +158,7 @@ function StructuralSourceView({ repository }: { repository: LearningRepositoryVi
           <span className="source-path"><FileIcon /> {currentPath || '无源码文件'}</span>
           <span className="source-meta">{file?.lineCount ?? 0} 行 · {file?.bytes ?? 0} B · {file?.language ?? '—'}</span>
           {highlight && sourceTarget?.label && <span className="source-target-label"><LocateIcon /> {sourceTarget.label} · L{highlight.startLine}{highlight.endLine !== highlight.startLine ? `–${highlight.endLine}` : ''}</span>}
+          <AskFileButton path={currentPath} />
         </div>
         {fileSymbols.length > 0 && <div className="symbol-strip" aria-label="当前文件符号">{fileSymbols.map((symbol) => (
           <button key={`${symbol.name}:${symbol.line}`} className="symbol-pill" onClick={() => openSource({ path: symbol.path, startLine: symbol.line, endLine: symbol.endLine, label: `符号 ${symbol.name}` })} title={`${symbol.kind} · 第 ${symbol.line} 行`}>

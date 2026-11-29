@@ -526,6 +526,19 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V1.0 UI-2 · 挑战/问答三栏、推荐提问扩充与示例问答补齐（2026-11-29，CN 直接实现，PROGRESS §203）**：
+
+- `web/src/lib/ask/recommended.ts`（新）：确定性推荐提问生成器。输入只有 `pack` / `repository` / `selectedModuleId` / `sourceTarget.path`，产出 ≤6 条 `{id,text,basis}`；`basis` 一律写真实来源（模块卡 ID、符号计数、文件级入度、Kosaraju 环、孤岛）。`pack` 与 `repository` 的模块/符号/步骤类型不同名同源，先各自 `map` 归一化为 `RecoModule/RecoSymbol/RecoStep` 再用，避免联合数组方法调用。
+- `web/src/components/ask/AskRail.tsx`（新）：问答三栏共用侧栏件 —— `AskPaneTabs`（会话对话 / 推荐提问）、`RecommendedPane`（点击走 `askQuestion(text,{mode,auto})`，BYOK 且配置就绪才 `auto`）、`AskQuickChips`（<1100px 的紧凑入口）、`AskEvidenceRail`（右栏：本次运行状态 + E 编号证据轨道，逐条 `validateCitation`，不合格只出降级文字）。
+- `web/src/components/ask/ByokMode.tsx`：改 `.ask-view.ask-view-3col`；`ByokMessage` 新增 `evidence?: Record<string, Citation>` 承接 `runToolLoop` 的 E 编号证据映射；右栏展示服务商 host / 模型 / 工具调用数 / 已校验引用数；左栏加双标签与推荐提问；`.ask-empty` 加 quick chips。既有 `.ask-new-btn`（含「BYOK 设置」文案）与 `agent-browser-check` 按文案查找的入口保留。
+- `web/src/components/ask/ExampleMode.tsx`：同样三栏化，新增「示例对话 / 推荐提问」标签、`railItems`（把当前示例每条引用编成 E01… 并逐条校验）、`.ask-example-foot`（追问提示 + quick chips）、右栏「示例来源」状态卡（curated-example / 示例数 / 本例引用 / 真实文件数）。无 pack 的导入仓库仍早返回。
+- `web/src/components/ChallengesView.tsx`：加 `.challenges-workbench` 三栏。左栏 = 本机掌握度（`summarizeMastery` + `MasteryRing size=86`）与按模块判分（真实已判分/未答计数）；右栏 = 待复习错题 Top5（点一条即开错题复习并筛到该模块）、「把疑问带去取证」（`askQuestion(...,{mode:'byok'})`，不 auto、不自动发请求）、事实边界清单。新按钮一律用 `.ch-side-*` 类名，不碰 `.filter-pill`/`.challenge-card`/`.progress-ring-label`。
+- `web/src/components/SourceView.tsx`：预置与结构两个分支的工具栏末尾加共享 `AskFileButton`（`.btn.btn-sm.source-ask-btn`，带入当前文件路径的取证问题）。
+- `web/src/data/exampleConversations.ts`：四个预置仓库各 +1 条（`ex-zustand-persist` / `ex-httpie-output` / `ex-fastify-lifecycle` / `ex-preact-diff`），共 12 条会话、29 条引用。全部逐字对照 `web/public/data/<repo>/pack.json` 的 `source` 文本核对：路径在 `files` 内、`repoVersion === pack.repo.commit`、`endLine <= lineCount`、`anchor` 确实落在 `[startLine,endLine]` 区间内。文案只写文件级静态事实，删掉「几乎零开销」「显著减少重建」这类无证据的性能断言。
+- `web/src/styles.css`：末尾追加 V1.0 UI-2 段（`.ask-pane-tabs`/`.ask-reco-*`/`.ask-quick*`/`.ask-rail*`/`.ask-evidence-*`/`.ch-side-*`/`.ch-pending-*`/`.source-ask-btn`）。三栏与 sticky 全在 `@media (min-width:1100px)` 内；`<1100px` 隐藏两条轨、显示 `.ask-quick`；`@media (max-width:640px)` 让 `.ask-sessions` 换行承载标签、`.source-toolbar` 允许换行。
+- **随本轮补提交 `web/src/store.ts`**：`askSeed`/`askQuestion`/`clearAskSeed` 通道在 UI-1 轮漏 `git add`（`19a3e27` 的 commit message 声称包含 store.ts，实际未入库），本轮单独补一个 commit，`19a3e27` 不做 amend。
+- 本轮未改 `packages/schema`、`SCHEMA_VERSION`、依赖、工件或平台状态；`package-lock.json` 的键序抖动属既有噪声，未提交。
+
 **V1.0 UI-1 · 去评委文案、视觉 Token 与首页/地图工作台（2026-11-29，用户批准选 A，CN 直接实现，PROGRESS §202）**：
 
 - `AGENTS.md`、`docs/ROADMAP.md`：「30 秒评委快速体验入口」口径改为「快速上手入口」（AGENTS.md:24 与 ROADMAP 四处 + 两行同词族表格）。
@@ -755,6 +768,14 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+- **V1.0 UI-2 三栏用新类名族（`.ask-view-3col`/`.ask-rail`/`.ch-side-*`），不改造既有类**：`switch-matrix.mjs` 按 `.filter-pill` 计数筛选题卡、`open-challenge-check.mjs` 断言 `.progress-ring-label` 的 `0/N` 文本；挑战页右侧「按模块」「待复习」如果复用这两个类会直接改断言基线。新组件一律避开。
+- **UI-2 两条侧轨 `<1100px` 直接 `display:none`，宽屏信息改由 `.ask-quick` chips 承接**：390×844 的 `scrollWidth <= innerWidth+1` 与 `.ask-sessions` 在 `max-width:960px` 已变成横排行，若把推荐提问做成固定宽度第三栏必然溢出；chips 只在窄屏出现，宽屏隐藏，两种视口各留一条可达路径。
+- **推荐提问放 `web/src/lib/ask/recommended.ts` 纯函数，不放组件内**：输入只有 `pack`/`repository`/`moduleId`/`filePath`，这样模块卡、源码页、问答页三处能共用同一份口径，且便于后续静态核对（不依赖 React 渲染）。
+- **`recommended.ts` 把 `pack` 与 `repository` 两条来源各自归一化后再取非空**：`PublicKnowledgePack['modules']` 与 `SemanticModule[]` 形状同源但类型不同名，直接 `??` 会形成联合数组、`.map` 调用不安全；`entry` 在两种类型里也是不同 schema，故统一压平成 `entryPath`。
+- **UI-2 的「把疑问带去取证」永远 `mode:'byok'` 且不 `auto`**：挑战页答错后带过去的问题只是把文字放进输入框，真实请求仍要用户自己按下发送；只有问答页内的推荐提问才允许 `auto=true`（且必须 `ready`）。
+- **示例问答的引用编号从 `E01` 起在组件里临时生成，不写进 `exampleConversations.ts`**：工件与示例数据不该为了 UI 轨道新增字段（红线：契约冻结、不扩 schema），编号是展示层产物。
+- **`pack.source` 的行号即示例引用的核对基准**：新增四条示例全部按 `pack.source[path]` 逐字比对锚点，而不是回读 `pipeline/.cache`；两者行号已在前几轮确认一致，工件侧核对更快且不需读缓存目录。
+
 - **V1.0 UI-1 跨视图提问走 `store.askSeed`（question/mode/auto/nonce）**：不把 AskView 的 `mode` state 上提到 store，避免动 `.ask-mode-btn[data-mode]` 与 `.active` 的既有实现；nonce 让同一问题重复点击仍能触发效果。
 - **UI-1 不新增 `.map-toolbar` DOM**：verify 依赖 `.map-actions` 的按钮顺序与 `.map-hud` 存在性，工具条视觉直接复用 `.map-actions`/`.hud-card`，地图侧只做 HUD 内容增补。
 - **掌握度环新建 `MasteryRing`，不复用 TopBar 的 `ProgressRing`**：后者是 38px 单弧、无 caption，无法表达 mastered/learning 分段与 `total=0` 的「—」。
@@ -911,6 +932,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0 UI-2（2026-11-29，PROGRESS §203）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。本轮唯一执行的核对是用户批准的静态脚本（Node 读 JSON 比对，不编译、不启动服务）：四个预置仓库的 `exampleConversations.ts` 全量引用 vs `web/public/data/<repo>/pack.json` → `conversations 12 {"zustand":3,"httpie":3,"fastify":3,"preact":3} citations 29 failures 0`（判据：路径在 `files`、`repoVersion === pack.repo.commit`、`endLine <= file.lineCount`、`anchor` 逐字落在 `[startLine,endLine]` 行内）。契约侧只有 `grep` 静态核对：`scripts/verify` 无 `.ask-pane-*`/`.ask-reco-*`/`.ask-quick*`/`.ask-rail*`/`.ch-side-*`/`.ch-pending-*`/`.source-ask-btn` 断言，无「评委」文案断言，`.filter-pill`/`.progress-ring-label`/`.challenge-card` 计数不受新类名影响。验收待用户：① `npm run typecheck --workspace=@repopilot/web` 与 `build`（本轮新增 `AskRail.tsx`/`recommended.ts` 两个模块与 `store.ts` 补提交，编译风险集中在此）；② `npm run verify` 全量，重点 `ask-check`（`.ask-view`/`.ask-input-field`/`.ask-mock-badge` 含 mock+非真实模型/J6 `.tab`===6/J8 chip 数/J9 源码跳转/J10 跨仓降级）、`switch-matrix`（`.app-body > .view` 包裹数=1 与 `.filter-pill` 筛选卡数）、`open-challenge-check`（`.challenge-card`/`.open-challenge-card`/`.progress-ring-label` 0/N）、`map-redesign-check`、`mobile-overflow-check` 与 `layout-overlap-check`（390×844 零横向溢出）；③ 1440×900 肉眼核对问答/挑战三栏无遮挡、`<1100px` 两条轨隐藏后推荐提问仍可达；④ BYOK 真实仓库点推荐提问，确认答案带 file:line 引用且证据轨道逐条能跳源码；无 BYOK 时不得自动请求。
 
 **V1.0 UI-1（2026-11-29，PROGRESS §202）**：执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作；只有静态阅读与 `grep` 范围核对（`评委` 在 `web/src`、`docs/prompts` 已 0 命中；`scripts/verify` 无 `.home-*` 文案断言、无 `.demo-metric`/`.impact-file` 数量断言）。验收待用户：① `npm run typecheck --workspace=@repopilot/web` 与 `build`；② `npm run verify` 全量回归，重点 `map-redesign-check`（`.panel-foot .btn-primary`、`.module-panel:not(.tour-panel)`、tab 文案）、`mobile-overflow-check`（首页工作台与地图 HUD 新节点在 390×844 零横向溢出、`.tour-panel.bottom<=845`）、`layout-overlap-check`（1440×900 节点零重叠）、`ask-check`（示例答案仍「固定示例」+2 chip、`.ask-mode-btn[data-mode="byok"].active`）；③ 首页/地图/演示/模块卡肉眼核对参考图对齐与无假数据。
 
@@ -2060,6 +2083,10 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+- **UI-1 提交 `19a3e27` 漏 `git add web/src/store.ts`（本轮发现并补交）**：该 commit message 第一条即声称包含「`web/src/store.ts`：加 `askSeed`/`askQuestion`/`clearAskSeed`」，但 `git status` 显示文件仍在工作区未入库，所以 `19a3e27` 单独检出无法编译（`AskView.tsx`/`ModulePanel.tsx`/`SourceView.tsx` 引用的 `useApp((s) => s.askSeed)` 不在 store 类型里）。按仓库纪律不做 amend，本轮以独立补提交 `V1.0 UI-1 补提交 store 提问种子通道` 修正。教训：`git add` 后要用 `git show --stat` 核对清单与 message 是否一致，别只信自己写的条目。
+- **`ask-check.mjs` J5 的 `.ask-mock-badge` 断言只绑定 AskView 的 mock 分支**（文案须同时含「mock」与「非真实模型」）：ExampleMode/ByokMode 的徽标文本不受约束，UI-2 因此把示例徽标改成「示例对话 · curated-example」是安全的。若后续有人把断言范围扩到全部徽标，这两处会一起失败。
+- **`ChallengesView` 的容器宽度现由 `.challenges-workbench` 网格控制**：`@media (min-width:1100px)` 里显式把 `.challenges-inner` 的 `max-width` 设成 `none`，否则它自带的居中限宽会让三栏网格挤成两栏。同理 `.map-hud` 的 `.cycle-tools` 位于 HUD 卡片而非 `.tour-panel`，`map-redesign-check` 的 390px 面板几何断言不会被地图侧改动影响——这条在改 HUD 前值得再确认一次。
+- **`recommended.ts` 的 `reco-hub`/`reco-cycle`/`reco-island` 只在 `repository` 存在时生成**：预置仓库若只有 `pack` 而无结构视图，这三条会缺失，落到 `modules.slice(0,2)` 与 fallback。要不要为纯 pack 场景补文件级入边计算（`pack.depEdges` 里有数据），属下一轮范围裁定，本轮不扩。
 - **文档叙述层仍留「评委」（本轮按红线 8 未改，待用户裁定）**：`docs/ROADMAP.md` L92「评委不填 Key 也能走完…」、L349「评委按引导路径无阻塞完成体验」、`TASKS.md` J4 标题「V1.0 评委体验完成态」、`docs/ARCHITECTURE.md` 若干提及、`README.md` 待验收表「公开部署、评委快速入口与全状态打磨」一行。UI 文案、`AGENTS.md:24`、ROADMAP 四处入口口径与 `styles.css` 首页段注释已按选 A 改完。
 - **`package-lock.json` 有一处与本轮无关的依赖排序抖动**（`@repopilot/callgraph` 位置变化，前轮遗留）：未纳入 UI 提交，等用户决定是否单独立项。
 - **首页右栏 336px 固定 + `.home-repo-grid` 两列**：1100–1280px 区间右侧栏偏挤，若用户希望四卡一行需再调断点。
@@ -2146,7 +2173,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
-- **UI-2（下一批提交）**：`ChallengesView` 三栏；`AskView`/`ExampleMode`/`ByokMode` 三栏 + 「会话对话 / 推荐提问」双标签，右栏证据轨（E01/E02）与可折叠模型设置；BYOK 推荐提问由 `repoHealth` 枢纽与真实模块名动态生成并用 `askQuestion(q,{mode:'byok',auto:true})` 发起；`exampleConversations.ts` 每仓 +1~2 条，引用逐字对照 `artifacts/<repo>/<commit>/pack.json`；`SourceView` 工具栏与文件树对齐。死守 `.ask-*` 15 个选择器、`.challenges-inner/.challenge-card/.open-challenge-card/.verdict/.path-order-challenge` 与 6 个 tab 文案。
+- **UI-1/UI-2 已交付，等用户验收（2026-11-29，PROGRESS §202/§203）**：两批代码 + `store.ts` 补提交全部入库，实现范围见 §6；验收清单见 §8 的 UI-2/§203 条目（typecheck → web 构建 → `npm run verify` 全量 → 1440×900 与 390×844 肉眼走查 → 真实 BYOK 点推荐提问验证据轨道）。**任一处失败请保留首条失败标签、控制台报错与截图**，按具体现象定点返修，不整批回退。
+- UI-2 遗留的范围裁定（**未经用户批准不动**）：① 纯 `pack` 无 `repository` 时推荐提问缺 hub/环/孤岛三条，是否改用 `pack.depEdges` 现算文件级入度；② 右栏「可折叠模型设置」本轮未做（BYOK 设置入口仍在 `.ask-sessions` 的 `.ask-new-btn`），要否把面板移进右轨；③ 首页右栏 336px 与 1100–1280px 区间的密度取舍。
 - 用户验收 UI-1/UI-2 后再谈 V0.3B 公开发布（平台写操作逐项单独确认）。
 - C-M 全量验收仍挂起：typecheck/build/`npm run verify`/真实 BYOK 由用户执行。
 
@@ -2214,6 +2242,12 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
+- **V1.0 UI-1/UI-2 已交付、待用户验收（2026-11-29）**：两批代码 + `store.ts` 补提交全部入库，状态口径是「实现已交付，待用户验收」，不得写成「通过」。UI 侧新增的类名族是 `AskRail.tsx`（`.ask-pane-tabs/.ask-reco-*/.ask-quick*/.ask-rail*/.ask-evidence-*`）、ChallengesView（`.challenges-workbench/.ch-side-*/.ch-pending-*`）、SourceView（`.source-ask-btn`）。
+- **UI-2 断点口径（改问答/挑战布局前必读）**：`@media (min-width:1100px)` 才出现三栏（`.ask-view-3col` 214/1fr/266、`.challenges-workbench` 264/1fr/292），两条侧轨在 `<1100px` 一律 `display:none`；窄屏改由 `.ask-quick` chips 承接同一批问题（`display:none` 基态 + `@media (max-width:1099px)` 显示）。`.challenges-inner` 在宽屏要显式 `max-width:none`，否则居中限宽会挤掉网格第三栏。390×844 的 `scrollWidth<=innerWidth+1` 全靠这套断点守住。
+- **新增 UI 类名不得复用被 verify 计数的类**：`.filter-pill`（`switch-matrix` 按它数题卡）、`.progress-ring-label`（`open-challenge-check` 断言 `0/N` 文本）、`.challenge-card`、`.step-item`/`.demo-step`/`.module-panel` 数量类断言。掌握度环用 `.ui-ring-label`，挑战侧栏按钮用 `.ch-side-item`，都是为此刻意改名。
+- **推荐提问的真实来源边界**：`web/src/lib/ask/recommended.ts` 只用 `pack`（模块卡/关键符号/学习路径）+ `repository`（`repoHealth` 的 hub/环/孤岛，全文件级）生成，文案一律要求「附 file:line 引用」，`basis` 必须写明来源条目；`repoHealth` 只在 `repository` 存在时可用，无 pack 的导入仓库只有 BYOK 路径能作答（AskView 的种子 effect 会强制 `setMode(pack ? seed.mode : 'byok')`）。
+- **示例问答扩充口径**：`exampleConversations.ts` 现 12 条（四仓 ×3）、29 条引用，逐字对照 `web/public/data/<repo>/pack.json` 的 `source` 文本核对（路径在 `files`、`repoVersion===pack.repo.commit`、`endLine<=lineCount`、anchor 落在行区间内）。**答案里不得出现性能/运行时断言**（「几乎零开销」「显著减少重建」这类已删），只写文件级静态可读事实。
+- **提交纪律（本轮教训）**：`git add` 之后必须 `git show --stat HEAD` 核对文件清单与 commit message 是否一致。UI-1 轮 `19a3e27` 的 message 声称含 `web/src/store.ts` 但实际漏加，导致该 commit 单独检出不编译；按仓库「不 amend」纪律只能另立补提交修。
 - **「评委」口径（2026-11-29 用户批准选 A）**：UI 不再出现「评委」或「30 秒评委快速体验」，统一叫「推荐学习路径 / 快速上手入口」；`AGENTS.md:24` 与 `docs/ROADMAP.md` 四处入口口径已同步。文档叙述层的残留另计，未擅自扩大改动。
 - **V1.0-UI 由 CN 会话直接实现（用户裁定，覆盖本轮此前的派发口径）**：仍执行零编译/零测试纪律，验收全部归用户；分两批提交 `V1.0 UI-1` / `V1.0 UI-2`。
 - **改版隐式契约清单（新增或改名前先查）**：`.tab` 恰好 6 个且按 `textContent` 匹配（首页/学习地图/动态演示/源码浏览/学习挑战/问答）；`.mode-btn` 文案「学习路径」「自由探索」；`.map-actions` 按钮顺序；`.module-panel:not(.tour-panel)`、`.panel-foot .btn-primary`（必须是「查看源码」）、`.step-item`/`.demo-step` 数量、`.tour-panel.bottom<=845`、`.step-timeline.bottom<=.tour-panel.top+2`；问答侧 `.ask-view/.ask-msg/.ask-msg-text/.ask-input-field/.ask-send-btn/.ask-retry-btn/.ask-mode-btn[data-mode]+.active/.ask-error/.ask-session-item/.ask-new-btn/.ask-empty/.ask-cite-degraded/.ask-mock-badge/.ask-tools/.cite-chip`。
