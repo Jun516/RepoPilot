@@ -21,7 +21,7 @@ export interface ParsedStructuralFile {
 }
 
 export interface StructuralAnalysisInput {
-  repo: { id: string; url: string; ref: string; commit: string | null; version: string }
+  repo: { id: string; url: string; ref: string; commit: string | null; contentHash: string; version: string }
   sourceProvenance: SourceProvenance
   scope: RepositoryScope
   parserVersion: string

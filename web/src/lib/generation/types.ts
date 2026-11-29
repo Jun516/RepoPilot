@@ -118,6 +118,8 @@ export type GenerationStopReason =
   | 'request-timeout'
   | 'total-timeout'
   | 'paused-budget'
+  | 'no-progress'
+  | 'resume-mismatch'
   | 'failed'
 
 export interface GenerationUsage extends SemanticUsage {
@@ -180,7 +182,76 @@ export interface GenerationResult {
   usage: GenerationUsage
   error?: AgentError
   cachedBatches: number
+  job?: GenerationJob
 }
+
+export type GenerationBatchResult = 'applied' | 'gate-failed' | 'truncated' | 'provider-error' | 'skipped-cache'
+
+export interface GenerationEnvironmentFingerprint {
+  repoVersion: string
+  scopeHash: string
+  analysisHash: string
+  generationConfigHash: string
+}
+
+export interface GenerationMissingMaterial {
+  feature: SemanticFeature
+  moduleId?: string
+  label: string
+  reason: string
+}
+
+export interface GenerationJobProgress {
+  totalBatches: number
+  completedBatches: number
+  appliedBatches: number
+  recoveredBatches: number
+  skippedCacheBatches: number
+  failedBatches: number
+  unresolvedBatches: number
+}
+
+export type GenerationJobStatus = 'running' | 'completed' | 'partial' | 'failed' | 'cancelled'
+
+export interface GenerationJob {
+  jobId: string
+  fingerprint: GenerationEnvironmentFingerprint
+  model: string
+  providerHost: string
+  features: SemanticFeature[]
+  scope: GenerationScope
+  status: GenerationJobStatus
+  startedAt: string
+  updatedAt: string
+  finishedAt?: string
+  lastSequence: number
+  lastLabel?: string
+  openRequests: number
+  progress: GenerationJobProgress
+  usage: GenerationUsage
+  stopReason: GenerationStopReason | null
+  error?: AgentError
+  missingMaterials: GenerationMissingMaterial[]
+}
+
+export interface GenerationBatchEvent {
+  eventKey: string
+  jobId: string
+  sequence: number
+  kind: 'batch_started' | 'batch_finished'
+  at: string
+  cacheKey: string
+  feature: SemanticFeature
+  moduleId?: string
+  label: string
+  result?: GenerationBatchResult
+  usageDelta?: GenerationUsage
+  reason?: string
+  issues?: string[]
+  fingerprint: GenerationEnvironmentFingerprint
+}
+
+export type NewGenerationBatchEvent = Omit<GenerationBatchEvent, 'eventKey' | 'sequence'>
 
 export const EMPTY_GENERATION_USAGE: GenerationUsage = {
   estimatedInputTokens: 0,

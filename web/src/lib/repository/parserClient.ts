@@ -192,7 +192,7 @@ export function analyzeRepositoryStructure(options: AnalyzeRepositoryOptions): P
       pending.delete(requestId)
       if (request.timer !== null) window.clearTimeout(request.timer)
       if (request.signalListener) options.signal?.removeEventListener('abort', request.signalListener)
-      reject(error instanceof Error ? error : new Error(String(error)))
+      request.reject(error instanceof Error ? error : new Error(String(error)))
     }
   }).catch(() => undefined).then(() => completion)
   return result

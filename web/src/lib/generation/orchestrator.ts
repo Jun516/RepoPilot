@@ -5,6 +5,7 @@ import {
   type SemanticLayerArtifact,
   type SemanticProvenance,
 } from '@repopilot/repository'
+import type { DemoScene, DemoStep } from '../demo/scene'
 import type { AgentConfig, AgentError } from '../agent/types'
 import { validateDemoCandidate } from './demoGate'
 import {
@@ -19,11 +20,26 @@ import {
 } from './gates'
 import { createGenerationPlan, discoveredGenerationScopes, generationConfigHash, generationModuleScopes, generationProviderHost, parseJsonCandidate, resolveGenerationPlan } from './planner'
 import { requestGenerationBatch } from './provider'
-import { getGenerationBatch, putGenerationBatch, putSemanticArtifact } from './storage'
+import {
+  appendGenerationBatchEvent,
+  getGenerationBatch,
+  getGenerationJob,
+  listGenerationBatchEvents,
+  putGenerationBatch,
+  putSemanticArtifact,
+  supersedeOpenGenerationJobs,
+} from './storage'
 import {
   EMPTY_GENERATION_USAGE,
+  type GenerationBatchEvent,
   type GenerationBatchPlan,
+  type GenerationBatchResult,
   type GenerationConfig,
+  type GenerationEnvironmentFingerprint,
+  type GenerationJob,
+  type GenerationJobProgress,
+  type GenerationJobStatus,
+  type GenerationMissingMaterial,
   type GenerationProgress,
   type GenerationResult,
   type GenerationScope,
@@ -41,12 +57,32 @@ export interface GenerateSemanticOptions {
   budget: GenerationConfig['budget']
   signal?: AbortSignal
   onProgress?: (progress: GenerationProgress) => void
+  resumeJobId?: string
 }
+
+const DEMO_SCENE_ID = 'repopilot:byok-demo'
 
 function mergeById<T extends { id: string }>(previous: T[], next: T[]): T[] {
   const values = new Map(previous.map((item) => [item.id, item]))
   for (const item of next) values.set(item.id, item)
   return [...values.values()]
+}
+
+function asDemoScene(value: unknown): (DemoScene & { id: string }) | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const candidate = value as Partial<DemoScene & { id: string }>
+  return candidate.id === DEMO_SCENE_ID ? (candidate as DemoScene & { id: string }) : null
+}
+
+function mergeDemoScene(previous: unknown[], scene: DemoScene, steps: DemoStep[]): unknown[] {
+  const current = previous.map(asDemoScene).find((item): item is DemoScene & { id: string } => item !== null)
+  const merged: DemoScene & { id: string } = {
+    id: DEMO_SCENE_ID,
+    repoCommit: scene.repoCommit,
+    capabilities: [...new Set([...(current?.capabilities ?? []), ...scene.capabilities])],
+    steps: mergeById(current?.steps ?? [], steps),
+  }
+  return [...previous.filter((item) => asDemoScene(item) === null), merged]
 }
 
 function asObject(value: unknown): Record<string, unknown> {
@@ -98,6 +134,38 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const providerHost = generationProviderHost(options.config.baseUrl)
   const generationConfig = { model, providerHost, budget: options.budget }
   const configHash = generationConfigHash(generationConfig)
+  const fingerprint: GenerationEnvironmentFingerprint = {
+    repoVersion: options.analysis.repo.version,
+    scopeHash: options.analysis.scope.scopeHash,
+    analysisHash: options.analysis.analysisHash,
+    generationConfigHash: configHash,
+  }
+  const resumedJob = options.resumeJobId ? await getGenerationJob(options.resumeJobId) : null
+  const fingerprintLabels: Record<keyof GenerationEnvironmentFingerprint, string> = {
+    repoVersion: '仓库版本', scopeHash: '分析范围', analysisHash: '结构工件', generationConfigHash: '模型与服务商',
+  }
+  const fingerprintDiff = (previous: GenerationEnvironmentFingerprint): string[] =>
+    (Object.keys(fingerprintLabels) as (keyof GenerationEnvironmentFingerprint)[])
+      .filter((key) => previous[key] !== fingerprint[key])
+      .map((key) => `${fingerprintLabels[key]}（上次 ${previous[key] || '未记录'} ≠ 本次 ${fingerprint[key] || '未记录'}）`)
+  const stopBeforeStart = (message: string, stop: GenerationStopReason): GenerationResult => ({
+    artifact: options.current && options.current.analysisHash === options.analysis.analysisHash
+      ? options.current
+      : emptySemanticArtifact(options.analysis, model, providerHost, configHash),
+    usage: { ...EMPTY_GENERATION_USAGE, durationMs: Date.now() - startedAt, stopReason: stop },
+    error: { code: 'unknown', message },
+    cachedBatches: 0,
+    job: resumedJob ?? undefined,
+  })
+  if (options.resumeJobId && !resumedJob) {
+    return stopBeforeStart('本机已找不到要恢复的生成任务记录，请重新开始一次生成。', 'failed')
+  }
+  if (resumedJob && options.resumeJobId) {
+    const diff = fingerprintDiff(resumedJob.fingerprint)
+    if (diff.length > 0) {
+      return stopBeforeStart(`恢复前的环境指纹校验未通过：${diff.join('；')}。已停止且未发起任何请求；如需继续请用回上次的模型、范围与结构工件，否则重新开始一个新任务。`, 'resume-mismatch')
+    }
+  }
   const provenance: SemanticProvenance = {
     kind: 'byok', providerHost, model, generationConfigHash: configHash,
     promptVersion: 'v3', artifactVersion: '1', granularity: options.features[0] ?? 'knowledge-card',
@@ -121,10 +189,12 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const callerAbort = () => signals.abort()
   if (options.signal?.aborted) signals.abort()
   else options.signal?.addEventListener('abort', callerAbort, { once: true })
-  let usage = { ...EMPTY_GENERATION_USAGE }
+  let usage = resumedJob ? { ...resumedJob.usage, stopReason: null } : { ...EMPTY_GENERATION_USAGE }
   let completedBatches = 0
   let totalBatches = 0
   let cachedBatches = 0
+  let appliedInRun = 0
+  let recoveredBatches = 0
   let stopReason: GenerationStopReason | null = null
   let error: AgentError | undefined
   const cardIds = new Set<string>()
@@ -146,11 +216,123 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     if (messages.length === 1) return messages[0]!
     return `${messages.length} 批未通过语义门禁：${clip(messages[0]!, 160)}；最近一批：${clip(messages[messages.length - 1]!, 160)}`
   }
-  const recordGateFailure = (feature: SemanticFeature, message: string) => {
-    gateFailures.set(feature, [...(gateFailures.get(feature) ?? []), message])
-    const reason = gateFailureText(feature)
+  const recordGateFailure = (batch: GenerationBatchPlan, message: string) => {
+    gateFailures.set(batch.feature, [...(gateFailures.get(batch.feature) ?? []), message])
+    const reason = gateFailureText(batch.feature)
     error = { code: 'bad_request', message: reason }
-    featureState(artifact, feature, 'gate-failed', reason)
+    featureState(artifact, batch.feature, 'gate-failed', reason)
+    markMissing(batch, message)
+  }
+  const missingMaterials: GenerationMissingMaterial[] = []
+  const missingKeys = new Set<string>()
+  const markMissing = (batch: GenerationBatchPlan, reason: string): void => {
+    const key = `${batch.cacheKey}|${reason.slice(0, 40)}`
+    if (missingKeys.has(key)) return
+    missingKeys.add(key)
+    missingMaterials.push({ feature: batch.feature, moduleId: batch.moduleId, label: batch.label, reason })
+  }
+  const emptyProgress = (): GenerationJobProgress => ({
+    totalBatches: 0, completedBatches: 0, appliedBatches: 0, recoveredBatches: 0, skippedCacheBatches: 0, failedBatches: 0, unresolvedBatches: 0,
+  })
+  const job: GenerationJob = resumedJob
+    ? {
+        ...resumedJob,
+        model, providerHost, features: [...options.features], scope: { ...options.scope },
+        status: 'running', updatedAt: new Date().toISOString(), stopReason: null, error: undefined, lastLabel: undefined, missingMaterials: [],
+      }
+    : {
+        jobId: crypto.randomUUID(), fingerprint, model, providerHost,
+        features: [...options.features], scope: { ...options.scope },
+        status: 'running', startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        lastSequence: 0, openRequests: 0, progress: emptyProgress(),
+        usage: { ...EMPTY_GENERATION_USAGE }, stopReason: null, missingMaterials: [],
+      }
+  const logBatchEvent = async (
+    kind: GenerationBatchEvent['kind'],
+    batch: GenerationBatchPlan,
+    extra?: { result?: GenerationBatchResult; usageDelta?: GenerationUsage; reason?: string; issues?: string[] },
+  ): Promise<void> => {
+    try {
+      const record = await appendGenerationBatchEvent({
+        jobId: job.jobId, kind, at: new Date().toISOString(), cacheKey: batch.cacheKey,
+        feature: batch.feature, moduleId: batch.moduleId, label: batch.label, fingerprint, ...extra,
+      })
+      if (record) job.lastSequence = record.sequence
+    } catch {
+      error ??= { code: 'unknown', message: '批次事件写入本机事件日志失败，刷新后可能无法按事件恢复这一批。' }
+    }
+  }
+  const persistJob = async (patch: Partial<GenerationJob>): Promise<void> => {
+    Object.assign(job, patch, { updatedAt: new Date().toISOString() })
+    try { await putGenerationJob(job) } catch { error ??= { code: 'unknown', message: '生成任务记录写入本机失败，刷新后可能无法恢复进度。' } }
+  }
+  const appliedCacheKeys = new Set<string>()
+  const deriveState = async (): Promise<{ outcomes: Map<string, GenerationBatchResult>; openRequests: number; usage: GenerationUsage; progress: GenerationJobProgress }> => {
+    const events = await listGenerationBatchEvents(job.jobId)
+    const outcomes = new Map<string, GenerationBatchResult>()
+    const open = new Set<string>()
+    let total = { ...EMPTY_GENERATION_USAGE }
+    for (const event of events) {
+      if (!event.fingerprint || event.fingerprint.analysisHash !== fingerprint.analysisHash) continue
+      if (event.kind === 'batch_started') { open.add(event.cacheKey); continue }
+      if (event.kind !== 'batch_finished' || !event.result) continue
+      open.delete(event.cacheKey)
+      outcomes.set(event.cacheKey, event.result)
+      if (event.usageDelta) total = aggregateUsage(total, event.usageDelta)
+    }
+    const isApplied = (result: GenerationBatchResult) => result === 'applied' || result === 'skipped-cache'
+    const appliedCount = [...outcomes.values()].filter(isApplied).length
+    const progress: GenerationJobProgress = {
+      totalBatches,
+      completedBatches: outcomes.size,
+      appliedBatches: appliedCount,
+      recoveredBatches,
+      skippedCacheBatches: [...outcomes.values()].filter((result) => result === 'skipped-cache').length,
+      failedBatches: outcomes.size - appliedCount,
+      unresolvedBatches: Math.max(0, totalBatches - outcomes.size),
+    }
+    return { outcomes, openRequests: open.size, usage: total, progress }
+  }
+  const syncFromEventLog = async (): Promise<void> => {
+    const derived = await deriveState()
+    job.progress = derived.progress
+    job.usage = derived.usage
+    job.openRequests = derived.openRequests
+    for (const [cacheKey, result] of derived.outcomes) {
+      if (result === 'applied' || result === 'skipped-cache') appliedCacheKeys.add(cacheKey)
+    }
+  }
+  const checkpointJob = async (): Promise<void> => {
+    try { await syncFromEventLog() } catch { error ??= { code: 'unknown', message: '读取本机事件日志失败，进度与用量可能不完整。' } }
+    await persistJob({})
+  }
+  if (resumedJob) {
+    // 恢复前先从事件日志重建进度与真实用量：工件和计数都是派生缓存，事件日志才是事实来源。
+    try {
+      await syncFromEventLog()
+    } catch {
+      options.signal?.removeEventListener('abort', callerAbort)
+      return stopBeforeStart('无法读取本机批次事件日志，已停止恢复以避免重复请求与重复计费。请重试，或重新开始一次全新任务。', 'failed')
+    }
+  }
+  await persistJob({})
+  if (!resumedJob) {
+    try { await supersedeOpenGenerationJobs(fingerprint.analysisHash, job.jobId) } catch { error ??= { code: 'unknown', message: '旧任务记录未能标记为已被取代。' } }
+  }
+  const startedBatchKeys = new Set<string>()
+  const recordBatchStart = async (batch: GenerationBatchPlan): Promise<void> => {
+    startedBatchKeys.add(batch.cacheKey)
+    await logBatchEvent('batch_started', batch)
+  }
+  const recordBatchFinish = async (
+    batch: GenerationBatchPlan,
+    result: GenerationBatchResult,
+    batchUsage: GenerationUsage,
+    detail?: { reason?: string; issues?: string[] },
+  ): Promise<void> => {
+    await logBatchEvent('batch_finished', batch, { result, usageDelta: batchUsage, ...detail })
+    job.lastLabel = batch.label
+    await checkpointJob()
   }
   const recordBoundary = (batch: GenerationBatchPlan, message: string) => {
     completedBatches += 1
@@ -179,6 +361,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     const reservation = reservedUsage(batch)
     inFlight.push(reservation)
     try {
+      if (!startedBatchKeys.has(batch.cacheKey)) await recordBatchStart(batch)
       const requestTimeoutMs = options.budget.requestTimeoutMs > 0
         ? options.budget.totalTimeoutMs > 0
           ? Math.max(1, Math.min(options.budget.requestTimeoutMs, options.budget.totalTimeoutMs - (Date.now() - startedAt)))
@@ -193,47 +376,78 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     }
   }
   type BatchOutcome = { status: 'applied' | 'skipped' | 'gate-failed' | 'stopped'; issues?: string[] }
-  const publishBatch = (batch: GenerationBatchPlan) => {
+  const publishBatch = (batch: GenerationBatchPlan, countsAsProgress = true) => {
     artifact.featureProvenance[batch.feature] = { ...provenance, granularity: batch.feature, generatedAt: new Date().toISOString() }
     featureState(artifact, batch.feature, 'generated')
     completedBatches += 1
+    if (countsAsProgress) appliedInRun += 1
     emit('running', batch.label)
   }
   const executeBatch = async (batch: GenerationBatchPlan, cachedRaw?: unknown): Promise<BatchOutcome> => {
     const feedback: string[] = []
+    let batchUsage = { ...EMPTY_GENERATION_USAGE }
     let raw = cachedRaw
+    if (appliedCacheKeys.has(batch.cacheKey)) {
+      // 事件日志已认定该批次成功：只做幂等回放，不再请求、不再计用量、不再写批次缓存。
+      const replay = raw == null
+        ? { applied: false, issues: ['事件日志记录该批次已成功，但本机批次缓存已缺失，无法回放内容。'] }
+        : applyBatch(batch, raw, true)
+      recoveredBatches += 1
+      if (!replay.applied) {
+        markMissing(batch, '事件日志显示该批次此前已通过门禁，但本机缓存缺失或回放未通过，内容未恢复。')
+        return { status: 'gate-failed', issues: replay.issues }
+      }
+      publishBatch(batch, false)
+      emit('running', batch.label, `${batch.label}：按事件日志幂等回放，未发起请求。`)
+      return { status: 'applied' }
+    }
     if (raw) {
       const cached = applyBatch(batch, raw, true)
       if (cached.applied) {
         cachedBatches += 1
         publishBatch(batch)
+        await recordBatchFinish(batch, 'skipped-cache', batchUsage, { reason: '命中本机批次缓存，未发起供应商请求。' })
         return { status: 'applied' }
       }
       feedback.push(...cached.issues)
     }
+    let lastSignature: string | null = null
     for (let attempt = 0; attempt <= options.budget.maxRetries; attempt += 1) {
       const request = feedback.length > 0
         ? { ...batch, prompt: `${batch.prompt}\nPREVIOUS BATCH ISSUES ${JSON.stringify(feedback.slice(0, 12))}\nCorrect every listed field and return the complete candidate again.` }
         : batch
       const response = await requestBatch(request)
       if (!response) return { status: 'stopped' }
+      batchUsage = aggregateUsage(batchUsage, response.usage)
       if (signals.signal.aborted) stopReason ??= 'cancelled'
       if (response.error) {
+        const responseIssues = response.issues?.map((issue) => `${issue.where}: ${issue.message}`) ?? []
         const retryable = ['timeout', 'rate_limit', 'server', 'network', 'cors', 'bad_request'].includes(response.error.code)
         if (retryable && attempt < options.budget.maxRetries && !signals.signal.aborted) {
-          feedback.push(...(response.issues?.map((issue) => `${issue.where}: ${issue.message}`) ?? [response.error.message]))
+          const signature = `provider|${(responseIssues.length > 0 ? responseIssues : [response.error.message]).slice(0, 6).join('|')}`
+          if (signature === lastSignature) {
+            markMissing(batch, `供应商错误重试的诊断与上一轮完全一致，按无进展提前停止以免重复计费：${response.error.message}`)
+            await recordBatchFinish(batch, 'provider-error', batchUsage, { reason: `无进展提前停止：${response.error.message}`, issues: responseIssues })
+            return { status: 'stopped', issues: responseIssues }
+          }
+          lastSignature = signature
+          feedback.push(...(responseIssues.length > 0 ? responseIssues : [response.error.message]))
           continue
         }
         error = response.error
         stopReason ??= response.error.code === 'timeout' ? 'request-timeout' : 'failed'
-        return { status: 'stopped', issues: response.issues?.map((issue) => `${issue.where}: ${issue.message}`) }
+        markMissing(batch, `供应商请求失败：${response.error.message}`)
+        await recordBatchFinish(batch, 'provider-error', batchUsage, { reason: response.error.message, issues: responseIssues })
+        return { status: 'stopped', issues: responseIssues }
       }
       if (response.truncated) {
         const message = `${batch.label}被供应商或模型的输出上限截断，本批未采用。可缩小生成范围或更换输出能力更强的模型。`
         if (batch.kind === 'discover') {
           error = { code: 'bad_request', message }
           stopReason = 'failed'
-        } else recordGateFailure(batch.feature, message)
+          markMissing(batch, message)
+        } else recordGateFailure(batch, message)
+        await recordBatchFinish(batch, 'truncated', batchUsage, { reason: message })
         return { status: 'gate-failed', issues: [message] }
       }
       raw = response.value
@@ -243,16 +457,29 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       if (applied.applied) {
         await putGenerationBatch(batch.cacheKey, raw)
         publishBatch(batch)
+        await recordBatchFinish(batch, 'applied', batchUsage)
         return { status: 'applied' }
       }
       if (attempt < options.budget.maxRetries && !signals.signal.aborted) {
-        feedback.push(...(applied.issues.length > 0 ? applied.issues : ['候选未通过语义门禁']))
+        const issues = applied.issues.length > 0 ? applied.issues : ['候选未通过语义门禁']
+        const signature = `gate|${issues.slice(0, 6).join('|')}`
+        if (signature === lastSignature) {
+          // 重试拿到的诊断与上一轮逐字相同，继续重试只会重复消耗额度，判定为无进展。
+          recordGateFailure(batch, `${batch.label}未通过语义门禁且重试诊断无变化，已按无进展提前停止。`)
+          await recordBatchFinish(batch, 'gate-failed', batchUsage, { reason: '重试诊断无变化，按无进展提前停止', issues })
+          return { status: 'gate-failed', issues }
+        }
+        lastSignature = signature
+        feedback.push(...issues)
         continue
       }
       const detail = applied.issues.slice(0, 2).join('；').slice(0, 200)
-      recordGateFailure(batch.feature, detail ? `${batch.label}未通过语义门禁：${detail}` : `${batch.label}未通过语义门禁。`)
+      recordGateFailure(batch, detail ? `${batch.label}未通过语义门禁：${detail}` : `${batch.label}未通过语义门禁。`)
+      await recordBatchFinish(batch, 'gate-failed', batchUsage, { issues: applied.issues })
       return { status: 'gate-failed', issues: applied.issues }
     }
+    markMissing(batch, '重试次数用尽，本批未通过门禁。')
+    await recordBatchFinish(batch, 'gate-failed', batchUsage, { reason: '重试次数用尽' })
     return { status: 'gate-failed' }
   }
 
@@ -312,8 +539,23 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     const completedFeatures = options.features.filter((feature) => generatedReady.get(feature) === true)
     const failedFeatures = options.features.filter((feature) => generatedReady.get(feature) !== true)
     const budgetPause = stopReason !== null && ['request-limit', 'input-token-limit', 'output-token-limit', 'total-token-limit', 'total-timeout'].includes(stopReason)
+    const partialRun = failedFeatures.length > 0 || missingMaterials.length > 0
+    const artifactStatus: SemanticLayerArtifact['generation']['status'] = stopReason === 'cancelled'
+      ? 'cancelled'
+      : budgetPause
+        ? 'paused-budget'
+        : stopReason === 'completed' || stopReason === 'no-progress'
+          ? (partialRun ? 'partial' : 'completed')
+          : appliedInRun + recoveredBatches > 0 ? 'partial' : 'failed'
+    const jobStatus: GenerationJobStatus = artifactStatus === 'completed'
+      ? 'completed'
+      : artifactStatus === 'cancelled'
+        ? 'cancelled'
+        : artifactStatus === 'partial' || artifactStatus === 'paused-budget'
+          ? 'partial'
+          : 'failed'
     artifact.generation = {
-      status: stopReason === 'cancelled' ? 'cancelled' : budgetPause ? 'paused-budget' : stopReason === 'completed' ? (failedFeatures.length > 0 ? 'partial' : 'completed') : 'failed',
+      status: artifactStatus,
       completedFeatures,
       failedFeatures,
       requests: usage.requests,
@@ -328,12 +570,20 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       },
     }
     try { await putSemanticArtifact(artifact) } catch { error ??= { code: 'unknown', message: '语义工件保存失败。' } }
+    await checkpointJob()
+    await persistJob({
+      status: jobStatus,
+      finishedAt: new Date().toISOString(),
+      stopReason,
+      error,
+      missingMaterials: [...missingMaterials],
+    })
     options.onProgress?.({
-      status: stopReason === 'cancelled' ? 'cancelled' : budgetPause ? 'paused-budget' : failedFeatures.length > 0 ? 'failed' : 'completed',
+      status: stopReason === 'cancelled' ? 'cancelled' : budgetPause ? 'paused-budget' : failedFeatures.length > 0 || missingMaterials.length > 0 ? 'failed' : 'completed',
       completedBatches, totalBatches, currentLabel: null, usage: { ...usage, stopReason }, error, message: stopReason ?? undefined,
     })
     options.signal?.removeEventListener('abort', callerAbort)
-    return { artifact, usage: { ...usage, durationMs: Date.now() - startedAt, stopReason }, error, cachedBatches }
+    return { artifact, usage: { ...usage, durationMs: Date.now() - startedAt, stopReason }, error, cachedBatches, job: { ...job, status: jobStatus, stopReason, error, missingMaterials: [...missingMaterials] } }
   }
 
   const scopeSymbolCount = (scope: { filePaths: string[] }): number =>
@@ -409,7 +659,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         return { applied: false, issues: batchIssues }
       }
       const steps = result.scene.steps.filter((step) => step.moduleId === scope.id)
-      artifact.demoScenes = mergeById(artifact.demoScenes, [{ ...result.scene, steps }])
+      artifact.demoScenes = mergeDemoScene(artifact.demoScenes, result.scene, steps)
       steps.forEach((step) => demoModuleIds.add(step.moduleId))
       if (result.status === 'degraded') {
         demoDegraded = true
@@ -430,6 +680,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   }
 
   try {
+    const diagnosticsBefore = missingMaterials.length
     let plan = await resolveGenerationPlan(createGenerationPlan(options.analysis, artifact, options.features, options.scope, generationConfig, model))
     totalBatches = plan.batches.length
     emit('running', plan.batches[0]?.label ?? null)
@@ -440,6 +691,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         stopReason = 'failed'
         const detail = outcome.issues?.slice(0, 2).join('；').slice(0, 200)
         error = { code: 'bad_request', message: detail ? `模块范围未通过结构门禁：${detail}` : '模块范围未通过结构门禁。' }
+        markMissing(discover, detail ? `模块范围未通过结构门禁：${detail}` : '模块范围未通过结构门禁。')
       }
       if (!stopReason) {
         emit('running', '重新规划剩余批次')
@@ -464,9 +716,12 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           if (cardsStatus !== 'applied') {
             if (cardsStatus === 'skipped' && boundaryModules.has(batch.moduleId)) {
               recordBoundary(batch, `${batch.label}按能力边界跳过：该模块的知识卡因范围内无符号未生成，学习路径步骤会因缺少卡片被全部剔除，本批未发起请求。`)
+              markMissing(batch, '按能力边界跳过：同模块知识卡因范围内无真实符号未生成，本批未发起请求。')
+              await recordBatchFinish(batch, 'gate-failed', { ...EMPTY_GENERATION_USAGE }, { reason: '能力边界跳过，未发起请求' })
               return { status: 'skipped' }
             }
-            recordGateFailure(batch.feature, `${batch.label}未发起请求：同模块知识卡未成功通过门禁。`)
+            recordGateFailure(batch, `${batch.label}未发起请求：同模块知识卡未成功通过门禁。`)
+            await recordBatchFinish(batch, 'gate-failed', { ...EMPTY_GENERATION_USAGE }, { reason: '同模块知识卡未成功通过门禁，未发起请求' })
             return { status: 'gate-failed' }
           }
         }
@@ -476,6 +731,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
             const scopeFiles = cardsScope.filePaths.slice(0, 6).join('、') + (cardsScope.filePaths.length > 6 ? ` 等 ${cardsScope.filePaths.length} 个文件` : '')
             boundaryModules.set(batch.moduleId, cardsScope.name)
             recordBoundary(batch, `${batch.label}按能力边界跳过：该模块范围内没有可引用的真实符号（SYMBOLS=0；范围文件：${scopeFiles}），结构层能提取的 Python 构造只有 def/class/模块级赋值，纯 import 加调用的入口文件本就无符号，知识卡的 keySymbols 门禁不可能通过，本批未发起请求。该模块的知识卡与学习路径按能力边界记降级；若这些文件里确实有函数或类，才属符号提取缺口，需回结构层排查。`)
+            markMissing(batch, '按能力边界跳过：模块范围内没有可引用的真实符号（SYMBOLS=0），未发起请求。')
+            await recordBatchFinish(batch, 'gate-failed', { ...EMPTY_GENERATION_USAGE }, { reason: '能力边界跳过，未发起请求' })
             return { status: 'skipped' }
           }
         }
@@ -500,6 +757,20 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       const results = await Promise.allSettled(Array.from({ length: Math.min(3, plan.batches.length) }, () => worker()))
       const rejected = results.find((result) => result.status === 'rejected')
       if (rejected?.status === 'rejected') throw rejected.reason
+    }
+    const derived = await deriveState()
+    for (const batch of plan.batches) {
+      if (derived.outcomes.has(batch.cacheKey)) continue
+      markMissing(batch, `本批未发起或未记录结果（停止原因：${stopReason ?? '未知'}），事件日志中没有完成记录，恢复时会重试这一批。`)
+    }
+    const appliedTotal = [...derived.outcomes.values()].filter((result) => result === 'applied' || result === 'skipped-cache').length
+    if (!stopReason && appliedInRun === 0 && appliedTotal === derived.outcomes.size && derived.outcomes.size > 0) {
+      // 事件日志显示所有批次此前都已应用：本轮只做幂等回放，按完成收尾，不再发起任何请求。
+      emit('running', null, '所有批次已在事件日志中标记完成，本轮未发起新请求。')
+    } else if (!stopReason && appliedInRun === 0 && missingMaterials.length === diagnosticsBefore) {
+      stopReason = 'no-progress'
+      error = { code: 'bad_request', message: '一整轮跑完既没有新通过门禁的批次，也没有出现新的可诊断变化，已按无进展硬停止以避免重复请求计费。请调整生成范围或更换模型后重试；已应用的批次仍保留在事件日志中。' }
+      for (const batch of plan.batches) markMissing(batch, '无进展守卫触发：本轮未产生新批次结果，也未新增诊断信息。')
     }
     if (!stopReason) stopReason = 'completed'
   } catch (cause) {

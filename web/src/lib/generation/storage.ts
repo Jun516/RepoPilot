@@ -1,7 +1,12 @@
 import { SemanticLayerArtifactSchema, type SemanticLayerArtifact } from '@repopilot/repository'
+import {
+  type GenerationBatchEvent,
+  type GenerationJob,
+  type NewGenerationBatchEvent,
+} from './types'
 
 const DATABASE_NAME = 'repopilot-semantic-generation'
-const DATABASE_VERSION = 1
+const DATABASE_VERSION = 2
 let databasePromise: Promise<IDBDatabase> | null = null
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -18,6 +23,17 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!database.objectStoreNames.contains('artifacts')) {
         const store = database.createObjectStore('artifacts', { keyPath: 'cacheKey' })
         store.createIndex('analysisHash', 'analysisHash', { unique: false })
+      }
+      if (!database.objectStoreNames.contains('jobs')) {
+        const store = database.createObjectStore('jobs', { keyPath: 'jobId' })
+        store.createIndex('analysisHash', 'analysisHash', { unique: false })
+        store.createIndex('updatedAt', 'updatedAt', { unique: false })
+      }
+      if (!database.objectStoreNames.contains('job_events')) {
+        const store = database.createObjectStore('job_events', { keyPath: 'eventKey' })
+        store.createIndex('jobId', 'jobId', { unique: false })
+        store.createIndex('jobSequence', ['jobId', 'sequence'], { unique: true })
+        store.createIndex('cacheKey', 'cacheKey', { unique: false })
       }
     }
     request.onsuccess = () => resolve(request.result)
@@ -73,4 +89,114 @@ export async function putSemanticArtifact(artifact: SemanticLayerArtifact): Prom
   const transaction = database.transaction('artifacts', 'readwrite')
   transaction.objectStore('artifacts').put({ ...parsed, cacheKey: `semantic:${parsed.analysisHash}` })
   await transactionComplete(transaction)
+}
+
+type StoredGenerationJob = GenerationJob & { analysisHash: string }
+const OPEN_JOB_STATUSES: GenerationJob['status'][] = ['running', 'partial', 'failed', 'cancelled']
+
+// 事件与任务快照是本机可持久化诊断信息，绝不允许携带 Key、Authorization 头或原始供应商响应体。
+function sanitizePersisted(value: string | undefined): string | undefined {
+  if (!value) return value
+  return value
+    .replace(/Bearer\s+[A-Za-z0-9._~+\/=-]+/gi, 'Bearer [redacted]')
+    .replace(/sk-[A-Za-z0-9_-]{6,}/g, '[redacted]')
+    .slice(0, 400)
+}
+
+function toStoredJob(job: GenerationJob): StoredGenerationJob {
+  return {
+    ...job,
+    analysisHash: job.fingerprint.analysisHash,
+    error: job.error ? { ...job.error, message: sanitizePersisted(job.error.message) ?? job.error.message } : undefined,
+    missingMaterials: job.missingMaterials.map((item) => ({ ...item, reason: sanitizePersisted(item.reason) ?? item.reason })),
+  }
+}
+
+function fromStoredJob(record: StoredGenerationJob): GenerationJob {
+  const { analysisHash: _ignored, ...job } = record
+  return { ...job, missingMaterials: job.missingMaterials ?? [] }
+}
+
+export async function putGenerationJob(job: GenerationJob): Promise<void> {
+  const database = await openDatabase()
+  const transaction = database.transaction('jobs', 'readwrite')
+  transaction.objectStore('jobs').put(toStoredJob(job))
+  await transactionComplete(transaction)
+}
+
+export async function getGenerationJob(jobId: string): Promise<GenerationJob | null> {
+  const database = await openDatabase()
+  const transaction = database.transaction('jobs', 'readonly')
+  const record = await requestResult<StoredGenerationJob | undefined>(transaction.objectStore('jobs').get(jobId))
+  return record && record.jobId === jobId ? fromStoredJob(record) : null
+}
+
+export async function getLatestOpenGenerationJob(analysisHash: string): Promise<GenerationJob | null> {
+  const database = await openDatabase()
+  const transaction = database.transaction('jobs', 'readonly')
+  const records = await requestResult<StoredGenerationJob[]>(transaction.objectStore('jobs').index('analysisHash').getAll(analysisHash))
+  const open = records
+    .filter((record) => OPEN_JOB_STATUSES.includes(record.status))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  return open.length > 0 ? fromStoredJob(open[0]!) : null
+}
+
+// 新任务会取代同一结构工件下的旧未完成任务，否则旧检查点会在新一轮完成后重新冒出来。
+export async function supersedeOpenGenerationJobs(analysisHash: string, exceptJobId: string): Promise<void> {
+  const database = await openDatabase()
+  const transaction = database.transaction('jobs', 'readwrite')
+  const store = transaction.objectStore('jobs')
+  const history: IDBRequest<StoredGenerationJob[]> = store.index('analysisHash').getAll(analysisHash)
+  const now = new Date().toISOString()
+  history.onsuccess = () => {
+    for (const record of history.result) {
+      if (record.jobId === exceptJobId || !OPEN_JOB_STATUSES.includes(record.status)) continue
+      store.put({ ...record, status: 'cancelled', stopReason: 'cancelled', updatedAt: now, finishedAt: now, error: { code: 'aborted', message: '已被同一仓库的新一次生成任务取代。' } })
+    }
+  }
+  await transactionComplete(transaction)
+}
+
+let eventQueue: Promise<unknown> = Promise.resolve()
+
+function serializeEvents<T>(task: () => Promise<T>): Promise<T> {
+  const next = eventQueue.then(task, task)
+  eventQueue = next.then(() => undefined, () => undefined)
+  return next
+}
+
+export async function appendGenerationBatchEvent(event: NewGenerationBatchEvent): Promise<GenerationBatchEvent | null> {
+  return serializeEvents(async () => {
+    const database = await openDatabase()
+    const base: Omit<GenerationBatchEvent, 'sequence' | 'eventKey'> = {
+      ...event,
+      label: sanitizePersisted(event.label) ?? event.label,
+      reason: sanitizePersisted(event.reason),
+      issues: (event.issues ?? []).map((issue) => sanitizePersisted(issue) ?? issue).slice(0, 12),
+    }
+    const holder: { value: GenerationBatchEvent | null } = { value: null }
+    const transaction = database.transaction('job_events', 'readwrite')
+    const store = transaction.objectStore('job_events')
+    const history = store.index('jobId').getAll(event.jobId)
+    history.onsuccess = () => {
+      // 序号在同一事务内取最大值 +1，保证并发批次下严格递增且不重复。
+      const sequence = history.result.reduce((max, item) => (item.jobId === event.jobId && item.sequence > max ? item.sequence : max), 0) + 1
+      const record: GenerationBatchEvent = { ...base, sequence, eventKey: `${event.jobId}:${sequence}` }
+      holder.value = record
+      store.put(record)
+    }
+    try {
+      await transactionComplete(transaction)
+    } catch {
+      return null
+    }
+    return holder.value
+  })
+}
+
+export async function listGenerationBatchEvents(jobId: string): Promise<GenerationBatchEvent[]> {
+  const database = await openDatabase()
+  const transaction = database.transaction('job_events', 'readonly')
+  const records = await requestResult<GenerationBatchEvent[]>(transaction.objectStore('job_events').index('jobId').getAll(jobId))
+  return records.filter((record) => record.jobId === jobId).sort((a, b) => a.sequence - b.sequence)
 }

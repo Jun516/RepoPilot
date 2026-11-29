@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { SemanticFeature } from '@repopilot/repository'
 import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../lib/agent/session'
 import { generateSemanticLayer } from '../lib/generation/orchestrator'
-import { createGenerationPlan, generationModuleScopes, generationProviderHost, resolveGenerationPlan } from '../lib/generation/planner'
+import { createGenerationPlan, generationConfigHash, generationModuleScopes, generationProviderHost, resolveGenerationPlan } from '../lib/generation/planner'
 import { getImportAnalysis } from '../lib/import/storage'
+import { getLatestOpenGenerationJob } from '../lib/generation/storage'
 import {
   DEFAULT_GENERATION_BUDGET,
   EMPTY_GENERATION_USAGE,
+  type GenerationJob,
   type GenerationPlan,
   type GenerationProgress,
   type GenerationScope,
@@ -24,6 +26,21 @@ const FEATURE_LABELS: Record<SemanticFeature, string> = {
 
 function usageText(value: number | null): string {
   return value === null ? '未知' : value.toLocaleString()
+}
+
+const FINGERPRINT_LABELS = {
+  repoVersion: '仓库版本',
+  scopeHash: '分析范围',
+  analysisHash: '结构工件',
+  generationConfigHash: '模型与服务商配置',
+} as const
+
+const JOB_STATUS_LABELS: Record<GenerationJob['status'], string> = {
+  running: '仍在进行或已中断',
+  completed: '已完成',
+  partial: '部分完成',
+  failed: '失败',
+  cancelled: '已停止',
 }
 
 export function GenerationView() {
@@ -45,6 +62,8 @@ export function GenerationView() {
   const [progress, setProgress] = useState<GenerationProgress | null>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [recovery, setRecovery] = useState<{ job: GenerationJob; mismatch: string[] } | null>(null)
+  const [recoverTick, setRecoverTick] = useState(0)
   const controller = useRef<AbortController | null>(null)
   const model = modelOverride.trim() || config?.model.trim() || ''
   const running = progress?.status === 'running' || progress?.status === 'preparing'
@@ -93,6 +112,34 @@ export function GenerationView() {
     return () => { active = false }
   }, [analysis, model, config?.baseUrl, features, scope, semanticLayer, running])
 
+  useEffect(() => {
+    if (!analysis) {
+      setRecovery(null)
+      return
+    }
+    let active = true
+    const fingerprint = {
+      repoVersion: analysis.repo.version,
+      scopeHash: analysis.scope.scopeHash,
+      analysisHash: analysis.analysisHash,
+      generationConfigHash: generationConfigHash({ model, providerHost: generationProviderHost(config?.baseUrl ?? ''), budget }),
+    }
+    void getLatestOpenGenerationJob(analysis.analysisHash).then((job) => {
+      if (!active) return
+      if (!job) {
+        setRecovery(null)
+        return
+      }
+      const mismatch = (Object.keys(FINGERPRINT_LABELS) as (keyof typeof FINGERPRINT_LABELS)[])
+        .filter((key) => job.fingerprint[key] !== fingerprint[key])
+        .map((key) => FINGERPRINT_LABELS[key])
+      setRecovery({ job, mismatch })
+    }).catch(() => {
+      if (active) setRecovery(null)
+    })
+    return () => { active = false }
+  }, [analysis, budget, config?.baseUrl, model, recoverTick])
+
   const projected = useMemo(() => plan ? {
     input: plan.estimatedInputTokens,
     output: plan.estimatedOutputTokens,
@@ -104,31 +151,44 @@ export function GenerationView() {
     setConfirmed(false)
   }
 
-  const start = async () => {
-    if (!analysis || !config || !isConfigReady({ ...config, model }) || !confirmed || features.length === 0 || !plan) return
+  const start = async (resume?: GenerationJob) => {
+    const runFeatures = resume ? resume.features : features
+    const runScope = resume ? resume.scope : scope
+    if (!analysis || !config || !isConfigReady({ ...config, model }) || runFeatures.length === 0) return
+    if (!resume && (!confirmed || !plan)) return
     const run = new AbortController()
     controller.current = run
-    setProgress({ status: 'preparing', completedBatches: 0, totalBatches: plan.batches.length, currentLabel: null, usage: { ...EMPTY_GENERATION_USAGE } })
+    setProgress({
+      status: 'preparing',
+      completedBatches: resume?.progress.completedBatches ?? 0,
+      totalBatches: resume?.progress.totalBatches ?? plan?.batches.length ?? 0,
+      currentLabel: null,
+      usage: resume ? { ...resume.usage } : { ...EMPTY_GENERATION_USAGE },
+    })
     const result = await generateSemanticLayer({
       analysis,
       current: semanticLayer,
       config: { ...config, model },
-      features,
-      scope,
+      features: runFeatures,
+      scope: runScope,
       budget,
       signal: run.signal,
       onProgress: setProgress,
+      resumeJobId: resume?.jobId,
     })
     applySemanticLayer(result.artifact)
     const degradeNote = result.artifact.gate.structure === 'degraded'
       ? result.artifact.features['knowledge-card'].reason ?? '学习路径部分步骤未通过门禁，已保留合格步骤并标记降级。'
       : null
     setNotice([
-      run.signal.aborted ? '已停止后续请求，已完成并校验通过的批次已保留' : null,
+      run.signal.aborted ? '已停止后续请求，已完成并校验通过的批次与事件日志已保留，填回 Key 后可仅继续未完成批次' : null,
       result.error?.message,
       result.artifact.generation.status === 'paused-budget' ? '已达到预算边界，未继续发起请求。' : null,
+      result.artifact.generation.status === 'partial' && result.job && result.job.missingMaterials.length > 0
+        ? `部分完成：${result.job.missingMaterials.length} 批材料缺失，详见下方恢复卡。` : null,
       degradeNote,
     ].filter((note): note is string => Boolean(note)).join(' ') || null)
+    setRecoverTick((tick) => tick + 1)
     controller.current = null
   }
 
@@ -187,6 +247,31 @@ export function GenerationView() {
       </div>
 
       {notice && <p className="generation-notice" role="status">{notice}</p>}
+      {recovery && <section className="generation-card generation-recovery" aria-live="polite">
+        <h2>上次未完成的生成任务 · {JOB_STATUS_LABELS[recovery.job.status]}</h2>
+        <p>停止位置：{recovery.job.lastLabel ?? '尚未记录到批次'} · 停止原因：{recovery.job.stopReason ?? '未知'} · 记录于 {recovery.job.updatedAt}</p>
+        <div className="generation-usage">
+          <span>计划 {recovery.job.progress.totalBatches} 批</span>
+          <span>已应用 {recovery.job.progress.appliedBatches}</span>
+          <span>缓存复用 {recovery.job.progress.skippedCacheBatches}</span>
+          <span>失败 {recovery.job.progress.failedBatches}</span>
+          <span>未执行 {recovery.job.progress.unresolvedBatches}</span>
+        </div>
+        <p className="generation-hint">事件日志记录的真实用量：请求 {recovery.job.usage.requests} · 供应商输入 {usageText(recovery.job.usage.providerInputTokens)} / 输出 {usageText(recovery.job.usage.providerOutputTokens)} / 合计 {usageText(recovery.job.usage.providerTotalTokens)}（不是本地字符估算）</p>
+        {recovery.job.missingMaterials.length > 0 && <ul className="generation-hint">
+          {recovery.job.missingMaterials.slice(0, 8).map((item, index) => <li key={`${item.label}-${index}`}>{FEATURE_LABELS[item.feature]}{item.moduleId ? ` · ${item.moduleId}` : ''}：{item.reason}</li>)}
+          {recovery.job.missingMaterials.length > 8 && <li>另有 {recovery.job.missingMaterials.length - 8} 条缺失材料未展开。</li>}
+        </ul>}
+        {recovery.mismatch.length > 0
+          ? <p className="generation-warning">当前配置与上次任务不一致（{recovery.mismatch.join('、')}）。为避免错用旧批次与重复计费，已禁止直接恢复：请切回上次的模型与范围，或确认后用第 3 步重新开始一次全新任务。</p>
+          : <>
+            <p className="generation-warning">继续只重发未应用与失败的批次，已应用批次按事件日志跳过；上次有 {recovery.job.openRequests} 批请求已发出但没有回执{recovery.job.openRequests > 0 ? '，供应商可能已计费' : ''}。Key 仍只留在本页面内存，不写入事件日志。</p>
+            <div className="generation-actions">
+              <button className="btn btn-primary" disabled={running || !analysis || !config || !isConfigReady({ ...config, model })} onClick={() => void start(recovery.job)}>填入 Key 后仅继续未完成批次</button>
+            </div>
+            {(!config || !isConfigReady({ ...config, model })) && <p className="generation-hint">请先在第 1 步填写 Base URL、API Key 与模型名，按钮会自动解锁。</p>}
+          </>}
+      </section>}
       {progress && <section className="generation-card generation-progress" aria-live="polite">
         <h2>生成进度 · {progress.status}</h2>
         <p>{progress.currentLabel ?? '等待下一批请求'} · {progress.completedBatches}/{progress.totalBatches} 批</p>
