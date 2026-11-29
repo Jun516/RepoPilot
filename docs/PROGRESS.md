@@ -2849,3 +2849,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 契约盘点（只读，逐行核对 `scripts/verify`）：首页侧只有 `ask-check:407` 断言 `.home-view` 存在、不在 run-all 的 `v05c-r.console.js:65` 使用 `.home-import`（保留），`.home-*` 内层类零断言。同时记下后续批次的硬锁：`demo-mechanism-check` 有源码文本级静态断言（`DemoView.tsx` 唯一 `useMemo(() => buildScene(pack), [pack])`、`camera.ts`/`engine.tsx`/`DemoView.css`/`isoLayout.ts` 的逐字串与禁词），`ask-check:397` 扫 `web/src` 全部 `http(s)://` 字面量（白名单仅 `127.0.0.1`/`localhost` + `AgentSettings.tsx` 占位符），`.tab` 必须 6 个且文案锁定，`.hud-title h2` 与 `.tour-panel .panel-title` 逐字比较——地图与演示两页改版只能动排版。另记一处既有断言缺陷：`engine-check` 期望 `.demo-empty` 文本「没有可演示的学习路径」，`DemoView.tsx:89` 实为「当前工件没有可演示的结构。」，该空态分支在当前工件下从未触发。
 
 执行方未运行编译/测试/浏览器/真实 provider/QCA；未执行平台写操作；本轮执行的核对只有只读 `grep`、逐行读 `scripts/verify` 与一次静态读四份 `pack.json` 统计扩展名/字节数；验收待用户（typecheck → web 构建 → `npm run verify` 重点 `mobile-overflow-check`/`ask-check`/`qca-check`/`repo-switch` → 1440×900 与 390×844 首页走查）。C-M、UI-1、UI-2、UI-3 仍待验收；下一步 UI-4b 学习地图。
+
+## 206. V1.0 UI-4a 修复 · 首页白屏是 JSX 语法错误（2026-11-30，用户实测打回）
+
+用户打开 `127.0.0.1:5173` 只看到 vite 报错浮层：`[plugin:vite:react-babel] HomeView.tsx: Expected corresponding JSX closing tag for <repo>. (451:8)`，首页零渲染。
+
+根因不在 UI-4a，而在 UI-3（`b1fb0fb`）：我给 `.home-guidance` 写的说明句里含 `` `data/<repo>/pack.json` ``。JSX 文本节点中的 `<repo>` 被 Babel 当作组件开标签，解析器一路读到 `</p>` 才报不匹配，**整个 `HomeView.tsx` 无法编译**，因此报错位置（451 行的 `</p>`）与真实出错处（同一句文本里的尖括号）相距很近但语义完全不同，容易被误读成"排版改坏了"。
+
+修复：`web/src/components/HomeView.tsx:450` 该句改为 `` `data/仓库名/pack.json` ``（外层补全角括号）。全仓静态扫同类写法：`web/src/**/*.tsx` 的 JSX 文本内已无「反引号里带尖括号」的残留；`pipeline/src/callgraph.ts:16/42` 的 `<repo>`/`<id>` 分别落在注释与 `console.error` 字符串里，不参与 JSX，保持原样。顺手删除本会话此前一条 grep 命令误生成的 0 字节文件 `./-]+`（从未提交）。
+
+流程教训记入 HANDOFF §11 与 §5「流程事项 6」：现有「执行方零编译零测试」纪律下，这类**纯语法**错误只能由用户开 dev 才发现。已提议允许对本轮改过的 `.tsx` 单独跑一次 `esbuild.transformSync(src, {loader:'tsx'})`（vite 自带依赖，只解析语法、不解析类型、不产出 bundle），等用户裁定；未批准前不跑。UI-4b~e 在用户确认首页方向与该兜底前不启动。

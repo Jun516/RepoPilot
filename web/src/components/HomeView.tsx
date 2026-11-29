@@ -447,7 +447,7 @@ export function HomeView() {
         </section>
 
         <p className="home-guidance">
-          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。四张精选卡的统计直接读自各自的真实工件 `data/<repo>/pack.json`，导入仓库以本机结构工件为准；不含访问量、耗时、命中率等运行时量。
+          示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。四张精选卡的统计直接读自各自的真实工件（`data/仓库名/pack.json`），导入仓库以本机结构工件为准；不含访问量、耗时、命中率等运行时量。
         </p>
         </div>
 

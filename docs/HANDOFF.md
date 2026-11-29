@@ -51,7 +51,7 @@
 
 ## 1. 此刻状态
 
-**V1.0-UI 四批已交付，待用户验收（2026-11-29 用户批准 CN 直接实现；UI-4 基准 = 用户 2026-11-29 重新贴出的参考图）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）= `19a3e27` + `788c320`（补提交漏加的 `web/src/store.ts` 提问种子通道）；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1 条）= `3546dda`；UI-3（用户实测反馈三项修复：示例模式推荐提问本地接话、问答页去 QCA 入口、首页四仓真实统计）= `b1fb0fb`，见 §6/§8/PROGRESS §204；**UI-4a（首页视觉对齐参考图：Hero 层级 + 「或试试」chips + 仓库卡头像/语言/分层标签/体积 + 路径编号卡箭头 + 右栏图标标题）= 本轮提交，见 §6/§8/PROGRESS §205**。6 个 tab 文案与全部 verify 选择器/数量契约保持不变，零新增依赖，`packages/schema` 未动。**尚未有任何编译/测试/浏览器证据**——验收由用户跑 typecheck/build/`npm run verify`/浏览器，清单见 §8 的 UI-1/UI-2/UI-3/UI-4a 条目；UI-4b~e（地图/挑战/问答/演示四页）计划见 §10。
+**V1.0-UI 四批已交付，待用户验收（2026-11-29 用户批准 CN 直接实现；UI-4 基准 = 用户 2026-11-29 重新贴出的参考图）**：UI-1（去「评委」文案 + 视觉 Token + 首页工作台 + 地图 HUD + 模块卡顺序/问 AI + 演示指标收紧）= `19a3e27` + `788c320`（补提交漏加的 `web/src/store.ts` 提问种子通道）；UI-2（挑战/问答/源码三栏 + 推荐提问双模式 + 每仓示例 +1 条）= `3546dda`；UI-3（用户实测反馈三项修复：示例模式推荐提问本地接话、问答页去 QCA 入口、首页四仓真实统计）= `b1fb0fb`，见 §6/§8/PROGRESS §204；**UI-4a（首页视觉对齐参考图：Hero 层级 + 「或试试」chips + 仓库卡头像/语言/分层标签/体积 + 路径编号卡箭头 + 右栏图标标题）= 本轮提交，见 §6/§8/PROGRESS §205**。6 个 tab 文案与全部 verify 选择器/数量契约保持不变，零新增依赖，`packages/schema` 未动。**【2026-11-30 用户实测打回】** UI-3（`b1fb0fb`）往 `.home-guidance` 的 JSX 文本里写了 `` `data/<repo>/pack.json` ``，`<repo>` 被 Babel 当作组件开标签 → `HomeView.tsx` 整文件解析失败 → 首页白屏（vite 报 `Expected corresponding JSX closing tag for <repo>`）。已改为全角括号 + `data/仓库名/pack.json`，见 §6/§9/PROGRESS §206。**尚未有任何编译/测试/浏览器证据**——验收由用户跑 typecheck/build/`npm run verify`/浏览器，清单见 §8 的 UI-1/UI-2/UI-3/UI-4a 条目；UI-4b~e（地图/挑战/问答/演示四页）计划见 §10。
 
 F4–F7 已实现，C-M 待验收。
 
@@ -519,6 +519,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~**第 4 个随机仓库的真实 QCA 生成（泛化验证缺口，2026-11-25 正式立项）**~~ — **2026-11-26 CN 已执行关闭**：选定 `preactjs/preact @ 11.2.0`（commit `c95929d`，MIT，四个源码根），生成成功；结构同构性与差异见 §8.35。花费：首跑 schema 失败 4.82 + 重跑 18.39 = **23.21 credits**（高于历史 5.7–9.1 估算，原因是 52.7k 上下文 + challenges 一次返修）。**副作用**：manifest 从 3 仓库变 4，mock `CITATIONS` 仍只覆盖前三仓库（preact 问答应为空引用），J7 不变；新增 preact 的引用表与专项覆盖留待后续/平台真实问答轮。
 - [x] ~~用 L5.5 对 L6 高置信 6 张模块卡执行真实 `--modules` 局部重生成~~ — 2026-11-22 Qoder 已执行（9.07 credits，三仓库各 1 次调用，结果与源码复核见 `docs/PROGRESS.md` §12）
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
+- [ ] **流程事项 6 — 「零编译」纪律是否放开一道语法级兜底（2026-11-30 新增，用户裁定）**：UI-3 引入的 JSX 语法错误让首页白屏，只有用户开 dev 才暴露。提议允许我对**本轮改过的 `.tsx`** 单独跑 `esbuild.transformSync(src, {loader:'tsx'})`（vite 自带依赖，纯语法解析、不解析类型、不产出 bundle、秒级），仍禁止 `npm run typecheck`/`npm run build`/`npm run verify`/dev/浏览器。**用户点头前我不跑**；不点头则维持现状，代价是同类错误继续由用户先发现。
 
 **四条历史平台主题的现状**：① V0.3B 收尾仍开放，只阻塞发布/可选 QCA；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测超出当前范围。真正尚待用户选择的是 ① 是否继续发布和 ④ 是否改变产品范围；②③ 无需操作。四条均不阻塞 V0.5C 本地技术验证与开发。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。
 
@@ -526,10 +527,17 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V1.0 UI-4a 修复 · 首页白屏（2026-11-30，用户实测打回，PROGRESS §206）**：
+
+- `web/src/components/HomeView.tsx:450`：`.home-guidance` 文本里的 `` `data/<repo>/pack.json` `` 改为 `` `data/仓库名/pack.json` ``（并把外层补上全角括号）。原因：JSX 文本节点中的 `<repo>` 会被 Babel 解析成组件开标签，`HomeView.tsx` 整文件编译失败，首页直接白屏。该缺陷由 UI-3 `b1fb0fb` 引入，UI-4a 未新增也未修复它，是用户 2026-11-30 打开 dev 才暴露的。
+- 全仓静态扫过同类写法：`web/src` 的 JSX 文本内已无其它 `<小写词>` 占位符；`pipeline/src/callgraph.ts:16/42` 的 `<repo>`/`<id>` 分别在注释与 `console.error` 字符串里，不参与 JSX，安全。
+- 顺手清理：本会话此前一条 grep 命令误生成的空文件 `./-]+` 已删除（0 字节、未提交过）。
+
 **V1.0 UI-4a · 首页视觉对齐参考图 1（2026-11-30，CN 直接实现，PROGRESS §205）**：
 
 - `web/src/components/Icons.tsx`：`CompassIcon` 之后追加 6 个描边图标 `SparkIcon/LayersIcon/TrophyIcon/GraphIcon/BookIcon/SearchIcon`（沿用既有 `base(p)`：viewBox 24、`stroke: currentColor`、`strokeWidth 2`、不设 width/height，尺寸一律由容器 CSS 给）。既有图标一律未改，`PlayIcon/ShieldIcon/CompassIcon/ArrowRightIcon` 复用。
-- `web/src/components/HomeView.tsx`：  - 新增派生标签工具：`LANG_BY_EXT` + `extLang(path)`（预置卡：`pack.files` 是冻结契约的 `FileEntry{path,size,lineCount}`，无 `language` 字段，只能按真实后缀计数）、`REPO_LANG_LABEL`（导入仓库：`repository.files[].language` 本就是 `typescript|tsx|javascript|python|config`，直接计数）、共享 `topLabels(items, label)`（取前 2）与 `formatBytes(bytes)`。`PackStats` 加 `langs/bytes`，体积分别取 `FileEntry.size` 与 `RepositoryFile.bytes`。**没有编造任何语言/领域标签**：映射表未命中的后缀与 `config` 一律不进卡片。实测四仓语言：zustand=TypeScript（16 个 .ts / 53 KB）、httpie=Python（78 / 296 KB）、fastify=JavaScript（32 / 251 KB）、preact=JavaScript+TypeScript（30 js + 11 ts / 307 KB）。
+- `web/src/components/HomeView.tsx`：
+  - 新增派生标签工具：`LANG_BY_EXT` + `extLang(path)`（预置卡：`pack.files` 是冻结契约的 `FileEntry{path,size,lineCount}`，无 `language` 字段，只能按真实后缀计数）、`REPO_LANG_LABEL`（导入仓库：`repository.files[].language` 本就是 `typescript|tsx|javascript|python|config`，直接计数）、共享 `topLabels(items, label)`（取前 2）与 `formatBytes(bytes)`。`PackStats` 加 `langs/bytes`，体积分别取 `FileEntry.size` 与 `RepositoryFile.bytes`。**没有编造任何语言/领域标签**：映射表未命中的后缀与 `config` 一律不进卡片。实测四仓语言：zustand=TypeScript（16 个 .ts / 53 KB）、httpie=Python（78 / 296 KB）、fastify=JavaScript（32 / 251 KB）、preact=JavaScript+TypeScript（30 js + 11 ts / 307 KB）。
   - Hero：eyebrow 前加 `SparkIcon`；副文案改 `.home-hero-lede`；CTA 行下新增 `.home-hero-alt`「或试试」仓库 chips（复用 `.home-repo-chip`，点击 `enterRepo`）。
   - 仓库卡：新增 `.home-repo-avatar`（slug 前 2 字母大写 + 品牌渐变）、`.home-repo-ident` 包 h3、`.home-repo-badges` 汇总语义徽标 + 语言 pill；commit 行改为两个 `<span>`（`commit xxxxxxx` 与 `源码 N KB/MB`）。统计仍 6 格、全部来自各仓 pack 真实字段。
   - 推荐学习路径：标题加 `LayersIcon`，新增 `.btn.btn-primary.home-quickstart`「快速上手入口」（`enterRepo(repoId || 'zustand')`，即当前仓库的学习地图），口径与 AGENTS.md:24 / ROADMAP 的「快速上手入口」一致；原「30 秒评委」字样仍为零。
@@ -2299,6 +2307,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
+- **UI-4a 被用户实测打回一次，根因是我方「零编译」纪律的固有漏洞（2026-11-30，PROGRESS §206）**：JSX **文本节点**里写 `<repo>` 这类尖括号占位符会被 Babel 当成组件开标签，整个 `.tsx` 解析失败、页面白屏，而报错只指向后面那个 `</p>`，看起来像"排版改坏了"。纪律口径：① 往 JSX 文本里写路径/占位符一律用全角括号或中文词，尖括号只能出现在字符串字面量与注释里；② 同类风险静态可查（在 `web/src/**/*.tsx` 里搜「反引号内出现尖括号」的模式即可，本轮已全仓扫过，`web/src` 无残留；`pipeline/src/callgraph.ts` 的两处属于注释与字符串，安全）；③ **待用户裁定的流程问题**：现有「执行方零编译零测试」禁止任何 `tsc --noEmit`/`vite build`，代价就是这类语法错误只能由用户开 dev 才发现。已提议的最小替代是仅对**本轮改过的 `.tsx`** 跑一次 `esbuild.transformSync(src, {loader:'tsx'})`（vite 自带依赖，纯语法解析、不解析类型、不产出 bundle、秒级），它不属于 `npm run typecheck`/`build`/`verify` 任何一条，但**未经用户批准前我不擅自跑**。
 - **V1.0 UI-4a 首页视觉对齐已交付、待用户验收（2026-11-30，PROGRESS §205）**：UI-4 是「按参考图收敛画风与排版、逐页提交」的批次序列，UI-4a=首页（Hero 层级 + 「或试试」chips + 仓库卡头像/语言 pill/源码体积 + 路径编号卡箭头 + 右栏图标标题 + 「快速上手入口」按钮）。**新确立的口径与坑**：① 卡片标签必须从工件推导——预置卡按 `pack.files[].path` 后缀（`FileEntry` 无 `language`），导入仓库按 `repository.files[].language` 枚举（`config` 不算语言），四仓 `modules[].layer` 恰好都是完整四层，所以「分层 pill」属填充物已删；② `FileEntry.size` vs `RepositoryFile.bytes` 字段名不同，两张卡的统计口径不得混用；③ `scripts/verify` 对首页只有 `.home-view` 存在性断言（`ask-check:407`），`.home-*` 内层类可自由改版；④ 但对演示侧有**源码文本级静态断言**（`useMemo(() => buildScene(pack), [pack])` 唯一 + `camera.ts`/`engine.tsx`/`DemoView.css`/`isoLayout.ts` 的逐字串与禁词），UI-4e 只能动排版不能重写这些；⑤ `ask-check` 扫 `web/src` 全部 `http(s)://` 字面量，白名单只有 `127.0.0.1`/`localhost` 与 `AgentSettings.tsx` 的 `https://your-provider/v1`，改版不得引入任何外链；⑥ tab 名与 `.hud-title h2`/`.tour-panel .panel-title` 文本逐字锁定，参考图的「项目探索」「AI 教练」等命名不得照抄。
 
 - **V1.0 UI-3 已交付、待用户验收（2026-11-29，PROGRESS §204）**：三件事——① 示例模式的「推荐提问」必须在示例会话内本地接话（新增 `web/src/lib/ask/exampleMatch.ts`：路径 6/文件名 5/标识符 4/中文二元组 1，`MIN_SCORE=7`；命中即复用该 turn 的答案与引用并标「来自预置示例《…》第 N 轮 · curated-example」，未命中只如实说明 + 用户手点「填到 BYOK 输入框」），**永不自动切 BYOK、永不自动发请求**；② 问答页 UI 只剩「示例 / BYOK Agent」，`AskMode`/`AskViewMode` 同步收窄掉 `'qca'`，F4 真实传输代码保留为不可达资产；③ 首页四张预置卡各自并行 `fetch('/data/<id>/pack.json')` 显示真实统计，越界推断（访问量/耗时/命中率）禁写。**口径**：「QCA 路径保留但默认关闭」现细化为「QCA 仅作为 `functions/` 侧保留资产，问答页无入口」，工件来源标注与红线 6 不变。
