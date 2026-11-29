@@ -27,7 +27,6 @@ export interface ToolCallRecord {
   status: ToolCallStatus
   evidenceIds?: string[]
   errorCode?: string
-  truncated?: boolean
 }
 
 export interface AgentMessage {
@@ -44,7 +43,6 @@ export interface AgentToolOutput {
   summary: string
   evidence?: Citation[]
   error?: { code: string; message: string }
-  truncated?: boolean
 }
 
 export type AgentErrorCode =
@@ -69,7 +67,7 @@ export interface AgentError {
   message: string
 }
 
-export type LimitReached = 'rounds' | 'total-timeout' | 'request-timeout' | 'output-limit' | 'content-filter' | null
+export type LimitReached = 'loop-limit' | 'request-timeout' | 'output-limit' | 'content-filter' | null
 
 export interface AgentRunResult {
   text: string
@@ -85,14 +83,10 @@ export interface AgentRunResult {
 
 export interface AgentBudget {
   maxToolRounds: number
-  requestTimeoutMs: number
-  totalTimeoutMs: number
 }
 
 export const DEFAULT_BUDGET: AgentBudget = {
-  maxToolRounds: 6,
-  requestTimeoutMs: 30_000,
-  totalTimeoutMs: 90_000,
+  maxToolRounds: 64,
 }
 
 export const AGENT_ERROR_TEXT: Record<AgentErrorCode, string> = {

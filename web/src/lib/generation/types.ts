@@ -99,13 +99,13 @@ export interface GenerationConfig {
 }
 
 export const DEFAULT_GENERATION_BUDGET: GenerationBudget = {
-  maxInputTokens: 120_000,
-  maxOutputTokens: 40_000,
-  maxTotalTokens: 160_000,
-  maxRequests: 24,
-  requestTimeoutMs: 60_000,
-  totalTimeoutMs: 15 * 60_000,
-  maxRetries: 1,
+  maxInputTokens: 0,
+  maxOutputTokens: 0,
+  maxTotalTokens: 0,
+  maxRequests: 0,
+  requestTimeoutMs: 0,
+  totalTimeoutMs: 0,
+  maxRetries: 3,
 }
 
 export type GenerationStopReason =

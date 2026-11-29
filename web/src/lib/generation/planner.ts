@@ -59,18 +59,12 @@ function safeModuleId(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80) || 'module'
 }
 
-function sourceForPaths(analysis: RepoAnalysisArtifact, paths: string[], maxLines = 120, maxChars = 24_000): string {
-  let remaining = maxChars
-  const sections: string[] = []
-  for (const path of paths) {
-    if (remaining <= 0) break
+function sourceForPaths(analysis: RepoAnalysisArtifact, paths: string[]): string {
+  return paths.map((path) => {
     const lines = analysis.sourceText[path]?.split('\n') ?? []
-    const body = lines.slice(0, maxLines).map((line, index) => `${index + 1}: ${line}`).join('\n')
-    const section = `FILE ${path}\n${body}\n[TRUNCATED ${Math.max(0, lines.length - maxLines)} LINES]`.slice(0, remaining)
-    sections.push(section)
-    remaining -= section.length
-  }
-  return sections.join('\n\n')
+    const body = lines.map((line, index) => `${index + 1}: ${line}`).join('\n')
+    return `FILE ${path}\n${body}`
+  }).join('\n\n')
 }
 
 function systemPrompt(): string {
@@ -154,13 +148,13 @@ export function createGenerationPlan(
   const selected = selectedScopes(analysis, current, scope)
   const identity = { analysisHash: analysis.analysisHash, model, generationConfigHash: generationConfigHash(config), promptVersion: PROMPT_VERSION, artifactVersion: ARTIFACT_VERSION }
   const make = (feature: SemanticFeature, moduleId: string | undefined, kind: GenerationBatchPlan['kind'], label: string, prompt: string, maxOutput: number): GenerationBatchPlan => {
-    const candidate = { feature, moduleId, kind, label, prompt, estimatedInputTokens: estimateTokens(prompt), estimatedOutputTokens: Math.min(maxOutput, config.budget.maxOutputTokens) }
+    const candidate = { feature, moduleId, kind, label, prompt, estimatedInputTokens: estimateTokens(prompt), estimatedOutputTokens: config.budget.maxOutputTokens > 0 ? Math.min(maxOutput, config.budget.maxOutputTokens) : maxOutput }
     const cacheKey = `semantic-v1:${hash(JSON.stringify({ ...identity, feature, scopeKind: scope.kind, batch: batchIdentity(candidate) }))}`
     return { ...candidate, cacheKey }
   }
   const batches: GenerationBatchPlan[] = []
   if (!skipDiscovery && scope.kind === 'repository' && features.length > 0 && selected.fallback) {
-    batches.push(make(features[0]!, undefined, 'discover', '发现模块范围', `${systemPrompt()}\nFILE MANIFEST ${JSON.stringify(analysis.files.map((file) => ({ path: file.path, language: file.language })))}\nSOURCE SAMPLE ${sourceForPaths(analysis, analysis.files.map((file) => file.path), 40, 12_000)}\nReturn {"moduleScopes":[{"id":"stable-id","name":"module name","filePaths":["known/path"]}]}`, 8000))
+    batches.push(make(features[0]!, undefined, 'discover', '发现模块范围', `${systemPrompt()}\nFILE MANIFEST ${JSON.stringify(analysis.files.map((file) => ({ path: file.path, language: file.language })))}\nSOURCE SAMPLE ${sourceForPaths(analysis, analysis.files.map((file) => file.path))}\nReturn {"moduleScopes":[{"id":"stable-id","name":"module name","filePaths":["known/path"]}]}`, 8000))
   }
   for (const module of selected.scopes) {
     const context = [

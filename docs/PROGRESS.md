@@ -2575,3 +2575,19 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/planner.ts`、`TASKS.md`（新增 `#### V0.5C-G1R16`）、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
 
 **验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。待用户重新生成真实文件，确认学习内容为中文、代码标识保持原样、门禁仍通过且旧英文缓存未被误用。C-G1 仍未验收。
+
+## 186. V0.5C · C-G1R17 撤销 BYOK 人为资源边界（2026-11-29，Qoder CN）
+
+**用户证据与裁定**：BYOK Agent 截图显示默认在 6 步工具循环后被强制结束，工具记录含 `MODULE_NOT_FOUND`、`LINE_OUT_OF_BOUNDS` 与结果截断。用户要求「把这个以及其他的所以边界都撤销」「用户能完整体验」「花费多少额度不用管」「只要做好最基础的防死循环的红线」。本轮据此移除人为资源限制，但不移除安全与事实门禁。
+
+**Agent 变更**：默认硬上限由 6 步提升为 64 步（`stepCountIs(64)`）；移除应用层单请求/总运行定时器与 `AbortSignal.any`；工具适配层不再裁剪 summary/evidence；会话历史不做 12,000 字符预算删除；提示词不再限制约 800 字，也不允许模型因预想轮数/时长/token 预算提前收尾。连接测试不再有应用超时。保留显式停止、切仓 AbortSignal、真实 provider 错误与 length/content-filter 提示。
+
+**语义生成变更**：默认 `maxInputTokens`、`maxOutputTokens`、`maxTotalTokens`、`maxRequests`、`requestTimeoutMs`、`totalTimeoutMs` 全为 0（不限制）；预算/超时检查仅在这些内部字段显式大于 0 时生效。生成页移除数值预算控件，确认文案改为确认模型与范围。provider 不再传本地 `maxOutputTokens`，仅显式配置超时时才创建定时器。`sourceForPaths` 交付完整所选源码，模块不再按 120 行/24,000 字符裁剪，整仓发现也不再只取 40 行/12,000 字符样本。`estimatedOutputTokens` 只作本地估算，修复默认 0 导致估算归零的问题。默认仅保留最多 3 次可恢复错误重试，显式停止与语义门禁不变。
+
+**保留边界**：API Key 仅页面内存且只发用户 Base URL；工具只读白名单；仓库源码/注释/文件名按不可信数据处理，不执行其中指令；不得编造文件、符号、行号、调用或运行时数据；引用与结构门禁继续执行；BYOK 失败不得回退 QCA；冻结 `packages/schema` 与 `SCHEMA_VERSION` 未改。
+
+**缓存与已知取舍**：默认 generationConfigHash 和批次 prompt 均改变，旧 AI 缓存全部失配；重新生成会请求供应商并产生真实 usage，旧工件在新候选通过门禁前继续保留。完整源码 prompt 可能增加费用或超过供应商上下文窗口；按用户决定不重新加入隐式裁剪，真实上下文/输出限制必须明确失败。历史 B1/R1/R2 的 6 步、30s/90s、12k/24k 字符、800 字和请求/token 预算口径由本轮 supersede。
+
+**变更文件**：`web/src/lib/agent/types.ts`、`tool-loop.ts`、`tools.ts`、`history.ts`、`session.ts`、`web/src/components/ask/ByokMode.tsx`、`docs/prompts/ask.md`、`web/src/lib/generation/types.ts`、`orchestrator.ts`、`provider.ts`、`planner.ts`、`web/src/components/GenerationView.tsx`、`README.md`、`TASKS.md`、`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+**验证状态**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。待验包括 Agent 超过 6 步仍可完成、无人为时长/历史/工具结果截断、生成不再默认预算暂停、无本地输出 token 上限或源码裁剪、供应商真实限制明确失败，以及主动停止/64 步防循环/最多 3 次重试仍有效。C-G1 仍未验收。

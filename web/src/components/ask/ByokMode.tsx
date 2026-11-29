@@ -4,7 +4,7 @@ import { AgentSettings } from '../AgentSettings'
 import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../../lib/agent/session'
 import { runToolLoop } from '../../lib/agent/tool-loop'
 import { createAgentTools } from '../../lib/agent/tools'
-import { trimHistory, toModelMessages } from '../../lib/agent/history'
+import { sessionHistory, toModelMessages } from '../../lib/agent/history'
 import { agentErrorText, type LimitReached, type ToolCallRecord } from '../../lib/agent/types'
 import { openCitation, toAskCitations, type AskCitation } from '../../lib/askCitations'
 import askPrompt from '../../../../docs/prompts/ask.md?raw'
@@ -67,9 +67,8 @@ interface ActiveRun {
 let activeRun: ActiveRun | null = null
 
 function limitNoteText(limit: LimitReached): string | undefined {
-  if (limit === 'rounds') return '已达到工具轮数上限（6 轮），以上为部分结论。'
-  if (limit === 'total-timeout') return '已达到总时长上限（90 秒），以上为部分结论。'
-  if (limit === 'request-timeout') return '单次请求超时（30 秒），以上为部分结论。'
+  if (limit === 'loop-limit') return '已达到防死循环硬上限（64 步），以上为部分结论。'
+  if (limit === 'request-timeout') return '服务商请求超时，以上为部分结论。'
   if (limit === 'output-limit') return '回答达到模型单次输出上限，以上为部分结论。可缩短问题或要求分段回答。'
   if (limit === 'content-filter') return '服务商内容过滤中断了回答，以上为部分结论。'
   return undefined
@@ -104,9 +103,8 @@ async function startRun(repoKey: string, prompt: string, reuseId?: string) {
   const runId = `run-${++seq}`
   activeRun = { id: runId, repoKey, controller }
 
-  // 把当前 repoId@commit 会话历史（含本轮 user 提问、排除正在生成的助手占位）转成模型上下文，
-  // 按字符预算确定性裁剪；切仓库后 sessions 按 repoKey 隔离，旧历史不会进入新仓库请求。
-  const history = trimHistory(
+  // 当前 repoId@commit 的完整会话历史进入请求；切仓库后 sessions 按 repoKey 隔离。
+  const history = sessionHistory(
     session.messages
       .filter((m) => m.id !== assistantId && (m.role === 'user' || m.text.trim().length > 0))
       .map((m) => ({ role: m.role, text: m.text })),
@@ -268,7 +266,6 @@ export function ByokMode() {
                       {t.evidenceIds && t.evidenceIds.length > 0 && (
                         <span className="ask-tool-evidence">{t.evidenceIds.join(' ')}</span>
                       )}
-                      {t.truncated && <span className="ask-tool-truncated">已截断</span>}
                       {t.errorCode && <span className="ask-tool-error">{t.errorCode}</span>}
                     </div>
                   ))}

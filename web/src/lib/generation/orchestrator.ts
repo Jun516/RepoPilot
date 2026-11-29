@@ -70,16 +70,16 @@ function aggregateUsage(current: GenerationUsage, next: GenerationUsage): Genera
 }
 
 function budgetStop(usage: GenerationUsage, budget: GenerationConfig['budget'], projected: GenerationBatchPlan): GenerationStopReason | null {
-  if (usage.requests >= budget.maxRequests) return 'request-limit'
+  if (budget.maxRequests > 0 && usage.requests >= budget.maxRequests) return 'request-limit'
   const input = (usage.providerInputTokens ?? usage.estimatedInputTokens) + projected.estimatedInputTokens
   const output = (usage.providerOutputTokens ?? usage.estimatedOutputTokens) + projected.estimatedOutputTokens
   const total = (usage.providerTotalTokens
     ?? ((usage.providerInputTokens ?? usage.estimatedInputTokens)
       + (usage.providerOutputTokens ?? usage.estimatedOutputTokens)))
     + projected.estimatedInputTokens + projected.estimatedOutputTokens
-  if (input > budget.maxInputTokens) return 'input-token-limit'
-  if (output > budget.maxOutputTokens) return 'output-token-limit'
-  if (total > budget.maxTotalTokens) return 'total-token-limit'
+  if (budget.maxInputTokens > 0 && input > budget.maxInputTokens) return 'input-token-limit'
+  if (budget.maxOutputTokens > 0 && output > budget.maxOutputTokens) return 'output-token-limit'
+  if (budget.maxTotalTokens > 0 && total > budget.maxTotalTokens) return 'total-token-limit'
   return null
 }
 
@@ -167,10 +167,15 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     let response: Awaited<ReturnType<typeof requestGenerationBatch>> | undefined
     for (let attempt = 0; attempt <= options.budget.maxRetries; attempt += 1) {
       if (signals.signal.aborted) { stopReason = 'cancelled'; return undefined }
-      if (Date.now() - startedAt >= options.budget.totalTimeoutMs) { stopReason = 'total-timeout'; return undefined }
+      if (options.budget.totalTimeoutMs > 0 && Date.now() - startedAt >= options.budget.totalTimeoutMs) { stopReason = 'total-timeout'; return undefined }
       const stop = budgetStop(usage, options.budget, batch)
       if (stop) { stopReason = stop; return undefined }
-      response = await requestGenerationBatch({ ...options.config, model }, batch, signals.signal, Math.max(1, Math.min(options.budget.requestTimeoutMs, options.budget.totalTimeoutMs - (Date.now() - startedAt))))
+      const requestTimeoutMs = options.budget.requestTimeoutMs > 0
+        ? options.budget.totalTimeoutMs > 0
+          ? Math.max(1, Math.min(options.budget.requestTimeoutMs, options.budget.totalTimeoutMs - (Date.now() - startedAt)))
+          : options.budget.requestTimeoutMs
+        : 0
+      response = await requestGenerationBatch({ ...options.config, model }, batch, signals.signal, requestTimeoutMs)
       usage = aggregateUsage(usage, response.usage)
       if (signals.signal.aborted) { stopReason = 'cancelled'; return undefined }
       if (!response.error) return response
@@ -370,7 +375,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     for (let index = 0; index < plan.batches.length; index += 1) {
       const batch = plan.batches[index]!
       if (signals.signal.aborted) { stopReason = 'cancelled'; break }
-      if (Date.now() - startedAt >= options.budget.totalTimeoutMs) { stopReason = 'total-timeout'; break }
+      if (options.budget.totalTimeoutMs > 0 && Date.now() - startedAt >= options.budget.totalTimeoutMs) { stopReason = 'total-timeout'; break }
       if (batch.kind === 'discover') {
         let raw = await getGenerationBatch(batch.cacheKey)
         let applied = false
@@ -383,7 +388,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           if (response?.error) { error = response.error; stopReason = response.error.code === 'timeout' ? 'request-timeout' : 'failed'; break }
           if (response?.truncated) {
             stopReason = 'failed'
-            error = { code: 'bad_request', message: `${batch.label}被供应商按该批输出上限 ${batch.estimatedOutputTokens} tokens 截断，模块范围不可用。请缩小生成范围或提高输出上限。` }
+            error = { code: 'bad_request', message: `${batch.label}被供应商或模型的输出上限截断，模块范围不可用。请缩小生成范围或更换输出能力更强的模型。` }
             break
           }
           raw = response?.value
@@ -422,7 +427,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         if (stopReason) break
         if (response?.error) { error = response.error; stopReason = response.error.code === 'timeout' ? 'request-timeout' : 'failed'; break }
         if (response?.truncated) {
-          recordGateFailure(batch.feature, `${batch.label}被供应商按该批输出上限 ${batch.estimatedOutputTokens} tokens 截断，本批未采用。可缩小生成范围或提高输出上限。`)
+          recordGateFailure(batch.feature, `${batch.label}被供应商或模型的输出上限截断，本批未采用。可缩小生成范围或更换输出能力更强的模型。`)
           continue
         }
         raw = response?.value

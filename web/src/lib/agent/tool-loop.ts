@@ -15,7 +15,7 @@ import {
 
 // ToolLoopAgent 运行层（V0.3A B1）。
 // 工具记录只来自框架真实事件（tool-call / tool-result / tool-error），不伪造模型思考或调用。
-// 预算：stopWhen stepCountIs(maxToolRounds)；单请求 stepMs 超时；总运行独立 AbortController。
+// 仅保留 64 步防死循环硬上限；不设置请求超时、总运行超时或上下文裁剪。
 
 export interface RunToolLoopOptions {
   config: AgentConfig
@@ -69,16 +69,6 @@ export async function runToolLoop(opts: RunToolLoopOptions): Promise<AgentRunRes
   const provider = await createByokProvider(config)
   const model = provider.chatModel(config.model.trim())
 
-  // 总运行独立 AbortSignal；与外部停止/切仓库信号合并。单请求超时交给 timeout.stepMs。
-  const totalController = new AbortController()
-  const totalTimer = setTimeout(
-    () => totalController.abort(new DOMException(`Total run timeout of ${budget.totalTimeoutMs}ms exceeded`, 'TimeoutError')),
-    budget.totalTimeoutMs,
-  )
-  const signals: AbortSignal[] = [totalController.signal]
-  if (opts.signal) signals.push(opts.signal)
-  const abortSignal = AbortSignal.any(signals)
-
   const agent = new ToolLoopAgent({
     model,
     instructions: opts.instructions,
@@ -117,8 +107,7 @@ export async function runToolLoop(opts: RunToolLoopOptions): Promise<AgentRunRes
   try {
     const result = await agent.stream({
       ...(opts.messages ? { messages: opts.messages } : { prompt: opts.prompt ?? '' }),
-      abortSignal,
-      timeout: { stepMs: budget.requestTimeoutMs },
+      abortSignal: opts.signal,
     })
     opts.onStatus?.('streaming')
 
@@ -149,7 +138,6 @@ export async function runToolLoop(opts: RunToolLoopOptions): Promise<AgentRunRes
             status: output.error ? 'error' : 'done',
             evidenceIds,
             ...(output.error ? { errorCode: output.error.code } : {}),
-            ...(output.truncated ? { truncated: true } : {}),
           })
           opts.onStatus?.('streaming')
           break
@@ -170,7 +158,7 @@ export async function runToolLoop(opts: RunToolLoopOptions): Promise<AgentRunRes
           stoppedBy = part.stoppedBy ?? ''
           if (finishReason === 'length') limitReached = 'output-limit'
           else if (finishReason === 'content-filter') limitReached = 'content-filter'
-          else if (stoppedBy === 'stop-condition') limitReached = 'rounds'
+          else if (stoppedBy === 'stop-condition') limitReached = 'loop-limit'
           break
         case 'error':
           runError = mapAgentError(part.error)
@@ -181,16 +169,11 @@ export async function runToolLoop(opts: RunToolLoopOptions): Promise<AgentRunRes
     }
   } catch (err) {
     runError = mapAgentError(err)
-  } finally {
-    clearTimeout(totalTimer)
   }
 
   if (opts.signal?.aborted) {
     runError = { code: 'aborted', message: '已停止生成。' }
     limitReached = null
-  } else if (totalController.signal.aborted) {
-    limitReached = 'total-timeout'
-    runError = runError ?? { code: 'timeout', message: '达到总时长上限。' }
   } else if (runError?.code === 'timeout') {
     limitReached = limitReached ?? 'request-timeout'
   }

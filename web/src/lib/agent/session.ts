@@ -50,14 +50,6 @@ export interface ConnectionTestResult {
   tool: ConnectionLevelResult
 }
 
-const TEST_TIMEOUT = { totalMs: 30_000, stepMs: 30_000 }
-
-/**
- * 两级连接测试：
- *  1. 普通聊天成功（连通性 + 认证）；
- *  2. 一次无副作用工具调用成功（Agent 能力）。
- * 任一级失败返回稳定错误码，不泄漏 Key/原始响应；失败不调用 QCA、不自动重试付费请求。
- */
 export async function testConnection(candidate: AgentConfig): Promise<ConnectionTestResult> {
   if (!candidate.apiKey.trim() || !candidate.model.trim()) {
     const error: AgentError = { code: 'missing_config', message: '缺少 Key 或模型名。' }
@@ -82,7 +74,7 @@ export async function testConnection(candidate: AgentConfig): Promise<Connection
       maxRetries: 0,
       telemetry: { isEnabled: false },
     })
-    await agent.generate({ prompt: 'ping', timeout: TEST_TIMEOUT })
+    await agent.generate({ prompt: 'ping' })
     chat = { ok: true }
   } catch (err) {
     chat = { ok: false, error: mapAgentError(err) }
@@ -110,7 +102,7 @@ export async function testConnection(candidate: AgentConfig): Promise<Connection
         ? { providerOptions: { [BYOK_PROVIDER_NAME]: { thinking: { type: 'disabled' } } } }
         : {}),
     })
-    const result = await agent.generate({ prompt: 'Run the connection probe.', timeout: TEST_TIMEOUT })
+    const result = await agent.generate({ prompt: 'Run the connection probe.' })
     toolResult = result.toolCalls.length > 0
       ? { ok: true }
       : { ok: false, error: { code: 'tools_unsupported', message: '模型未发起工具调用。' } }

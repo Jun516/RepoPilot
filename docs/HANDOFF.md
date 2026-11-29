@@ -1,7 +1,9 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-29（**V0.5C C-G1R7–R16 语义门禁可诊断化 + 学习路径降级 + 形状字段级原因 + 知识卡死批次跳过 + Python 入口文件符号支持核查 + 零符号模块按能力边界记降级 + 门禁失败消息保留尾部诊断计数 + 首次生成前开放指定文件范围 + 语义内容统一简体中文已实现；V1.0-R1 根目录参赛 README 已补齐；C-G2 检查点/恢复设计口径已落档，验收待用户**）：独立语义工件、范围/单功能生成、请求前预算检查、独立 AI 缓存、取消/有限重试、真实 usage、候选门禁与失败保留旧 ready 功能已接通；语义地图、BYOK 演示、挑战判分、本机进度和语义 Agent 工具已消费发布数据。C-G1R1 已修复语义存储语法；C-G1R2 已补齐 `@repopilot/repository` 根入口的适配器导出，修复用户白屏。**下一步由用户刷新页面：先按预算提示（输出 ≥360,000 / 请求 ≥100 或改指定模块）重试 maplemem，复验门禁错误行是否带明细、学习路径降级芯片与 `gate.structure=degraded`；再跑一次「指定模块 · `shadow_memory.__main__`」，R13 起该场景应显示芯片 `知识卡与学习路径：ready（降级）`、`gate.structure=degraded`、无红色 `bad_request` 行且请求数不含被跳过的 cards/path 批（R14 另修：两批以上失败时错误行不再截掉尾部的候选符号计数）；若仍显示「本批提示词含 N 个候选符号」且 N>0，则不属能力边界，仍按门禁失败处理并转模型输出质量路线；通过后完成 C-G1 最小真实 provider 与页面走查，再进入 C-G2 检查点/恢复与六态管理。** C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+> 最后更新：2026-11-29（**V0.5C C-G1R17 已撤销 BYOK Agent 与语义生成的人为资源边界：Agent 仅保留 64 步防死循环上限；生成默认不设请求数/token/输出长度/时长预算，不裁剪模块源码；仅保留最多 3 次可恢复错误重试与主动停止。Key 安全、只读工具、源码不可信、引用/结构门禁、禁止 QCA 回退与冻结 schema 不变**）：独立语义工件、范围/单功能生成、独立 AI 缓存、取消/有限重试、真实 usage、候选门禁与失败保留旧 ready 功能已接通。**下一步由用户刷新页面复验：① 同一仓库概览问题应能使用超过 6 步工具并给出完整结论，不再出现本地历史/工具结果截断；② 生成页不再有预算输入项，默认流程不再因请求数或 token 估算进入 `paused-budget`；③ 重新生成 `shadow_memory/api.py` 时使用完整源码且输出只受供应商/模型限制，中文知识卡、路径、演示和挑战仍须通过门禁；④ `shadow_memory/__main__.py` 仍应走零请求能力边界降级。** 因默认生成配置与完整源码 prompt 均变化，旧 AI 缓存会失配，重新生成会产生新的真实请求与 usage；旧已发布工件不自动删除。C-B1 完整 10 项、C-B2 回归、C-G1 功能/控制/缓存/内容验收和四仓真实函数图准确性仍未签字。执行方与 CN 均未运行编译/测试/浏览器/真实 provider/平台/QCA；`.RepoPilot.qoder.site` 不提交。第一批 1/2/3、第二批 4/5 与 C-R1/R2 已通过；C2+ 真实分析器仍未完成。V0.3A/V0.3B 签字与平台发布仍逐项门控。
+>
+> **2026-11-29 V0.5C C-G1R17 运行边界修订（CN 直接实现，验收待用户）**：用户反馈 BYOK Agent 在 6 步工具循环后被强制收尾，并明确要求「撤销人为边界，费用不管，只保留最基础防死循环」。已移除 Agent 的 30s/90s 应用超时、工具结果/证据数量与会话历史裁剪、约 800 字回答限制；硬上限改为 64 步。语义生成默认关闭请求数、输入/输出/总 token、单请求/总时长预算，移除预算控件；provider 不再传本地 `maxOutputTokens`，planner 不再按 120 行/24,000 字符裁剪模块源码，仅保留最多 3 次可恢复错误重试。`MODULE_NOT_FOUND`、`LINE_OUT_OF_BOUNDS`、引用/结构门禁、Key 仅内存、只读工具、不可信源码、禁止 QCA 回退和冻结 schema 全部保留。缓存会因默认 generationConfigHash 与完整源码 prompt 变化而失配，重新生成有真实请求与 usage。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 >
 > **2026-11-28 V0.3A R7**：BYOK 问答截断与话题隔离已修复、验收待用户。工具循环仍复用 AI SDK 7 `ToolLoopAgent`；本轮处理 `finishReason=length/content-filter` 未提示、新会话输入框旧草稿与取消竞态，并在提示词中明确身份问题零工具调用、新话题不主动延续旧内容。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 >
@@ -38,6 +40,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V0.5C C-G1R17 撤销 BYOK 人为资源边界已实现、验收待用户（2026-11-29，PROGRESS §186）**：用户截图显示 Agent 在 6 步工具循环后被强制结束，工具记录含 `MODULE_NOT_FOUND`、`LINE_OUT_OF_BOUNDS` 与结果截断；用户要求完整优先、费用不管，仅保留防死循环。现 Agent 只保留 `stepCountIs(64)`，移除应用层请求/总超时、历史与工具结果/证据列表裁剪、固定回答长度；生成默认预算全为 0（不限制），移除预算 UI，provider 不传本地输出 token 上限，planner 交付完整模块源码而非头部样本。生成仅保留最多 3 次可恢复错误重试。安全与事实边界不变：Key 仅页面内存、工具只读白名单、源码按不可信资料、引用与结构门禁、BYOK 失败不回退 QCA、冻结 schema 不动。**缓存代价**：默认 generationConfigHash 与批次 prompt 都变化，旧 AI 缓存全部失配；重新生成会重新请求供应商，旧工件在候选通过前继续保留。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
 **V0.5C C-G1R16 语义生成内容统一简体中文已实现、验收待用户（2026-11-29，用户确认英文知识卡生成成功后要求中文化，PROGRESS §185）**：`planner.ts` 的共用 `systemPrompt()` 原要求「prose 跟随仓库源码语言」，因此英文源码 maplemem 得到英文学习内容，属于预期行为而非故障。现改为所有 human-readable prose 使用简体中文，明确覆盖模块名/标语/概述/明细、学习路径标题、演示 narration/panel、挑战题干/选项/解析；文件路径、符号名、代码标识符、ID、枚举值和 JSON 键保持原样，避免破坏引用和门禁。一次修改覆盖所有语义批次。**缓存副作用必须保留**：prompt 是 `batchIdentity` 的一部分，所有语义批次 cacheKey 都会改变，旧英文缓存不再命中，用户重新生成会重新请求供应商；当前英文工件不会自动删除，只有新中文候选通过门禁并发布后才替换。未改 schema、门禁条件、预算默认值、模型配置、依赖、Key 边界或 QCA 回退。执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA。
 
@@ -478,6 +482,17 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V0.5C C-G1R17 撤销 BYOK 人为资源边界（2026-11-29，代码 + 文档轮，验收待用户）**：
+
+- `web/src/lib/agent/types.ts`、`tool-loop.ts`：删除工具结果 `truncated` 字段与旧超时预算；默认仅保留 `maxToolRounds: 64`，移除单请求/总运行定时器与 `AbortSignal.any`，仍支持用户 AbortSignal。
+- `web/src/lib/agent/tools.ts`、`history.ts`：工具适配层不再裁剪 summary/evidence；会话历史原样转换为模型消息，不做字符预算删除。
+- `web/src/lib/agent/session.ts`、`web/src/components/ask/ByokMode.tsx`、`docs/prompts/ask.md`：连接测试移除应用超时；部分结论提示改为 64 步防循环与真实供应商限制；移除“已截断”徽标与约 800 字回答约束。
+- `web/src/lib/generation/types.ts`、`orchestrator.ts`、`provider.ts`：默认请求数/token/时长预算设为 0（不限制），预算与超时检查仅在显式大于 0 时生效；provider 只在显式超时大于 0 时创建定时器，并不再传本地 `maxOutputTokens`；默认最多 3 次可恢复错误重试。
+- `web/src/lib/generation/planner.ts`：`sourceForPaths` 交付所选范围完整源码，不再按 120 行/24,000 字符裁剪；发现批次不再只取 40 行/12,000 字符样本。批次输出 token 数仅作本地估算，不传供应商。
+- `web/src/components/GenerationView.tsx`：移除数值预算控件，运行方式改为“不设请求数、token 或时长上限；完成、失败或主动停止”，确认文案不再要求确认预算。
+- `README.md`、`TASKS.md`、`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`：同步现行运行边界、验收入口与历史口径 supersede 关系。
+- 缓存副作用：默认 `generationConfigHash` 与完整源码 prompt 均变化，旧 AI 缓存失配；重新生成会产生新的真实请求与 usage。未改冻结 `packages/schema`/`SCHEMA_VERSION`、Key 边界、QCA 回退、工具白名单或门禁规则。
+
 本轮为 **V0.5C C-G1 BYOK 语义层生成器实现交付**（2026-11-28，验收待用户）：
 
 - `packages/repository/src/index.ts`、`adapter.ts`：新增独立 `SemanticLayerArtifact`、功能来源/六态、语义模块范围/卡片/图/学习路径、公开挑战与答案键分离；按 repoId/repoVersion/scopeHash/analysisHash 校验身份，只有 ready 且非空的功能发布到 `LearningRepositoryView`。冻结 `packages/schema`/`SCHEMA_VERSION` 未改。
@@ -593,6 +608,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 7. 决策
 
+- **V0.5C C-G1R17 现行口径（2026-11-29）**：完整体验优先，用户接受供应商费用；不预置请求/token/时长/输出长度边界。Agent 只保留 64 步防死循环、显式停止与切仓取消；生成只保留最多 3 次可恢复错误重试、显式停止与门禁。历史 B1/R1/R2 的 6 步、30s/90s、12k/24k 字符、800 字与请求/token 预算口径均由本轮 supersede。真实供应商上下文/输出限制照实报错，不在本地偷偷裁剪；完整源码交付可能增加供应商费用或被供应商拒收，这是移除人为边界后的已知取舍。0 值预算字段仅保留为“不限制”的内部兼容表达，UI 不再让用户配置。
+
 - **V0.5C 正式化**：自定义仓库导入与四个预置仓库并列，属于正式产品功能，不再是可选扩展。
 - **双模式**：免费结构模式默认可用；BYOK 完整模式可选。免费模式明确标注 structure-only，不伪造语义卡、挑战或运行时数据。
 - **统一适配层**：新增 `@repopilot/repository`，预置 pack 与导入工件都映射为 `LearningRepositoryView`，页面按 capabilities 渲染，避免两套前端。
@@ -697,6 +714,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤，并把 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 明确列为未完成或未验收。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V0.5C C-G1R17（2026-11-29，PROGRESS §186）**：执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA；验收待用户。用户现有截图只证明旧版本在 6 步后被停止，不能作为本轮 64 步与无限生成已通过的证据。待验：Agent 连续调用超过 6 步仍可完成且不再有人为时长/历史/工具结果截断；生成不再默认 `paused-budget`，无本地输出 token 上限，源码不裁剪；真实供应商上下文/输出限制明确失败而非静默截断；主动停止、64 步防循环、切仓取消与最多 3 次重试仍有效。
 
 **V0.5C C-G1R7 实现（2026-11-28，PROGRESS §174）**：执行方与 CN 未运行编译/测试/浏览器或真实 provider/QCA。本轮为代码交付：`orchestrator.ts` 批次明细与四处静默失败补全、`provider.ts` `finishReason === 'length'` → `truncated` 且 usage 记账前移、`gates.ts` `validateLearningPath` 证据集合对齐 `SemanticModuleScope.filePaths`、`planner.ts` path 提示词声明允许路径。判定依据只有静态代码阅读与用户截图，**没有任何运行时证据**：错误行是否真的变成带明细的文字、截断提示是否出现、`shadow_memory.__main__` 究竟命中哪一条根因，全部待用户刷新后复验。path 提示词文本改变会让旧学习路径 AI 缓存 cacheKey 失配，重跑将重新请求这些批次（真实花费），这一点必须在用户点「开始生成」前说清。**R7.4/C-G1R8 学习路径降级的交付与契约影响见 §8.67**（同批未运行任何编译/测试/浏览器/真实 provider）。
 
@@ -1815,6 +1834,9 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 9. 顺手发现
 
+- **完整源码 prompt 会放大供应商上下文压力**（2026-11-29 R17，已知取舍）：移除源码裁剪后，大模块或整仓发现批次可能超过供应商上下文窗口，或产生更高 token 费用。按用户“完整体验优先”决定不重新加入隐式上限；供应商拒绝或截断时必须明确失败。若后续要优化，应做显式的范围拆分与可解释降级，不能暗中截断。
+- **R17 会使全部语义缓存再次失配**（2026-11-29）：默认 generationConfigHash 从有限预算变为 0，且每个批次的完整源码 prompt 改变；旧 AI 缓存不会命中，首次重生成会请求供应商。旧工件在替换候选通过门禁前保留。
+
 - **语言提示变化会重置全部语义批次缓存**（2026-11-29 R16，已知代价）：系统提示进入每个批次的 prompt 与 cacheKey，因此本次中文化后，不仅知识卡，路径、演示和挑战的旧英文缓存也都不会命中。后续若再调整共用系统提示，必须先告知用户会产生一批新的供应商请求；语言、格式或安全要求的变化不应为了保缓存而只写在文档里。
 - **单文件范围与语义模块发现混存后的显示行为未实测**（2026-11-29 R15，本轮不改）：`artifact.moduleScopes` 可同时包含 `repopilot:file:` 范围与后续发现的语义范围；仓库计划只生成后者，但 `artifact.graph` 与演示回退布局仍可能消费全部范围。现有空节点守卫应避免崩溃，实际地图/导览是否出现额外文件节点需用户走查；若显示混乱，应在消费层按 `discoveredGenerationScopes` 与明确模式过滤，而不是删除真实文件范围。
 - **台账里的 `orchestrator.ts:NNN` 行号引用会随轮次漂移**（2026-11-29 R14 期间发现，本轮不改）：§1/§7/§8 里多处引用形如 `orchestrator.ts:324`、`:75–81`、`:138–139`，本轮新增 `clip` 5 行就让它们各偏 5 行；历史轮次的引用按规矩不回填（`docs/PROGRESS.md` 只追加、不重写历史）。后续新写台账优先引**符号名 + 文件**（如 `orchestrator.ts` 的 `gateFailureText`）而不是行号，只有必须定位单次故障现场时才写行号并标注当时版本 commit。
@@ -1877,6 +1899,8 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
+1. **V0.5C C-G1R17 用户验收（2026-11-29，PROGRESS §186）**：先用真实仓库提一个需要 6 次以上工具调用的问题，确认 Agent 不再因旧 6 步上限停止；再对真实文件范围运行知识卡/路径/演示/挑战，确认没有默认预算暂停、没有本地输出 token 上限或源码裁剪。最后验证主动停止、64 步防循环与最多 3 次重试。R15/R16/R17 均未验收前，C-G1 不得标记完成。
+
 1. **架构清单已批准并落盘（2026-11-28，§6、PROGRESS §124）**：`docs/ARCHITECTURE.md`、`docs/ROADMAP.md`、`TASKS.md` 已统一为树+raw、本地文件夹、`provider: 'github' | 'local'`、git 树条目过滤 + 本地同等过滤、Function 代理不再备选。当前没有文档口径阻塞 C-R 派发。
 2. **第二批 5 已由用户完整 20/20 验收通过并正式关闭（§8.61、PROGRESS §145–§150）**：真实 zustand 离线分析 51 files / 295 nodes / 443 edges / 366 unresolved、338ms、最大帧间隔 6.2ms，但真实产物仍为 file fallback。四预置仓库仍无真实函数图/人工 gold；`packages/repository/`、真实 AI 输出、provider/缓存/六态/原子发布仍未实现或验收。
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
@@ -1898,6 +1922,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-29 V0.5C C-G1R17 撤销 BYOK 人为资源边界（PROGRESS §186）**：用户明确要求完整体验优先、费用不管，仅保留最基础防死循环。**现行口径**：Agent 只有 `stepCountIs(64)` 硬上限，保留显式停止/切仓 AbortSignal；移除应用请求与总超时、历史字符裁剪、工具结果/证据列表裁剪、固定答案长度。生成默认请求数/输入输出总 token/请求总时长全为 0（不限制），UI 不暴露预算；provider 不传本地 `maxOutputTokens`；planner 交付完整模块源码，不再采样或按 120 行/24,000 字符裁剪；仅保留最多 3 次可恢复错误重试。**不可撤销的边界**：Key 仅页面内存、只发用户 Base URL、只读工具白名单、源码为不可信资料、引用/结构门禁、BYOK 失败不回退 QCA、冻结 schema 不动。**代价与坑**：完整 prompt 可能触发供应商真实上下文限制或更高费用，必须明确报错；R17 改默认配置哈希与 prompt，旧语义缓存全部失配，重新生成会产生真实请求，旧工件保留到新候选通过。历史 6 步/30s/90s/12k/24k/800 字/预算口径全部 supersede。执行方与 CN 零编译/测试/浏览器/provider/QCA，验收归用户。
 
 - **2026-11-29 V0.5C C-G1R16 语义生成统一简体中文（PROGRESS §185）**：用户确认 `shadow_memory/api.py` 英文知识卡已成功，要求中文化。**长期口径**：① 所有 human-readable prose 统一简体中文，不再跟随仓库源码语言；范围包括模块名/标语/概述/明细、学习路径标题、演示 narration/panel、挑战题干/选项/解析；② 文件路径、符号名、代码标识符、ID、枚举值和 JSON 键必须原样保留，中文化不能破坏引用和门禁；③ 语言要求写进共用 `systemPrompt()`，保证知识卡/路径/演示/挑战一致；④ 共用系统提示进入每个批次的 `batchIdentity`，修改会使**全部**语义 cacheKey 失效，旧英文缓存不再命中，重新生成有真实供应商费用，必须提前告知；⑤ 旧英文工件在中文候选通过门禁前继续可用，不得先删后生成。执行方与 CN 零编译/测试/浏览器/provider/QCA，C-G1 仍未验收。
 

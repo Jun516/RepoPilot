@@ -7,7 +7,6 @@ import { getImportAnalysis } from '../lib/import/storage'
 import {
   DEFAULT_GENERATION_BUDGET,
   EMPTY_GENERATION_USAGE,
-  type GenerationBudget,
   type GenerationPlan,
   type GenerationProgress,
   type GenerationScope,
@@ -40,7 +39,7 @@ export function GenerationView() {
   const [features, setFeatures] = useState<SemanticFeature[]>(['knowledge-card', 'mechanism-demo', 'challenges'])
   const [scope, setScope] = useState<GenerationScope>({ kind: 'repository' })
   const [modelOverride, setModelOverride] = useState('')
-  const [budget, setBudget] = useState<GenerationBudget>({ ...DEFAULT_GENERATION_BUDGET })
+  const budget = DEFAULT_GENERATION_BUDGET
   const [plan, setPlan] = useState<GenerationPlan | null>(null)
   const [planning, setPlanning] = useState(false)
   const [progress, setProgress] = useState<GenerationProgress | null>(null)
@@ -65,7 +64,7 @@ export function GenerationView() {
 
   useEffect(() => {
     setConfirmed(false)
-  }, [budget, scope, modelOverride, config?.baseUrl])
+  }, [scope, modelOverride, config?.baseUrl])
 
   useEffect(() => () => controller.current?.abort(), [])
 
@@ -92,7 +91,7 @@ export function GenerationView() {
       }
     })
     return () => { active = false }
-  }, [analysis, model, config?.baseUrl, budget, features, scope, semanticLayer, running])
+  }, [analysis, model, config?.baseUrl, features, scope, semanticLayer, running])
 
   const projected = useMemo(() => plan ? {
     input: plan.estimatedInputTokens,
@@ -167,25 +166,17 @@ export function GenerationView() {
             {(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <label key={feature} className="generation-check"><input type="checkbox" checked={features.includes(feature)} onChange={() => toggleFeature(feature)} /><span>{FEATURE_LABELS[feature]}</span></label>)}
           </div>
           <label className="agent-field"><span>本次生成模型（可覆盖问答模型）</span><input className="agent-input" value={modelOverride} onChange={(event) => { setModelOverride(event.target.value); setConfirmed(false) }} placeholder={config?.model ?? '沿用服务商配置模型'} /></label>
-          <p className="generation-hint">生成与 Agent 问答使用独立请求、预算、取消和用量；修改这里不会改写问答配置。</p>
+          <p className="generation-hint">生成与 Agent 问答使用独立请求、取消和用量；修改这里不会改写问答配置。</p>
         </section>
         <section className="generation-card">
-          <h2>3. 请求预算</h2>
-          <div className="generation-budget-grid">
-            <label className="agent-field"><span>最大请求数</span><input className="agent-input" type="number" min={1} value={budget.maxRequests} onChange={(event) => setBudget({ ...budget, maxRequests: Math.max(1, Number(event.target.value)) })} /></label>
-            <label className="agent-field"><span>输入 token 上限</span><input className="agent-input" type="number" min={1} value={budget.maxInputTokens} onChange={(event) => setBudget({ ...budget, maxInputTokens: Math.max(1, Number(event.target.value)) })} /></label>
-            <label className="agent-field"><span>输出 token 上限</span><input className="agent-input" type="number" min={1} value={budget.maxOutputTokens} onChange={(event) => setBudget({ ...budget, maxOutputTokens: Math.max(1, Number(event.target.value)) })} /></label>
-            <label className="agent-field"><span>总 token 上限</span><input className="agent-input" type="number" min={1} value={budget.maxTotalTokens} onChange={(event) => setBudget({ ...budget, maxTotalTokens: Math.max(1, Number(event.target.value)) })} /></label>
-            <label className="agent-field"><span>单请求超时（秒）</span><input className="agent-input" type="number" min={1} value={Math.round(budget.requestTimeoutMs / 1000)} onChange={(event) => setBudget({ ...budget, requestTimeoutMs: Math.max(1, Number(event.target.value)) * 1000 })} /></label>
-            <label className="agent-field"><span>总超时（分钟）</span><input className="agent-input" type="number" min={1} value={Math.round(budget.totalTimeoutMs / 60000)} onChange={(event) => setBudget({ ...budget, totalTimeoutMs: Math.max(1, Number(event.target.value)) * 60000 })} /></label>
-            <label className="agent-field"><span>每批最多重试</span><input className="agent-input" type="number" min={0} max={3} value={budget.maxRetries} onChange={(event) => setBudget({ ...budget, maxRetries: Math.max(0, Math.min(3, Number(event.target.value))) })} /></label>
-          </div>
+          <h2>3. 运行方式</h2>
+          <p className="generation-hint">不设请求数、token 或时长上限；批次会一直执行到完成、失败或你主动停止。可恢复错误最多自动重试 3 次，仅用于防止无限重试。</p>
           <div className="generation-estimate">
             <span>{planning ? '正在估算…' : plan ? `待请求 ${plan.batches.filter((batch) => !batch.cached).length} 批 · 缓存命中 ${plan.cacheHits} 批` : '完成配置后显示估算'}</span>
             {projected && <span>本地估算：输入 {projected.input.toLocaleString()} / 输出 {projected.output.toLocaleString()} / 合计 {projected.total.toLocaleString()} tokens</span>}
           </div>
-          <p className="generation-warning">开始前请确认模型与预算。停止请求不保证供应商零计费；Key 不写入缓存或工件，源码按不可信资料处理，不会自动回退 QCA。</p>
-          <label className="generation-check generation-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>我已确认本次模型、范围、预计批次与费用风险</span></label>
+          <p className="generation-warning">开始前请确认模型与范围。停止请求不保证供应商零计费；Key 不写入缓存或工件，源码按不可信资料处理，不会自动回退 QCA。</p>
+          <label className="generation-check generation-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>我已确认本次模型与范围</span></label>
           <div className="generation-actions">
             <button className="btn btn-primary" disabled={!plan || planning || running || !confirmed || !config || !isConfigReady({ ...config, model })} onClick={() => void start()}><ZapIcon /> 开始生成</button>
             {running && <button className="btn" onClick={() => controller.current?.abort()}>停止后续请求</button>}

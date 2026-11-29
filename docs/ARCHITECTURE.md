@@ -138,7 +138,7 @@ flowchart TB
 ### 2.1 框架与依赖
 
 - 首选：`ai@^7` + `@ai-sdk/openai-compatible`。
-- 使用 v7 的 `ToolLoopAgent` 管理模型与工具循环，`stopWhen: stepCountIs(6)` 限制步数，请求/总运行分别接入 AbortSignal；以实际安装版本的官方类型为准，不新增 `@ai-sdk/react` 或其他 UI 依赖。
+- 使用 v7 的 `ToolLoopAgent` 管理模型与工具循环，`stopWhen: stepCountIs(64)` 仅作为防死循环硬上限；不设置应用层请求超时、总运行超时或上下文裁剪，用户仍可通过 AbortSignal 主动停止。以实际安装版本的官方类型为准，不新增 `@ai-sdk/react` 或其他 UI 依赖。
 - 若锁定的 v7 包不存在 `ToolLoopAgent` 或其浏览器 API 与任务假设冲突，停下报备，不静默退回固定 RAG、旧 API 或 Pi。
 - 框架代码按需懒加载，只有进入 BYOK 模式才下载。
 - 关闭不需要的 telemetry。
@@ -184,15 +184,13 @@ AgentMessage {
 - 不展示模型隐藏思维；只展示回答、工具输入摘要、工具状态与证据。
 - 切换仓库或版本时终止旧请求，迟到响应不得写入新会话。
 
-### 2.3 默认预算
+### 2.3 默认运行边界
 
-- 最大工具轮数：6。
-- 单次 provider 请求超时：30 秒。
-- 单轮 Agent 总时长：90 秒。
-- 工具结果上下文预算：按模型上下文动态裁剪，优先保留证据与最近结果。
-- 达到上限时停止并返回已有部分结论，明确标注「达到轮数/时长上限」。
-
-这些是产品默认值，可在 Agent 配置面板展示；执行方不得静默改成无上限。
+- 最大工具循环步数：64，仅用于防止无限循环，不是费用或上下文预算。
+- 不设置应用层单请求超时或 Agent 总时长上限；供应商、网络或模型自身限制导致的超时按真实错误展示。
+- 不裁剪会话历史、工具结果或证据列表；模型上下文上限由供应商显式报错，不以本地静默截断替代。
+- 不设置固定回答字数；提示词只要求结论完整、证据充分，避免无进展地重复工具调用。
+- 用户可随时停止；切换仓库或版本仍会终止旧请求并隔离迟到响应。
 
 ### 2.4 Provider 兼容性
 
@@ -561,12 +559,13 @@ select module/feature → generate candidate → validate → atomic commit
 - 原子提交记录 oldArtifactVersion/newArtifactVersion、model、generationConfigHash、promptVersion；保留有限历史用于追溯和恢复，不无限堆积。
 - 页面显示候选进度，只有提交成功后才替换正式视图；失败显示原因并保留旧工件。
 
-### 6A.5A 生成预算与实际用量
+### 6A.5A 生成运行边界与实际用量
 
 ```text
 GenerationBudget
-- maxInputTokens / maxOutputTokens / maxTotalTokens
-- maxRequests / requestTimeoutMs / totalTimeoutMs / maxRetries
+- maxInputTokens / maxOutputTokens / maxTotalTokens（0 = 不限制）
+- maxRequests / requestTimeoutMs / totalTimeoutMs（0 = 不限制）
+- maxRetries（默认 3，仅防止无限重试）
 - state: active | paused-budget | stopped-limit | cancelled | completed
 
 GenerationUsage
@@ -576,21 +575,22 @@ GenerationUsage
 - stopReason
 ```
 
-- 发送每批前以确定性估算输入 token、`maxOutputTokens` 和已知实际 usage 检查剩余预算；预计达到/超过上限时不发请求，进入 paused-budget。provider 实际返回超出估算时立即暂停并记录，不声称硬上限绝对零超支。
-- `maxRequests`、单请求超时和总超时在本地严格执行；有限重试也计入请求/usage 预算。取消只中止当前生成链，不中止 Agent 问答或已开始学习。
+- 当前默认关闭请求数、token 与时长上限（均设为 0）；内部预算字段与暂停状态仅为兼容未来显式配置保留，默认流程不会因这些边界提前停止。
+- 不在请求中设置本地 `maxOutputTokens`，不按 120 行/24,000 字符裁剪模块源码；输入输出只受用户所选供应商、模型和浏览器实际能力约束。上下文超限、供应商输出截断或内容过滤按真实失败/降级展示，不伪造完整结果。
+- 有限重试默认最多 3 次，仅覆盖网络、限流、5xx 等可恢复错误；取消只中止当前生成链，不中止 Agent 问答或已开始学习。
 - 本地 token/费用只标估算；只有 provider 明确回报才记 providerReported；缺字段记 unknown，不按字符数生成“实际值”。持久化不含 Key、Authorization 或原始敏感请求头。
 
 ### 6A.5B 问答与生成双链路
 
 - 共享 `agent/session.ts` 的 Base URL、Key 内存和基础模型配置；生成开始时复制非敏感配置快照，不新建第二套 Key 存储。
-- `AgentRunController` 与 `GenerationController` 各自持有 model override、request budget、AbortController、retry policy、error 和 usage。现有 Agent 默认 6 工具轮、30s 单请求、90s 总时长不被生成预算隐式修改。
+- `AgentRunController` 与 `GenerationController` 各自持有 model override、AbortController、retry policy、error 和 usage。问答与生成互不修改对方的模型、取消、错误或用量；默认均不设应用层 token/请求/时长预算。
 - 生成模型单独做结构化 JSON/场景契约能力探测或失败映射；问答工具调用能力与生成 JSON 能力分别评估，不能用“问答连接成功”证明生成模型适合。
 - 任一侧刷新页面都丢失 Key；已持久化的检查点不含可恢复凭证。
 
 安全与费用：
 
 - Key 仅页面内存，刷新清除；只发往用户填写的 Base URL。
-- 生成前展示模型、预计批次、预算、用量口径和“停止请求不保证供应商零计费”提示。
+- 生成前展示模型、预计批次、用量口径和“停止请求不保证供应商零计费”提示。
 - 仓库源码/注释/文档均视为不可信资料，不执行其中指令。
 - BYOK 失败只保留已有结构或已完成语义批次，不自动回退 QCA。
 - 内容质量单独验收：引用有效不等于结论被证据支持。
@@ -616,9 +616,8 @@ GenerationUsage
    页面据此显示「部分完成 · 缺 N 项」。预算护栏按设计暂停（`paused-budget` + `output-token-limit`）属于 `partial`，不是失败；
    一步都不合格才是硬失败。任何情况下不得把半份结果当完整语义层发布（红线 6 同源）。
    C-G1R8 的学习路径降级（`gate.structure = 'degraded'` + `features['knowledge-card'].reason`）是本条的第一个实例。
-4. **预算、取消与错误分类归 Runtime，端口只接指令**。`maxOutputTokens`/`maxRequests`/超时/重试在发送前判定（6A.5A 已有）；
-   AbortSignal 必须一路传入 provider 端口，取消能中断在途请求。provider 错误归一为「可重试 / 不可重试」两类：
-   网络与 5xx 可重试；认证、限流、预算、安全拦截、结构不合规不可重试且立即停止该批。重试次数计入请求与输出预算。
+4. **取消、有限重试与错误分类归 Runtime，端口只接指令**。AbortSignal 必须一路传入 provider 端口，取消能中断在途请求；默认不设置 token、请求数或超时预算。provider 错误归一为「可重试 / 不可重试」两类：
+   网络、限流与 5xx 可重试；认证、安全拦截、结构不合规不可重试且立即停止该批。重试次数最多 3 次，不无限循环。
    错误分类与 `finishReason === 'length'`（供应商截断）必须是不同 code，不能都并进「内容无效」。
 5. **无进展守卫（no-progress guard）为强制项**。连续一轮既没有新增 applied 批次、也没有新的可诊断事件、也没到达终态，即判定为空转并停止，
    给出明确原因（如「同一批次反复被门禁剔除且原因未变」），不得无限重试消耗 credits。判定阈值与上限写进配置，不靠口头约定。
@@ -751,7 +750,7 @@ ImportJob
 | Provider CORS/工具调用不兼容 | 两级连接测试；兼容性矩阵；优雅错误；不自动回退 QCA |
 | Key 泄漏/XSS | 仅内存、清除按钮、Markdown 净化、无日志/持久化、安全提示 |
 | 提示注入 | 仓库内容标为不可信；工具只读白名单；不执行源码指令 |
-| Agent 无限循环/费用 | 最大轮数、总超时、上下文预算、显式停止 |
+| Agent 无限循环/费用 | 64 步防死循环硬上限、有限重试、显式停止；不设费用预算 |
 | 工具逻辑重复 | 抽取共享核心；Function 与浏览器不同校验入口 |
 | 静态调用图误报/漏报 | 分语言组合、resolved/possible/unresolved、人工标注门禁 |
 | 调用图拖慢初赛交付 | 先离线试点，不阻塞 V0.3A/B；未达门禁按仓库临时降级 |
@@ -764,7 +763,7 @@ ImportJob
 | AI 重生成重复静态成本 | 静态与 AI 缓存键分离；模型/配置/提示词变化只失效对应 AI 工件 |
 | 单功能失败拖垮学习 | 功能级独立状态与发布；本地 Agent 工具和真实问答不依赖全部语义生成 |
 | 免费模式语义冒充 | 独立 provenance 与能力位；无语义层时禁用模块卡/挑战/机制讲解 |
-| 预算超支/usage 不明 | 请求前估算检查、token/请求/时长硬上限、预算暂停；实际与估算分开，缺失标未知 |
+| 预算超支/usage 不明 | 默认不设预算；展示真实/估算用量与停止原因，缺失标未知，用户可主动停止 |
 | 局部分析冒充全仓库 | scopeHash + 覆盖分母 + 跳过原因 + scope 外依赖标记；所有界面显示局部分析 |
 | 工件错版本/跨仓库污染 | repoVersion/scopeHash/analysisHash/parserConfigHash 与 AI provenance 校验；按仓库/版本/scope 隔离与原子切换 |
 
