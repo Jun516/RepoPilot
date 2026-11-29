@@ -49,6 +49,8 @@
 
 ## 1. 此刻状态
 
+**V0.5C C-M1 我的仓库、版本/Scope 管理、删除与无凭证导出恢复已实现、验收待用户（2026-11-29，PROGRESS §194）**：导入存储新增 `listImportAnalyses()` 与安全删除，生成存储新增最新任务查询及按 `analysisHash` 定向清理语义工件、任务与事件；两个存储层统一把配额与版本/哈希损坏映射为中文错误。首页新增「我的仓库」面板，按 `reuseKey`（仓库 + 锁定版本 + scopeHash）逐条展示来源、commit/contentHash、范围、文件/符号数与结构/知识卡/演示/挑战六态，支持打开学习、生成/继续恢复语义、导出本机包和二次确认删除；不新增顶级导航，四个预置仓库保留。新增 `exportRestore.ts`：导出包只含源码快照、结构工件与可选语义工件，JSON 键稳定排序；恢复前用 Zod、身份/源码哈希/scope/reuseKey/analysisHash、语义门禁与演示引用重验，拒绝未来版本、损坏、哈希不符和覆盖健康旧记录。跨 IndexedDB 数据库无法单事务完成，删除语义失败会恢复导入记录，恢复语义失败会移除刚写入的结构记录并仅清理本次新建的源码快照。未改冻结 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未读取 `.env`、未调用 provider/QCA、未执行平台写操作；执行方未运行编译/测试/浏览器；验收待用户。**本轮无新增平台侧事项，开放事项仍 2 条（平台事项 1、4）。**
+
 **V0.5C C-G2 检查点/刷新恢复 + R23 三处硬类型 Bug 修复已实现、验收待用户（2026-11-29，PROGRESS §193）**：按用户一次性任务交付两部分。**第一部分（R23 遗留硬类型 Bug）**：`provider.ts` 不再把 `middleware` 传给 `generateText`（该参数不存在），改为 `wrapLanguageModel({ model: baseModel, middleware: extractJsonMiddleware() })` 得到 `LanguageModelV4` 后同时用于结构化与文本回退两条路径；`parserClient.ts` 队列异常分支的越界 `reject(...)` 改为在范围内的 `request.reject(...)`，异常不再退化成 `ReferenceError`；`packages/repository/src/browser.ts` 的 `StructuralAnalysisInput.repo` 补上必需 `contentHash`（唯一调用方 `analyzeImport.ts` 已传 `preflight.repoVersion`），`orchestrator.ts` 的演示合并改用新增 `mergeDemoScene()` + `DEMO_SCENE_ID`，不再把无 `id` 的 `DemoScene` 塞进 `mergeById`。**第二部分（C-G2）**：IndexedDB `repopilot-semantic-generation` 升 `DATABASE_VERSION=2`，`onupgradeneeded` 增量新建 `jobs`（键 `jobId`，索引 `analysisHash`/`updatedAt`）与 `job_events`（键 `eventKey`，索引 `jobId`/`jobSequence` 唯一/`cacheKey`），既有 `batches`/`artifacts` 不动；每批写 `batch_started`/`batch_finished` 追加事件（事务内取最大 `sequence+1`），载荷含 `moduleId`/`feature`/`cacheKey`/结果五态/usage 增量/失败原因与四字段环境指纹，全部文本先经 `sanitizePersisted` 脱敏并截断 400 字符。`orchestrator.ts` 恢复前先做四字段指纹校验，不匹配即在发起任何请求前停止并提示（`resume-mismatch`）；已记录 `applied`/`skipped-cache` 的批次只从本机批次缓存幂等回放（不请求、不计用量、不重写缓存）；进度与真实用量一律由事件日志派生（`deriveState`），工件与计数是派生缓存；`complete` 与 `partial` 显式分离，每个未应用批次都带 `GenerationMissingMaterial` 说明缺哪批与为什么；无进展守卫分两级（同批重试诊断逐字相同即提前停止，整轮零新批次且零新诊断则 `no-progress` 硬停止）。`GenerationView.tsx` 打开/刷新时读取该 `analysisHash` 最近未完成任务，显示停止位置、批次计数、事件日志真实用量与缺失材料，指纹不匹配时禁止直接恢复，匹配时提供「填入 Key 后仅继续未完成批次」并提示在途请求可能已计费。新任务会把同结构工件下的旧未完成任务标记为已被取代。未动冻结 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未改 `worker: { format: 'es' }`、Key 内存边界与 QCA 不回退口径；持久化路径无 Key/Authorization/原始 SSE。**本轮无新增平台侧事项，开放事项仍 2 条；执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。**
 
 **V0.5C C-G1R23 BYOK 语义生成稳定性与提速第一阶段已实现、验收待用户（2026-11-29，PROGRESS §192）**：按用户一次性任务完成五项改造。`discover` 只接收文件清单、导出符号与范围内依赖边；其余批次仍接收所选范围完整源码。planner 为每个模块确定性生成 `S1/S2…` 符号候选与 `F1/F2…` 文件候选，cards/path/demo/challenges 只返回候选 ID，`applyBatch` 前由代码还原真实路径、行号、`repoVersion` 与标准语义对象；提示词/工件版本升至 `v3`，缓存前缀升级为 `semantic-v3` 并冻结。五类批次接入 AI SDK 7 `Output.object()` + `extractJsonMiddleware()` 与对应 Zod wire schema；页面内存按 provider host + model 记住结构化输出能力，首次明确不兼容时同批降级普通文本，不额外消耗业务重试。JSON/Zod/候选引用/语义门禁问题进入同一有界自愈循环，仍最多 3 次可恢复重试。`discover` 单独执行，其余批次最多 3 个 worker；path 必须等待同模块 cards 终态，R13 零符号边界跳过与 degraded 保留。取消或不可恢复失败后不再派发新批次，在途有效候选仍可合并；失败响应不写缓存，真实请求与 usage 计入结构化失败后的文本回退。`GenerationView` 停止后也应用返回工件，并提示「已停止后续请求，已完成并校验通过的批次已保留」。未改冻结 `packages/schema`/`SCHEMA_VERSION`、依赖、`worker: { format: 'es' }`、Key 内存边界或 QCA 回退；执行方与 CN 未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。
@@ -482,6 +484,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 外部 agent 在此追加条目，格式 `- [ ] 事项 — 需要谁 — 阻塞了哪个任务`。
 
+- [x] ~~**V0.5C C-M1 是否需要平台侧配合**~~ — **2026-11-29 确认无**：仓库枚举、六态面板、定向删除、导出恢复与配额错误全部在浏览器 IndexedDB + 本地代码；无数据库迁移、无网络恢复、无 provider/QCA、无发布动作。开放平台事项仍为下述 2 条（平台事项 1、4）。
 - [x] ~~**V0.5C C-G2 是否需要平台侧配合**~~ — **2026-11-29 确认无**：检查点、事件日志与刷新恢复全部落在浏览器 IndexedDB + 本地代码，无后端、无数据库迁移、无 provider 调用、无发布动作；本轮开放平台事项仍为下述 2 条（平台事项 1、4）。
 - [x] ~~**平台事项 5 — C-G1R20 QCA 私有部署与真实单模块验证**~~ — **2026-11-29 随 R22 撤回**：用户决定退回设置 QCA 之前的版本，R20 实验入口与部署验收均不再属于当前任务；未执行 prepare/publish 或真实 QCA 调用。
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
@@ -502,6 +505,19 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V0.5C C-M1 我的仓库、版本/Scope 管理、删除与无凭证导出恢复（2026-11-29，代码 + 台账轮，验收待用户）**：
+
+- `web/src/lib/import/preflight.ts`：导出 `computeImportScopeHash()` 与 `computeImportReuseKey()`，把预检、存储校验、导出恢复统一到同一身份公式；`buildPreflight()` 直接计算 scopeHash/reuseKey，避免多份实现漂移。
+- `web/src/lib/repository/analyzeImport.ts`：`parseAnalysisCacheRecord()` 除解析内嵌工件外，还核对 repoKey/repoVersion/scopeHash/parserConfigHash 与工件字段一致；损坏或身份错位的缓存记录不再被枚举或打开。
+- `web/src/lib/import/storage.ts`：新增 `listImportAnalyses()`、原子 `restoreImportRecord()`、`deleteImportRecord()`；保存结构工件与源码快照前重算 analysisHash/reuseKey/scopeHash。删除目标分析后，按仓库、版本与文件内容哈希判断源码快照是否仍被其他 scope 引用；仅在没有其他引用时删除源码、检查点与文件缓存。导入存储与生成存储统一识别 `QuotaExceededError`/`NS_ERROR_DOM_QUOTA_REACHED`/code 22，并给出指向「我的仓库」的中文提示；版本或哈希损坏不覆盖旧记录。
+- `web/src/lib/generation/storage.ts`：新增 `getLatestGenerationJob()` 与 `deleteSemanticArtifactsByAnalysisHash()`；后者在同一事务按索引删除目标 `artifacts`、`jobs` 及每个任务对应的 `job_events`，不触碰其他仓库或版本。批次、语义工件、任务与删除操作统一包装配额/损坏错误；事件写入遇配额不再静默返回 null。
+- `web/src/lib/import/exportRestore.ts`（新）：定义 `repopilot-repository-package` v1，导出源码快照、结构分析和可选语义层，稳定排序对象键后生成确定性 JSON。恢复拒绝 >128 MB、非 JSON、未来/未知 schemaVersion、Zod 形状错误、源码字节/哈希/行数错误、重复路径、范围统计错位、scopeHash/reuseKey/analysisHash 错位及语义身份/引用错误；语义层复用模块、知识卡、图、学习路径、挑战和演示证据门禁。已有结构记录或健康语义记录时拒绝覆盖；跨库写失败执行补偿回滚。
+- `web/src/components/MyRepositories.tsx`（新）：首页「我的仓库」列表按 `reuseKey` 枚举，展示仓库名、来源、锁定版本、分析范围、文件/符号数、最近任务进度与结构/知识卡/机制演示/挑战六态；`unsupported` 与 `failed` 不归入未生成。提供打开学习、生成/继续恢复语义、导出本机包、删除及破坏性二次确认。
+- `web/src/components/HomeView.tsx`：接入 `MyRepositories`，导入弹窗关闭/恢复后刷新列表；「生成/继续恢复语义」先打开对应导入工件再进入 `generate` 视图；保留四个预置仓库与既有顶级导航。
+- `web/src/components/ImportDialog.tsx`：新增「恢复本机包」页签与本地 JSON 选择，显示 Zod/哈希/语义引用校验、未来版本拒绝、不覆盖健康记录和无凭证/无网络说明；恢复成功可一键打开学习。
+- `web/src/styles.css`：新增我的仓库卡片、六态徽章、能力面板、任务状态、删除确认与移动端单列样式；未新增顶级导航。
+- `docs/HANDOFF.md`、`docs/PROGRESS.md`：更新 §1/§5/§6/§7/§8/§9/§10/§11，追加 PROGRESS §194。未改 `TASKS.md`、`docs/ARCHITECTURE.md`、冻结 `packages/schema`/`SCHEMA_VERSION`、依赖或锁文件；用户既有的 `package-lock.json` 变化、`.RepoPilot.qoder.site`、`RepoPilot-0.5-阶段性报告.md` 不纳入提交。
 
 **V0.5C C-G2 检查点/刷新恢复 + R23 三处硬类型 Bug（2026-11-29，代码 + 台账轮，验收待用户）**：
 
@@ -681,6 +697,12 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 7. 决策
 
+- **V0.5C C-M1 仓库记录以 reuseKey 为管理单位（2026-11-29）**：同一仓库的不同 commit/contentHash、scope、过滤/解析配置必须独立展示与删除；`reuseKey = hash(repoKey, repoVersion, scopeHash, parserConfigHash)`。版本和范围不是同名覆盖关系，预置仓库不在本机导入删除集合内。
+- **V0.5C C-M1 删除按共享源码快照保守引用清理（2026-11-29）**：源码与文件缓存只有在该仓库版本的全部文件内容哈希都没有其他 scope 引用时才删除；目标结构工件、语义工件与生成日志始终按当前 reuseKey/analysisHash 精确删除。宁可保留可重建缓存，也不能让另一个 scope 失效。
+- **V0.5C C-M1 导出是白名单包而不是数据库转储（2026-11-29）**：只允许源码快照、`RepoAnalysisArtifact` 与可选 `SemanticLayerArtifact`；语义 provenance 只保留模型、时间、版本和 provider host，并拒绝疑似凭证。API Key、供应商连接配置、Authorization、问答历史和原始生成事件不进入包内。
+- **V0.5C C-M1 恢复先验真、后写入、不覆盖（2026-11-29）**：Zod 只负责形状，必须再算源码内容哈希、scopeHash、reuseKey、analysisHash，并重跑语义与演示引用门禁。任何未来版本、损坏、身份错位或健康旧记录存在都直接拒绝；跨两个 IndexedDB 数据库的写入用补偿回滚，不宣称单事务原子性。
+- **V0.5C C-M1 六态由事实派生（2026-11-29）**：结构状态来自真实文件；知识卡/演示/挑战分别由语义功能状态、实际内容与最近任务派生。`failed`/`gate-failed`、`unsupported`、`partial` 与 `not-generated` 互不冒充，任务未开始时也不能把「没有内容」显示成「生成中」。
+
 - **V0.5C C-G2 事件日志是唯一事实来源（2026-11-29）**：`job_events` 只追加，`jobs` 快照与 `artifact.generation` 的批次计数/用量全部由 `deriveState()` 从事件重放得到（同一 `cacheKey` 取最后一条 finished，started 无配对 finished 即计入 `openRequests`）。因此进程在「事件已写、工件未落盘」之间崩溃时，恢复会幂等回放而不是重发请求。落盘失败一律降级为非致命 `error` 注记，IndexedDB 异常不得让生成整体失败。
 - **V0.5C C-G2 恢复口径：指纹不符绝不静默续跑（2026-11-29）**：四字段（`repoVersion`/`scopeHash`/`analysisHash`/`generationConfigHash`）任一不同即在任何请求发出前停止，返回 `stopReason='resume-mismatch'`；UI 侧同样先算差集，只给警告并隐藏恢复按钮。理由：cacheKey 由这些身份派生，跨指纹恢复会把旧批次内容合进新范围并造成重复计费。
 - **V0.5C C-G2 新任务取代同工件旧未完成任务（2026-11-29）**：`supersedeOpenGenerationJobs(analysisHash, exceptJobId)` 把同结构工件下其他开放任务写成 `cancelled` + 「已被同一仓库的新一次生成任务取代」。否则一次成功的新运行之后，旧的 `partial` 检查点会重新冒出来误导用户点恢复。
@@ -808,6 +830,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤，并把 C-G2/C-M1/C-M2/V0.5A/V0.5B/V0.3B/V1.0 明确列为未完成或未验收。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V0.5C C-M1（2026-11-29，PROGRESS §194）**：执行方未运行编译/测试/浏览器；验收待用户
 
 **V0.5C C-G2（2026-11-29，PROGRESS §193）**：执行方未运行编译/测试/浏览器；验收待用户。本轮全部结论来自静态阅读与 diff 范围核对，无任何运行时通过证据，待验清单见 §10 第 1 条。
 
@@ -1939,6 +1963,9 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 9. 顺手发现
 
+- **C-M1 跨数据库补偿不是单事务（2026-11-29，已知取舍）**：导入记录在 `repopilot-imports`，语义工件/任务/事件在 `repopilot-semantic-generation`，无法用一个 IndexedDB 事务覆盖。删除语义失败会恢复导入记录，恢复语义失败会删除刚写入的结构记录并仅清理本次新建的源码快照；文件缓存/检查点属于可重建缓存，不在语义删除失败的补偿范围。若用户要求严格跨库原子性，需要引入单独 manifest/事务日志，本轮不扩大。
+- **C-M1 导出校验会重跑完整语义门禁（2026-11-29）**：这能阻止损坏包进入本机，但若旧版本曾发布 degraded/宽松语义工件，恢复可能被更严格的当前门禁拒绝。当前选择是保护数据真实性，不提供跳过校验的「强制恢复」旁路；用户实测若遇到合法旧包被拒，再按具体 issue 裁定向后兼容。
+- **C-M1 的 providerHost 检查只允许纯 host（2026-11-29）**：语义 provenance 含协议、路径、用户信息或疑似凭证时拒绝导出/恢复，避免把 Base URL 中的秘密或连接配置带入包内。现有生成器记录的是规范化 host；若未来需要保留非标准端点展示信息，应另设无凭证的展示字段，而不是放宽当前检查。
 - **R23 的 `middleware` 写法本身就是编译期错误（2026-11-29 C-G2 期间发现并修复）**：AI SDK 7 的 `generateText` 参数里没有 `middleware`，所以那条调用从未通过类型检查——这是「执行方零编译」纪律下的直接后果，不是 provider 行为问题。另需记住 `extractJsonMiddleware` **只剥 Markdown 围栏**，不做 JSON 抽取或字段归一化，因此文本回退路径仍必须保留自己的 `stripJsonFence` + `schema.safeParse`，不能因为有中间件就删掉手工解析。
 - **IndexedDB 索引 keyPath 不能指向对象子字段（2026-11-29）**：`jobs` 记录的身份在 `job.fingerprint.analysisHash`，但 keyPath 只能是记录自身的属性（对象值不是合法键），因此落盘时冗余一个顶层 `analysisHash`，读取时再 destructure 剥掉。后续若要做跨仓库的任务列表，需要另立索引策略而不是改对象结构。
 - **刷新留下的 `batch_started` 永无配对，`openRequests` 会长期 >0（2026-11-29，本轮按保守口径不改）**：页面被刷新或崩溃时，在途请求既不会收到回执也不会写 finished，恢复卡因此会持续提示「上次有 N 批请求已发出但没有回执，供应商可能已计费」。这是刻意保留的诚实提示，要消除它需要供应商侧请求 ID/回执对账，超出当前范围；不得为了让卡片干净而把它当 bug 删掉。
@@ -2014,7 +2041,16 @@ node scripts\verify\mobile-overflow-check.mjs
 
 ## 10. 下一步
 
-1. **V0.5C C-G2 用户验收（2026-11-29，PROGRESS §193）**：先跑 `npm run typecheck --workspace=@repopilot/web`、`--workspace=@repopilot/pipeline` 与 `npm run build --workspace=@repopilot/web`，确认本轮三处硬类型 Bug 修复后全链可编译（R23 的 `middleware` 参数本就过不了类型检查，构建失败不代表 C-G2 新增代码有错）。构建通过后按序走查，**不要**把一次运行内的缓存命中当恢复证据：
+1. **V0.5C C-M1 用户验收（2026-11-29，PROGRESS §194）**：先由用户运行类型检查与 web 构建，再按以下顺序走查；本轮没有执行方运行时证据。
+   ① **枚举与身份**：导入同一仓库的两个版本或同一版本的两个 scope，首页「我的仓库」应出现独立卡片，来源、锁定版本、范围、文件/符号数正确；四个预置仓库与顶级导航保持不变。
+   ② **六态**：分别检查未生成、生成中、部分完成、就绪、失败、不支持（如无源码或纯配置）的结构/知识卡/演示/挑战徽章；失败与不支持不得显示成未生成，最近任务状态与批次进度应一致。
+   ③ **打开与继续生成**：点击「打开学习」进入对应版本/范围；点击「生成/继续恢复语义」应先打开该仓库再进入生成页，不得串到当前其他仓库。
+   ④ **安全删除**：点删除必须出现第二次确认；确认后仅目标版本/范围的源码快照、结构工件、语义工件、任务与事件被清理，预置仓库、其他版本和其他 scope 不受影响；若两个 scope 共享同源文件，仍有引用的源码缓存不得被删。
+   ⑤ **无凭证导出**：导出一个无语义仓库和一个有语义仓库，JSON 应包含源码快照/结构分析/可选语义层，且不含 API Key、Authorization、供应商连接配置或问答历史；同一记录重复导出的文件内容应确定一致。
+   ⑥ **恢复与负例**：清空目标记录后从本机包恢复，应重新出现在列表并可打开；再次恢复不得覆盖健康旧记录。分别用未来 schemaVersion、损坏 JSON、改动源码但保留哈希、改动 scopeHash/reuseKey/analysisHash、篡改语义引用的包验证拒绝与中文错误。
+   ⑦ **配额与损坏**：在可控测试环境模拟 IndexedDB 配额/损坏，确认错误提示指向「我的仓库」且不静默截断、不把部分数据标记成功。完成后进入 C-M2 的未调优仓库泛化与异常场景验收。
+
+2. **V0.5C C-G2 用户验收（2026-11-29，PROGRESS §193）**：先跑 `npm run typecheck --workspace=@repopilot/web`、`--workspace=@repopilot/pipeline` 与 `npm run build --workspace=@repopilot/web`，确认本轮三处硬类型 Bug 修复后全链可编译（R23 的 `middleware` 参数本就过不了类型检查，构建失败不代表 C-G2 新增代码有错）。构建通过后按序走查，**不要**把一次运行内的缓存命中当恢复证据：
    ① **升级不损坏旧数据**：带着已有 `batches`/`artifacts` 打开导入仓库，确认数据库升到 v2 后旧工件仍可读、生成页仍显示「当前语义工件」，`jobs`/`job_events` 两个 store 已建出。
    ② **恢复卡出现**：跑一个小范围生成（建议「指定模块」1 个模块，成本最低），中途点「停止后续请求」或直接刷新页面；重开该仓库后应出现「上次未完成的生成任务」卡，含停止位置、停止原因、计划/已应用/缓存复用/失败/未执行计数，以及事件日志口径的真实用量（供应商未报时显示「未知」，不得出现字符估算冒充）。
    ③ **指纹校验**：在恢复卡可见时把模型名或服务商改掉，卡片必须切换为「当前配置与上次任务不一致（…）」并**不提供**恢复按钮；切回原模型/服务商后按钮应恢复。
@@ -2037,7 +2073,7 @@ node scripts\verify\mobile-overflow-check.mjs
 3. **C-R1/R2 已由用户完整 20/20 验收通过并正式关闭（§8.62、PROGRESS §155）**：真实 zustand 53 文件 / 344,161 字节 / 11,492 行，3 次 API + 53 次 raw，第二次复用 raw=0。关闭只覆盖源码获取、预检、任务状态、缓存与恢复，不代表 parse/structure/semantic/gate 或完整学习视图完成。
 4. **C-B2 已实现、待用户最小走查（§8.65、PROGRESS §163）**：先走通导入记录→真实文件地图→文件级影响→2.5D 结构演示→源码→无挑战空态→BYOK 结构问答，再回归四个预置仓库。C-B1 完整 10 项仍待执行；两项均未签字。
 5. **C-G1R7 + R8 + R9 + R10 + R11 + R12 + R13 + R14 + R15 + R16 已实现，等用户复验（2026-11-29 更新，§8.67–§8.77、PROGRESS §173–§185）**：**（a）用户侧现在就能做**——把生成页「输出 token 上限」调到 ≥ 360,000、「最大请求数」≥ 100，或改用「指定模块」范围重试 maplemem；`paused-budget` 是预算边界暂停，不是生成失败。注意 path 提示词已改，旧学习路径缓存不会命中，重跑这些批次会产生新的供应商请求。**（b）复验判据**——门禁失败时错误行必须带具体 issue 文字（如「证据文件不在模块范围内：…」）而不再只有批次名；若出现「被供应商按该批输出上限 … 截断」，说明该批被 3,000 token 卡住，应缩小范围重跑；把新的错误行与「当前语义工件」三功能状态截图回传即可判定 `shadow_memory.__main__` 的真实根因。**（c）已裁定并落地**——`path` 批次改为保留有效步骤并记 degraded（R7.4/C-G1R8）。**（d）本轮新增判读**——慢是 92 批串行 + 服务商延迟，不是 agent 循环缺陷；学习路径报错是知识卡批次先失败的结果，R9 已让页面把两类原因同时显示。建议先用「指定模块」只跑 `shadow_memory.__main__`（约 4 批，失败批不写缓存所以会有一次真实请求）定位知识卡根因，再决定是否整仓库重跑（输出 ≥ 300,000、请求 ≥ 70）。此前的 V0.3A R7 复验项（长回答部分结论提示、身份问题零工具、新会话清空消息与输入框）仍待用户走查；C-G1R6 的 ReferenceError 已确认消失。全部通过后再做单范围/单功能最小生成，核对门禁后发布、usage 真值、缓存命中与请求前预算暂停，再验证演示/挑战/地图/Agent 消费和 Key 边界。通过后进入 C-G2：逐批检查点、失败局部恢复、刷新后确认续跑、完整六态管理；不得把一次运行内的取消/缓存当成刷新恢复已完成。C-G2 的**设计口径已于 2026-11-28 落档**（`docs/ARCHITECTURE.md` 6A.5C + `TASKS.md` C-G2 六子项/验收），实现时按其执行即可，无需再讨论要不要引入 Pi SDK。**（e）2026-11-28 R10 后的唯一动作**：仍以「指定模块 · `shadow_memory.__main__`」再跑一次（约 2 请求，成本与上次相同），把新的错误行文字回传——现在应显示 `modules[0]形状无效：<字段>: <期望/实际>（收到字段：…）` 形式的字段级原因。拿到该行后才能裁定修法：若是模型漏写/错写单个字段，走代码层归一化或提示词措辞（注意改 `cards` 提示词文本会使整仓库已缓存的知识卡批失效，重跑有真实花费）；若是 `layer` 四值枚举对 Python CLI 模块确实没有合适取值，则属门禁放宽，需用户批准扩枚举（向后兼容加法）。在拿到该行之前不做任何放宽。**（f）2026-11-28 R11 之后**：字段级原因已确认是 `keySymbols` 空数组（九个字段全在），下一步仍以「指定模块 · `shadow_memory.__main__`」再跑一次即可分流——显示「按能力边界跳过…SYMBOLS=0」且请求数 0 → 问题在结构层符号提取（查 `parser.worker.ts` 对 Python 入口文件，别再重跑生成）；显示「本批提示词含 N 个候选符号」且 N>0 → 问题在模型输出，再裁定提示词措辞或门禁放宽。两条路线都不需要整仓库预算（≥300,000 / ≥70 请求）。**（g）2026-11-29 R12 核查结论**：结构层对 Python 入口文件是支持的（httpie 预置工件的 `httpie/__main__.py` 就有 `function main` + `variable exit_status`；`.py` 在收录扩展名内、无按文件名排除；`validateModuleScopes` 已保证 `filePaths` 是真实路径），所以 (f) 的第一条分支——「按能力边界跳过…SYMBOLS=0」——是本次最可能的结果，命中后**不要再重跑生成**（跳过不花钱，重跑也不会变）。此时需要的是产品处置裁定，三选一：① 保持现状（入口模块不出知识卡，页面显示按边界跳过）；② 让零符号模块并入相邻/被引用模块的范围；③ 放宽 `keySymbols` 允许改为「引用文件 + 行区间」（属门禁变更，须明确批准）。若反而看到 N>0 的候选计数，才说明是模型没用候选，转回提示词措辞路线。跳过文案本轮已补上范围文件清单，回传截图即可直接判断。**（h）2026-11-29 R13 已实现（用户批准「就按照你的建议执行吧」）**：零符号模块不再判知识卡失败，改记「能力边界 + `gate.structure=degraded`」，其 cards/path 两批均免请求跳过。复跑判据更新为：芯片 `知识卡与学习路径：ready（降级）`、无红色 `bad_request` 行、`停止原因：completed`、请求数不含被跳过的两批、结束提示出现「能力边界：1 个模块范围内没有可引用的真实符号…」；同时打开该仓库地图确认走结构模式且入口文件仍可见（整仓库场景下边界模块暂不成节点，已记 §9 待裁定是否补显示）。若某模块有候选符号却返回空 `keySymbols`，行为不变（仍 `failed` + 候选计数），边界豁免只对 `SYMBOLS=0` 生效。**（i）2026-11-29 R14 离线复验结论**：应你「跑一下复验」的要求，CN 用仓库外 stub harness（零花费）跑过 R13 的三条场景，**边界跳过 / 正向对照 / 反向对照的判定全部按设计成立**，无需你为「代码有没有写错」再花时间；过程中唯一暴露的消息截断缺陷（两批以上失败时尾部候选计数被 160 字符预算吃掉）已修。所以浏览器复跑要盯的是**显示层**：芯片文案、`gate.structure`、请求数是否不含被跳过的两批、错误行末段是否带「本批提示词含 N 个候选符号」、地图是否走结构模式。**（j）2026-11-29 R15 已修复指定范围不可选**：首次生成前即可从真实 `analysis.files` 选择单文件。浏览器先确认「指定模块」可选且列表含 `shadow_memory/__main__.py`/`shadow_memory/core.py`；优先选 `core.py` 验证批次与引用只覆盖该文件，再选 `__main__.py` 验证 R13 零请求降级。单文件生成后切回「整个仓库」仍应执行模块发现，不得只重跑该文件；已发现语义模块的仓库不应重复列出其覆盖文件。混存范围的地图/导览显示另按 §9 的「单文件范围与语义模块发现混存」条目走查。**（k）2026-11-29 R16 已统一中文生成**：用户确认英文知识卡已成功，现系统提示要求所有学习 prose 使用简体中文。重新生成真实文件后，检查模块讲解、关键事实、路径标题、演示与挑战文本均为中文，而路径/符号/ID/枚举/JSON 键保持原样；同时确认产生了新的真实请求与 usage，不能把旧英文缓存命中当成本轮验收。旧英文工件在中文候选通过门禁前仍保留。
-6. **最后 C-M1/M2**：IndexedDB「我的仓库」、独立六态完成面板、版本/scope 管理、配额与哈希校验、删除、无凭证导出恢复；另用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收。
+6. **最后 C-M2**：C-M1 已实现待验收；下一步用未参与调优的公开 JS/TS/Python 仓库做泛化与异常场景验收，包含大型局部导入、网络中断、配额/损坏、异常目录与完整学习闭环。
 7. **V0.5A/B 保持独立门控**：C1 的 not-run CLI 不是分析器；C2+ 与准确性门禁通过前不开放函数级调用或影响。
 8. **平台主题不阻塞上述本地工作**：发布、Function 部署、Secret/PAT、DB、QCA 等写操作仍逐项确认；真实 QCA credits 不随 V0.5C 授权。
 
@@ -2053,6 +2089,8 @@ node scripts\verify\mobile-overflow-check.mjs
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+- **2026-11-29 V0.5C C-M1 仓库管理、删除与无凭证导出恢复（PROGRESS §194）**：用户要求实现 IndexedDB 仓库枚举、首页六态面板、安全删除、确定性无凭证导出与可校验恢复。**现行口径**：① 管理单位是 `reuseKey = hash(repoKey, repoVersion, scopeHash, parserConfigHash)`，不同版本/scope/过滤解析配置必须独立，不得同名覆盖。② 删除目标结构、语义、任务、事件按 reuseKey/analysisHash 精确清理；源码快照与文件缓存只有同仓库版本的文件内容哈希不再被其他 scope 引用时才可删除，预置仓库永不进入本机删除路径。③ 导出包格式 `repopilot-repository-package` v1，仅允许源码快照、`RepoAnalysisArtifact`、可选 `SemanticLayerArtifact`；稳定排序 JSON 键保证确定性。Key、Authorization、供应商连接配置、问答历史和原始生成事件严禁入包。④ 恢复必须 Zod + 源码字节/SHA-256/行数 + scopeHash/reuseKey/analysisHash + 语义门禁/演示引用全部通过；未来版本、损坏、哈希错位一律拒绝，健康旧记录存在时不得覆盖。⑤ 两个 IndexedDB 数据库不能单事务原子写，当前采用补偿：语义写失败移除新结构记录、仅删本次新建源码快照；语义删除失败恢复导入记录。⑥ 六态由真实结构、功能状态、实际内容和最近任务派生，failed/unsupported/partial 不得显示为 not-generated。⑦ 配额与版本/哈希损坏统一中文错误并指向「我的仓库」，不得静默截断或标记部分成功。**边界**：未改冻结 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未读取 `.env`、未调用 provider/QCA、零平台写；开放平台事项仍 2 条。执行方未运行编译/测试/浏览器，验收归用户。
 
 - **2026-11-29 V0.5C C-G2 检查点/刷新恢复 + R23 三处硬类型 Bug（PROGRESS §193）**：用户要求「修复第一阶段遗留的 3 个硬类型 Bug」并按 ARCHITECTURE 6A.5C 落地 C-G2。**现行口径**：① AI SDK 7 的中间件只能通过 `wrapLanguageModel({ model, middleware: extractJsonMiddleware() })` 装配，`generateText` 没有 `middleware` 参数；`extractJsonMiddleware` 只剥 Markdown 围栏，文本回退仍需手工 `stripJsonFence` + Zod 校验。② 语义生成的检查点事实来源是 IndexedDB `repopilot-semantic-generation` v2 的只追加 `job_events`（`sequence` 事务内 max+1、`jobSequence` 唯一），`jobs` 快照与工件计数全部由事件重放派生；恢复前必须校验 `repoVersion`/`scopeHash`/`analysisHash`/`generationConfigHash` 四字段，任一不符即在任何请求前停止（`stopReason='resume-mismatch'`），UI 隐藏恢复按钮。③ 已记录 `applied`/`skipped-cache` 的批次恢复时只从本机批次缓存幂等回放，**不请求、不计用量、不重写缓存**；`started` 无配对 `finished` 计入 `openRequests` 并在恢复卡提示可能已计费。④ `complete` 与 `partial` 必须显式分离，每个未应用批次都要有 `GenerationMissingMaterial`；开放任务状态含 `running`（刷新场景），新任务会把同 `analysisHash` 的旧开放任务写成 `cancelled`「已被同一仓库的新一次生成任务取代」。⑤ 无预算前提下唯一保留的死循环防护是两级无进展守卫：同批重试诊断逐字相同即提前停止；整轮零新应用且零新诊断 → `stopReason='no-progress'`。⑥ 持久化文本一律先 `sanitizePersisted`（`Bearer`/`sk-` 脱敏 + 400 字符截断），Key/Authorization/原始 SSE 严禁入 IndexedDB、localStorage、日志或导出包。**边界**：未改冻结 `packages/schema`/`SCHEMA_VERSION`、未新增依赖、未动 `worker: { format: 'es' }`、Key 仅页面内存、BYOK 失败不回退 QCA。**本轮无新增平台侧事项，开放仍 2 条（平台事项 1、4）；执行方未运行编译/测试/浏览器/真实 provider/QCA、零平台写，全部验证归用户。**
 - **2026-11-29 V0.5C C-G1R23 BYOK 稳定性与提速（PROGRESS §192）**：用户明确要求一次性完成 discover 瘦身、候选 ID、结构化输出/端点降级、门禁自愈/三路并发、停止后工件同步。**现行口径**：① discover 只给文件清单、导出符号、范围内依赖边；其他批次完整源码不裁剪。② 模型只返回 `S*/F*`，真实 path/line/repoVersion 由代码还原；缓存前缀 `semantic-v3`，提示词已冻结。③ AI SDK 7 正确调用是 `generateText({ output: Output.object({ schema }), middleware: extractJsonMiddleware() })`，解析值在 `result.output`；只有明确结构化端点不兼容才页面内存记 false 并同批文本回退，不占业务重试，但两次真实请求都计 usage。④ JSON/Zod/候选/引用/语义门禁共享最多 3 次自愈；失败不缓存。⑤ discover 单独跑，其余最多三 worker，path 必须等同模块 cards 终态；取消/不可恢复失败后不派发新批，在途有效结果仍合并。⑥ 停止后 UI 必须应用返回工件，提示「已停止后续请求，已完成并校验通过的批次已保留」。R13 零符号 degraded、R16 中文、R17 无预算、R18 工具缓存、冻结 schema、Key 内存、无 QCA 回退与 Worker ES 配置全部保留。**本轮无新增平台侧事项，既有开放仍 2 条；执行方与 CN 零编译/测试/浏览器/provider/QCA、零平台写。**

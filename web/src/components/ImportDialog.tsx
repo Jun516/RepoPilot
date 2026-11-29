@@ -5,6 +5,7 @@ import { hasActiveImport, startImportJob, type ImportJobController } from '../li
 import { localFolderName, pickLocalDirectory, readLocalFileList } from '../lib/import/local'
 import { preflightGithub, preflightLocal, scopeOptions } from '../lib/import/preflight'
 import { listImportSources } from '../lib/import/storage'
+import { restoreRepoPackage, type RepoRestoreResult } from '../lib/import/exportRestore'
 import {
   DEFAULT_IMPORT_FILTERS,
   type GithubLink,
@@ -19,7 +20,7 @@ import {
 } from '../lib/import/types'
 import './ImportDialog.css'
 
-type ImportTab = 'search' | 'link' | 'local'
+type ImportTab = 'search' | 'link' | 'local' | 'restore'
 
 const STAGE_LABEL: Record<ImportStage, string> = {
   preflight: '预检',
@@ -51,7 +52,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen: (reuseKey: string) => Promise<boolean> }) {
+export function ImportDialog({ onClose, onOpen, onRestored }: { onClose: () => void; onOpen: (reuseKey: string) => Promise<boolean>; onRestored?: (reuseKey: string) => void }) {
   const [tab, setTab] = useState<ImportTab>('search')
   const [query, setQuery] = useState('')
   const [language, setLanguage] = useState('')
@@ -74,11 +75,14 @@ export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
   const [existing, setExisting] = useState<Awaited<ReturnType<typeof listImportSources>>>([])
   const [job, setJob] = useState<ImportJobSnapshot | null>(null)
   const [opening, setOpening] = useState(false)
+  const [restoring, setRestoring] = useState(false)
+  const [restoreResult, setRestoreResult] = useState<RepoRestoreResult | null>(null)
   const searchAbort = useRef<AbortController | null>(null)
   const preflightAbort = useRef<AbortController | null>(null)
   const preflightToken = useRef(0)
   const jobRef = useRef<ImportJobController | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const restoreInputRef = useRef<HTMLInputElement | null>(null)
 
   const filters = useMemo<ImportFilters>(() => ({
     maxFileBytes: Math.floor(maxFileMb * 1024 * 1024),
@@ -88,7 +92,7 @@ export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
     maxRepositoryKb: Math.floor(maxRepositoryMb * 1024),
   }), [maxFileMb, maxTotalMb, maxLines, maxRepositoryMb])
 
-  const busy = Boolean(job && (job.status === 'queued' || job.status === 'running'))
+  const busy = Boolean(job && (job.status === 'queued' || job.status === 'running')) || restoring
   const sameRepoExisting = existing.filter((record) => record.snapshot.repoKey === preflight?.repoKey)
   const candidateDirectories = useMemo(() => {
     const directories = new Set<string>()
@@ -168,6 +172,7 @@ export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
     setLocalInput(null)
     setAvailableScopes([])
     setPreflight(null)
+    setRestoreResult(null)
     setActionError(null)
   }
 
@@ -296,6 +301,25 @@ export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
     }
   }
 
+  const chooseRestoreFile = async (files: FileList | null) => {
+    const file = files?.[0]
+    if (!file) return
+    setRestoring(true)
+    setActionError(null)
+    setRestoreResult(null)
+    try {
+      const result = await restoreRepoPackage(file)
+      setRestoreResult(result)
+      await refreshExisting()
+      onRestored?.(result.reuseKey)
+    } catch (error) {
+      setActionError(messageOf(error))
+    } finally {
+      setRestoring(false)
+      if (restoreInputRef.current) restoreInputRef.current.value = ''
+    }
+  }
+
   const start = async () => {
     if (!preflight || preflight.status !== 'ready' || busy) return
     setActionError(null)
@@ -350,6 +374,7 @@ export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
           <button type="button" role="tab" aria-selected={tab === 'search'} disabled={busy} onClick={() => changeTab('search')}>搜索 GitHub</button>
           <button type="button" role="tab" aria-selected={tab === 'link'} disabled={busy} onClick={() => changeTab('link')}>仓库链接</button>
           <button type="button" role="tab" aria-selected={tab === 'local'} disabled={busy} onClick={() => changeTab('local')}>本地文件夹</button>
+          <button type="button" role="tab" aria-selected={tab === 'restore'} disabled={busy} onClick={() => changeTab('restore')}>恢复本机包</button>
         </div>
 
         <div className="import-body">
@@ -417,7 +442,33 @@ export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
             </section>
           )}
 
+          {tab === 'restore' && (
+            <section className="import-restore" role="tabpanel">
+              <div className="import-local-actions">
+                <button className="btn btn-primary" type="button" disabled={restoring} onClick={() => restoreInputRef.current?.click()}>选择本机仓库包 JSON</button>
+                <input
+                  ref={restoreInputRef}
+                  className="import-file-input"
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(event) => void chooseRestoreFile(event.target.files)}
+                />
+              </div>
+              <p className="import-hint">仅恢复 RepoPilot 导出的仓库包。写入前会校验工件结构、repoVersion、scopeHash、reuseKey、analysisHash 与语义引用；未来版本、损坏包或哈希不一致会被拒绝。已有健康记录不会被覆盖。</p>
+              <p className="import-hint">仓库包只包含源码快照、结构分析和可选语义层，不包含 API Key、供应商配置或问答历史；恢复过程不访问网络。</p>
+              {restoreResult && (
+                <div className="import-success">
+                  <b>本机仓库包已恢复</b>
+                  <span>{restoreResult.repoName} · {restoreResult.repoVersion.slice(0, 12)} · {restoreResult.scopeRoot || '整个仓库'}</span>
+                  <span>{restoreResult.semanticRestored ? '结构分析与语义层均已恢复。' : '结构分析已恢复；语义层未包含在包中。'}</span>
+                  <button className="btn btn-primary" type="button" disabled={opening} onClick={() => void openRepository(restoreResult.reuseKey)}>打开学习</button>
+                </div>
+              )}
+            </section>
+          )}
+
           {preflighting && <p className="import-hint" role="status">正在读取元数据、文件树与兼容性信息…</p>}
+          {restoring && <p className="import-hint" role="status">正在校验并恢复本机仓库包…</p>}
           {actionError && <p className="import-error" role="alert">{actionError}</p>}
 
           {preflight && (
@@ -521,12 +572,14 @@ export function ImportDialog({ onClose, onOpen }: { onClose: () => void; onOpen:
         </div>
 
         <footer className="import-footer">
-          <span>无 Key、无 QCA、无平台写操作；仓库源码按不可信资料处理。</span>
+          <span>{tab === 'restore' ? '恢复仅写入本机 IndexedDB，不访问网络、不读取 Key。' : '无 Key、无 QCA、无平台写操作；仓库源码按不可信资料处理。'}</span>
           <div>
-            {busy && <button className="btn" type="button" onClick={() => jobRef.current?.cancel()}>取消</button>}
-            <button className="btn btn-primary" type="button" disabled={!preflight || preflight.status !== 'ready' || busy || preflighting} onClick={() => void start()}>
-              {job?.status === 'succeeded' ? '重新获取/复用' : job?.status === 'cancelled' ? '从检查点继续' : '开始获取源码'}
-            </button>
+            {busy && tab !== 'restore' && <button className="btn" type="button" onClick={() => jobRef.current?.cancel()}>取消</button>}
+            {tab !== 'restore' && (
+              <button className="btn btn-primary" type="button" disabled={!preflight || preflight.status !== 'ready' || busy || preflighting} onClick={() => void start()}>
+                {job?.status === 'succeeded' ? '重新获取/复用' : job?.status === 'cancelled' ? '从检查点继续' : '开始获取源码'}
+              </button>
+            )}
           </div>
         </footer>
       </section>

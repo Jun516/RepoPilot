@@ -1012,6 +1012,39 @@ input, select { font-family: inherit; }
 .home-enter svg { width: 14px; height: 14px; }
 .home-guidance { margin: 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; border-top: 1px dashed var(--line-strong); padding-top: 14px; }
 
+/* ============ 我的仓库（V0.5C M1） ============ */
+.my-repos { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 18px 20px; box-shadow: var(--shadow-1); }
+.my-repos-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.my-repos-head h2 { margin: 0 0 4px; font-size: 16px; }
+.my-repos-head p { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+.my-repo-empty { padding: 22px 14px; border: 1px dashed var(--line-strong); border-radius: 10px; color: var(--ink-3); font-size: 12.5px; text-align: center; }
+.my-repo-notice { margin: 0 0 12px; padding: 9px 11px; border-radius: 8px; background: var(--green-soft); color: var(--green); font-size: 12px; line-height: 1.6; }
+.my-repo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.my-repo-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.my-repo-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.my-repo-card-head h3 { margin: 0 0 3px; font-size: 14.5px; overflow-wrap: anywhere; }
+.my-repo-card-head p { margin: 0; color: var(--ink-3); font-size: 11px; }
+.my-repo-meta { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 8px 12px; margin: 0; }
+.my-repo-meta div { min-width: 0; }
+.my-repo-meta dt { color: var(--ink-3); font-size: 10.5px; }
+.my-repo-meta dd { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
+.my-repo-capabilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.my-repo-capabilities > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.my-repo-capabilities > div > span:first-child { color: var(--ink-2); font-size: 11.5px; }
+.my-repo-state { flex: none; padding: 2px 7px; border-radius: 999px; background: var(--paper-deep); color: var(--ink-3); font-size: 10.5px; font-weight: 700; }
+.my-repo-state.ready { background: var(--green-soft); color: var(--green); }
+.my-repo-state.generating { background: var(--blue-soft); color: var(--blue); }
+.my-repo-state.partial { background: var(--honey-soft); color: var(--honey-deep); }
+.my-repo-state.failed { background: var(--red-soft); color: var(--red); }
+.my-repo-state.unsupported { background: var(--paper-deep); color: var(--ink-3); }
+.my-repo-job { margin: 0; color: var(--ink-3); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.my-repo-job.failed { color: var(--red); }
+.my-repo-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.my-repo-delete { margin-left: auto; color: var(--red); }
+.my-repo-delete-confirm { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid var(--red); border-radius: 8px; background: var(--red-soft); color: #9f241b; font-size: 11.5px; line-height: 1.55; }
+.my-repo-delete-confirm > div { display: flex; gap: 6px; }
+.my-repo-delete-yes { background: var(--red); color: #fff; border-color: var(--red); }
+
 /* ============ 首页学习档案（V0.4 A4） ============ */
 .home-profile { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 18px 20px; box-shadow: var(--shadow-1); display: flex; flex-direction: column; gap: 14px; }
 .home-profile-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -1169,6 +1202,9 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   .home-repo-grid { grid-template-columns: 1fr; }
   .home-path { padding: 14px; }
   .home-profile { padding: 14px; }
+  .my-repos { padding: 14px; }
+  .my-repos-head { flex-direction: column; gap: 8px; }
+  .my-repo-grid { grid-template-columns: 1fr; }
   .home-profile-stats { grid-template-columns: repeat(2, 1fr); }
 }
 

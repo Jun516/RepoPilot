@@ -4,6 +4,7 @@ import { useApp } from '../store'
 import { ARCHIVE_VERSION } from '../lib/learning/profileStore'
 import { ArrowRightIcon, CompassIcon } from './Icons'
 import { ImportDialog } from './ImportDialog'
+import { MyRepositories } from './MyRepositories'
 
 const SEMANTIC_LABEL: Record<string, string> = {
   qca: 'QCA 生成 · 已校验',
@@ -47,7 +48,14 @@ export function HomeView() {
   const selectModule = useApp((s) => s.selectModule)
   const [confirmClear, setConfirmClear] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
-  const closeImport = useCallback(() => setImportOpen(false), [])
+  const [repositoryRefresh, setRepositoryRefresh] = useState(0)
+  const closeImport = useCallback(() => {
+    setImportOpen(false)
+    setRepositoryRefresh((value) => value + 1)
+  }, [])
+  const openGeneratedImport = async (reuseKey: string) => {
+    if (await openImport(reuseKey)) setView('generate')
+  }
 
   const enterRepo = (id: string) => {
     switchRepo(id)
@@ -164,6 +172,8 @@ export function HomeView() {
             </dl>
           </section>
         )}
+
+        <MyRepositories refreshKey={repositoryRefresh} onOpen={openImport} onGenerate={openGeneratedImport} />
 
         <section className="home-path" aria-label="30 秒评委快速体验路径">
           <div className="home-path-head">
@@ -333,7 +343,7 @@ export function HomeView() {
           示例问答默认无需 Key；如需真实模型，可在问答页切换 BYOK 直连你的服务商（Key 仅存页面内存）。QCA 为可选平台路径，默认关闭。当前仓库统计来自已加载的真实工件，其他仓库切换后查看；不含访问量、耗时、命中率等运行时量。
         </p>
       </div>
-      {importOpen && <ImportDialog onClose={closeImport} onOpen={openImport} />}
+      {importOpen && <ImportDialog onClose={closeImport} onOpen={openImport} onRestored={() => setRepositoryRefresh((value) => value + 1)} />}
     </div>
   )
 }

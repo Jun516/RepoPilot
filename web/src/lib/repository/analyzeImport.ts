@@ -83,5 +83,9 @@ export function parseAnalysisCacheRecord(value: unknown): ImportAnalysisCacheRec
     || typeof record.parserConfigHash !== 'string' || typeof record.analysisHash !== 'string') return null
   const parsed = RepoAnalysisArtifactSchema.safeParse(record.artifact)
   if (!parsed.success || parsed.data.analysisHash !== record.analysisHash) return null
+  if (parsed.data.repo.id !== record.repoKey
+    || parsed.data.repo.version !== record.repoVersion
+    || parsed.data.scope.scopeHash !== record.scopeHash
+    || parsed.data.generator.configHash !== record.parserConfigHash) return null
   return record as ImportAnalysisCacheRecord
 }

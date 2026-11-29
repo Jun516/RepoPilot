@@ -58,6 +58,18 @@ function transactionComplete(transaction: IDBTransaction): Promise<void> {
   })
 }
 
+function generationStorageError(action: string, error: unknown): Error {
+  const quota = error && typeof error === 'object'
+    && ((error as { name?: string }).name === 'QuotaExceededError'
+      || (error as { name?: string }).name === 'NS_ERROR_DOM_QUOTA_REACHED'
+      || (error as { code?: number }).code === 22)
+  if (quota) return new Error(`${action}失败：本机存储空间不足。请到“我的仓库”删除不再需要的旧记录后重试。`)
+  if (error instanceof Error && /schemaVersion|analysisHash|scopeHash|repoVersion|哈希|损坏|校验/.test(error.message)) {
+    return new Error(`${action}失败：语义工件版本或哈希校验未通过，未覆盖旧数据。`)
+  }
+  return new Error(`${action}失败：${error instanceof Error ? error.message : '语义生成缓存操作失败。'}`)
+}
+
 export async function getGenerationBatch(cacheKey: string): Promise<unknown | null> {
   const database = await openDatabase()
   const transaction = database.transaction('batches', 'readonly')
@@ -66,10 +78,14 @@ export async function getGenerationBatch(cacheKey: string): Promise<unknown | nu
 }
 
 export async function putGenerationBatch(cacheKey: string, value: unknown): Promise<void> {
-  const database = await openDatabase()
-  const transaction = database.transaction('batches', 'readwrite')
-  transaction.objectStore('batches').put({ cacheKey, value, savedAt: new Date().toISOString() })
-  await transactionComplete(transaction)
+  try {
+    const database = await openDatabase()
+    const transaction = database.transaction('batches', 'readwrite')
+    transaction.objectStore('batches').put({ cacheKey, value, savedAt: new Date().toISOString() })
+    await transactionComplete(transaction)
+  } catch (error) {
+    throw generationStorageError('写入生成缓存', error)
+  }
 }
 
 export async function getSemanticArtifact(analysisHash: string): Promise<SemanticLayerArtifact | null> {
@@ -84,11 +100,15 @@ export async function getSemanticArtifact(analysisHash: string): Promise<Semanti
 }
 
 export async function putSemanticArtifact(artifact: SemanticLayerArtifact): Promise<void> {
-  const parsed = SemanticLayerArtifactSchema.parse(artifact)
-  const database = await openDatabase()
-  const transaction = database.transaction('artifacts', 'readwrite')
-  transaction.objectStore('artifacts').put({ ...parsed, cacheKey: `semantic:${parsed.analysisHash}` })
-  await transactionComplete(transaction)
+  try {
+    const parsed = SemanticLayerArtifactSchema.parse(artifact)
+    const database = await openDatabase()
+    const transaction = database.transaction('artifacts', 'readwrite')
+    transaction.objectStore('artifacts').put({ ...parsed, cacheKey: `semantic:${parsed.analysisHash}` })
+    await transactionComplete(transaction)
+  } catch (error) {
+    throw generationStorageError('写入语义工件', error)
+  }
 }
 
 type StoredGenerationJob = GenerationJob & { analysisHash: string }
@@ -118,10 +138,14 @@ function fromStoredJob(record: StoredGenerationJob): GenerationJob {
 }
 
 export async function putGenerationJob(job: GenerationJob): Promise<void> {
-  const database = await openDatabase()
-  const transaction = database.transaction('jobs', 'readwrite')
-  transaction.objectStore('jobs').put(toStoredJob(job))
-  await transactionComplete(transaction)
+  try {
+    const database = await openDatabase()
+    const transaction = database.transaction('jobs', 'readwrite')
+    transaction.objectStore('jobs').put(toStoredJob(job))
+    await transactionComplete(transaction)
+  } catch (error) {
+    throw generationStorageError('写入生成任务', error)
+  }
 }
 
 export async function getGenerationJob(jobId: string): Promise<GenerationJob | null> {
@@ -139,6 +163,42 @@ export async function getLatestOpenGenerationJob(analysisHash: string): Promise<
     .filter((record) => OPEN_JOB_STATUSES.includes(record.status))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   return open.length > 0 ? fromStoredJob(open[0]!) : null
+}
+
+export async function getLatestGenerationJob(analysisHash: string): Promise<GenerationJob | null> {
+  const database = await openDatabase()
+  const transaction = database.transaction('jobs', 'readonly')
+  const records = await requestResult<StoredGenerationJob[]>(transaction.objectStore('jobs').index('analysisHash').getAll(analysisHash))
+  const latest = records.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
+  return latest ? fromStoredJob(latest) : null
+}
+
+export async function deleteSemanticArtifactsByAnalysisHash(analysisHash: string): Promise<void> {
+  try {
+    const database = await openDatabase()
+    const transaction = database.transaction(['artifacts', 'jobs', 'job_events'], 'readwrite')
+    const artifacts = transaction.objectStore('artifacts')
+    const jobs = transaction.objectStore('jobs')
+    const events = transaction.objectStore('job_events')
+    const completion = transactionComplete(transaction)
+    const artifactKeys = artifacts.index('analysisHash').getAllKeys(analysisHash)
+    artifactKeys.onsuccess = () => {
+      for (const key of artifactKeys.result) artifacts.delete(key)
+    }
+    const jobKeys = jobs.index('analysisHash').getAllKeys(analysisHash)
+    jobKeys.onsuccess = () => {
+      for (const key of jobKeys.result) jobs.delete(key)
+      for (const jobId of jobKeys.result) {
+        const eventKeys = events.index('jobId').getAllKeys(jobId)
+        eventKeys.onsuccess = () => {
+          for (const key of eventKeys.result) events.delete(key)
+        }
+      }
+    }
+    await completion
+  } catch (error) {
+    throw generationStorageError('删除语义工件与生成日志', error)
+  }
 }
 
 // 新任务会取代同一结构工件下的旧未完成任务，否则旧检查点会在新一轮完成后重新冒出来。
@@ -187,7 +247,12 @@ export async function appendGenerationBatchEvent(event: NewGenerationBatchEvent)
     }
     try {
       await transactionComplete(transaction)
-    } catch {
+    } catch (error) {
+      const quota = error && typeof error === 'object'
+        && ((error as { name?: string }).name === 'QuotaExceededError'
+          || (error as { name?: string }).name === 'NS_ERROR_DOM_QUOTA_REACHED'
+          || (error as { code?: number }).code === 22)
+      if (quota) throw generationStorageError('写入生成事件', error)
       return null
     }
     return holder.value

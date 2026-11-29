@@ -2709,3 +2709,23 @@ V0.2 前置确认门（**逐项单独确认后才执行**）：开发期 QCA 凭
 **变更文件**：`web/src/lib/generation/provider.ts`、`web/src/lib/repository/parserClient.ts`、`packages/repository/src/browser.ts`、`web/src/lib/generation/types.ts`、`web/src/lib/generation/storage.ts`、`web/src/lib/generation/orchestrator.ts`、`web/src/components/GenerationView.tsx`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。用户既有的 `package-lock.json` 排序变化、`.RepoPilot.qoder.site` 与 `RepoPilot-0.5-项目汇报.md` 不纳入提交。
 
 **验证状态**：执行方未运行编译/测试/浏览器；验收待用户。本轮没有运行时通过证据，C-G1 与 C-G2 均未验收；验收清单见 `docs/HANDOFF.md` §10 第 1 条（含 v2 升级不损坏旧数据、恢复卡出现、指纹不符禁止续跑、幂等回放不重复请求、partial 与缺失材料、无进展提前停止、IndexedDB 内无凭证）。无新增平台侧事项，开放平台事项仍 2 条。
+
+## 194. V0.5C · C-M1 我的仓库、版本/Scope 管理、删除与无凭证导出恢复（2026-11-29，Qoder CN）
+
+**用户目标**：实现浏览器 IndexedDB 的仓库枚举与安全删除、首页「我的仓库」六态能力面板、版本/scope 管理，以及不含凭证的确定性导出与可校验恢复；全程零编译、零测试、零浏览器、零真实 provider/QCA，不修改冻结 schema、不新增依赖，API Key/Authorization/会话历史不得进入导出包或 IndexedDB。
+
+**导入存储与身份**：`web/src/lib/import/preflight.ts` 抽出 `computeImportScopeHash()` 与 `computeImportReuseKey()`，预检与导出恢复共用同一身份公式。`web/src/lib/repository/analyzeImport.ts` 的缓存解析新增外层 cacheKey/repoKey/repoVersion/scopeHash/parserConfigHash 与内嵌工件的交叉校验。`web/src/lib/import/storage.ts` 新增 `listImportAnalyses()`，只枚举通过 schema 与身份校验的分析记录；保存前重算 analysisHash/reuseKey/scopeHash，损坏或错位记录不被当作可用缓存。
+
+**安全删除与错误处理**：`deleteImportRecord()` 在一个 readwrite 事务中删除目标 `analyses`，随后按 `repoKey + repoVersion + 文件路径/contentHash` 判断源码快照是否仍被其他 scope 引用；只有无其他引用时才删除 `sources`、`checkpoints` 与该 reuseKey 的 `files` 缓存。`web/src/lib/generation/storage.ts` 新增 `getLatestGenerationJob()` 和 `deleteSemanticArtifactsByAnalysisHash()`，后者按索引精确删除目标 `artifacts`、`jobs` 及每个任务的 `job_events`。两个存储层统一把 `QuotaExceededError`、`NS_ERROR_DOM_QUOTA_REACHED` 与 code 22 映射为「本机存储空间不足，请到我的仓库删除旧记录」的中文错误；版本或哈希损坏提示保护旧数据、不覆盖。事件写入遇配额不再静默返回 null。
+
+**首页六态面板**：新增 `web/src/components/MyRepositories.tsx` 并接入 `HomeView.tsx`，不新增顶级导航、保留四个预置仓库。列表按 reuseKey 展示仓库名、GitHub/本地来源、锁定 commit 或 contentHash、分析范围、文件/符号数、最近任务状态与批次进度；能力区分别显示结构分析、知识卡、机制演示、挑战的 `ready` / `generating` / `partial` / `not-generated` / `unsupported` / `failed`。`failed` 与 `gate-failed` 归失败，零符号/无依赖/纯配置按构造归不支持，不把失败或不支持伪装成未生成。操作包括打开学习、生成/继续恢复语义、导出本机包和带破坏性说明的二次确认删除。`styles.css` 增加卡片、徽章、确认区与移动端单列样式。
+
+**确定性无凭证导出**：新增 `web/src/lib/import/exportRestore.ts`，定义 `repopilot-repository-package` v1。包只包含源码快照、`RepoAnalysisArtifact` 和可选 `SemanticLayerArtifact`，通过 Zod 白名单与 provenance 检查排除 API Key、Authorization、供应商连接配置和问答历史；对象键稳定排序后输出确定性 JSON。导出前重新校验源码字节、SHA-256、行数、范围统计、scopeHash、reuseKey、analysisHash 与语义身份/引用，任何失败都不生成下载包。
+
+**恢复与负例**：`restoreRepoPackage()` 拒绝超过 128 MB、非 JSON、未来/未知 schemaVersion、Zod 形状错误、重复路径、源码哈希/行数错误、范围统计错位、scopeHash/reuseKey/analysisHash 不一致，以及语义模块、知识卡、图、学习路径、挑战、答案索引和演示证据门禁失败。恢复前检查已有结构记录与健康语义记录，存在即拒绝覆盖。导入记录先写，语义写失败时删除刚恢复的分析记录，并仅当源码快照原先不存在时删除该快照；`deleteImportedRepository()` 在语义删除失败时恢复导入记录。`ImportDialog.tsx` 新增「恢复本机包」页签，明确校验、无凭证、无网络与不覆盖语义，恢复成功可一键打开学习。
+
+**保留边界与取舍**：未修改冻结 `packages/schema/src/index.ts` 或 `SCHEMA_VERSION`，未新增 npm 依赖，未改数据库结构、生成器、门禁条件、缓存键、Worker 配置、QCA 路线或 Key 内存边界；未读取 `pipeline/.env`，未触发真实 provider/QCA 或平台写操作。两个 IndexedDB 数据库之间的删除/恢复只能做补偿回滚，不能宣称单事务原子性。用户既有的 `package-lock.json` 变化、`.RepoPilot.qoder.site`、`RepoPilot-0.5-阶段性报告.md` 不纳入提交。
+
+**变更文件**：`web/src/lib/import/preflight.ts`、`storage.ts`、新文件 `web/src/lib/import/exportRestore.ts`、`web/src/lib/repository/analyzeImport.ts`、`web/src/lib/generation/storage.ts`、新文件 `web/src/components/MyRepositories.tsx`、`web/src/components/HomeView.tsx`、`web/src/components/ImportDialog.tsx`、`web/src/styles.css`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。
+
+**验证状态**：执行方未运行编译/测试/浏览器；验收待用户。待验包括：多版本/多 scope 独立枚举与删除、共享源码缓存保护、六态准确显示、打开/继续生成不串仓、删除二次确认与精确清理、导出确定性与无凭证、正常恢复可用、重复恢复不覆盖、未来版本/损坏/哈希不符/语义篡改负例、配额与损坏错误提示。无新增平台侧事项，开放平台事项仍 2 条（平台事项 1、4）。

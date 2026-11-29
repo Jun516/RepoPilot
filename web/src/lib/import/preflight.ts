@@ -142,6 +142,34 @@ export function filterGithubTree(
   return { entries: included, skipped, issues }
 }
 
+export async function computeImportScopeHash(input: {
+  scopeRoot: string
+  filterHash: string
+  parserConfigHash: string
+  entries: Array<{ path: string; bytes: number }>
+}): Promise<string> {
+  return sha256Hex(JSON.stringify([
+    input.scopeRoot,
+    input.filterHash,
+    input.parserConfigHash,
+    input.entries.map((entry) => [entry.path, entry.bytes]),
+  ]))
+}
+
+export async function computeImportReuseKey(input: {
+  repoKey: string
+  repoVersion: string
+  scopeHash: string
+  parserConfigHash: string
+}): Promise<string> {
+  return sha256Hex(JSON.stringify([
+    input.repoKey,
+    input.repoVersion,
+    input.scopeHash,
+    input.parserConfigHash,
+  ]))
+}
+
 async function buildPreflight(input: {
   provider: 'github' | 'local'
   repoKey: string
@@ -162,18 +190,18 @@ async function buildPreflight(input: {
   const filters = normalizeFilters(input.filters)
   const filterHash = await hashImportFilters(filters)
   const parserConfigHash = await hashParserConfig()
-  const scopeHash = await sha256Hex(JSON.stringify([
-    input.scopeRoot,
+  const scopeHash = await computeImportScopeHash({
+    scopeRoot: input.scopeRoot,
     filterHash,
     parserConfigHash,
-    input.entries.map((entry) => [entry.path, entry.bytes]),
-  ]))
-  const reuseKey = await sha256Hex(JSON.stringify([
-    input.repoKey,
-    input.repoVersion,
+    entries: input.entries,
+  })
+  const reuseKey = await computeImportReuseKey({
+    repoKey: input.repoKey,
+    repoVersion: input.repoVersion,
     scopeHash,
     parserConfigHash,
-  ]))
+  })
   const status = input.issues.some((issue) => issue.severity === 'blocking') ? 'blocked' : 'ready'
   return {
     artifactVersion: IMPORT_ARTIFACT_VERSION,
