@@ -2,7 +2,7 @@ import type { RepoAnalysisArtifact } from '@repopilot/repository'
 import { getOrAnalyzeImport } from '../repository/analyzeImport'
 import { ContentRequestError, fetchGithubSources } from './content'
 import { GithubRequestError } from './github'
-import { assertSourceWithinLimits, countSourceLines, sha256Hex } from './preflight'
+import { countSourceLines, sha256Hex } from './preflight'
 import {
   clearImportFileCache,
   getCachedFiles,
@@ -44,7 +44,6 @@ function errorSuggestion(error: unknown): string {
   const code = errorCode(error)
   if (code === 'cancelled') return '可重新开始；已缓存且校验通过的文件会复用。'
   if (code === 'rate_limited') return '等待 GitHub 限流窗口结束后重试，不要连续重复提交。'
-  if (code === 'line_limit' || code === 'source_size_limit' || code === 'file_limit') return '缩小分析范围或调整导入上限后重新预检。'
   if (isRecoverableNetworkError(error)) return '检查网络后重试；已完成文件会从检查点复用。'
   return '请检查预检信息与浏览器存储权限后重试。'
 }
@@ -81,6 +80,7 @@ export interface ImportJobController {
 class ImportJobControllerImpl implements ImportJobController {
   private readonly controller = new AbortController()
   private readonly preflight: ImportPreflight
+  private readonly sourceFiles?: SourceFile[]
   private readonly onUpdate?: (snapshot: ImportJobSnapshot) => void
   private readonly externalSignal?: AbortSignal
   private readonly onExternalAbort = () => this.cancel()
@@ -93,6 +93,7 @@ class ImportJobControllerImpl implements ImportJobController {
 
   constructor(request: ImportJobRequest) {
     this.preflight = request.preflight
+    this.sourceFiles = request.sourceFiles
     this.onUpdate = request.onUpdate
     this.externalSignal = request.signal
     this.snapshot = {
@@ -219,7 +220,9 @@ class ImportJobControllerImpl implements ImportJobController {
           getCachedFiles(this.preflight.reuseKey),
           getImportCheckpoint(this.preflight.reuseKey),
         ])
-        const verified = await verifiedCachedFiles(this.preflight, cachedFiles)
+        const preparedFiles = new Map(cachedFiles)
+        for (const file of this.sourceFiles ?? []) preparedFiles.set(file.path, file)
+        const verified = await verifiedCachedFiles(this.preflight, preparedFiles)
         throwIfCancelled()
         for (const path of checkpoint?.completedPaths ?? []) {
           if (verified.has(path)) this.completedPaths.add(path)
@@ -233,31 +236,37 @@ class ImportJobControllerImpl implements ImportJobController {
           if (!owner || !repo) throw new Error('GitHub 仓库标识无效。')
           this.setStage('fetch', 'files', this.preflight.candidatePaths.length, true)
           let checkpointQueue = Promise.resolve()
-          files = await fetchGithubSources({
-            owner,
-            repo,
-            commit: this.preflight.repoVersion,
-            entries: this.preflight.entries,
-            cached: verified,
-            signal: this.controller.signal,
-            concurrency: 8,
-            onProgress: (completed, total, currentPath) => this.updateProgress({ completed, total, currentPath }),
-            onFile: async (file) => {
-              await saveCachedFile(this.preflight.reuseKey, file)
-              if (this.controller.signal.aborted) throw new ContentRequestError('cancelled', '获取已取消。')
-              this.completedPaths.add(file.path)
-              checkpointQueue = checkpointQueue.then(async () => {
-                await saveImportCheckpoint({
-                  jobKey: this.preflight.reuseKey,
-                  reuseKey: this.preflight.reuseKey,
-                  completedPaths: [...this.completedPaths],
-                  updatedAt: new Date().toISOString(),
+          if (verified.size === this.preflight.candidatePaths.length) {
+            files = this.preflight.candidatePaths.map((path) => verified.get(path)!)
+            for (const file of files) this.completedPaths.add(file.path)
+            this.updateProgress({ completed: files.length, currentPath: null })
+          } else {
+            files = await fetchGithubSources({
+              owner,
+              repo,
+              commit: this.preflight.repoVersion,
+              entries: this.preflight.entries,
+              cached: verified,
+              signal: this.controller.signal,
+              concurrency: 8,
+              onProgress: (completed, total, currentPath) => this.updateProgress({ completed, total, currentPath }),
+              onFile: async (file) => {
+                await saveCachedFile(this.preflight.reuseKey, file)
+                if (this.controller.signal.aborted) throw new ContentRequestError('cancelled', '获取已取消。')
+                this.completedPaths.add(file.path)
+                checkpointQueue = checkpointQueue.then(async () => {
+                  await saveImportCheckpoint({
+                    jobKey: this.preflight.reuseKey,
+                    reuseKey: this.preflight.reuseKey,
+                    completedPaths: [...this.completedPaths],
+                    updatedAt: new Date().toISOString(),
+                  })
                 })
-              })
-              await checkpointQueue
-              this.emit()
-            },
-          })
+                await checkpointQueue
+                this.emit()
+              },
+            })
+          }
           this.completeStage('fetch')
         } else {
           const localFiles = this.preflight.localFiles
@@ -281,7 +290,6 @@ class ImportJobControllerImpl implements ImportJobController {
           bytes: new TextEncoder().encode(file.source).byteLength,
           contentHash: await sha256Hex(file.source),
         })))
-        assertSourceWithinLimits(files, this.preflight.filters)
         throwIfCancelled()
         this.completeStage('filter')
 

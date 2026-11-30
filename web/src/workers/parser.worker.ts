@@ -98,7 +98,7 @@ async function analyze(request: AnalyzeRequest): Promise<void> {
     const parsed: ParsedStructuralFile[] = []
     for (let index = 0; index < request.files.length; index += 1) {
       if (cancelled.has(request.requestId)) throw new DOMException('解析已取消。', 'AbortError')
-      if (performance.now() - startedAt > request.limits.wallClockMs) {
+      if (request.limits.wallClockMs > 0 && performance.now() - startedAt > request.limits.wallClockMs) {
         throw new Error(`结构解析超过墙钟上限 ${request.limits.wallClockMs}ms，请缩小分析范围。`)
       }
       const file = request.files[index]!

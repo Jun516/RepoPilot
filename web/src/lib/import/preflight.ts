@@ -65,9 +65,6 @@ export function normalizeFilters(value: ImportFilters): ImportFilters {
     if (!Number.isFinite(number) || number <= 0) throw new Error(`${field} 必须是大于 0 的有限数值。`)
     normalized[field] = Math.floor(number)
   }
-  if (normalized.maxLines > DEFAULT_IMPORT_FILTERS.maxLines) {
-    throw new Error(`源码行数硬上限为 ${DEFAULT_IMPORT_FILTERS.maxLines.toLocaleString()} 行。`)
-  }
   if (normalized.maxFileBytes > normalized.maxTotalBytes) {
     throw new Error('单文件上限不能大于总源码体积上限。')
   }
@@ -98,10 +95,8 @@ export async function hashParserConfig(): Promise<string> {
 export function filterGithubTree(
   snapshot: GithubSnapshot,
   scopeRootValue: string,
-  filtersValue: ImportFilters = DEFAULT_IMPORT_FILTERS,
 ): { entries: FilteredEntry[]; skipped: FilteredEntry[]; issues: PreflightIssue[] } {
   const scopeRoot = normalizeScopeRoot(scopeRootValue)
-  const filters = normalizeFilters(filtersValue)
   const included: FilteredEntry[] = []
   const skipped: FilteredEntry[] = []
   const issues: PreflightIssue[] = []
@@ -126,19 +121,12 @@ export function filterGithubTree(
       skip(entry.path, bytes, 'unsupported_or_excluded')
       continue
     }
-    if (bytes > filters.maxFileBytes) {
-      skip(entry.path, bytes, 'file_too_large', 'warning')
-      continue
-    }
     included.push({ path: entry.path, bytes, included: true })
   }
 
   included.sort((a, b) => a.path.localeCompare(b.path))
   skipped.sort((a, b) => a.path.localeCompare(b.path))
-  const totalBytes = included.reduce((sum, entry) => sum + entry.bytes, 0)
   if (included.length === 0) issues.push({ code: 'no_sources', severity: 'blocking', message: '选定范围内没有可解析的 TS/JS/Python 源码或必要配置。' })
-  if (included.length > filters.maxFiles) issues.push({ code: 'file_limit', severity: 'blocking', message: `候选文件 ${included.length} 超过上限 ${filters.maxFiles}，请缩小范围。` })
-  if (totalBytes > filters.maxTotalBytes) issues.push({ code: 'source_size_limit', severity: 'blocking', message: `候选源码 ${totalBytes} 字节超过上限 ${filters.maxTotalBytes}，请缩小范围。` })
   return { entries: included, skipped, issues }
 }
 
@@ -237,11 +225,8 @@ export async function preflightGithub(
 ): Promise<ImportPreflight> {
   const filters = normalizeFilters(filtersValue)
   const scopeRoot = normalizeScopeRoot(scopeRootValue)
-  const filtered = filterGithubTree(snapshot, scopeRoot, filters)
+  const filtered = filterGithubTree(snapshot, scopeRoot)
   const issues = [...filtered.issues]
-  if (snapshot.repo.sizeKb > filters.maxRepositoryKb) {
-    issues.push({ code: 'repository_size_limit', severity: 'blocking', message: `GitHub 仓库体积 ${snapshot.repo.sizeKb} KB 超过上限 ${filters.maxRepositoryKb} KB。` })
-  }
   if (!snapshot.repo.license) {
     issues.push({ code: 'license_unknown', severity: 'blocking', message: 'GitHub 未返回可识别的许可证，暂不导入。' })
   }
@@ -252,7 +237,7 @@ export async function preflightGithub(
     issues.push({ code: 'archived_repository', severity: 'warning', message: '该仓库已归档，源码仍可静态读取，但不会继续更新。' })
   }
   if (filtered.entries.length > 0) {
-    issues.push({ code: 'line_count_pending', severity: 'info', message: 'GitHub 树不提供可靠行数；50,000 行上限将在逐文件获取后校验。' })
+    issues.push({ code: 'line_count_pending', severity: 'info', message: 'GitHub 树不提供可靠行数；获取源码后、正式解析前会展示实际规模与 BYOK 费用提醒。' })
   }
   const languageCompatibility = assessGithubCompatibility(snapshot.repo)
   const compatibility = filtered.entries.length > 0 ? 'supported' : languageCompatibility
@@ -306,11 +291,6 @@ export async function preflightLocal(input: {
       skipped.push({ path: file.path, bytes: file.bytes, included: false, reason: 'unsupported_or_excluded' })
       continue
     }
-    if (file.bytes > filters.maxFileBytes) {
-      skipped.push({ path: file.path, bytes: file.bytes, included: false, reason: 'file_too_large' })
-      issues.push({ code: 'file_too_large', severity: 'warning', path: file.path, message: `已跳过 ${file.path}：超过单文件上限。` })
-      continue
-    }
     const hashed = await sourceFileHash(file)
     included.push({ path: file.path, bytes: file.bytes, included: true })
     selectedFiles.push(hashed)
@@ -322,9 +302,6 @@ export async function preflightLocal(input: {
   const totalLines = selectedFiles.reduce((sum, file) => sum + countSourceLines(file.source), 0)
   const contentHash = await sha256Hex(JSON.stringify(selectedFiles.map((file) => [file.path, file.contentHash, file.bytes])))
   if (included.length === 0) issues.push({ code: 'no_sources', severity: 'blocking', message: '选定范围内没有可解析源码或必要配置。' })
-  if (included.length > filters.maxFiles) issues.push({ code: 'file_limit', severity: 'blocking', message: `候选文件 ${included.length} 超过上限 ${filters.maxFiles}，请缩小范围。` })
-  if (totalBytes > filters.maxTotalBytes) issues.push({ code: 'source_size_limit', severity: 'blocking', message: `候选源码 ${totalBytes} 字节超过上限 ${filters.maxTotalBytes}，请缩小范围。` })
-  if (totalLines > filters.maxLines) issues.push({ code: 'line_limit', severity: 'blocking', message: `候选源码 ${totalLines} 行超过上限 ${filters.maxLines}，请缩小范围。` })
   issues.push({ code: 'license_unknown', severity: 'warning', message: '本地文件夹不自动推断许可证；导入前请确认你有权阅读与分析这些文件。' })
 
   return buildPreflight({
@@ -361,15 +338,4 @@ export function scopeOptions(preflight: ImportPreflight): string[] {
     for (let length = 1; length < parts.length; length += 1) roots.add(parts.slice(0, length).join('/'))
   }
   return [...roots].sort((a, b) => a.localeCompare(b))
-}
-
-export function assertSourceWithinLimits(files: SourceFile[], filters: ImportFilters): void {
-  const totalBytes = files.reduce((sum, file) => sum + file.bytes, 0)
-  const totalLines = files.reduce((sum, file) => sum + countSourceLines(file.source), 0)
-  if (files.length > filters.maxFiles || totalBytes > filters.maxTotalBytes || totalLines > filters.maxLines) {
-    throw new Error(`获取结果超过导入上限（${files.length} 文件 / ${totalBytes} 字节 / ${totalLines} 行）；请缩小分析范围，未做静默截断。`)
-  }
-  for (const file of files) {
-    if (file.bytes > filters.maxFileBytes) throw new Error(`文件 ${file.path} 超过单文件上限，已停止导入。`)
-  }
 }

@@ -156,21 +156,17 @@ export function analyzeRepositoryStructure(options: AnalyzeRepositoryOptions): P
       const instance = getWorker()
       const wasm = await loadWasm()
       if (options.signal?.aborted || !pending.has(requestId)) return
-      const wallClockMs = options.limits?.wallClockMs ?? 120_000
+      const wallClockMs = options.limits?.wallClockMs ?? 0
       const request = pending.get(requestId)!
-      request.timer = window.setTimeout(() => {
-        if (!pending.has(requestId)) return
-        pending.delete(requestId)
-        if (request.signalListener) options.signal?.removeEventListener('abort', request.signalListener)
-        instance.postMessage({ type: 'cancel', requestId })
-        rejectResult(new Error(`结构解析超过墙钟上限 ${wallClockMs}ms，请缩小分析范围。`))
-      }, wallClockMs)
-      const totalLines = options.files.reduce((sum, file) => {
-        if (!file.source) return sum
-        return sum + file.source.split(/\r\n|\n|\r/).length
-          - (file.source.endsWith('\n') || file.source.endsWith('\r') ? 1 : 0)
-      }, 0)
-      if (totalLines > 50_000) throw new Error(`源码行数硬上限为 50,000 行（当前 ${totalLines.toLocaleString()}），未做静默截断。`)
+      if (wallClockMs > 0) {
+        request.timer = window.setTimeout(() => {
+          if (!pending.has(requestId)) return
+          pending.delete(requestId)
+          if (request.signalListener) options.signal?.removeEventListener('abort', request.signalListener)
+          instance.postMessage({ type: 'cancel', requestId })
+          rejectResult(new Error(`结构解析超过墙钟上限 ${wallClockMs}ms，请缩小分析范围。`))
+        }, wallClockMs)
+      }
       const payload: AnalyzeRequest = {
         type: 'analyze',
         requestId,
@@ -183,7 +179,7 @@ export function analyzeRepositoryStructure(options: AnalyzeRepositoryOptions): P
           language: repositoryLanguage(file.path),
         })),
         wasm,
-        limits: { wallClockMs, memoryBytes: options.limits?.memoryBytes ?? 512 * 1024 * 1024 },
+        limits: { wallClockMs, memoryBytes: options.limits?.memoryBytes ?? null },
       }
       instance.postMessage(payload)
     } catch (error) {

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { assessGithubCompatibility, GithubRequestError, parseGithubLink, prepareGithubSnapshot, searchGithubRepositories } from '../lib/import/github'
+import { ContentRequestError } from '../lib/import/content'
 import { hasActiveImport, startImportJob, type ImportJobController } from '../lib/import/job'
+import { inspectGithubImport } from '../lib/import/inspection'
 import { localFolderName, pickLocalDirectory, readLocalFileList } from '../lib/import/local'
 import { preflightGithub, preflightLocal, scopeOptions } from '../lib/import/preflight'
+import { estimateImportScale, withImportScale } from '../lib/import/scale'
 import { listImportSources } from '../lib/import/storage'
 import { restoreRepoPackage, type RepoRestoreResult } from '../lib/import/exportRestore'
 import {
@@ -11,7 +14,6 @@ import {
   type GithubLink,
   type GithubRepo,
   type GithubSnapshot,
-  type ImportFilters,
   type ImportJobSnapshot,
   type ImportPreflight,
   type ImportStage,
@@ -46,6 +48,13 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : '操作失败。'
 }
 
+function isCancelled(error: unknown): boolean {
+  return error instanceof Error && (
+    error.name === 'AbortError'
+    || ((error instanceof GithubRequestError || error instanceof ContentRequestError) && error.code === 'cancelled')
+  )
+}
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -64,6 +73,22 @@ interface ImportDialogProps extends ImportDialogInitialValues {
   onRestored?: (reuseKey: string) => void
 }
 
+interface ImportInspection {
+  status: 'idle' | 'running' | 'ready'
+  completed: number
+  total: number
+  currentPath: string | null
+  files: SourceFile[] | null
+}
+
+const EMPTY_INSPECTION: ImportInspection = {
+  status: 'idle',
+  completed: 0,
+  total: 0,
+  currentPath: null,
+  files: null,
+}
+
 export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search', initialQuery = '', initialLink = '' }: ImportDialogProps) {
   const [tab, setTab] = useState<ImportTab>(initialTab)
   const [query, setQuery] = useState(initialQuery)
@@ -80,10 +105,8 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
   const [localInput, setLocalInput] = useState<{ name: string; files: SourceFile[] } | null>(null)
   const [availableScopes, setAvailableScopes] = useState<string[]>([])
   const [preflight, setPreflight] = useState<ImportPreflight | null>(null)
-  const [maxFileMb, setMaxFileMb] = useState(DEFAULT_IMPORT_FILTERS.maxFileBytes / (1024 * 1024))
-  const [maxTotalMb, setMaxTotalMb] = useState(DEFAULT_IMPORT_FILTERS.maxTotalBytes / (1024 * 1024))
-  const [maxLines, setMaxLines] = useState(DEFAULT_IMPORT_FILTERS.maxLines)
-  const [maxRepositoryMb, setMaxRepositoryMb] = useState(DEFAULT_IMPORT_FILTERS.maxRepositoryKb / 1024)
+  const [inspection, setInspection] = useState<ImportInspection>(EMPTY_INSPECTION)
+  const [scaleConfirmed, setScaleConfirmed] = useState(false)
   const [existing, setExisting] = useState<Awaited<ReturnType<typeof listImportSources>>>([])
   const [job, setJob] = useState<ImportJobSnapshot | null>(null)
   const [opening, setOpening] = useState(false)
@@ -91,20 +114,21 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
   const [restoreResult, setRestoreResult] = useState<RepoRestoreResult | null>(null)
   const searchAbort = useRef<AbortController | null>(null)
   const preflightAbort = useRef<AbortController | null>(null)
+  const inspectionAbort = useRef<AbortController | null>(null)
   const preflightToken = useRef(0)
   const jobRef = useRef<ImportJobController | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const restoreInputRef = useRef<HTMLInputElement | null>(null)
 
-  const filters = useMemo<ImportFilters>(() => ({
-    maxFileBytes: Math.floor(maxFileMb * 1024 * 1024),
-    maxTotalBytes: Math.floor(maxTotalMb * 1024 * 1024),
-    maxFiles: DEFAULT_IMPORT_FILTERS.maxFiles,
-    maxLines: Math.floor(maxLines),
-    maxRepositoryKb: Math.floor(maxRepositoryMb * 1024),
-  }), [maxFileMb, maxTotalMb, maxLines, maxRepositoryMb])
+  const filters = DEFAULT_IMPORT_FILTERS
+  const scale = useMemo(
+    () => preflight ? estimateImportScale(preflight, inspection.files ?? preflight.localFiles) : null,
+    [preflight, inspection.files],
+  )
 
-  const busy = Boolean(job && (job.status === 'queued' || job.status === 'running')) || restoring
+  const busy = preflighting || inspection.status === 'running' || Boolean(job && (job.status === 'queued' || job.status === 'running')) || restoring
+  const needsInspection = preflight?.provider === 'github' && inspection.status !== 'ready'
+  const needsScaleConfirmation = scale !== null && scale.level !== 'normal' && !scaleConfirmed
   const sameRepoExisting = existing.filter((record) => record.snapshot.repoKey === preflight?.repoKey)
   const candidateDirectories = useMemo(() => {
     const directories = new Set<string>()
@@ -124,6 +148,9 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
     void refreshExisting()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        searchAbort.current?.abort()
+        preflightAbort.current?.abort()
+        inspectionAbort.current?.abort()
         jobRef.current?.cancel()
         onClose()
       }
@@ -133,6 +160,7 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
       window.removeEventListener('keydown', onKeyDown)
       searchAbort.current?.abort()
       preflightAbort.current?.abort()
+      inspectionAbort.current?.abort()
       jobRef.current?.cancel()
     }
   }, [onClose])
@@ -180,10 +208,13 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
     preflightToken.current += 1
     searchAbort.current?.abort()
     preflightAbort.current?.abort()
+    inspectionAbort.current?.abort()
     setSnapshot(null)
     setLocalInput(null)
     setAvailableScopes([])
     setPreflight(null)
+    setInspection(EMPTY_INSPECTION)
+    setScaleConfirmed(false)
     setRestoreResult(null)
     setActionError(null)
   }
@@ -203,6 +234,8 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
     setPreflighting(true)
     setActionError(null)
     setJob(null)
+    setInspection(EMPTY_INSPECTION)
+    setScaleConfirmed(false)
     try {
       const nextSnapshot = await prepareGithubSnapshot(target, controller.signal)
       if (token !== preflightToken.current) return
@@ -216,7 +249,7 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
       setPreflight(nextPreflight)
       void refreshExisting()
     } catch (error) {
-      if (token === preflightToken.current) setActionError(messageOf(error))
+      if (token === preflightToken.current && !isCancelled(error)) setActionError(messageOf(error))
     } finally {
       if (token === preflightToken.current) setPreflighting(false)
     }
@@ -224,9 +257,12 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
 
   const prepareLocal = async (name: string, files: SourceFile[], scopeRoot = '') => {
     const token = ++preflightToken.current
+    inspectionAbort.current?.abort()
     setPreflighting(true)
     setActionError(null)
     setJob(null)
+    setInspection(EMPTY_INSPECTION)
+    setScaleConfirmed(false)
     try {
       const rootPreflight = await preflightLocal({ name, files, filters })
       const scopes = scopeOptions(rootPreflight)
@@ -235,10 +271,10 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
       if (token !== preflightToken.current) return
       setLocalInput({ name, files })
       setAvailableScopes(scopes)
-      setPreflight(nextPreflight)
+      setPreflight(withImportScale(nextPreflight))
       void refreshExisting()
     } catch (error) {
-      if (token === preflightToken.current) setActionError(messageOf(error))
+      if (token === preflightToken.current && !isCancelled(error)) setActionError(messageOf(error))
     } finally {
       if (token === preflightToken.current) setPreflighting(false)
     }
@@ -247,35 +283,19 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
   const changeScope = async (scopeRoot: string) => {
     if (!snapshot && !localInput) return
     const token = ++preflightToken.current
+    inspectionAbort.current?.abort()
     setPreflighting(true)
     setActionError(null)
     setJob(null)
+    setInspection(EMPTY_INSPECTION)
+    setScaleConfirmed(false)
     try {
       const next = snapshot
         ? await preflightGithub(snapshot, scopeRoot, filters)
         : await preflightLocal({ name: localInput!.name, files: localInput!.files, scopeRoot, filters })
-      if (token === preflightToken.current) setPreflight(next)
+      if (token === preflightToken.current) setPreflight(localInput ? withImportScale(next) : next)
     } catch (error) {
-      if (token === preflightToken.current) setActionError(messageOf(error))
-    } finally {
-      if (token === preflightToken.current) setPreflighting(false)
-    }
-  }
-
-  const reprepare = async () => {
-    const token = ++preflightToken.current
-    setPreflighting(true)
-    setActionError(null)
-    setJob(null)
-    try {
-      const next = snapshot
-        ? await preflightGithub(snapshot, preflight?.scopeRoot ?? '', filters)
-        : localInput
-          ? await preflightLocal({ name: localInput.name, files: localInput.files, scopeRoot: preflight?.scopeRoot ?? '', filters })
-          : null
-      if (token === preflightToken.current && next) setPreflight(next)
-    } catch (error) {
-      if (token === preflightToken.current) setActionError(messageOf(error))
+      if (token === preflightToken.current && !isCancelled(error)) setActionError(messageOf(error))
     } finally {
       if (token === preflightToken.current) setPreflighting(false)
     }
@@ -293,10 +313,10 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
   const chooseDirectory = async () => {
     setActionError(null)
     try {
-      const selected = await pickLocalDirectory(filters.maxTotalBytes)
+      const selected = await pickLocalDirectory()
       await prepareLocal(selected.name, selected.files)
     } catch (error) {
-      if (!(error instanceof Error && error.name === 'AbortError')) setActionError(messageOf(error))
+      if (!isCancelled(error)) setActionError(messageOf(error))
     }
   }
 
@@ -304,7 +324,7 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
     if (!files || files.length === 0) return
     setActionError(null)
     try {
-      const selected = await readLocalFileList(files, filters.maxTotalBytes)
+      const selected = await readLocalFileList(files)
       await prepareLocal(localFolderName(selected), selected)
     } catch (error) {
       setActionError(messageOf(error))
@@ -332,12 +352,48 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
     }
   }
 
+  const inspect = async () => {
+    if (!preflight || preflight.provider !== 'github' || preflight.status !== 'ready' || busy) return
+    const token = ++preflightToken.current
+    const controller = new AbortController()
+    inspectionAbort.current?.abort()
+    inspectionAbort.current = controller
+    setActionError(null)
+    setJob(null)
+    setScaleConfirmed(false)
+    setInspection({ status: 'running', completed: 0, total: preflight.candidatePaths.length, currentPath: null, files: null })
+    try {
+      const files = await inspectGithubImport({
+        preflight,
+        signal: controller.signal,
+        onProgress: (completed, total, currentPath) => {
+          if (token === preflightToken.current) setInspection({ status: 'running', completed, total, currentPath, files: null })
+        },
+      })
+      if (token !== preflightToken.current) return
+      setInspection({ status: 'ready', completed: files.length, total: files.length, currentPath: null, files })
+      setPreflight(withImportScale(preflight, files))
+    } catch (error) {
+      if (token !== preflightToken.current) return
+      setInspection(EMPTY_INSPECTION)
+      if (!isCancelled(error)) setActionError(messageOf(error))
+    }
+  }
+
   const start = async () => {
-    if (!preflight || preflight.status !== 'ready' || busy) return
+    if (!preflight || preflight.status !== 'ready' || busy || needsScaleConfirmation) return
+    if (preflight.provider === 'github' && !inspection.files) {
+      setActionError('请先检查 GitHub 源码规模，再确认导入。')
+      return
+    }
     setActionError(null)
     try {
       if (hasActiveImport(preflight.reuseKey)) throw new Error('同一仓库版本与范围已有导入任务。')
-      const controller = startImportJob({ preflight, onUpdate: setJob })
+      const controller = startImportJob({
+        preflight,
+        sourceFiles: preflight.provider === 'github' ? inspection.files ?? undefined : undefined,
+        onUpdate: setJob,
+      })
       jobRef.current = controller
       setJob(controller.getSnapshot())
       const result = await controller.promise
@@ -362,6 +418,8 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
   }
 
   const close = () => {
+    preflightAbort.current?.abort()
+    inspectionAbort.current?.abort()
     jobRef.current?.cancel()
     onClose()
   }
@@ -372,7 +430,7 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
         <header className="import-header">
           <div>
             <h2 id="import-title">导入开源仓库</h2>
-            <p>先预检，再按完整 commit 获取真实源码；不会安装、构建或执行仓库代码。</p>
+            <p>先预检并检查源码规模，再按完整 commit 获取真实源码；不会安装、构建或执行仓库代码。</p>
           </div>
           <button className="import-close" type="button" onClick={close} aria-label="关闭导入窗口">×</button>
         </header>
@@ -450,7 +508,7 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
                   {...{ webkitdirectory: '', directory: '' }}
                 />
               </div>
-              <p className="import-hint">本地文件夹与 GitHub 使用同一扩展名、目录排除、单文件/总体积和 50,000 行规则。无 Git commit 时按确定性内容哈希判重；不会上传文件。</p>
+              <p className="import-hint">本地文件夹与 GitHub 使用同一扩展名和目录排除规则；不再按文件数、源码体积或行数静默截断。读取或获取完成后会统计实际规模，并在解析入库前给出耗时与 BYOK 费用提醒。无 Git commit 时按确定性内容哈希判重；本地文件不会上传。</p>
             </section>
           )}
 
@@ -500,7 +558,7 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
                 <div><dt>仓库体积</dt><dd>{preflight.metadata.repositorySizeKb === null ? '未知' : `${preflight.metadata.repositorySizeKb.toLocaleString()} KB（GitHub 口径）`}</dd></div>
                 <div><dt>候选源码</dt><dd>{preflight.candidatePaths.length} 文件 · {formatBytes(preflight.candidateBytes)}</dd></div>
                 <div><dt>候选目录</dt><dd>{candidateDirectories.length} 个 · {candidateDirectories.slice(0, 3).join('、')}{candidateDirectories.length > 3 ? '…' : ''}</dd></div>
-                <div><dt>源码行数</dt><dd>{preflight.candidateLines === null ? '获取后校验' : `${preflight.candidateLines.toLocaleString()} / ${preflight.filters.maxLines.toLocaleString()}`}</dd></div>
+                <div><dt>源码行数</dt><dd>{preflight.candidateLines === null ? (preflight.provider === 'github' ? '检查源码后统计' : '未统计') : preflight.candidateLines.toLocaleString()}</dd></div>
                 <div><dt>静态兼容性</dt><dd>{preflight.compatibility === 'supported' ? '支持 TS/JS/Python' : preflight.compatibility === 'unknown' ? '未知' : '不支持'}</dd></div>
               </dl>
 
@@ -512,17 +570,41 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
                     {preflight.scopeRoot && !availableScopes.includes(preflight.scopeRoot) && <option value={preflight.scopeRoot}>{preflight.scopeRoot}/</option>}
                   </select>
                 </label>
-                <details className="import-limits">
-                  <summary>导入上限</summary>
-                  <div className="import-filter-grid">
-                    <label className="import-field">单文件 MB<input type="number" min={0.1} step={0.1} value={maxFileMb} onChange={(event) => setMaxFileMb(Number(event.target.value))} /></label>
-                    <label className="import-field">总体积 MB<input type="number" min={1} step={1} value={maxTotalMb} onChange={(event) => setMaxTotalMb(Number(event.target.value))} /></label>
-                    <label className="import-field">最大行数<input type="number" min={1} max={DEFAULT_IMPORT_FILTERS.maxLines} value={maxLines} onChange={(event) => setMaxLines(Number(event.target.value))} /></label>
-                    <label className="import-field">仓库体积 MB<input type="number" min={1} value={maxRepositoryMb} onChange={(event) => setMaxRepositoryMb(Number(event.target.value))} /></label>
-                  </div>
-                  <button className="btn btn-sm" type="button" disabled={preflighting || busy} onClick={() => void reprepare()}>按新上限重新预检</button>
-                </details>
               </div>
+
+              {scale && (
+                <section className={`import-scale ${scale.level}`} aria-label="导入规模与费用提醒">
+                  <div className="import-scale-head">
+                    <b>导入前规模确认</b>
+                    <span>{scale.level === 'normal' ? '常规规模' : scale.level === 'large' ? '较大仓库' : '超大仓库'}</span>
+                  </div>
+                  <dl className="import-scale-stats">
+                    <div><dt>纳入源码</dt><dd>{scale.files.toLocaleString()} 文件 · {formatBytes(scale.bytes)}</dd></div>
+                    <div><dt>实际行数</dt><dd>{scale.lines === null ? '获取后统计' : `${scale.lines.toLocaleString()} 行`}</dd></div>
+                    <div><dt>源码粗估</dt><dd>约 {scale.sourceTokens.toLocaleString()} tokens</dd></div>
+                    <div><dt>BYOK 生成输入粗估</dt><dd>约 {scale.generationInputTokens.toLocaleString()} tokens</dd></div>
+                    <div><dt>预计生成批次</dt><dd>约 {scale.estimatedBatches.toLocaleString()} 批</dd></div>
+                    <div><dt>预计生成耗时</dt><dd>约 {scale.estimatedMinutes} 分钟起</dd></div>
+                  </dl>
+                  {scale.reasons.length > 0 && <p className="import-scale-warning">{scale.reasons.join('；')}。处理时间、模型延迟和实际费用可能明显增加。</p>}
+                  <p className="import-hint">导入与结构解析本身不收取模型费用；BYOK 估算按每 4 个字符约 1 token，并考虑每个模块四类语义生成会重复使用源码，仅供判断，不是报价。实际 token、费用和耗时取决于模型、服务商、模块数量与失败重试。</p>
+                  {inspection.status === 'running' && (
+                    <p className="import-inspection-progress" role="status">
+                      正在检查实际源码规模：{inspection.completed} / {inspection.total} 文件{inspection.currentPath ? ` · ${inspection.currentPath}` : ''}。此阶段不会创建导入记录或启动解析。
+                    </p>
+                  )}
+                  {preflight.provider === 'github' && inspection.status !== 'ready' ? (
+                    <p className="import-scale-warning">GitHub 文件树没有可靠行数；请先获取并检查源码，再决定是否导入。</p>
+                  ) : scale.level === 'normal' ? (
+                    <p className="import-scale-ok">当前规模未达到提醒阈值，可以直接继续。</p>
+                  ) : (
+                    <label className="import-scale-confirm">
+                      <input type="checkbox" checked={scaleConfirmed} disabled={busy} onChange={(event) => setScaleConfirmed(event.target.checked)} />
+                      <span>我已了解规模较大，确认继续导入，并自行承担后续模型请求的费用。</span>
+                    </label>
+                  )}
+                </section>
+              )}
 
               {sameRepoExisting.length > 0 && (
                 <div className="import-existing">
@@ -584,12 +666,37 @@ export function ImportDialog({ onClose, onOpen, onRestored, initialTab = 'search
         </div>
 
         <footer className="import-footer">
-          <span>{tab === 'restore' ? '恢复仅写入本机 IndexedDB，不访问网络、不读取 Key。' : '无 Key、无 QCA、无平台写操作；仓库源码按不可信资料处理。'}</span>
+          <span>{tab === 'restore' ? '恢复仅写入本机 IndexedDB，不访问网络、不读取 Key。' : '不设导入规模硬上限；先检查实际源码规模，再决定是否继续。无 Key、无 QCA、无平台写操作。'}</span>
           <div>
-            {busy && tab !== 'restore' && <button className="btn" type="button" onClick={() => jobRef.current?.cancel()}>取消</button>}
+            {busy && tab !== 'restore' && (
+              <button className="btn" type="button" onClick={() => {
+                preflightAbort.current?.abort()
+                inspectionAbort.current?.abort()
+                jobRef.current?.cancel()
+              }}>取消</button>
+            )}
             {tab !== 'restore' && (
-              <button className="btn btn-primary" type="button" disabled={!preflight || preflight.status !== 'ready' || busy || preflighting} onClick={() => void start()}>
-                {job?.status === 'succeeded' ? '重新获取/复用' : job?.status === 'cancelled' ? '从检查点继续' : '开始获取源码'}
+              <button
+                className="btn btn-primary"
+                type="button"
+                disabled={!preflight || preflight.status !== 'ready' || busy || (needsScaleConfirmation && !needsInspection)}
+                onClick={() => needsInspection ? void inspect() : void start()}
+              >
+                {preflighting
+                  ? '正在检查仓库…'
+                  : inspection.status === 'running'
+                    ? `正在检查规模 ${inspection.completed} / ${inspection.total}`
+                    : needsInspection
+                      ? '检查规模并准备导入'
+                      : needsScaleConfirmation
+                        ? '勾选提醒后继续'
+                        : job?.status === 'succeeded'
+                          ? '重新解析/复用'
+                          : job?.status === 'cancelled'
+                            ? '从检查点继续'
+                            : job?.status === 'failed'
+                              ? '重试导入'
+                              : '确认导入'}
               </button>
             )}
           </div>
@@ -615,7 +722,7 @@ function SearchResultCard({ repo, disabled, onSelect }: { repo: GithubRepo; disa
         <span>{repo.sizeKb.toLocaleString()} KB</span>
         <span className={compatibility}>{compatibility === 'supported' ? '语言兼容' : compatibility === 'unknown' ? '兼容性未知' : '当前不支持'}</span>
       </div>
-      <button className="btn btn-sm" type="button" disabled={disabled} onClick={onSelect}>预检并导入</button>
+      <button className="btn btn-sm" type="button" disabled={disabled} onClick={onSelect}>检查仓库</button>
     </article>
   )
 }

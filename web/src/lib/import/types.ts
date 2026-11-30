@@ -14,6 +14,7 @@ export interface ImportFilters {
   maxRepositoryKb: number
 }
 
+// Retained in cache and export hashes; these values no longer gate imports.
 export const DEFAULT_IMPORT_FILTERS: ImportFilters = {
   maxFileBytes: 2 * 1024 * 1024,
   maxTotalBytes: 32 * 1024 * 1024,
@@ -197,6 +198,7 @@ export interface ImportJobSnapshot {
 
 export interface ImportJobRequest {
   preflight: ImportPreflight
+  sourceFiles?: SourceFile[]
   signal?: AbortSignal
   onUpdate?: (snapshot: ImportJobSnapshot) => void
 }

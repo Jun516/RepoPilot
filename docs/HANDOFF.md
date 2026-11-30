@@ -1,7 +1,9 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · V1.0-REPO 新增 axios 与 Flask 预置仓库接入配置及 QCA dry-run 报价。本轮报价记录见 §6/§8，下一步先等用户批准真实生成，再完成语义工件。
+> 最后更新：2026-11-30 · V1.0-REPO-4 取消导入硬上限并增加导入前规模提醒。GitHub 先获取并检查实际源码规模，本地按选定 scope 统计；large/very-large 仓库需用户确认后继续。执行方未运行编译/测试/浏览器，验收待用户。
+>
+> **2026-11-30 V1.0-REPO-4 导入规模提醒**： axios 整仓此前因 286 文件 / 1,552,822 字节 / 51,050 行被旧硬上限阻断。现取消文件数、单文件/总体积、仓库体积、源码行数和解析器默认墙钟/内存硬顶；GitHub 在正式导入前获取、校验并统计源码，检查结果直接复用，避免二次下载；大型仓库显示实际规模、粗略 BYOK token/批次/耗时与费用提醒，达到 large/very-large 阈值时需勾选确认。提醒阈值仅用于提示，不阻断或静默截断；导入本身不调用模型。本轮未生成 axios/Flask 语义工件、未调用 provider/QCA、未发布，`scripts/verify/` 的旧硬上限断言未改。
 >
 > **2026-11-30 V1.0-REPO 接入配置与报价（用户选定 axios + Flask，要求完整语义生成、先报价）**：已登记 `axios/axios@v1.21.1`（commit `335e2f8464f58a3ab485486b8d6964fea3e3f30a`，JavaScript，`lib`，MIT）与 `pallets/flask@3.1.3`（commit `22d924701a6ae2e4cd01e9a15bbaf3946094af65`，Python，`src/flask`，BSD-3-Clause）。官方发布归档经真实 `parseRepo` 与 `dryRun` 处理：axios 72 文件 / 9,563 行 / 59,991 context tokens，Flask 24 文件 / 9,199 行 / 59,476 context tokens；两者均无 suspicious 文件，分别因 60,000-token 上下文预算跳过 1 与 5 个文件。建议规划区间为每仓 8–20 credits、两仓合计 16–40 credits，参照四仓 generation report 的实际总量（6.37–18.39）及本轮接近 60k 的上下文，不是保证价；管线对这两仓的每次结构化调用设置 `max_credit_cost=25.00`、超时 1,500,000ms，**不是整仓总价上限**。本轮未调用 QCA/provider、未读 `.env`、未生成工件、未执行平台写操作或编译/测试/浏览器；真实生成必须等用户再次明确批准费用。
 >
@@ -52,6 +54,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-11-30 · V1.0-REPO-4**　导入硬上限已移除并改为导入前规模提醒。GitHub 会先获取、校验和统计实际源码，正式导入直接复用检查结果；本地文件夹按已读内容与 scope 统计。large（>500 文件 / >8 MiB / >50,000 行 / >500,000 粗略生成输入 tokens）与 very-large（>2,000 / >32 MiB / >200,000 / >2,000,000）仅用于提醒和确认，不再阻断。执行方未运行编译/测试/浏览器；真实 axios 整仓导入、BYOK 生成与两仓发布仍待用户。详见 §6/§7/§8/§9/§10/§11 与 PROGRESS §211。
 
 **2026-11-30 · V1.0-REPO**　axios + Flask 已完成配置与安全 dry-run 报价；用户随后选择先接入 BYOK 管线适配，QCA 不再是必经步骤。当前已实现「浏览器 BYOK 导出无凭证工件 → 本地共享校验 → 独立 `byok-pack.json` → 公开 pack/答案键/manifest」链路，支持默认只写 `.cache` 与显式 `--publish`。冻结 schema 未改，BYOK 不冒充 QCA。真实 BYOK 生成、转换运行、编译/测试/浏览器与两仓发布均待用户执行。详见 §6/§7/§10/§11 与 PROGRESS §210。
 
@@ -510,6 +514,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**V1.0-REPO-4 · 导入规模提醒** 全部在本地实现，未执行平台操作，也未调用 provider/QCA。真实大仓库导入与浏览器验收由用户执行；开放平台事项仍为 2 条（事项 1 与 4）。
+
 **V1.0-REPO · BYOK 适配** 全部在本地实现，未执行平台操作，也未调用 QCA/provider；真实 BYOK 生成、转换与发布由用户执行。开放平台事项仍为 2 条（事项 1 与 4）。
 
 **V1.0-REPO · 配置与报价（历史）** 配置与报价均在本地完成，未执行平台操作。两仓真实 QCA 生成是另一项待用户明确批准的费用操作，不计入 Sites 平台写操作；开放平台事项仍为 2 条（事项 1 与 4）。
@@ -542,6 +548,15 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-REPO-4 · 取消导入硬上限并增加导入前规模提醒（2026-11-30，PROGRESS §211）**
+
+- `web/src/lib/import/preflight.ts` 移除文件数、单文件/总体积、仓库体积与源码行数阻断；保留扩展名、目录排除、symlink/gitlink 处理、scope 与内容哈希。`ImportFilters` 旧值仅保留在缓存/导出哈希中，不再决定文件纳入。
+- `web/src/lib/import/local.ts` 不再按体积生成占位记录或跳过超大文件；`ImportDialog.tsx` 同步删除上限输入控件与 50,000 行文案。
+- `web/src/lib/import/job.ts` 支持 `sourceFiles` 预取结果，合并 IndexedDB 缓存后重验字节/SHA-256，完整时跳过网络获取；最终清单、路径和 scope 校验保留。`web/src/lib/import/inspection.ts` 新增 GitHub 导入前检查，复用已验证缓存，不创建最终导入记录或启动解析。
+- `web/src/lib/import/scale.ts` 新增 normal/large/very-large 估算与实际行数统计；`ImportDialog.tsx` 展示文件、字节、行数、源码/BYOK 粗略 tokens、预计批次与耗时，large/very-large 需勾选确认，检查中可取消，切换 scope/tab 会重置检查与确认。
+- `web/src/lib/repository/parserClient.ts`、`web/src/workers/parser.worker.ts` 移除 50,000 行硬顶，默认墙钟与内存上限改为不限；显式传入限制和主动取消仍可用。
+- `TASKS.md` 新增 V1.0-REPO-4，`README.md` 与 `docs/ARCHITECTURE.md` 同步“无硬上限、阈值仅提醒”的现行口径。未改冻结 schema、依赖、锁文件、artifacts 或 `scripts/verify/`；未生成 axios/Flask 语义工件。
 
 **V1.0-REPO · BYOK 语义工件预置适配管线（2026-11-30，PROGRESS §210）**
 
@@ -845,9 +860,17 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 - `docs/HANDOFF.md`、`docs/PROGRESS.md`：本轮台账（头部说明、§1、§6、§7、§8.75、§11、PROGRESS §183）。
 - 未改产品代码、提示词、契约、依赖或锁文件；未运行编译/测试/浏览器/真实 provider/QCA。
 
-**已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、真实 50,000 行、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收，不伪装成已通过。
+**已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、超过旧 50,000 行阈值的真实规模、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收；50,000 行现仅为 large 提醒阈值，不再是导入硬顶，不伪装成已通过。
 
 ## 7. 决策
+
+**V1.0-REPO-4 · 导入规模与费用提醒**
+
+- 用户明确要求“不用再设置上限”，因此文件数、体积、行数和解析器默认资源上限不再阻断导入；不得用缩小 scope、静默截断或跳过超大文件替代该决定。
+- GitHub 树没有可靠行数，所以在正式导入前增加源码检查阶段：获取、按树清单校验实际 UTF-8 字节、重算 SHA-256 并统计行数；检查结果直接传给导入任务，避免二次下载。检查阶段不写最终导入记录、不启动解析、不调用模型。
+- large 阈值为 >500 文件 / >8 MiB / >50,000 行 / >500,000 粗略生成输入 tokens；very-large 为 >2,000 / >32 MiB / >200,000 / >2,000,000。达到阈值只显示警告并要求确认，不改变导入资格。
+- 粗略生成输入 = 源码字符数 ÷ 4 × 4 类语义功能；预计批次 = 1 次发现 + 每父目录模块 4 批；预计耗时按每请求约 8 秒、3 路并发。界面必须写明“粗估/不是报价”，不得把估算写成真实 usage、费用或性能承诺。
+- 保留 `ImportFilters` 是为了既有缓存/导出哈希兼容，不是继续执行旧上限；保留显式可选 parser 限制与主动取消，不代表默认无限制等于浏览器资源无限。
 
 **V1.0-REPO · BYOK 预置适配**
 
@@ -971,7 +994,7 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **C-B1 的 Worker 契约三条（2026-11-28 实测得出）**：① 模块与 wasm 路径用同源相对路径或带 origin 的完整 URL，禁止依赖 `/@fs/`；② Worker 内异常一律 `postMessage` 回主线程，不能只挂 `onerror`；③ 复用同一个 Worker 而非每次导入新建——grammar 在 Worker 内无缓存，新建一次约 50ms 固定成本（实测 8 文件小任务 58ms）。分批传输**不是**性能必需：906KB 结构化克隆实测 1ms，分批的唯一理由是进度粒度。
 - **C-B1 待拆分的性能归属**：Worker 内 `totalMs 491 - parseMsΣ 234 ≈ 210ms` 落在「遍历 226,251 个节点（含匿名节点）+ 168 次 `postMessage` + 3 次 grammar 加载」上，本轮没有证据区分遍历与通信各占多少。进度上报粒度（每文件 vs 每 20 文件）必须等这一项拆清再定，不得先写进实现。
 - **C-B1 内存指标要替换**：`performance.memory` 在 Worker 内为 `undefined`，本轮 Worker 堆数据缺失。C-B1 需选定可落地的观测项（WASM 线性内存长度，或跨源隔离下的 `performance.measureUserAgentSpecificMemory()`），并在交付说明里写明用的是哪个；主线程堆 43→42MB 只能证明解析不泄漏回主线程，不能当 Worker 内存达标证据。
-- **C-B1 规模上限判定（2026-11-28 实测外推）**：三语言一致约 **8ms/千行**（typescript 9.3、javascript 7.2、python 7.7），50,000 行外推解析约 400ms、Worker 内总耗时约 825ms，主线程帧间隔 6ms。故 50,000 行硬上限在解析层**可行**，真正的上限风险在内存（未测）与超大单文件（`preact/src/dom.d.ts` 3,210 行单文件解析 27ms，最慢但可接受）。
+- **C-B1 规模上限判定（2026-11-28 实测外推；硬顶已于 2026-11-30 REPO-4 取消）**：三语言一致约 **8ms/千行**（typescript 9.3、javascript 7.2、python 7.7），50,000 行外推解析约 400ms、Worker 内总耗时约 825ms，主线程帧间隔 6ms。该性能记录说明当时的 50,000 行解析在功能上可行；现行产品不再设此硬顶，真正的资源风险仍在内存（未测）与超大单文件，50,000 行只作为 large 提醒阈值。
 - **C-B1 浏览器 WASM 打包方式 = 方案 A（2026-11-28 用户裁定）**：新增构建期复制脚本，把 5 个 `.wasm` 从根 `node_modules` 拷进 `web/public/wasm/`（该目录进 `.gitignore`，二进制不入仓库），Worker 内用 `Parser.init({ locateFile })` 指向静态路径，grammar 按语言首次使用时再拉取。**`web/package.json` 不新增任何依赖**，沿用已锁定的 `web-tree-sitter@0.25.10`（MIT）与 `tree-sitter-wasms@0.1.13`（Unlicense），版本权威在 `pipeline/package.json`，两处不得各自漂移。首屏实际只下载核心 204KB + 所用语言的 grammar（typescript 2.3MB / tsx 2.4MB / javascript 636KB / python 468KB），全量 5 文件约 6.0MB。方案 B（依赖挪进 web + Vite 资产规则）与方案 C（CDN 取 grammar，引入第三方网络依赖）均作废。
 - **导入性能与缓存口径（2026-11-27）**：并发上限取 8（实测约 8.6 文件/秒），单仓库导入 6–35 秒、四仓库合计约 85 秒，因此进度反馈与 IndexedDB 结果复用是 C-R2 的必需项而非优化项；重复导入同一 commit 必须用 `ETag`/`If-None-Match` 走 304。API 配额只被元数据与树请求消耗（匿名 60/小时），raw 不计入，故请求预算应按「API 次数」而非「文件数」设限。
 - **安全边界（2026-11-27 改写）**：不执行导入仓库代码；Key 仅内存；失败不自动回退 QCA。**逐文件路线下的过滤规则**：`mode === "120000"` 拒绝（symlink）、`mode === "160000"` 或 `type === "commit"` 跳过（submodule，无 `size` 且不可 raw 取内容）、`type !== "blob"` 一律排除在体积统计之外；路径穿越/绝对路径/NUL/解压炸弹在 git 树中结构性不可能，不再作为断言项，但仍须按体积与扩展名确定性过滤并记录跳过原因与计数。
@@ -983,7 +1006,7 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **实施顺序**：先验证并实现 C-R 获取预检，再 C-B 免费结构体验；C-G 待 C-B 工件稳定；C-M 数据模型从 C-R 预留。用户指定的第二批验证已完成结构化演示与浏览器候选调用图技术验证；V0.5A/B 于 2026-11-29 取消，后续不再与其并行，也不再以函数级能力作为 C-M/V1.0 前置。
 - **C1 pack 仓库身份**：冻结 `RepoMetaSchema` 只有 `repo.owner/repo.name/repo.commit`，没有 `repo.id`；应用 repoId 的权威来源是 `pipeline/src/repos.ts` 的注册表 `id`，它与 GitHub `owner/name` 并非恒等（httpie 对应 `httpie/cli`）。CLI 复用 `repoById` 校验 pack 身份，并以注册表 `spec.id` 写调用图，不从 `pack.repo.name` 推导 id，也不新增仓库硬编码。四仓库 CLI 已复验通过，C1 关闭；这不改变 C2 analyzer、真实 edges 与准确性门禁未完成的事实。2026-11-29 用户取消 V0.5A/B 后，不再继续 C2–C5 产品化，该缺口不阻塞当前文件级交付或发布主线。
 - **C-R 实现决策（2026-11-28）**：导入契约独立于冻结 pack；GitHub 只走公共 metadata/ref/tree/raw，本地只走文件夹，不引入 Function、Token、ZIP 或新依赖。`reuseKey = SHA-256(repoKey + repoVersion + scopeHash + parserConfigHash)`；本地无 commit 时按排序后的 path/contentHash/bytes 聚合出确定性版本。raw 获取显示真实完成文件数与不定进度，不伪造百分比。
-- **C-R 恢复与事实边界（2026-11-28）**：并发上限 8、单文件 20 秒、最多 3 次可恢复重试；取消阻止未发请求与迟到写入；先缓存文件再记检查点；完整快照复用前重算实际 UTF-8 字节与 SHA-256；同 `reuseKey` 不并发覆盖。GitHub 未知 license 阻断，本地未知 license 仅警告；50,000 行是不可配置抬高的硬顶。C-R `succeeded` 只代表源码持久化，不代表解析、语义、调用图或完整学习体验完成。
+- **C-R 恢复与事实边界（2026-11-28）**：并发上限 8、单文件 20 秒、最多 3 次可恢复重试；取消阻止未发请求与迟到写入；先缓存文件再记检查点；完整快照复用前重算实际 UTF-8 字节与 SHA-256；同 `reuseKey` 不并发覆盖。GitHub 未知 license 阻断，本地未知 license 仅警告；当时的 50,000 行硬顶已由 2026-11-30 REPO-4 取消，现仅作为 large 提醒阈值。C-R `succeeded` 只代表源码持久化，不代表解析、语义、调用图或完整学习体验完成。
 - **筛选与去重**：GitHub 搜索支持 language/Stars/size；结果展示描述、许可证和兼容性。静态复用键为 repoKey + repoVersion + scopeHash + parserConfigHash；AI 复用键另含 analysisHash/model/generationConfigHash/promptVersion/artifactVersion/功能粒度，两套缓存独立。
 - **局部分析**：scopeRoot/included/excluded/filterHash/scopeHash 与候选/纳入/跳过分母持久化；scope 外依赖显式标记，所有界面标注“局部分析”，ready 仅指当前 scope。
 - **生成控制**：token/请求数/请求与总超时/有限重试独立设限；请求前按估算检查预算，超限暂停；实际 usage 仅采用 provider 回报，缺失标未知。停止不保证供应商零计费。
@@ -1053,6 +1076,12 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-REPO-4 · 取消导入硬上限与规模提醒（2026-11-30，PROGRESS §211）**
+
+- 执行方未运行编译/测试/浏览器；验收待用户。未运行 dev/preview、真实 provider/QCA 或平台操作，未读取 `.env`。
+- 待用户执行：web/pipeline typecheck、web build；用 axios 整仓验证不再因 51,050 行阻断，检查阶段显示 286 文件 / 1,552,822 字节 / 51,050 行及 large 提醒；确认后复用已获取源码完成导入，网络面板确认没有二次下载；本地大文件夹验证实际 scope 统计；检查取消、切换范围、常规规模免确认、large/very-large 必须确认、解析与本机持久化。
+- `scripts/verify/` 仍含旧体积/行数/50,000 行断言，本轮按范围限制未修改、未运行；用户更新并执行回归前，不得把旧脚本结果当作新流程通过证据。
 
 **V1.0-REPO · BYOK 预置适配（2026-11-30，PROGRESS §210）**
 
@@ -2354,6 +2383,12 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**V1.0-REPO-4 · 导入规模提醒**
+
+- `scripts/verify/v05c-r.console.js` 等既有脚本仍断言旧文件/体积/行数上限与 50,000 行硬顶。当前任务禁止修改 `scripts/verify/`，因此这些断言已与新口径冲突，需用户后续单独更新；本轮未运行。
+- GitHub 导入前检查会先把候选源码读入页面内存，再交给 Worker；无硬上限后，超大仓库仍可能遇到浏览器内存、IndexedDB 配额或供应商上下文限制。界面已提示资源风险，但不能承诺任意规模都能成功。
+- 粗略 BYOK token/批次/耗时只按字符数、父目录模块和固定请求延迟估算，没有读取用户模型、服务商价格或真实历史；模块合并、能力边界跳过、失败重试和结构化输出降级都会改变实际值。
+
 **V1.0-REPO · BYOK 适配的已知边界**
 
 - `pipeline/src/importSemantic.ts` 复用 `web/src/lib/import/packageValidation.ts`，因此 pipeline 类型检查会间接覆盖共享校验及其导入；真实 Node 运行兼容性仍待用户执行命令确认，未以静态阅读代替。
@@ -2475,6 +2510,13 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-REPO-4 · 用户验收导入规模提醒（PROGRESS §211）**
+
+1. 先运行 web/pipeline typecheck 与 web build；再用 axios 整仓走一遍新流程，确认旧 286 文件 / 1,552,822 字节 / 51,050 行不再阻断。
+2. GitHub 点击“检查规模并准备导入”，核对实际行数、large 提醒和粗略 BYOK 估算；未勾选确认时不能正式导入，勾选后继续。用网络面板确认正式导入没有二次下载已检查源码。
+3. 检查取消检查、切换 scope/tab、重试检查、常规本地文件夹直接继续、large/very-large 本地范围必须确认，以及正式导入后的哈希/scope 校验、Worker 解析与 IndexedDB 保存。
+4. 用户决定是否更新 `scripts/verify/` 的旧硬上限断言；更新前不运行旧脚本作为新流程验收。之后再继续 axios/Flask 的真实 BYOK 生成、转换与发布。
+
 **V1.0-REPO · BYOK 预置适配已实现，等用户生成与发布（PROGRESS §210）**
 
 1. 在浏览器导入 axios 或 Flask，使用用户自己的 BYOK 生成完整语义并导出无凭证 `repopilot-repository-package`。模型质量与费用由用户控制，BYOK 失败不回退 QCA。
@@ -2574,6 +2616,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-REPO-4 · 导入不再设硬上限（2026-11-30，PROGRESS §211）** 用户明确要求取消导入文件数、单文件/总体积、仓库体积、源码行数和解析器默认墙钟/内存硬顶，改为导入前检验并提醒。**现行口径**：① GitHub 文件树无可靠行数，必须先获取、校验并统计源码，再让用户决定；检查结果直接复用给正式导入，不二次下载，检查阶段不创建最终记录、不解析、不调用模型；② large 为 >500 文件 / >8 MiB / >50,000 行 / >500,000 粗略生成输入 tokens，very-large 为 >2,000 / >32 MiB / >200,000 / >2,000,000，只警告和确认，不阻断、不静默截断；③ 源码 token 按字符数 ÷4，四类语义功能复用源码所以生成输入粗估 ×4，批次和耗时也仅为估算，不是报价/真实 usage；④ `ImportFilters` 旧值只用于缓存/导出哈希兼容，不再参与纳入；⑤ 无默认限制不等于资源无限，浏览器内存、IndexedDB 与模型上下文限制仍需真实验收；⑥ `scripts/verify/` 旧硬上限断言尚未更新，本轮禁止修改和运行，不能作为新流程通过证据；⑦ 执行方未跑编译/测试/浏览器/provider/QCA/平台，开放平台事项仍 2 条。
 
 **V1.0-REPO · BYOK 预置适配（2026-11-30，PROGRESS §210）** 用户明确选择「那就接入管线适配」。**现行口径**：① axios/Flask 当前走浏览器 BYOK 生成 → 无凭证导出 → 本地转换/发布，QCA 报价只保留为历史选项，恢复真实 QCA 仍需单独批准费用；② 冻结 `GeneratorMetaSchema.semantic` 没有 `byok`，因此新增独立 `ByokKnowledgePackSchema`/`ByokPublicPackSchema`，文件名为 `byok-pack.json`，不得改 `packages/schema` 或把 BYOK 标成 QCA/fixture；③ 完整件含答案，public 件剔除答案/解释，答案单独写 `answer-key.json`，浏览器工具只收 public 件；④ `validateRepoExportPackage` 是恢复与转换共享校验，发布前还要过 `validateDemoCandidate`，不得为通过而伪造引用、场景或运行时数据；⑤ 命令为 `npm run import-semantic --workspace=@repopilot/pipeline -- --input <包> --repo-id axios --tag v1.21.1`，默认仅 `.cache`，显式 `--publish` 才写 artifacts、前端数据与 manifest，已有目标拒绝覆盖；⑥ 适配只保证格式与 UI/工具/演示链路一致，不保证 prose 或推理更精致，2.5D 仍是静态源码演示；⑦ 本轮未生成真实语义工件、未跑转换/编译/测试/浏览器、未调用 provider/QCA/平台，开放平台事项仍 2 条。
 
