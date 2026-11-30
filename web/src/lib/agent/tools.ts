@@ -1,6 +1,7 @@
 import { createPublicTools, createStructuralTools, ToolNameSchema } from '@repopilot/tools'
 import type { LearningRepositoryView } from '@repopilot/repository'
-import type { PublicKnowledgePack, ToolContext } from '@schema'
+import type { ToolContext } from '@schema'
+import type { DisplayKnowledgePack } from '../store'
 import type { ToolSet } from 'ai'
 import { DEFAULT_BUDGET, type AgentToolOutput } from './types'
 
@@ -41,7 +42,7 @@ function toolCacheKey(
 // 复用 packages/tools 的 createPublicTools（public pack 校验 + 单一核心），答案不进浏览器。
 // 工具输出只回 summary + evidence（+error），data 留给程序、不发往模型。
 
-export async function createAgentTools(input: PublicKnowledgePack | LearningRepositoryView): Promise<ToolSet> {
+export async function createAgentTools(input: DisplayKnowledgePack | LearningRepositoryView): Promise<ToolSet> {
   const { tool } = await import('ai')
   const structural = 'sourceText' in input
   const registry = structural ? createStructuralTools(input) : createPublicTools(input)

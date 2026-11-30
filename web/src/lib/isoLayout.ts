@@ -1,5 +1,6 @@
-import type { ModuleCard, PublicKnowledgePack } from '@schema'
+import type { ModuleCard } from '@schema'
 import type { LearningRepositoryView } from '@repopilot/repository'
+import type { DisplayKnowledgePack } from '../store'
 
 export const ISO_VIEW_WIDTH = 1200
 export const ISO_VIEW_HEIGHT = 620
@@ -38,7 +39,7 @@ export interface IsoLayout {
  * 演示专用坐标系：学习路径决定阅读顺序，蛇形网格决定模型坐标，
  * 再投影到独立 SVG 画布。刻意不消费 L2 的 mapLayout / computeLayout。
  */
-export function computeIsoLayout(pack: PublicKnowledgePack): IsoLayout {
+export function computeIsoLayout(pack: DisplayKnowledgePack): IsoLayout {
   const pathIds = [...new Set(pack.learningPath?.steps.map((step) => step.moduleId) ?? [])]
   const pathSet = new Set(pathIds)
   const orderedIds = [...pathIds, ...pack.modules.map((module) => module.id).filter((id) => !pathSet.has(id))]

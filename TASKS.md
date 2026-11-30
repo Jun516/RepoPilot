@@ -3,7 +3,7 @@
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
 > **当前状态（2026-11-29）**：当前阶段为 **V0.5C C-M 用户验收**。C-R1/R2 已正式关闭；C-B1/C-B2、C-G1/C-G2、C-M1/M3 与 C-M2R1/R2/R3 的实现已交付，均不得把实现当验收通过。最新提交为 `90dc9f8`；C-M1、C-M2、C-M3 与真实 BYOK 仍待用户签字。四预置仓库的调用图仍是 not-run 文件级，真实四仓无人工 gold。
 > **范围变更（2026-11-29 用户确认）**：**V0.5A/B 取消，不再作为当前任务、V1.0 或公开发布前置**。C1 的独立契约/not-run CLI、第二批 5 的浏览器候选分析器与准确性门禁仅保留为历史技术资产；C2–C5 与 I1–I4 不再派发。当前产品只承诺文件级静态依赖与文件级影响，不宣传 caller/callee、函数级调用流、AI 修改意图或函数级影响预测。重新启动该方向须用户另行明确批准。
-> **2026-11-30 V1.0-REPO 当前状态**：用户选定新增 axios + Flask，并要求完整语义生成、先报价。V1.0-REPO-1 已完成接入基线与真实 dry-run：axios 59,991 tokens（72 文件 / 9,563 行），Flask 59,476 tokens（24 文件 / 9,199 行）。规划报价为每仓 8–20 credits、合计 16–40 credits，非保证价；尚未调用 QCA 或消耗 credits，V1.0-REPO-2 等待用户明确批准真实生成费用。
+> **2026-11-30 V1.0-REPO 当前状态**：用户选定新增 axios + Flask。QCA dry-run 报价已完成（axios 59,991 tokens；Flask 59,476 tokens；规划合计 16–40 credits），但用户随后明确选择先接入 BYOK 管线适配，不继续以 QCA 作为必经步骤。当前实现范围改为「浏览器 BYOK 生成并导出无凭证工件 → 本地校验/转换/发布为预置仓库」；不调用真实模型或 QCA，不修改冻结 schema。
 >
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 >
@@ -1206,11 +1206,25 @@ Commit 顺序与标题：
 - 仅允许登记预置配置、执行 `--dry-run` 与读取既有 generation report 来估算；不得读取 `.env`，不得运行任何非 dry-run 生成，不得消耗 credits。
 - 报价须给出实际解析文件数、源码行数、上下文 token、跳过文件、参考历史 credits 的估算区间，并等待用户对真实 QCA 生成逐项明确同意。
 
-### V1.0-REPO-2 · 完整语义工件与前端接入（待报价批准）
+### V1.0-REPO-2 · 完整语义工件与前端接入（QCA 路线暂停）
 
-- 仅在用户明确批准真实 QCA 费用后，为 axios 与 Flask 生成完整模块卡、架构图、学习路径和挑战题，并沿用现有证据校验与真实来源标注。
-- 同步版本化工件、`web/public/data/` 与 manifest；补齐两仓真实统计和推荐提问，不手写语义层冒充 QCA，不修改冻结 schema，不触碰历史调用图资产。
-- 更新 HANDOFF、追加 PROGRESS，并按仓库规则只提交本轮相关文件。编译、测试、浏览器与真实生成验收按用户授权执行。
+- QCA dry-run 报价已交付，但用户已选择先实现 BYOK 管线适配；本项不再作为 axios/Flask 当前生成的必经步骤。重新启用仍需用户明确批准真实 QCA 费用。
+- 若未来恢复 QCA：为 axios 与 Flask 生成完整模块卡、架构图、学习路径和挑战题，并沿用现有证据校验与真实来源标注；同步版本化工件、`web/public/data/` 与 manifest。
+
+### V1.0-REPO-3 · BYOK 语义工件适配为预置仓库（2026-11-30 用户批准）
+
+- **目标**：新增无凭证转换与发布管线。用户在浏览器用 BYOK 生成并导出既有工件包，本地管线读取源码快照、结构分析与语义层，校验后转换为独立 BYOK 预置契约、公开 pack、答案键和 manifest 条目。
+- **来源边界**：保留 BYOK provenance，使用 `generator.semantic: 'byok'` 与独立 `byok-pack.json` 表达，不把 BYOK 写成 QCA 或 fixture，不修改冻结 `packages/schema`/`SCHEMA_VERSION`。API Key 不进入导出包、转换命令、日志、缓存或工件。
+- **功能边界**：复用现有文件级依赖、引用/结构/挑战/演示门禁与前端组件。适配只解决格式和发布，不承诺模型输出自动更精致，不把静态演示写成真实运行结果，不扩大函数级调用图范围。
+- **使用流程**：在浏览器导入目标 GitHub 仓库，使用 BYOK 生成并导出 `repopilot-repository-package`；在仓库根运行以下命令。默认只写 `.cache/byok-presets/<repo-id>-<short>/`，不修改前端；核对转换报告后再运行同一命令并加 `--publish`。`--repo-id` 必须使用尚未登记的小写短 ID。
+
+  ```bash
+  npm run import-semantic --workspace=@repopilot/pipeline -- --input <浏览器导出包.json> --repo-id axios --tag v1.21.1
+  ```
+
+  `--publish` 写入 `artifacts/<repo-id>/<short>/`（完整 pack、公开 pack、答案键、转换报告）、`web/public/data/<repo-id>/byok-pack.json`、`answer-key.json`，并追加 `web/public/data/index.json`。输出目录、前端数据目录或 manifest ID 已存在时拒绝覆盖。
+- **拒绝条件**：导出包身份、源码哈希、scope/reuseKey/analysisHash、语义引用、知识卡、学习路径、挑战答案键或演示门禁任一失败即停止；本地文件夹导入无真实 commit、缺语义层、功能未 ready、演示状态与场景不一致也不得发布。
+- **验收（代码与文档产出）**：独立 BYOK 契约、共享校验、转换入口、前端 manifest 加载、公开答案分离、工具与 2.5D 演示消费、输入输出契约和失败拒绝路径已实现；HANDOFF/PROGRESS 已更新并独立 commit。真实 BYOK 生成、转换运行、编译/测试/浏览器与两仓发布由用户执行或明确授权。
 
 ---
 

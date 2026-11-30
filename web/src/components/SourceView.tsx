@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import type { LearningRepositoryView } from '@repopilot/repository'
-import type { PublicKnowledgePack } from '@schema'
-import { useApp } from '../store'
+import { useApp, type DisplayKnowledgePack } from '../store'
 import { SourceReader } from './SourceReader'
 import { CompassIcon, FileIcon, FolderIcon, LocateIcon } from './Icons'
 
@@ -20,7 +19,7 @@ function AskFileButton({ path }: { path: string }) {
   )
 }
 
-function PresetSourceView({ pack }: { pack: PublicKnowledgePack }) {
+function PresetSourceView({ pack }: { pack: DisplayKnowledgePack }) {
   const sourceTarget = useApp((s) => s.sourceTarget)
   const openSource = useApp((s) => s.openSource)
   const mobileFilesOpen = useApp((s) => s.mobileFilesOpen)
@@ -172,7 +171,7 @@ function StructuralSourceView({ repository }: { repository: LearningRepositoryVi
   )
 }
 
-export function SourceView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+export function SourceView({ pack, repository }: { pack?: DisplayKnowledgePack; repository?: LearningRepositoryView }) {
   if (pack) return <PresetSourceView pack={pack} />
   if (repository) return <StructuralSourceView repository={repository} />
   return <div className="view-empty">仓库源码工件不可用。</div>

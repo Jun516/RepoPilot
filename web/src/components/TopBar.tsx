@@ -63,6 +63,11 @@ const SEMANTIC_META: Record<string, { label: string; cls: string; title: string 
     cls: 'qca',
     title: '模块卡/架构图/挑战题由 QCA 从真实源码生成，全部 file:line 引用经程序校验后才发布。',
   },
+  byok: {
+    label: 'BYOK 生成 · 已校验',
+    cls: 'byok',
+    title: '模块卡、挑战与演示由用户 BYOK 生成，保留 provider/model 来源；file:line 证据经程序校验后发布。',
+  },
   mock: {
     label: '语义层 mock',
     cls: 'fixture',

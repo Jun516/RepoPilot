@@ -4,6 +4,7 @@ import {
   type PublicKnowledgePack,
   type RepoKnowledgePack,
 } from '@repopilot/schema'
+import { ByokPublicPackSchema, type ByokPublicPack } from '@repopilot/repository'
 import { buildToolRegistry } from './core.ts'
 import type { ToolRegistry } from './contracts.ts'
 
@@ -17,6 +18,9 @@ export function createTools(packInput: RepoKnowledgePack): ToolRegistry {
 
 // 浏览器侧入口（V0.3A B2）：只接收 public pack 与已打包源码，校验 PublicKnowledgePackSchema。
 // 六工具逻辑与 createTools 共用 buildToolRegistry 一份实现；答案/解析不进浏览器。
-export function createPublicTools(packInput: PublicKnowledgePack): ToolRegistry {
-  return buildToolRegistry(PublicKnowledgePackSchema.parse(packInput))
+export function createPublicTools(packInput: PublicKnowledgePack | ByokPublicPack): ToolRegistry {
+  const pack = packInput.generator.semantic === 'byok'
+    ? ByokPublicPackSchema.parse(packInput)
+    : PublicKnowledgePackSchema.parse(packInput)
+  return buildToolRegistry(pack)
 }

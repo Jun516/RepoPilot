@@ -6,6 +6,8 @@ import {
   presetPackToLearningRepositoryView,
   type LearningRepositoryView,
   type SemanticLayerArtifact,
+  ByokPublicPackSchema,
+  type ByokPublicPack,
 } from '@repopilot/repository'
 import { getImportAnalysis } from './lib/import/storage'
 import { getSemanticArtifact } from './lib/generation/storage'
@@ -51,6 +53,8 @@ export interface AnswerRecord {
   graded: boolean
 }
 
+export type DisplayKnowledgePack = PublicKnowledgePack | ByokPublicPack
+
 export interface RepoEntry {
   id: string
   github: string
@@ -61,7 +65,7 @@ export interface RepoEntry {
 interface AppState {
   loadState: 'loading' | 'ready' | 'error'
   error: string | null
-  pack: PublicKnowledgePack | null
+  pack: DisplayKnowledgePack | null
   repository: LearningRepositoryView | null
   semanticLayer: SemanticLayerArtifact | null
   importReuseKey: string | null
@@ -158,13 +162,16 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const manifestRes = await fetch('/data/index.json')
       const repos: RepoEntry[] = manifestRes.ok ? ((await manifestRes.json()).repos ?? []) : []
+      const byok = repos.find((repo) => repo.id === id)?.semantic === 'byok'
       const [packRes, keyRes, callgraphRes] = await Promise.all([
-        fetch(`/data/${id}/pack.json`),
+        fetch(`/data/${id}/${byok ? 'byok-pack.json' : 'pack.json'}`),
         fetch(`/data/${id}/answer-key.json`),
         fetch(`/data/${id}/call-graph.json`),
       ])
       if (!packRes.ok || !keyRes.ok) throw new Error(`工件请求失败 (${packRes.status}/${keyRes.status})`)
-      const pack = PublicKnowledgePackSchema.parse(await packRes.json())
+      const pack: DisplayKnowledgePack = byok
+        ? ByokPublicPackSchema.parse(await packRes.json())
+        : PublicKnowledgePackSchema.parse(await packRes.json())
       const answerKey = AnswerKeySchema.parse(await keyRes.json())
       let callgraph: unknown
       if (callgraphRes.ok) {

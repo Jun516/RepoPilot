@@ -15,12 +15,15 @@ import {
 
 export interface PresetPackInput {
   repo: { owner: string; name: string; url: string; commit: string; version: string; tag?: string }
-  files: Array<{ path: string; size: number; lineCount: number }>
+  files: Array<{ path: string; size: number; lineCount: number; contentHash?: string }>
   symbols: Array<{ name: string; kind: string; path: string; line: number; endLine: number; exported: boolean }>
   depEdges: Array<{ from: string; to: string; kind: 'import' | 'reexport'; typeOnly: boolean }>
   source: Record<string, string>
   learningPath?: unknown
   challenges?: unknown[]
+  demoScenes?: unknown[]
+  analysisHash?: string
+  scopeHash?: string
 }
 
 export interface ArtifactViewOptions {
@@ -219,7 +222,7 @@ export function presetPackToLearningRepositoryView(
     declarationFile: file.path.toLowerCase().endsWith('.d.ts'),
     bytes: file.size,
     lineCount: file.lineCount,
-    contentHash: pack.repo.commit,
+    contentHash: file.contentHash ?? pack.repo.commit,
     errorCount: 0,
     missingCount: 0,
   }))
@@ -240,6 +243,7 @@ export function presetPackToLearningRepositoryView(
   const functionReady = passedCallgraph(options.callgraph, pack.repo.name, pack.repo.commit)
   const included = files.filter((file) => Object.hasOwn(pack.source, file.path))
   const lineCount = included.reduce((sum, file) => sum + file.lineCount, 0)
+  const semanticDemo = semantic === 'byok' ? (pack.demoScenes?.length ?? 0) > 0 : Boolean(semantic)
   return LearningRepositoryViewSchema.parse({
     repo: { id: pack.repo.name, name: pack.repo.name, url: pack.repo.url, version: pack.repo.commit },
     scope: {
@@ -247,7 +251,7 @@ export function presetPackToLearningRepositoryView(
       includedPaths: included.map((file) => file.path),
       excludedPaths: [],
       filterHash: pack.repo.commit,
-      scopeHash: pack.repo.commit,
+      scopeHash: pack.scopeHash ?? pack.repo.commit,
       candidateFiles: files.length,
       candidateLines: lineCount,
       includedFiles: included.length,
@@ -263,24 +267,24 @@ export function presetPackToLearningRepositoryView(
     graph,
     learningPath: pack.learningPath,
     challenges: pack.challenges ?? [],
-    demoScenes: [],
+    demoScenes: pack.demoScenes ?? [],
     callgraph: options.callgraph,
     capabilities: {
       source: true, symbolSearch: true, codeSearch: true, dependencies: true,
-      structuralDemo: true, semanticDemo: Boolean(semantic), agent: true,
+      structuralDemo: true, semanticDemo, agent: true,
       challenges: (pack.challenges?.length ?? 0) > 0,
       fileImpact: true, functionImpact: functionReady,
     },
     capabilityStatus: statuses({
       source: { state: 'ready' }, symbolSearch: { state: 'ready' }, codeSearch: { state: 'ready' },
       dependencies: { state: 'ready' }, structuralDemo: { state: 'ready' },
-      semanticDemo: semantic ? { state: 'ready' } : { state: 'not-generated', reason: '未提供语义层来源' },
+      semanticDemo: semanticDemo ? { state: 'ready' } : { state: 'not-generated', reason: '未提供语义层来源' },
       agent: { state: 'ready' },
       challenges: { state: (pack.challenges?.length ?? 0) > 0 ? 'ready' : 'not-generated', reason: '该仓库尚未生成学习挑战' },
       fileImpact: { state: 'ready', reason: '仅文件级反向依赖，不代表运行时影响' },
       functionImpact: functionReady ? { state: 'ready' } : { state: 'not-generated', reason: '函数级调用图未完成准确性门禁' },
     }),
-    provenance: { analysis: pack.repo.commit, semantic, callgraph: functionReady ? pack.repo.commit : null },
+    provenance: { analysis: pack.analysisHash ?? pack.repo.commit, semantic, callgraph: functionReady ? pack.repo.commit : null },
   })
 }
 

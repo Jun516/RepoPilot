@@ -6,6 +6,7 @@
   "scripts": {
     "index": "tsx src/index.ts",
     "validate": "tsx src/validate.ts",
+    "import-semantic": "tsx src/importSemantic.ts",
     "callgraph": "tsx src/callgraph.ts",
     "typecheck": "tsc --noEmit"
   },

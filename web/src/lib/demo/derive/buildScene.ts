@@ -1,4 +1,5 @@
-import type { DepEdge, PublicKnowledgePack } from '@schema'
+import type { DepEdge } from '@schema'
+import type { DisplayKnowledgePack } from '../../../store'
 import { checkCitation } from '@repopilot/evidence'
 import type { DemoAction, DemoEvidence, DemoScene, DemoStep, PanelRow } from '../scene'
 import { detectCapabilities } from './capabilities'
@@ -77,7 +78,7 @@ export function dependencyEvidence(
   return undefined
 }
 
-export function buildScene(pack: PublicKnowledgePack): DemoScene {
+export function buildScene(pack: DisplayKnowledgePack): DemoScene {
   const evidencePack = { ...pack, challenges: [] }
   const reader = createSourceReader(pack)
   const filesOf = new Map(pack.modules.map((module) => [module.id, new Set([module.entry.path, ...module.keySymbols.map((symbol) => symbol.path)])]))

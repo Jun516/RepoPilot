@@ -1,5 +1,5 @@
 import type { LearningRepositoryView } from '@repopilot/repository'
-import type { PublicKnowledgePack } from '@schema'
+import type { DisplayKnowledgePack } from '../store'
 import { repoHealth } from '../analysis/repoHealth'
 
 // 推荐提问动态生成（V1.0 UI-2）。只读当前仓库真实工件：模块卡、关键符号、学习路径步骤、
@@ -16,7 +16,7 @@ export interface RecommendedQuestion {
 const LIMIT = 6
 
 interface Args {
-  pack?: PublicKnowledgePack | null
+  pack?: DisplayKnowledgePack | null
   repository?: LearningRepositoryView | null
   moduleId?: string
   filePath?: string
@@ -39,9 +39,9 @@ interface RecoStep {
   title: string
 }
 
-type ModuleLike = PublicKnowledgePack['modules'][number] | NonNullable<LearningRepositoryView['modules']>[number]
-type SymbolLike = PublicKnowledgePack['symbols'][number] | LearningRepositoryView['symbols'][number]
-type StepLike = NonNullable<PublicKnowledgePack['learningPath']>['steps'][number] | NonNullable<NonNullable<LearningRepositoryView['learningPath']>>['steps'][number]
+type ModuleLike = DisplayKnowledgePack['modules'][number] | NonNullable<LearningRepositoryView['modules']>[number]
+type SymbolLike = DisplayKnowledgePack['symbols'][number] | LearningRepositoryView['symbols'][number]
+type StepLike = NonNullable<DisplayKnowledgePack['learningPath']>['steps'][number] | NonNullable<NonNullable<LearningRepositoryView['learningPath']>>['steps'][number]
 
 const asModule = (m: ModuleLike): RecoModule => ({
   id: m.id,

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { PublicKnowledgePack } from '@schema'
+import type { DisplayKnowledgePack } from '../store'
 import type { LearningRepositoryView } from '@repopilot/repository'
 import { CitationChip } from '../../components/CitationChip'
 import { computeIsoLayout, computeSemanticIsoLayout, computeStructuralIsoLayout } from '../isoLayout'
@@ -120,7 +120,7 @@ function ActionCard({ action, moduleName, sourceKind }: { action: BandAction; mo
 }
 
 export type DemoSource =
-  | { kind: 'preset'; pack: PublicKnowledgePack }
+  | { kind: 'preset'; pack: DisplayKnowledgePack }
   | { kind: 'semantic' | 'structural'; repository: LearningRepositoryView }
 
 export function DemoEngine({ source, step, stepIndex, playing, showContext, onStep, stepIndices }: {

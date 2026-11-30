@@ -1,5 +1,5 @@
-import type { PublicKnowledgePack } from '@schema'
 import type { LearningRepositoryView } from '@repopilot/repository'
+import type { DisplayKnowledgePack } from '../store'
 
 function relativeTargets(from: string, specifier: string) {
   if (from.endsWith('.py')) {
@@ -22,7 +22,7 @@ function relativeTargets(from: string, specifier: string) {
   return [...suffixes.map(s => path+s), ...(/\.js$/.test(path) ? [path.slice(0,-3)+'.ts',path.slice(0,-3)+'.tsx'] : [])]
 }
 
-export function importPortals(path: string, code: string, repo: LearningRepositoryView, pack?: PublicKnowledgePack) {
+export function importPortals(path: string, code: string, repo: LearningRepositoryView, pack?: DisplayKnowledgePack) {
   const files = new Set(repo.files.map(f => f.path))
   const candidates = pack?.depEdges.filter(e => e.from === path && e.kind === 'import') ?? []
   const imported = repo.depEdges.filter(e => e.from === path && e.kind === 'import')

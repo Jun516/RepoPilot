@@ -53,7 +53,7 @@
 
 ## 1. 此刻状态
 
-**2026-11-30 · V1.0-REPO**　用户选定新增 axios + Flask，并要求完整语义生成、先报价。接入配置与安全 dry-run 已完成：axios 72 文件 / 9,563 行 / 59,991 tokens，Flask 24 文件 / 9,199 行 / 59,476 tokens；规划报价为每仓 8–20 credits、两仓 16–40 credits。当前只等用户明确批准真实 QCA 费用，之后才生成语义工件并接入 manifest。详见 §6/§8/PROGRESS §209。
+**2026-11-30 · V1.0-REPO**　axios + Flask 已完成配置与安全 dry-run 报价；用户随后选择先接入 BYOK 管线适配，QCA 不再是必经步骤。当前已实现「浏览器 BYOK 导出无凭证工件 → 本地共享校验 → 独立 `byok-pack.json` → 公开 pack/答案键/manifest」链路，支持默认只写 `.cache` 与显式 `--publish`。冻结 schema 未改，BYOK 不冒充 QCA。真实 BYOK 生成、转换运行、编译/测试/浏览器与两仓发布均待用户执行。详见 §6/§7/§10/§11 与 PROGRESS §210。
 
 **2026-11-30 · V1.0 UI-4-ask**　基线为 `main@3469de6`。问答页采用首页的暖橙白配色，桌面依次排列会话、回答和证据。窄屏在同一页面内按顺序阅读，并可继续访问模型设置。视觉与浏览器验收待用户。
 
@@ -510,7 +510,9 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
-**V1.0-REPO** 配置与报价均在本地完成，未执行平台操作。两仓真实 QCA 生成是另一项待用户明确批准的费用操作，不计入 Sites 平台写操作；开放平台事项仍为 2 条（事项 1 与 4）。
+**V1.0-REPO · BYOK 适配** 全部在本地实现，未执行平台操作，也未调用 QCA/provider；真实 BYOK 生成、转换与发布由用户执行。开放平台事项仍为 2 条（事项 1 与 4）。
+
+**V1.0-REPO · 配置与报价（历史）** 配置与报价均在本地完成，未执行平台操作。两仓真实 QCA 生成是另一项待用户明确批准的费用操作，不计入 Sites 平台写操作；开放平台事项仍为 2 条（事项 1 与 4）。
 
 **UI-4-ask** 全部变更在本地完成，本轮未产生新的平台事项。现有开放事项共 2 条（事项 1 与 4）。
 
@@ -541,7 +543,18 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-**V1.0-REPO · 接入配置与 dry-run 报价（2026-11-30，PROGRESS §209）**
+**V1.0-REPO · BYOK 语义工件预置适配管线（2026-11-30，PROGRESS §210）**
+
+- `packages/repository/src/index.ts` 新增独立 `ByokKnowledgePackSchema`/`ByokPublicPackSchema`：`generator.semantic: 'byok'`，保留真实文件哈希、analysisHash、scopeHash、语义与功能 provenance、demoScenes；公开件移除挑战答案与解释。冻结 `packages/schema` 与 `SCHEMA_VERSION` 未改。
+- `packages/repository/src/adapter.ts` 让 BYOK 预置件进入既有 `LearningRepositoryView`，保留来源、真实文件哈希、分析身份与演示；只有实际存在演示场景时才开放 semanticDemo。
+- `web/src/lib/import/packageValidation.ts` 提取共享纯校验，覆盖导出包身份、源码字节/SHA-256/行数、scopeHash/reuseKey/analysisHash、语义模块/图/路径/挑战与演示引用。`exportRestore.ts` 继续复用同一套校验，避免恢复与发布口径分叉。
+- `pipeline/src/importSemantic.ts` 新增转换/发布 CLI，再次复验知识卡、路径覆盖、挑战答案键、演示功能状态与 `validateDemoCandidate`；只映射真实范围内文件级依赖，按四层确定性排布模块节点，不生成 Mermaid 或函数调用边。
+- 默认输出 `.cache/byok-presets/<repo-id>-<short>/` 的完整 pack、public pack、answer key 与 conversion report；`--publish` 另写 `artifacts/`、`web/public/data/<repo-id>/byok-pack.json`、answer key 与 manifest。已有目录、前端数据或 manifest ID 均拒绝覆盖。
+- `web/src/store.ts` 按 manifest 的 `semantic: 'byok'` 加载 `byok-pack.json`，新增 `DisplayKnowledgePack` 联合并传播到地图、源码、挑战、演示、推荐提问与 Agent 工具。`TopBar`/`HomeView` 增加 BYOK 来源标签、统计文件路由与语义学习路径。
+- `packages/tools` 的 `ToolPack` 改为结构子集，`ToolSymbolSchema` 如实接受 `method`，`createPublicTools` 同时接受既有 public pack 与 BYOK public pack。六工具核心未复制。
+- `TASKS.md` 的 V1.0-REPO-3 已补独立契约、命令、缓存/发布边界与拒绝条件；`docs/ARCHITECTURE.md` 新增 6A.7A。未生成 axios/Flask 语义工件，未更新真实 manifest，未调用 provider/QCA。
+
+**V1.0-REPO · 接入配置与 dry-run 报价（2026-11-30，PROGRESS §209，历史记录）**
 
 - `pipeline/src/repos.ts` 新增 `axios`（`axios/axios@v1.21.1`，commit `335e2f8464f58a3ab485486b8d6964fea3e3f30a`，JavaScript，`lib`，MIT）与 `flask`（`pallets/flask@3.1.3`，commit `22d924701a6ae2e4cd01e9a15bbaf3946094af65`，Python，`src/flask`，BSD-3-Clause）。`repoById()` 同步接受新 ID；未改冻结 schema、既有工件、依赖或 manifest。
 - `TASKS.md` 新增 V1.0-REPO-1/2：本轮只做配置、dry-run 与报价；真实模块卡/架构图/学习路径/挑战生成、证据门禁、工件发布、前端统计与推荐提问必须等用户明确批准费用后再执行。
@@ -836,7 +849,15 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
-**V1.0-REPO**
+**V1.0-REPO · BYOK 预置适配**
+
+- 用户选择先接入 BYOK 管线适配；QCA 报价保留，但不再是 axios/Flask 当前生成的必经步骤。
+- BYOK 预置仓使用独立 `byok-pack.json` 与 `generator.semantic: 'byok'`，不为通过冻结枚举而把 BYOK 标成 QCA/fixture，也不改 `packages/schema`。
+- 共享导出校验、语义门禁与候选演示门禁同时服务于浏览器恢复和预置发布；公开件与答案键分离，工具只接收公开件。
+- 默认转换只写 `.cache`，`--publish` 才修改 artifacts、前端数据与 manifest；任何已有目标均拒绝覆盖。
+- 适配提升格式与功能链路一致性，不自动提升模型输出质量；演示仍是源码派生的静态机制/结构演示，不是运行轨迹或函数级调用图。
+
+**V1.0-REPO · 配置与报价（历史）**
 
 - 用户选定 axios + Flask 与「完整语义生成，先报价」，该选择只授权配置核对和 dry-run；真实 QCA 生成仍须再次明确同意费用。
 - 预置基线固定到官方发布 tag 与完整 commit，源码根与许可同时登记；报价辅助输入不冒充 `pipeline/.cache/<id>/.git` 正式缓存。
@@ -1033,7 +1054,12 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 
 ## 8. 验证证据
 
-**V1.0-REPO · 2026-11-30**
+**V1.0-REPO · BYOK 预置适配（2026-11-30，PROGRESS §210）**
+
+- 执行方未运行编译/测试/浏览器；验收待用户。未运行转换 CLI、未生成真实 BYOK 语义工件、未发布 axios/Flask，未调用 provider/QCA 或平台，未读取 `.env`。
+- 待用户执行：web/pipeline typecheck、web build、既有回归；浏览器完成一次真实 BYOK 生成与无凭证导出；先不带 `--publish` 转换并核对报告，再显式 `--publish`；检查首页统计/来源、地图、挑战、演示、源码引用与 Agent 六工具。
+
+**V1.0-REPO · dry-run 报价（历史）**
 
 - 本轮只运行安全 dry-run，并用仓库现有 `parseRepo` 解析官方发布归档。axios：72 文件、9,563 行、282,016 字节、1,130 符号、177 边、59,991 tokens；Flask：24 文件、9,199 行、337,446 字节、953 符号、87 边、59,476 tokens。
 - 两仓 suspicious files 均为空。60,000-token 上下文预算跳过 axios `lib/utils.js` 与 Flask `src/flask/sansio/scaffold.py`、`src/flask/sessions.py`、`src/flask/testing.py`、`src/flask/views.py`、`src/flask/wrappers.py`；这是 dry-run 输入范围，不代表这些文件不存在。
@@ -2328,6 +2354,12 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**V1.0-REPO · BYOK 适配的已知边界**
+
+- `pipeline/src/importSemantic.ts` 复用 `web/src/lib/import/packageValidation.ts`，因此 pipeline 类型检查会间接覆盖共享校验及其导入；真实 Node 运行兼容性仍待用户执行命令确认，未以静态阅读代替。
+- `--publish` 对已存在的目标做前置拒绝，但 artifacts、前端数据与 manifest 的多次文件写入不是跨目录事务；中断后需人工核对已有产物，不应盲目重跑覆盖。
+- 独立 BYOK pack 避免改冻结 schema，但后续若新增前端消费字段，需要同时考虑 `PublicKnowledgePack` 与 `ByokPublicPack` 两个分支，不能只验证旧四仓。
+
 **V1.0-REPO 报价阶段**
 
 - 正常 axios/Flask Git clone 被用户既有 `http.https://github.com/.proxy=http://127.0.0.1:7890` 配置阻断，报 `Failed to connect to 127.0.0.1 port 7890`。本轮没有修改全局 Git 配置；报价改用 `curl --noproxy '*'` 获取官方发布归档，并记录官方 commit 身份。
@@ -2443,13 +2475,15 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
-**V1.0-REPO · 先等真实 QCA 费用批准（PROGRESS §209）**
+**V1.0-REPO · BYOK 预置适配已实现，等用户生成与发布（PROGRESS §210）**
 
-1. 用户核对报价：axios 8–20 credits、Flask 8–20 credits，两仓规划合计 16–40 credits；该区间不是保证价，单次调用 25 credits 也不是整仓总价上限。
-2. 用户明确批准后，先解决本地 GitHub 代理造成的 clone 障碍，只使用与官方 commit 一致的 Git clone 作为正式生成缓存。
-3. 为两仓运行完整语义生成，沿用既有证据门禁、真实来源标注与返修流程；记录实际 calls 和 credits，不手写语义层。
-4. 发布 `artifacts/`、`web/public/data/` pack、answer key 与 manifest，为两仓补齐真实统计、推荐提问和示例覆盖。若验证脚本存在固定四仓假设，按新 manifest 核对并只在本轮范围内更新。
-5. 更新 HANDOFF、追加 PROGRESS 并提交相关文件；编译、测试、浏览器和真实生成结果由用户按批准范围验收。
+1. 在浏览器导入 axios 或 Flask，使用用户自己的 BYOK 生成完整语义并导出无凭证 `repopilot-repository-package`。模型质量与费用由用户控制，BYOK 失败不回退 QCA。
+2. 在仓库根运行 `npm run import-semantic --workspace=@repopilot/pipeline -- --input <导出包.json> --repo-id axios --tag v1.21.1`。该步只写 `.cache/byok-presets/`；Flask 使用 `--repo-id flask --tag 3.1.3`。
+3. 核对 `.cache/byok-presets/<id>-<short>/conversion-report.json` 的仓库 commit、analysisHash、模块/挑战/演示数量，以及完整 pack、public pack、answer key。确认无答案进入 public pack。
+4. 需要发布时，对同一输入与参数追加 `--publish`。命令会写 artifacts、`web/public/data/<id>/` 与 manifest；已有目录或 ID 时应先核对来源，不用删除或覆盖绕过。
+5. 用户执行 web/pipeline typecheck、web build 与既有回归，再走查 BYOK 来源标签、首页真实统计、地图、挑战、2.5D 演示、源码引用和 Agent 六工具。QCA 路线继续暂停，恢复仍需单独批准费用。
+
+**QCA dry-run 报价（历史，PROGRESS §209）**
 
 **UI-4-ask 用户浏览器验收**
 
@@ -2541,7 +2575,9 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
-**V1.0-REPO（2026-11-30）** 用户选定 axios + Flask，要求完整语义生成、先报价。本轮只授权配置与 dry-run，真实 QCA/credits 必须再次明确同意。基线为 axios `axios/axios@v1.21.1`（commit `335e2f8…`，`lib`，MIT）与 Flask `pallets/flask@3.1.3`（commit `22d9247…`，`src/flask`，BSD-3-Clause）。dry-run 分别为 59,991 与 59,476 tokens，各有 1 和 5 个源码文件因 60k 预算跳过。规划报价每仓 8–20、合计 16–40 credits，历史四仓报告总量 6.37–18.39，preact 首次 schema 失败另有 4.82 credits 未含在报告总和中。大上下文 `maxCredits='25.00'` 是每次调用上限，不是整仓总价。正常 Git clone 被既有 `127.0.0.1:7890` 代理阻断，报价用官方 tarball + `--noproxy '*'`；正式生成前必须准备正确 commit 的 Git clone 或命令级绕过，不能把解压目录冒充缓存。当前未生成工件、未更新 manifest，平台开放事项仍 2 条。
+**V1.0-REPO · BYOK 预置适配（2026-11-30，PROGRESS §210）** 用户明确选择「那就接入管线适配」。**现行口径**：① axios/Flask 当前走浏览器 BYOK 生成 → 无凭证导出 → 本地转换/发布，QCA 报价只保留为历史选项，恢复真实 QCA 仍需单独批准费用；② 冻结 `GeneratorMetaSchema.semantic` 没有 `byok`，因此新增独立 `ByokKnowledgePackSchema`/`ByokPublicPackSchema`，文件名为 `byok-pack.json`，不得改 `packages/schema` 或把 BYOK 标成 QCA/fixture；③ 完整件含答案，public 件剔除答案/解释，答案单独写 `answer-key.json`，浏览器工具只收 public 件；④ `validateRepoExportPackage` 是恢复与转换共享校验，发布前还要过 `validateDemoCandidate`，不得为通过而伪造引用、场景或运行时数据；⑤ 命令为 `npm run import-semantic --workspace=@repopilot/pipeline -- --input <包> --repo-id axios --tag v1.21.1`，默认仅 `.cache`，显式 `--publish` 才写 artifacts、前端数据与 manifest，已有目标拒绝覆盖；⑥ 适配只保证格式与 UI/工具/演示链路一致，不保证 prose 或推理更精致，2.5D 仍是静态源码演示；⑦ 本轮未生成真实语义工件、未跑转换/编译/测试/浏览器、未调用 provider/QCA/平台，开放平台事项仍 2 条。
+
+**V1.0-REPO（2026-11-30，报价阶段历史记录）** 用户选定 axios + Flask，要求完整语义生成、先报价。本轮只授权配置与 dry-run，真实 QCA/credits 必须再次明确同意。基线为 axios `axios/axios@v1.21.1`（commit `335e2f8…`，`lib`，MIT）与 Flask `pallets/flask@3.1.3`（commit `22d9247…`，`src/flask`，BSD-3-Clause）。dry-run 分别为 59,991 与 59,476 tokens，各有 1 和 5 个源码文件因 60k 预算跳过。规划报价每仓 8–20、合计 16–40 credits，历史四仓报告总量 6.37–18.39，preact 首次 schema 失败另有 4.82 credits 未含在报告总和中。大上下文 `maxCredits='25.00'` 是每次调用上限，不是整仓总价。正常 Git clone 被既有 `127.0.0.1:7890` 代理阻断，报价用官方 tarball + `--noproxy '*'`；正式生成前必须准备正确 commit 的 Git clone 或命令级绕过，不能把解压目录冒充缓存。当前未生成工件、未更新 manifest，平台开放事项仍 2 条。
 
 **UI-4-ask**　示例、BYOK 和 mock 分别标注预置来源、用户服务商和固定脚本。继续探索与溯源提示独立于 `.ask-msg-text`。证据编号取自实际引用或工具证据，模型设置通过右栏插槽复用。此次 build/typecheck 临时授权只适用于本轮。
 

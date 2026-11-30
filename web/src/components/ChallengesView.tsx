@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { LearningRepositoryView } from '@repopilot/repository'
-import type { ModuleCard, PublicChallenge, PublicKnowledgePack } from '@schema'
+import type { ModuleCard, PublicChallenge } from '@schema'
 import { getPendingMistakeIds, summarizeMastery } from '@repopilot/mastery'
-import { LAYER_META, isCorrect, useApp } from '../store'
+import { LAYER_META, isCorrect, useApp, type DisplayKnowledgePack } from '../store'
 import { OPEN_FIXTURES, gradeOpen, type OpenChallenge } from '../lib/openChallenges'
 import { PathOrderChallenge } from './PathOrderChallenge'
 import { CitationChip } from './CitationChip'
@@ -120,7 +120,7 @@ function ChallengeCard({ ch, modules }: { ch: PublicChallenge; modules: Array<Pi
  * 流程：文本作答 → 提交 → 参考答案对照（待评）→ 自评（已掌握/需复习）→ 可重新作答。
  * 本地不做任何自动判分，也不生成 AI 评语（真实评语属 V0.4 服务端）。
  */
-function OpenChallengeCard({ ch, pack }: { ch: OpenChallenge; pack: PublicKnowledgePack }) {
+function OpenChallengeCard({ ch, pack }: { ch: OpenChallenge; pack: DisplayKnowledgePack }) {
   const repoId = useApp((s) => s.repoId)
   const rec = useApp((s) => s.openAnswers[ch.id])
   const submitOpen = useApp((s) => s.submitOpen)
@@ -235,7 +235,7 @@ function OpenChallengeCard({ ch, pack }: { ch: OpenChallenge; pack: PublicKnowle
   )
 }
 
-function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView; pathQuestion: React.ReactNode }) {
+function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: DisplayKnowledgePack; repository?: LearningRepositoryView; pathQuestion: React.ReactNode }) {
   const challenges = pack?.challenges ?? repository?.challenges ?? []
   const modules = pack?.modules ?? repository?.modules ?? []
   const filter = useApp((s) => s.challengeFilter)
@@ -506,7 +506,7 @@ function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: P
   )
 }
 
-export function ChallengesView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+export function ChallengesView({ pack, repository }: { pack?: DisplayKnowledgePack; repository?: LearningRepositoryView }) {
   const filter = useApp(s => s.challengeFilter)
   const reviewOnly = useApp(s => s.reviewOnly)
   const steps = pack?.learningPath?.steps ?? repository?.learningPath?.steps

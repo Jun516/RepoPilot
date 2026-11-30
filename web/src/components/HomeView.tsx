@@ -22,6 +22,7 @@ import { MyRepositories } from './MyRepositories'
 
 const SEMANTIC_LABEL: Record<string, string> = {
   qca: 'QCA 生成 · 已校验',
+  byok: 'BYOK 生成 · 已校验',
   'fixture-handwritten': '语义层 fixture',
   mock: '语义层 mock',
 }
@@ -175,23 +176,23 @@ export function HomeView() {
   const currentStats = useMemo(() => packStats(pack), [pack])
   const semanticModules = pack?.modules ?? repository?.modules ?? []
   const hasSemantic = semanticModules.length > 0
-  const pathSteps = pack ? PATH_STEPS : hasSemantic ? IMPORTED_SEMANTIC_PATH_STEPS : STRUCTURAL_PATH_STEPS
+  const pathSteps = pack?.generator.semantic === 'byok' ? IMPORTED_SEMANTIC_PATH_STEPS : pack ? PATH_STEPS : hasSemantic ? IMPORTED_SEMANTIC_PATH_STEPS : STRUCTURAL_PATH_STEPS
 
   // 预置仓库的 pack 是静态工件，直接并行读四份，让四张卡都显示真实计数而不是等用户切换仓库。
   const [presetStats, setPresetStats] = useState<Record<string, ReturnType<typeof packStats>>>({})
   useEffect(() => {
     const controller = new AbortController()
     setPresetStats({})
-    const readStats = async (id: string) => {
+    const readStats = async (id: string, semantic: string) => {
       let stats: ReturnType<typeof packStats> = null
       try {
-        const response = await fetch(`/data/${id}/pack.json`, { signal: controller.signal })
+        const response = await fetch(`/data/${id}/${semantic === 'byok' ? 'byok-pack.json' : 'pack.json'}`, { signal: controller.signal })
         if (response.ok) stats = packStats(await response.json())
       } catch { /* 读取失败与合法的空集合分开显示。 */ }
       if (!controller.signal.aborted) setPresetStats(previous => ({ ...previous, [id]: stats }))
     }
     for (const repo of repos) {
-      if (!pack || repo.id !== repoId) void readStats(repo.id)
+      if (!pack || repo.id !== repoId) void readStats(repo.id, repo.semantic)
     }
     return () => controller.abort()
   }, [pack, repoId, repos])

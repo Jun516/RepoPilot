@@ -308,6 +308,86 @@ export const RepositoryAnswerKeySchema = z.record(
   }),
 )
 
+export const ByokPresetRepoSchema = z.object({
+  owner: z.string().min(1),
+  name: z.string().min(1),
+  url: z.string().url(),
+  commit: z.string().min(7),
+  version: z.string().min(1),
+  tag: z.string().optional(),
+})
+
+export const ByokPresetGeneratorSchema = z.object({
+  deterministic: z.string().min(1),
+  semantic: z.literal('byok'),
+  indexedAt: z.string().min(1),
+})
+
+export const ByokPresetFileSchema = z.object({
+  path: z.string().min(1),
+  size: z.number().int().nonnegative(),
+  lineCount: z.number().int().positive(),
+  contentHash: z.string().min(1),
+})
+
+export const ByokPresetSymbolSchema = z.object({
+  name: z.string().min(1),
+  kind: z.enum(['function', 'class', 'interface', 'type', 'const', 'variable', 'method']),
+  path: z.string().min(1),
+  line: z.number().int().positive(),
+  endLine: z.number().int().positive(),
+  exported: z.boolean(),
+}).refine((symbol) => symbol.line <= symbol.endLine, { message: 'symbol line 必须 <= endLine' })
+
+export const ByokPresetBaseSchema = z.object({
+  schemaVersion: z.literal(1),
+  repo: ByokPresetRepoSchema,
+  generator: ByokPresetGeneratorSchema,
+  analysisHash: z.string().min(1),
+  scopeHash: z.string().min(1),
+  provenance: SemanticProvenanceSchema,
+  featureProvenance: z.record(SemanticFeatureSchema, SemanticProvenanceSchema.nullable()),
+  files: z.array(ByokPresetFileSchema).min(1),
+  symbols: z.array(ByokPresetSymbolSchema),
+  depEdges: z.array(z.object({
+    from: z.string().min(1),
+    to: z.string().min(1),
+    kind: z.enum(['import', 'reexport']),
+    typeOnly: z.boolean(),
+  })),
+  modules: z.array(SemanticModuleSchema).min(1),
+  graph: z.object({
+    nodes: z.array(z.object({ id: z.string().min(1), moduleId: z.string().min(1), x: z.number(), y: z.number() })).min(1),
+    edges: z.array(SemanticGraphEdgeSchema),
+  }),
+  learningPath: SemanticLearningPathSchema.optional(),
+  challenges: z.array(SemanticChallengeSchema).min(1),
+  demoScenes: z.array(z.unknown()),
+  source: z.record(z.string(), z.string()),
+})
+
+export const ByokKnowledgePackSchema = ByokPresetBaseSchema
+export type ByokKnowledgePack = z.infer<typeof ByokKnowledgePackSchema>
+
+export const ByokPublicPackSchema = ByokPresetBaseSchema.extend({
+  challenges: z.array(SemanticChallengeSchema.omit({ answer: true, explanation: true })).min(1),
+})
+export type ByokPublicPack = z.infer<typeof ByokPublicPackSchema>
+
+export function toPublicByokPack(pack: ByokKnowledgePack): ByokPublicPack {
+  return {
+    ...pack,
+    challenges: pack.challenges.map(({ answer: _answer, explanation: _explanation, ...challenge }) => challenge),
+  }
+}
+
+export function toByokAnswerKey(pack: ByokKnowledgePack): Record<string, { answer: string; explanation: string }> {
+  return Object.fromEntries(pack.challenges.map((challenge) => [challenge.id, {
+    answer: challenge.answer,
+    explanation: challenge.explanation,
+  }]))
+}
+
 export const LearningRepositoryViewSchema = z.object({
   repo: z.object({
     id: z.string(),

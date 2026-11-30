@@ -20,9 +20,9 @@ import 'reactflow/dist/style.css'
 import type { LearningRepositoryView, RepositoryFile } from '@repopilot/repository'
 import { readingGoals, moduleFiles, repoHealth } from '../lib/analysis/repoHealth'
 import { analyzeFileImpact, type FileImpactRelation } from '../lib/analysis/fileImpact'
-import type { MasteryState, ModuleCard, PublicKnowledgePack } from '@schema'
+import type { MasteryState, ModuleCard } from '@schema'
 import { getModuleProgress, summarizeMastery } from '@repopilot/mastery'
-import { LAYER_META, useApp } from '../store'
+import { LAYER_META, useApp, type DisplayKnowledgePack } from '../store'
 import { computeLayout, neighborhood, NODE_W, repositorySemanticMapSource, type Band, type EdgeRoute, type SemanticMapSource } from '../lib/mapLayout'
 import { CompassIcon, FitIcon, PlayIcon, RouteIcon, TargetIcon } from './Icons'
 import { MasteryRing } from './MasteryRing'
@@ -660,7 +660,7 @@ function StructuralMapInner({ repository }: { repository: LearningRepositoryView
   )
 }
 
-export function MapView({ pack, repository }: { pack?: PublicKnowledgePack; repository?: LearningRepositoryView }) {
+export function MapView({ pack, repository }: { pack?: DisplayKnowledgePack; repository?: LearningRepositoryView }) {
   const semanticSource = useMemo(() => repository ? repositorySemanticMapSource(repository) : null, [repository])
   return (
     <ReactFlowProvider>

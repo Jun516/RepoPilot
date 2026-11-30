@@ -2900,3 +2900,23 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **待处理障碍**：正常 Git clone 被用户既有 `http.https://github.com/.proxy=http://127.0.0.1:7890` 配置阻断；本轮未修改全局 Git 配置，改用 `curl --noproxy '*'` 获取官方发布归档报价。真实生成获批前，须用命令级代理绕过或准备与官方 commit 一致的本地 Git clone，不能把报价输入当作正式缓存身份。
 
 **下一步**：等待用户批准两仓真实 QCA 费用后，再完成模块卡、架构图、学习路径、挑战题、证据门禁、版本化工件、前端 manifest、真实统计与推荐提问；完成后更新 HANDOFF、追加 PROGRESS，并仅提交本轮相关文件。
+
+## 210. V1.0-REPO-3 · BYOK 语义工件预置适配管线（2026-11-30）
+
+**用户决定**：在 axios/Flask 配置与 dry-run 报价完成后，用户选择「那就接入管线适配」。当前路线改为浏览器 BYOK 生成并导出无凭证工件，再由本地管线校验、转换、发布为预置仓库；QCA 报价保留为历史选项，不再是必经步骤，恢复真实 QCA 仍需单独批准费用。
+
+**独立契约**：冻结 `GeneratorMetaSchema.semantic` 只允许 `fixture-handwritten/qca/mock`，无法诚实表达 BYOK。`packages/repository/src/index.ts` 因此新增独立 `ByokKnowledgePackSchema`/`ByokPublicPackSchema`，使用 `generator.semantic: 'byok'`，保留 `analysisHash`、`scopeHash`、真实文件 contentHash、语义/功能 provenance 与 demoScenes；完整件含挑战答案，公开件移除 answer/explanation，答案单独输出 `answer-key.json`。未修改 `packages/schema` 或 `SCHEMA_VERSION`，未把 BYOK 写成 QCA/fixture。
+
+**共享校验**：新增 `web/src/lib/import/packageValidation.ts`，从浏览器恢复逻辑提取导出包结构、仓库/版本/source 身份、UTF-8 字节与 SHA-256、行数、scopeHash/reuseKey/analysisHash、语义身份与模块/图/路径/挑战门禁、providerHost 凭证形态检查、演示版本与递归引用范围校验。`exportRestore.ts` 改为复用该模块，避免恢复与预置发布各维护一套规则。未改变导出包格式与 Key 不落盘边界。
+
+**转换与发布**：新增 `pipeline/src/importSemantic.ts` 与 `npm run import-semantic`。命令读取 ≤128 MB 的 `repopilot-repository-package`，要求带真实 commit 的 GitHub 导出包、完整 ready 语义层、每个模块范围都有知识卡、学习路径覆盖全部模块、答案键与挑战一致、演示功能状态与场景一致，并对保存的每个场景重新执行 `validateDemoCandidate`。文件级依赖只映射真实范围内边；模块节点按 `core → binding → middleware → utility` 确定性排布，不生成 Mermaid，不产生函数调用边。
+
+默认输出 `.cache/byok-presets/<repo-id>-<short>/`，包含 `byok-pack.json`、`public-pack.json`、`answer-key.json` 与 `conversion-report.json`；显式 `--publish` 才写 `artifacts/<repo-id>/<short>/`、`web/public/data/<repo-id>/` 与 `web/public/data/index.json`。输出目录、前端数据目录或 manifest ID 已存在时拒绝覆盖。完整命令、两仓参数与拒绝条件已写入 `TASKS.md` V1.0-REPO-3。
+
+**前端与工具**：`web/src/store.ts` 按 manifest 的 `semantic: 'byok'` 加载 `byok-pack.json`，定义并传播 `DisplayKnowledgePack = PublicKnowledgePack | ByokPublicPack`；视图适配器继续输出统一 `LearningRepositoryView`，保留 BYOK 来源、分析身份与演示。`TopBar`/`HomeView` 识别 BYOK 标签、统计文件和语义学习路径。`packages/tools` 的 `ToolPack` 改为结构子集，`ToolSymbolSchema` 如实接受 Python `method`，`createPublicTools` 同时接受两种公开 pack；六工具实现未复制，公开浏览器工具仍不接收答案。
+
+**架构与事实边界**：`docs/ARCHITECTURE.md` 新增 6A.7A，说明既有 `pack.json` 与 BYOK `byok-pack.json` 双入口、共享门禁、答案分离与显式发布流程。适配只解决格式、事实来源和 UI/工具/演示链路一致性，不承诺模型 prose 或推理自动更精致；2.5D 场景仍是源码派生的机制/结构演示，不是运行时轨迹、性能数据或函数级调用图。V0.5A/B 继续取消。
+
+**验证边界**：执行方未运行编译/测试/浏览器，未运行转换 CLI，未生成真实 BYOK 语义工件，未发布 axios/Flask，未调用真实 provider/QCA、未消耗 credits、未执行平台操作、未读取 `.env`。真实生成、typecheck/build、回归与两仓发布均由用户执行。开放平台事项仍 2 条（事项 1、4）。
+
+**下一步**：用户先在浏览器用一个目标仓库完成真实 BYOK 生成与无凭证导出，再不带 `--publish` 转换并核对 conversion report；确认后显式发布，检查首页统计/来源、地图、挑战、动态演示、源码引用与 Agent 六工具。

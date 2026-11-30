@@ -1,7 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { LearningRepositoryView } from '@repopilot/repository'
-import type { PublicKnowledgePack } from '@schema'
-import { useApp } from '../store'
+import { useApp, type DisplayKnowledgePack } from '../store'
 import { importPortals } from '../lib/analysis/importPortal'
 import { explainSelection, type SourceSelection } from '../lib/agent/explainSelection'
 import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../lib/agent/session'
@@ -18,7 +17,7 @@ interface ReaderProps {
 }
 
 function SourceReadingSession({ path, code, highlight, flashKey, repository, pack, pinned }: ReaderProps & {
-  repository:LearningRepositoryView; pack?:PublicKnowledgePack; pinned:string | null
+  repository:LearningRepositoryView; pack?:DisplayKnowledgePack; pinned:string | null
 }) {
   const config = useSyncExternalStore(subscribeConfig,getConfigSnapshot)
   const open = useApp(s => s.openSource)

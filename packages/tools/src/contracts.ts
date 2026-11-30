@@ -14,7 +14,14 @@ import {
 
 // 六工具只读核心所需的结构子集：不含 challenges，故完整 pack 与 public pack 都可传入。
 // 浏览器入口据此复用同一份工具逻辑，答案/解析永不进入工具层（红线 6 / B2）。
-export type ToolPack = Omit<RepoKnowledgePack, 'challenges'>
+export const ToolSymbolSchema = RepoSymbolSchema.extend({
+  kind: z.enum(['function', 'class', 'interface', 'type', 'const', 'variable', 'method']),
+})
+export type ToolSymbol = z.infer<typeof ToolSymbolSchema>
+
+export type ToolPack = Pick<RepoKnowledgePack, 'repo' | 'files' | 'depEdges' | 'modules' | 'graph' | 'source'> & {
+  symbols: ToolSymbol[]
+}
 
 export const ToolNameSchema = z.enum([
   'get_module_card',
@@ -32,7 +39,7 @@ export const GetModuleCardDataSchema = z.object({
 export type GetModuleCardData = z.infer<typeof GetModuleCardDataSchema>
 
 export const SymbolMatchSchema = z.object({
-  symbol: RepoSymbolSchema,
+  symbol: ToolSymbolSchema,
   citation: CitationSchema,
 })
 export const SearchSymbolsDataSchema = z.object({

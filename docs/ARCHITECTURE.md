@@ -662,6 +662,25 @@ ImportJob
 - 导出包不含 API Key、Provider 凭证或会话历史；恢复时重新校验版本、范围、结构和引用。
 - 删除为本地破坏性操作，必须二次确认；不自动删除其他版本或预置仓库。
 
+### 6A.7A BYOK 语义工件发布为预置仓库
+
+浏览器 BYOK 工件通过独立适配管线转为预置仓库，复用同一套视图、工具、挑战与演示，而不是把 BYOK 输出伪装成 QCA：
+
+```text
+浏览器无凭证导出包
+  → validateRepoExportPackage（身份、源码哈希、scope、语义门禁）
+  → pipeline/src/importSemantic.ts（完整性与演示门禁复验）
+  → ByokKnowledgePack（generator.semantic = byok）
+  → public pack + answer key + manifest → web
+```
+
+- 既有 QCA 预置仓继续使用 `pack.json`；BYOK 预置仓使用独立 `byok-pack.json`，完整件与公开件都保留 `analysisHash`、`scopeHash`、featureProvenance 和演示场景。冻结 `packages/schema` 与 `SCHEMA_VERSION` 不变。
+- 导出校验从浏览器恢复逻辑提取为共享纯校验，供恢复与转换同时使用。发布前重新检查知识卡、学习路径、挑战答案键，并对每个保存的演示场景运行 `validateDemoCandidate`。
+- 公开件移除挑战答案与解释，答案单独写入 `answer-key.json`；工具只接收公开件，`ToolPack` 使用结构子集，避免把 BYOK generator 元数据塞进冻结枚举。
+- 前端根据 manifest 的 `semantic: 'byok'` 选择 `byok-pack.json`；`DisplayKnowledgePack = PublicKnowledgePack | ByokPublicPack`，视图适配器继续把两种预置来源归一为 `LearningRepositoryView`。
+- 默认转换只写 `.cache/byok-presets/`；`--publish` 才写版本化 artifacts、前端数据与 manifest，已有目标目录或仓库 ID 时拒绝覆盖。真实 BYOK 生成与发布由用户执行，管线本身不调用 provider 或 QCA。
+- 适配保证格式、事实来源与功能链路一致，不保证语义 prose 或推理质量提升；2.5D 场景仍是源码派生的静态演示，不是运行时轨迹。
+
 ### 6A.8 获取、预检与部署限制
 
 - MVP 仅支持公共 GitHub 仓库；私有仓库需要额外凭证方案和批准。
