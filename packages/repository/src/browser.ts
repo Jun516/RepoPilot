@@ -90,13 +90,22 @@ function symbolId(path: string, kind: string, name: string, line: number): strin
   return `${path}#${kind}:${name}@${line}`
 }
 
-function collectSymbols(root: SyntaxNode | null, filePath: string, declarationFile: boolean): RepositorySymbol[] {
+function collectSymbols(root: SyntaxNode | null, filePath: string, declarationFile: boolean,
+  declarations: NonNullable<RepoAnalysisArtifact['astDeclarations']>): RepositorySymbol[] {
   if (!root) return []
   const symbols: RepositorySymbol[] = []
   const isPython = filePath.endsWith('.py')
   const add = (node: SyntaxNode, kind: RepositorySymbol['kind'], name: string, rangeNode = node): void => {
+    const declaration = node.childForFieldName('value') ?? node
+    const parameters = declaration.childForFieldName('parameters') ?? declaration.childForFieldName('parameter')
+    const returns = declaration.childForFieldName('return_type') ?? node.childForFieldName('type')
+    const parts = [parameters, returns].filter(part => part !== null)
+    const signature = name.length + parts.reduce((n, part) => n + part.endIndex - part.startIndex, 0) <= 256
+      ? name + parts.map(part => part.text).join('') : undefined
+    const id = symbolId(filePath, kind, name, node.startPosition.row + 1)
+    declarations[id] = { startColumn: node.startPosition.column, endColumn: rangeNode.endPosition.column, signature }
     symbols.push({
-      id: symbolId(filePath, kind, name, node.startPosition.row + 1),
+      id,
       name,
       kind,
       path: filePath,
@@ -252,6 +261,7 @@ function collectDependencies(
 }
 
 export async function analyzeParsedRepository(input: StructuralAnalysisInput): Promise<RepoAnalysisArtifact> {
+  const astDeclarations: NonNullable<RepoAnalysisArtifact['astDeclarations']> = {}
   const files: RepositoryFile[] = []
   const symbols: RepositorySymbol[] = []
   const dependencies: RepositoryDependency[] = []
@@ -283,7 +293,7 @@ export async function analyzeParsedRepository(input: StructuralAnalysisInput): P
     sourceLines += lineCount
     syntaxErrors += quality.errors
     missingNodes += quality.missing
-    const fileSymbols = collectSymbols(file.root, file.path, declarationFile)
+    const fileSymbols = collectSymbols(file.root, file.path, declarationFile, astDeclarations)
     if (/\.(mjs|cjs|js|jsx)$/.test(file.path)) {
       const exported = cjsExportedNames(file.root)
       for (const symbol of fileSymbols) if (exported.has(symbol.name)) symbol.exported = true
@@ -311,6 +321,7 @@ export async function analyzeParsedRepository(input: StructuralAnalysisInput): P
     scope: input.scope,
     files,
     symbols,
+    astDeclarations,
     depEdges: dependencies,
     sourceText,
     generator: {

@@ -101,6 +101,14 @@ export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowSco
     const cite = { path: loc.path, startLine: loc.start, endLine: loc.end, anchor,
       repoVersion: ref.repoVersion === undefined ? snapshot.repo.version : text(ref.repoVersion) }
     const failures = new Set<string>()
+    if (batch.candidates?.sliced) {
+      const slice = batch.candidates.symbols.find(item => item.path === loc.path &&
+        loc.start >= item.line && loc.end <= item.endLine && (ref.symbolId === undefined || item.id === ref.symbolId))
+      if (!slice) failures.add('outside_prompt_slice')
+      else if (anchor && !slice.code?.split('\n').slice(loc.start - slice.line, loc.end - slice.line + 1).join('\n').includes(anchor)) {
+        failures.add('anchor_outside_prompt_slice')
+      }
+    }
     for (const issue of checkCitation(cite, where, source)) {
       if (issue.message.startsWith('锚点文本与源码不一致')) failures.add('anchor_mismatch')
       else if (issue.message.startsWith('repoVersion 不匹配')) failures.add('version_mismatch')

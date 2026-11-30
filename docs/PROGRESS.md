@@ -2954,3 +2954,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 - 在 G3-B1 提交 `fd2f1cf` 上先保存原始报告。86 条 c 类的实际原因均为 `unbound_snapshot:anchor_mismatch`。证据改用共享 `checkCitation`；结构引用核对位置和模块归属。讲解证据缺 anchor 仍单列，排除在误杀抽样分母之外，发布门禁保持影子观察前的行为。
 - 四仓 anchor 不符 188 → 0，c 类 86 → 0，b 类 0 → 0。原 473 条缺 anchor 全是结构引用，改后 0 条。校准后报告保留 782 条带锚点引用，可按字段和源码区间人工抽样。完整逐项记录位于本机 `web/.cache/audit/before-calibration.json` 和 `web/.cache/audit/after-calibration.json`。暂无外部导出包，axios/Flask 待补跑。
 - web typecheck 仍为 71 条既有诊断，签名及次数与改前相同。web build 和 scan-secrets 通过。未运行 verify、浏览器或真实模型。停在 B2a，误杀率及是否派发 B2b 由用户决定。
+
+## 215. V1.0 G3-B2b · AST 切片与 Evidence-First 定向重修（2026-11-30，Codex 实现、CN 接手收口）
+
+**做了什么**：Codex 在额度耗尽前完成 B2b 全部代码（11 个修改文件 + `slices.ts`/`evidenceFirst.ts`/`version.ts`），停在改后签名对比一步；CN 按同一临时授权接手：typecheck 签名级归一化 diff、web build、audit 只读非回退核对、台账与提交。落地：AST 节点边界切片（Top-K=8、≤6000 字符、确定性排序键 `keySymbols 命中 > 一跳覆盖 > filePath 字典序 > startLine 升序`）、Evidence-First（`PROMPT_VERSION='v4'`、`ARTIFACT_VERSION='2'` 缓存代际隔离）、`GATE_AUDIT_MODE` 枚举默认 shadow（strict 分支实现拦截→≤1 次定向重修→降级卡，重修请求在截断/空返回判定前计 usage；shadow 下不剔除、不重修、零额外请求）、旧缓存不回溯。
+
+**关键证据**：签名级 diff 71→70，唯一差异为特批删除的 `putGenerationJob TS2552`（一行 import；四条件例外批准已记 §8），`mapLayout.ts` 消息与基线逐字一致（AST 元数据已回撤 repository 工件独立字段）；build 通过、scan-secrets 244 文件 0 命中；audit 四仓 a/b/c=0、deep-equal×4、边界通过；axios/Flask 维持待补跑。**自本轮起 typecheck 基线 = 70。**
+
+**验证边界**：未运行 verify、浏览器、真实模型、QCA。重修路径与 shadow 零额外请求行为待 strict 切换后用户浏览器验收；误杀率判据仍须在 BYOK 真实工件上抽样（四预置仓 0 标记仅为金标准非回退）。
+
+**下一步**：用户 BYOK 生成 axios/Flask → 六仓 audit → 抽样 <5% → 单行切 strict → strict 首批验收重修与 usage。CN 待做 B2b 代码级只读复核（行为矩阵、不回溯、排序键实现）。

@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · G3-B2a 完成四仓影子校准，等待用户抽样。逐仓对比及本地报告文件名见 §8。
+> 最后更新：2026-11-30 · G3-B2b 已交付（Codex 实现、CN 接手收口验证与提交），门禁默认 shadow。四仓 audit 非回退与抽样判据见 §8；下一步为用户真实 BYOK 生成 axios/Flask 后抽样，<5% 再单行切 strict。
 >
 > **2026-11-30 V1.0-REPO-4 导入规模提醒**： axios 整仓此前因 286 文件 / 1,552,822 字节 / 51,050 行被旧硬上限阻断。现取消文件数、单文件/总体积、仓库体积、源码行数和解析器默认墙钟/内存硬顶；GitHub 在正式导入前获取、校验并统计源码，检查结果直接复用，避免二次下载；大型仓库显示实际规模、粗略 BYOK token/批次/耗时与费用提醒，达到 large/very-large 阈值时需勾选确认。提醒阈值仅用于提示，不阻断或静默截断；导入本身不调用模型。本轮未生成 axios/Flask 语义工件、未调用 provider/QCA、未发布，`scripts/verify/` 的旧硬上限断言未改。
 >
@@ -55,7 +55,9 @@
 
 ## 1. 此刻状态
 
-**2026-11-30 · V1.0 G3-B2a**　G3-B1 已独立提交（`fd2f1cf`）。离线复验和新生成候选共用校准后的影子检查。四仓的 anchor 不符和绑定标记合计从 274 条降至 0 条；误杀率待用户抽样。当前停在 B2a，B2b 等待另行派发。
+**2026-11-30 · V1.0 G3-B2b（Codex 实现，CN 接手收口）**　Codex 在额度耗尽前完成 B2b 全部代码（11 个修改文件 + `slices.ts`/`evidenceFirst.ts`/`version.ts` 3 个新文件），停在"改后签名对比"一步；CN 按同一临时授权接手：typecheck 签名级 diff（71→70，唯一差异为特批的 `putGenerationJob` TS2552 删除，`mapLayout.ts` 及其余诊断逐字原样）、web build（scan-secrets 244 文件 0 命中）、audit 只读非回退核对（四仓 a/b/c=0、deep-equal×4）与台账收口。落地内容：AST 边界切片（Top-K=8、≤6000 字符、确定性排序键见 §8）、Evidence-First（`PROMPT_VERSION='v4'`、`ARTIFACT_VERSION='2'` 代际隔离）、`GateAuditMode` 枚举默认 `'shadow'`（strict 分支与 ≤1 次定向重修、usage 先记账均已实现；shadow 下不剔除、不重修、零额外请求）、旧缓存不回溯。**下一步**：用户真实 BYOK 生成 axios/Flask → 六仓 audit → 对 BYOK 工件标记抽样（missing_anchor 不计分母）<5% → 单行切 strict。误杀率此前从未在有效人群上验证，四预置仓 0 标记只是金标准非回退。
+
+**2026-11-30 · V1.0 G3-B2a**　G3-B1 已独立提交（`fd2f1cf`）。离线复验和新生成候选共用校准后的影子检查。四仓的 anchor 不符和绑定标记合计从 274 条降至 0 条；误杀率待用户抽样。
 
 **2026-11-30 · V1.0 G3-B1**　基线为 `main@c4093f5`。已实现确定性免费地图、影子门禁、只读复验和生成观察面板。web 构建通过，类型诊断回到改前基线。四仓离线复验结果见 §8。
 
@@ -556,6 +558,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**G3-B2b（Codex 实现 14 文件，CN 接手验证收口）**　新增 `web/src/lib/generation/slices.ts`（AST 节点边界切片：Top-K=8、单模块 ≤6000 字符、允许引用集合=实际喂入片段集合）、`evidenceFirst.ts`（先 evidenceRefs 后讲解/路径/演示）、`version.ts`（`PROMPT_VERSION='v4'`、`ARTIFACT_VERSION='2'`、`GATE_AUDIT_MODE: 'shadow'|'strict'` 默认 shadow，单行切换位）。改 `orchestrator.ts`（strict 拦截→≤1 次定向重修→降级卡；shadow 仅记录、不剔除、不重修、零额外请求；重修请求在截断/空返回判定前计入 usage 与请求数；`putGenerationJob` 补导入为用户特批例外）、`gates.ts`/`planner.ts`/`provider.ts`/`types.ts`/`audit/shadow.ts`/`audit/run.mjs`/`GenerationAuditPanel.tsx`/`GenerationView.tsx`、`packages/repository/src/browser.ts`+`index.ts`（AST 元数据放分析工件独立字段，`mapLayout.ts` 保持原样）。旧缓存不回溯：门禁只作用于切换后新生成与手动重生成批次。
 
 **G3-B2a**　`web/src/lib/generation/audit/shadow.ts` 区分证据引用与结构引用，供阶段 5 影子观察和离线工具共同调用。`audit/run.mjs` 增加逐条带锚点样本、外部导出目录枚举以及子串、换行、版本、越界、归属与缺锚点反例。`web/src/components/GenerationAuditPanel.tsx` 标明缺锚点单列。
 
@@ -1105,6 +1109,15 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**G3-B2b · 2026-11-30 · CN 接手收口（Codex 额度耗尽于改后验证前）**
+
+- **typecheck 签名级 diff**：基线 71 → 现 70；与 B2a 复跑原文逐签名对比，唯一差异为删除 `orchestrator.ts TS2552: Cannot find name 'putGenerationJob'`（用户特批例外，一行 import，四条件批准：只此一行、HANDOFF 记例外、commit 正文单列、其余历史诊断不碰）。`mapLayout.ts` 的 TS2322 消息与基线逐字一致，证明 AST 元数据已回撤到 `packages/repository` 分析工件独立字段、未污染共享符号类型。**自本轮起 typecheck 基线 = 70**，后续对比按 70。
+- **web build**：通过；scan-secrets 244 文本文件、0 命中。
+- **audit 只读非回退核对**：四预置仓 `counts {a:0,b:0,c:0}`、`deepEqual: true` ×4、`shadowBoundariesPassed: true`；axios/Flask 无导出工件，维持「待导入完成后补跑」。
+- **切片确定性排序键（供 audit 复现）**：`符号命中模块 keySymbols 数 > 一跳 depEdges 覆盖度 > filePath 字典序 > startLine 升序`；Top-K=8、单模块 ≤6,000 字符；同输入两次切片集合深相等。
+- **模式与切换判据**：`GATE_AUDIT_MODE` 位于 `web/src/lib/generation/version.ts`，当前 `'shadow'`；切 `'strict'` 的前置 = 首个真实 BYOK 批次（axios/Flask）生成 → 六仓 audit → 人工抽样（分母 = anchor_mismatch + c 类，按引用去重，≥50 或全量；missing_anchor 不计）误杀率 <5% → 单行 commit 切换并在此记录。四预置仓 0 标记仅为金标准非回退，不构成误杀率验证。
+- 未运行 verify、浏览器、真实模型或 QCA。重修路径与 shadow 零额外请求行为待 strict 切换后由用户浏览器验收。
 
 **G3-B2a · 2026-11-30 · 离线只读校准**
 
@@ -2776,7 +2789,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
-**当前停点 · G3-B2a**　用户从校准前报告的旧标记抽样，对照校准后同模块、同字段和行区间的 anchor 与工件原文，另查仍应拦截的证据。等待用户确认误杀率低于 5% 并另行派发 B2b。
+**当前停点 · G3-B2b 已交付（shadow 默认）**　用户动作依次为：① 浏览器真实 BYOK 导入并生成 axios/Flask，导出工件到 `web/.cache/exports/`；② 六仓 audit 复跑；③ 对 BYOK 工件标记人工抽样（分母 = anchor_mismatch + c 类去重，missing_anchor 不计），<5% 后单行切 `GATE_AUDIT_MODE='strict'` 并记录；④ strict 首个批次验收定向重修、usage 记账与降级卡。若 CN 复核 B2b 代码发现偏离，先出定点返修再抽样。
 
 **G3-B1**　进入 G3-B2a 影子门禁校准，保留校准前后两份只读报告，由用户抽样判断误杀率。axios/Flask 缺少本地导出工件，浏览器验收待用户。
 
@@ -2886,6 +2899,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**G3-B2b**　实现与收口可以分属两个执行方：Codex 额度耗尽于验证前，CN 按同一临时授权接手做签名级 diff、build、audit 与台账，commit 归因按实书写（实现 Codex / 收口 CN）。签名级 diff 必须用归一化格式（tsc 两种输出格式 `file(l,c):` 与 `file:l:c -`）对比文件+错误码+消息，行号漂移不算差异。特批修复历史诊断的四条件落地样板：只此一行、HANDOFF 记例外、commit 正文单列、其余不碰；此后基线 71→70 已在 §8 宣布。shadow 模式"零额外请求"是实现约束不是文档口号：strict 分支的剔除/重修/记账必须全部在 `GATE_AUDIT_MODE==='strict'` 条件内。
 
 **G3-B2a**　单条引用校验以共享 evidence 包为准。缺锚点证据、结构位置、非空锚点证据分别计数。校准后四仓的自动标记为零，人工抽样判定仍待用户；严苛门禁和 AST 切片尚未启动。
 

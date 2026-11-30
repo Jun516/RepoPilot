@@ -1,3 +1,4 @@
+import { PROMPT_VERSION, ARTIFACT_VERSION } from './version'
 import { checkCitation } from '@repopilot/evidence'
 import {
   SemanticChallengeSchema,
@@ -115,7 +116,20 @@ export function resolveGenerationCandidate(
       issues.push({ where, message: `文件候选或行区间无效 ${typeof ref.fileId === 'string' ? ref.fileId : '（缺失）'} ${String(startLine)}-${String(endLine)}` })
       return null
     }
-    return { path: file.path, startLine: startLine as number, endLine: endLine as number, repoVersion: analysis.repo.version }
+    const cite = { path: file.path, startLine: Number(startLine), endLine: Number(endLine), repoVersion: analysis.repo.version }
+    if (candidates.sliced) {
+      const slice = symbolById.get(String(ref.symbolId))
+      if (!slice || slice.path !== file.path || cite.startLine < slice.line || cite.endLine > slice.endLine) {
+        issues.push({ where, message: '引用超出本批 AST 片段或 symbolId 与文件不匹配' })
+        return null
+      }
+      if (typeof ref.anchor === 'string' && ref.anchor &&
+          slice.code?.split('\n').slice(cite.startLine - slice.line, cite.endLine - slice.line + 1).join('\n').includes(ref.anchor) &&
+          !checkCitation({ ...cite, anchor: ref.anchor }, where, { repo: { commit: analysis.repo.version }, files: analysis.files, source: analysis.sourceText }).length) {
+        return { ...cite, anchor: ref.anchor }
+      }
+    }
+    return cite
   }
   const resolveEvidence = (value: unknown, where: string): DemoEvidence | null => {
     const cite = resolveRange(value, where)
@@ -527,6 +541,28 @@ export function validateChallenges(
   return { challenges, issues }
 }
 
+export function structuralCard(analysis: RepoAnalysisArtifact, scope: SemanticModuleScope): SemanticModule {
+  const symbols = analysis.symbols.filter((symbol) => scope.filePaths.includes(symbol.path))
+    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
+  const entry = symbols[0]
+  return {
+    id: scope.id,
+    name: scope.name,
+    tagline: '结构范围 · 尚无知识卡',
+    layer: 'utility',
+    summary: '此步骤只展示真实文件、符号与静态依赖。',
+    details: ['未生成知识卡，不补充语义结论。'],
+    entry: {
+      path: entry?.path ?? scope.filePaths[0]!,
+      startLine: entry?.line ?? 1,
+      endLine: entry?.endLine ?? 1,
+      repoVersion: analysis.repo.version,
+    },
+    keySymbols: symbols.slice(0, 3).map((symbol) => ({ name: symbol.name, path: symbol.path, line: symbol.line })),
+    fixture: false,
+  }
+}
+
 export function semanticDemoSource(
   analysis: RepoAnalysisArtifact,
   artifact: SemanticLayerArtifact,
@@ -536,25 +572,7 @@ export function semanticDemoSource(
   const modules: ModuleCard[] = artifact.moduleScopes.map((scope) => {
     const card = cardById.get(scope.id)
     if (card) return card
-    const symbols = analysis.symbols.filter((symbol) => scope.filePaths.includes(symbol.path))
-      .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
-    const entry = symbols[0]
-    return {
-      id: scope.id,
-      name: scope.name,
-      tagline: '结构范围 · 尚无知识卡',
-      layer: 'utility',
-      summary: '此步骤只展示真实文件、符号与静态依赖。',
-      details: ['未生成知识卡，不补充语义结论。'],
-      entry: {
-        path: entry?.path ?? scope.filePaths[0]!,
-        startLine: entry?.line ?? 1,
-        endLine: entry?.endLine ?? 1,
-        repoVersion: analysis.repo.version,
-      },
-      keySymbols: symbols.slice(0, 3).map((symbol) => ({ name: symbol.name, path: symbol.path, line: symbol.line })),
-      fixture: false,
-    }
+    return structuralCard(analysis, scope)
   })
   const known = new Set(analysis.files.map((file) => file.path))
   const depEdges: DepEdge[] = analysis.depEdges.flatMap((edge) => edge.resolution === 'in-scope' && edge.to && known.has(edge.to)
@@ -587,8 +605,8 @@ export function emptySemanticArtifact(analysis: RepoAnalysisArtifact, model: str
     providerHost,
     model,
     generationConfigHash: configHash,
-    promptVersion: 'v3',
-    artifactVersion: '1',
+    promptVersion: PROMPT_VERSION,
+    artifactVersion: ARTIFACT_VERSION,
     granularity: 'knowledge-card' as const,
     generatedAt: now,
   }

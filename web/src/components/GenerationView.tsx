@@ -154,7 +154,7 @@ export function GenerationView() {
     setConfirmed(false)
   }
 
-  const start = async (resume?: GenerationJob) => {
+  const start = async (resume?: GenerationJob, regenerate = false) => {
     const runFeatures = resume ? resume.features : features
     const runScope = resume ? resume.scope : scope
     if (!analysis || !config || !isConfigReady({ ...config, model }) || runFeatures.length === 0) return
@@ -180,6 +180,7 @@ export function GenerationView() {
       onProgress: setProgress,
       onObservation: setObservation,
       resumeJobId: resume?.jobId,
+      regenerate: resume?.regenerate ?? regenerate,
     })
     applySemanticLayer(result.artifact)
     setObservation(result.observation)
@@ -247,6 +248,7 @@ export function GenerationView() {
           <label className="generation-check generation-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>我已确认本次模型与范围</span></label>
           <div className="generation-actions">
             <button className="btn btn-primary" disabled={!plan || planning || running || !confirmed || !config || !isConfigReady({ ...config, model })} onClick={() => void start()}><ZapIcon /> 开始生成</button>
+            {!!plan?.cacheHits && <button className="btn" disabled={running || planning || !confirmed || !config || !isConfigReady({ ...config, model })} onClick={() => void start(undefined, true)}>重新生成所选范围（重新请求 {plan.batches.length} 批）</button>}
             {running && <button className="btn" onClick={() => controller.current?.abort()}>停止后续请求</button>}
           </div>
         </section>

@@ -2,8 +2,8 @@ import type { RepoAnalysisArtifact, SemanticFeature, SemanticLayerArtifact, Sema
 import { getGenerationBatch } from './storage'
 import type { GenerationBatchPlan, GenerationCandidates, GenerationConfig, GenerationPlan, GenerationScope } from './types'
 
-const PROMPT_VERSION = 'v3'
-const ARTIFACT_VERSION = '1'
+import { moduleSlices } from './slices'
+import { PROMPT_VERSION, ARTIFACT_VERSION } from './version'
 
 function hash(text: string): string {
   let value = 2166136261
@@ -57,34 +57,6 @@ export function parseJsonCandidate(text: string): unknown {
 
 function safeModuleId(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 80) || 'module'
-}
-
-function sourceForPaths(analysis: RepoAnalysisArtifact, paths: string[]): string {
-  return paths.map((path) => {
-    const lines = analysis.sourceText[path]?.split('\n') ?? []
-    const body = lines.map((line, index) => `${index + 1}: ${line}`).join('\n')
-    return `FILE ${path}\n${body}`
-  }).join('\n\n')
-}
-
-export function generationCandidates(analysis: RepoAnalysisArtifact, module: SemanticModuleScope): GenerationCandidates {
-  const fileByPath = new Map(analysis.files.map((file) => [file.path, file]))
-  const files = module.filePaths
-    .map((path) => fileByPath.get(path))
-    .filter((file): file is RepoAnalysisArtifact['files'][number] => file !== undefined)
-    .sort((a, b) => a.path.localeCompare(b.path))
-    .map((file, index) => ({ id: `F${index + 1}`, path: file.path, lineCount: file.lineCount }))
-  const symbols = analysis.symbols
-    .filter((symbol) => module.filePaths.includes(symbol.path))
-    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.endLine - b.endLine || a.name.localeCompare(b.name))
-    .map((symbol, index) => ({
-      id: `S${index + 1}`,
-      name: symbol.name,
-      path: symbol.path,
-      line: symbol.line,
-      endLine: symbol.endLine,
-    }))
-  return { symbols, files }
 }
 
 function systemPrompt(): string {
@@ -164,6 +136,7 @@ export function createGenerationPlan(
   config: GenerationConfig,
   model: string,
   skipDiscovery = false,
+  planningKeys?: Record<string, SemanticLayerArtifact['modules'][number]['keySymbols']>,
 ): GenerationPlan {
   const selected = selectedScopes(analysis, current, scope)
   const identity = { analysisHash: analysis.analysisHash, model, generationConfigHash: generationConfigHash(config), promptVersion: PROMPT_VERSION, artifactVersion: ARTIFACT_VERSION }
@@ -177,7 +150,7 @@ export function createGenerationPlan(
     candidates?: GenerationCandidates,
   ): GenerationBatchPlan => {
     const candidate = { feature, moduleId, kind, label, prompt, candidates, estimatedInputTokens: estimateTokens(prompt), estimatedOutputTokens: config.budget.maxOutputTokens > 0 ? Math.min(maxOutput, config.budget.maxOutputTokens) : maxOutput }
-    const cacheKey = `semantic-v3:${hash(JSON.stringify({ ...identity, feature, batch: batchIdentity(candidate) }))}`
+    const cacheKey = `semantic-${PROMPT_VERSION}:${hash(JSON.stringify({ ...identity, feature, batch: batchIdentity(candidate) }))}`
     return { ...candidate, cacheKey }
   }
   const batches: GenerationBatchPlan[] = []
@@ -194,24 +167,25 @@ export function createGenerationPlan(
   }
   if (!discoveryNeeded) {
     for (const module of selected.scopes) {
-      const candidates = generationCandidates(analysis, module)
+      const { candidates, fragments, signatures } = moduleSlices(analysis, module,
+        planningKeys ? planningKeys[module.id] : current?.modules.find(card => card.id === module.id)?.keySymbols)
       const context = [
-        `MODULE ${JSON.stringify(module)}`,
-        `SYMBOL CANDIDATES ${JSON.stringify(candidates.symbols)}`,
-        `FILE CANDIDATES ${JSON.stringify(candidates.files)}`,
-        `IN-SCOPE DEPENDENCIES ${JSON.stringify(analysis.depEdges.filter((edge) => module.filePaths.includes(edge.from)))}`,
-        sourceForPaths(analysis, module.filePaths),
+        'MODULE ' + JSON.stringify({ id: module.id, name: module.name }),
+        'SYMBOL CANDIDATES ' + JSON.stringify(candidates.symbols.map(({ code: _code, ...symbol }) => symbol)),
+        'FILE CANDIDATES ' + JSON.stringify(candidates.files.map(({ id, path }) => ({ id, path }))),
+        'ONE-HOP EXPORTS (context only) ' + JSON.stringify(signatures),
+        ...fragments,
       ].join('\n')
-      const candidateRules = 'Use only the supplied symbolId and fileId candidates. Never return real paths, line numbers for symbols, or repoVersion. Evidence objects use {fileId,startLine,endLine}; keep startLine <= endLine <= that file candidate lineCount. Demo evidence also includes where. Do not invent candidate IDs.'
+      const candidateRules = 'Write evidenceRefs FIRST, before the content below. Each entry is {id,fileId,symbolId,startLine,endLine,anchor}. Pick a range inside the named SLICE and copy an exact nonempty source substring, including whitespace. Cite these entries by evidenceId. Every explanation, path step, challenge and mechanism must use its evidence. Structural symbol references use only the displayed symbol IDs. Neighbor exports are not citable.'
       if (features.includes('knowledge-card')) {
-        batches.push(make('knowledge-card', module.id, 'cards', `生成知识卡 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"modules":[{"name":"string","tagline":"string","layer":"core|binding|middleware|utility","summary":"string","details":["string"],"entry":{"fileId":"F1","startLine":1,"endLine":2},"keySymbols":[{"symbolId":"S1"}]}]}`, 4000, candidates))
-        batches.push(make('knowledge-card', module.id, 'path', `组织学习路径 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"steps":[{"id":"string","title":"string","relationEdgeIds":[],"evidence":[{"fileId":"F1","startLine":1,"endLine":2}]}]}. Each step must cite at least one file candidate belonging to MODULE.filePaths.`, 3000, candidates))
+        batches.push(make('knowledge-card', module.id, 'cards', `生成知识卡 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"evidenceRefs":[{"id":"E1","fileId":"F1","symbolId":"S1","startLine":1,"endLine":1,"anchor":"exact source"}],"modules":[{"name":"string","tagline":"string","layer":"core|binding|middleware|utility","summary":"string","details":["string"],"entry":{"evidenceId":"E1"},"keySymbols":[{"symbolId":"S1"}]}]}`, 4000, candidates))
+        batches.push(make('knowledge-card', module.id, 'path', `组织学习路径 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"evidenceRefs":[...],"steps":[{"id":"string","title":"string","relationEdgeIds":[],"evidence":[{"evidenceId":"E1"}]}]}. Each step must cite at least one file candidate from the module slices.`, 3000, candidates))
       }
       if (features.includes('mechanism-demo')) {
-        batches.push(make('mechanism-demo', module.id, 'demo', `生成机制演示 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"steps":[{"id":"string","title":"string","actions":[{"kind":"focus","relationEdgeIds":[]},{"kind":"expand","symbols":[{"symbolId":"S1"}]}],"panel":[{"kind":"structure","text":"source-grounded explanation","evidence":{"fileId":"F1","startLine":1,"endLine":2,"where":"source:F1:1"}}]}]}. Optional actions: flow uses fromModuleId/toModuleId/direction and optional edgeId/payloadLabel; invoke uses caller/callee symbolId refs plus at evidence; stateDelta uses symbol/from/to plus init/update evidence; branch uses at evidence and arms. Only add invoke/stateDelta/branch when explicit source evidence exists. Runtime claims without evidence will be removed.`, 6000, candidates))
+        batches.push(make('mechanism-demo', module.id, 'demo', `生成机制演示 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"evidenceRefs":[...],"steps":[{"id":"string","title":"string","actions":[{"kind":"focus","relationEdgeIds":[]},{"kind":"expand","symbols":[{"symbolId":"S1"}]}],"panel":[{"kind":"structure","text":"source-grounded explanation","evidence":{"evidenceId":"E1","where":"source:F1:1"}}]}]}. Optional actions: flow uses fromModuleId/toModuleId/direction and optional edgeId/payloadLabel; invoke uses caller/callee symbolId refs plus at evidence; stateDelta uses symbol/from/to plus init/update evidence; branch uses at evidence and arms. Only add invoke/stateDelta/branch when explicit source evidence exists. Runtime claims without evidence will be removed.`, 6000, candidates))
       }
       if (features.includes('challenges')) {
-        batches.push(make('challenges', module.id, 'challenges', `生成挑战 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"challenges":[{"id":"string","type":"choice","prompt":"string","options":[{"id":"a","text":"string"},{"id":"b","text":"string"}],"difficulty":1,"evidence":[{"fileId":"F1","startLine":1,"endLine":2}],"answer":"a","explanation":"source-grounded explanation"}]}. Judge answers must be the strings "true" or "false".`, 5000, candidates))
+        batches.push(make('challenges', module.id, 'challenges', `生成挑战 · ${module.name}`, `${systemPrompt()}\n${context}\n${candidateRules}\nReturn {"evidenceRefs":[...],"challenges":[{"id":"string","type":"choice","prompt":"string","options":[{"id":"a","text":"string"},{"id":"b","text":"string"}],"difficulty":1,"evidence":[{"evidenceId":"E1"}],"answer":"a","explanation":"source-grounded explanation"}]}. Judge answers must be the strings "true" or "false".`, 5000, candidates))
       }
     }
   }

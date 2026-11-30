@@ -4,11 +4,15 @@ import type { AgentConfig, AgentError } from '../agent/types'
 import type { GenerationBatchPlan, GenerationUsage } from './types'
 import { generationProviderHost } from './planner'
 
-const WireRangeSchema = z.object({
+const EvidenceRefs = z.array(z.object({
+  id: z.string().min(1),
+  symbolId: z.string().min(1),
+  anchor: z.string(),
   fileId: z.string().min(1),
   startLine: z.number().int().positive(),
   endLine: z.number().int().positive(),
-})
+}))
+const WireRangeSchema = z.object({ evidenceId: z.string().min(1) })
 const WireEvidenceSchema = WireRangeSchema.extend({ where: z.string().min(1) })
 const WireSymbolSchema = z.object({ symbolId: z.string().min(1) })
 const WireDiscoverSchema = z.object({
@@ -19,6 +23,7 @@ const WireDiscoverSchema = z.object({
   })).min(1),
 })
 const WireCardsSchema = z.object({
+  evidenceRefs: EvidenceRefs,
   modules: z.array(z.object({
     name: z.string().min(1),
     tagline: z.string().min(1),
@@ -30,6 +35,7 @@ const WireCardsSchema = z.object({
   })).min(1),
 })
 const WirePathSchema = z.object({
+  evidenceRefs: EvidenceRefs,
   steps: z.array(z.object({
     id: z.string().min(1),
     title: z.string().min(1),
@@ -38,6 +44,7 @@ const WirePathSchema = z.object({
   })).min(1),
 })
 const WireDemoSchema = z.object({
+  evidenceRefs: EvidenceRefs,
   steps: z.array(z.object({
     id: z.string().min(1),
     title: z.string().min(1),
@@ -64,6 +71,7 @@ const WireDemoSchema = z.object({
   })).min(1),
 })
 const WireChallengesSchema = z.object({
+  evidenceRefs: EvidenceRefs,
   challenges: z.array(z.object({
     id: z.string().min(1),
     type: z.enum(['choice', 'judge']),
@@ -139,6 +147,7 @@ export async function requestGenerationBatch(
   batch: GenerationBatchPlan,
   signal: AbortSignal,
   timeoutMs: number,
+  purpose: 'generate' | 'repair' = 'generate',
 ): Promise<GenerationBatchResponse> {
   const controller = new AbortController()
   const abortFromCaller = () => controller.abort()
@@ -156,7 +165,6 @@ export async function requestGenerationBatch(
   let requests = 0
   const stopReason: GenerationUsage['stopReason'] = null
   const addUsage = (value: UsageLike | undefined) => {
-    requests += 1
     providerInputTokens = value?.inputTokens == null ? providerInputTokens : (providerInputTokens ?? 0) + value.inputTokens
     providerOutputTokens = value?.outputTokens == null ? providerOutputTokens : (providerOutputTokens ?? 0) + value.outputTokens
     providerTotalTokens = value?.totalTokens == null ? providerTotalTokens : (providerTotalTokens ?? 0) + value.totalTokens
@@ -182,6 +190,7 @@ export async function requestGenerationBatch(
     const jsonModel = wrapLanguageModel({ model: baseModel, middleware: extractJsonMiddleware() })
     if (structuredOutputCapability.get(capabilityKey) !== false) {
       try {
+        requests += 1
         const result = await generateText({
           model: jsonModel,
           prompt: batch.prompt,
@@ -210,7 +219,6 @@ export async function requestGenerationBatch(
             }
           }
         } else {
-          requests += 1
           if (structuredOutputUnsupported(error)) {
             structuredOutputCapability.set(capabilityKey, false)
           } else {
@@ -219,6 +227,10 @@ export async function requestGenerationBatch(
         }
       }
     }
+    if (purpose === 'repair' && requests > 0) {
+      return { value: null, usage: usage(), error: { code: 'bad_request', message: '定向重修已发起一次请求，未再降级重发。' } }
+    }
+    requests += 1
     const result = await generateText({
       model: jsonModel,
       prompt: batch.prompt,

@@ -8,6 +8,8 @@ import { RepoExportSchema } from '../../import/packageValidation.ts'
 import { validateDemoScene } from '../demoGate.ts'
 import { semanticDemoSource } from '../gates.ts'
 import { assertGraphCases } from './graphCases.ts'
+import { bindEvidence } from '../evidenceFirst.ts'
+import { moduleSlices } from '../slices.ts'
 import { auditShadow } from './shadow.ts'
 
 const web = new URL('../../../../', import.meta.url)
@@ -40,7 +42,7 @@ function imported(raw) {
     assert.equal(semantic.repoVersion, view.repo.version)
   }
   return {
-    view, scopes: semantic?.moduleScopes ?? [], modules: semantic?.modules ?? [],
+    analysis, view, scopes: semantic?.moduleScopes ?? [], modules: semantic?.modules ?? [],
     path: semantic?.learningPath, challenges: semantic?.challenges, scenes: semantic?.demoScenes ?? [],
     demoSource: semantic && semanticDemoSource(analysis, semantic),
     sceneSource: semantic?.demoScenes.length ? 'artifact' : 'none',
@@ -53,6 +55,17 @@ function inspect(raw, external) {
   const map = buildFreeMap(freeMapInput(view))
   assert.equal(map.branch, map.fileCount >= 15 && map.edgeCount >= map.fileCount ? 'directory' : 'sparse')
   assert.ok(map.fileCount < 3 || (map.modules.length >= 3 && map.modules.length <= 8))
+  const slices = scopes.map(scope => {
+    const source = data.analysis ?? view
+    const keys = modules.find(card => card.id === scope.id)?.keySymbols
+    const plan = moduleSlices(source, scope, keys)
+    assert.deepStrictEqual(moduleSlices(source, scope, keys), plan)
+    const chars = plan.candidates.symbols.reduce((n, symbol) => n + symbol.code.length, 0) +
+      plan.signatures.reduce((n, item) => n + item.signature.length, 0)
+    assert.ok(plan.fragments.length <= 8 && chars <= 6000)
+    assert.equal(plan.fragments.length, plan.candidates.symbols.length)
+    return { moduleId: scope.id, chars, ranges: plan.candidates.symbols.map(({ code, ...range }) => range) }
+  })
   const anchorSamples = []
   function inspectBatch(batch, prefix = '') {
     const rows = auditShadow(view, scopes, batch, sample => {
@@ -67,7 +80,7 @@ function inspect(raw, external) {
     const demoIssues = validateDemoScene(demoSource, scene).issues
     issues.push(...inspectBatch({ kind: 'demo', value: scene, demoIssues }, `scenes[${index}].`))
   }
-  return { map, issues, anchorSamples, sceneSource: data.sceneSource, scenes: scenes.length }
+  return { map, slices, issues, anchorSamples, sceneSource: data.sceneSource, scenes: scenes.length }
 }
 
 // Separate counterexamples from repository statistics. Exercise provider IDs before the
@@ -115,6 +128,23 @@ function checkShadowBoundaries() {
   ])
 }
 
+// A valid file line outside the supplied AST slice is still unavailable to the provider.
+const fixture = {
+  repo: { id: 'slice', version: '1' }, files: [{ path: 'a.ts', lineCount: 3 }],
+  sourceText: { 'a.ts': 'first\nconst x = 1, y = 2\nlast' }, symbols: [],
+}
+const candidate = { files: [{ id: 'F1', path: 'a.ts', lineCount: 3 }], sliced: true,
+  symbols: [{ id: 'S1', path: 'a.ts', name: 'x', line: 2, endLine: 2, code: 'x = 1' }] }
+function slicedEvidence(line, anchor) {
+  const bound = bindEvidence({ evidenceRefs: [{ id: 'E1', fileId: 'F1', symbolId: 'S1',
+    startLine: line, endLine: line, anchor }], steps: [{ evidence: [{ evidenceId: 'E1' }] }] }, 'path')
+  assert.deepStrictEqual(bound.issues, [])
+  return auditShadow(fixture, [{ id: 'm', filePaths: ['a.ts'] }],
+    { kind: 'path', moduleId: 'm', candidates: candidate, value: bound.value })
+}
+assert.deepStrictEqual(slicedEvidence(2, 'x = 1'), [])
+assert.ok(slicedEvidence(1, 'first').some(row => row.reason === 'outside_prompt_slice'))
+assert.ok(slicedEvidence(2, 'y = 2').some(row => row.reason === 'anchor_outside_prompt_slice'))
 const results = []
 const externalRepos = new Set(['axios', 'flask'])
 try {
@@ -140,7 +170,7 @@ for (const { repo, external } of inputs) {
   }
   const first = inspect(raw, external)
   assert.deepStrictEqual(inspect(raw, external), first, repo)
-  const { map, issues, anchorSamples, sceneSource, scenes } = first
+  const { map, slices, issues, anchorSamples, sceneSource, scenes } = first
   const reasons = {}
   const counts = { a: 0, b: 0, c: 0 }
   for (const issue of issues) {
@@ -150,7 +180,7 @@ for (const { repo, external } of inputs) {
   results.push({
     repo, files: map.fileCount, internalEdges: map.edgeCount, branch: map.branch,
     initialModules: map.initialCount, finalModules: map.modules.length, deepEqual: true,
-    input: path, sceneSource, scenes, counts, reasons, issues, anchorSamples,
+    input: path, slices, sceneSource, scenes, counts, reasons, issues, anchorSamples,
   })
 }
 checkShadowBoundaries()

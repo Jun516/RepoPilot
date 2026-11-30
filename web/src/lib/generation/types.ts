@@ -130,6 +130,7 @@ export interface GenerationUsage extends SemanticUsage {
 }
 
 export interface GenerationSymbolCandidate {
+  code?: string
   id: string
   name: string
   path: string
@@ -144,6 +145,7 @@ export interface GenerationFileCandidate {
 }
 
 export interface GenerationCandidates {
+  sliced?: boolean
   symbols: GenerationSymbolCandidate[]
   files: GenerationFileCandidate[]
 }
@@ -196,6 +198,8 @@ export interface GenerationObservation {
   removed: number
   gateReasons: string[]
   structuralModules: string[]
+  repairs: Array<{ moduleId: string; status: string; requests: number; reasons: string[] }>
+  blockedItems: number
 }
 
 export type GenerationBatchResult = 'applied' | 'gate-failed' | 'truncated' | 'provider-error' | 'skipped-cache'
@@ -239,6 +243,10 @@ export interface GenerationJob {
   finishedAt?: string
   lastSequence: number
   lastLabel?: string
+  regenerate?: boolean
+  repairBatches?: Record<string, string>
+  structuralFallbacks?: string[]
+  planningKeys?: Record<string, Array<{ name: string; path: string; line: number }>>
   openRequests: number
   progress: GenerationJobProgress
   usage: GenerationUsage
@@ -251,7 +259,7 @@ export interface GenerationBatchEvent {
   eventKey: string
   jobId: string
   sequence: number
-  kind: 'batch_started' | 'batch_finished'
+  kind: 'batch_started' | 'batch_finished' | 'request_usage'
   at: string
   cacheKey: string
   feature: SemanticFeature

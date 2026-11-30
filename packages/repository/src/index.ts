@@ -102,6 +102,11 @@ export const RepositoryStatsSchema = z.object({
 export type RepositoryStats = z.infer<typeof RepositoryStatsSchema>
 
 export const RepoAnalysisArtifactSchema = z.object({
+  astDeclarations: z.record(z.object({
+    startColumn: z.number().int().nonnegative(),
+    endColumn: z.number().int().nonnegative(),
+    signature: z.string().max(256).optional(),
+  })).optional(),
   schemaVersion: z.literal(REPOSITORY_ARTIFACT_VERSION),
   analysisHash: z.string(),
   repo: z.object({
