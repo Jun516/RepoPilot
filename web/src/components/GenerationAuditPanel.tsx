@@ -14,7 +14,7 @@ export function GenerationAuditPanel({ report, running }: { report: GenerationOb
       <h2>本次生成 · 门禁观察</h2>
       <p>新增候选已复核 {report.checked} 批次（按响应计）。影子标记仅供抽样，缓存回放不计入。</p>
       <dl>
-        <dt>快照一致性</dt><dd>{counts.a} 条，其中缺 anchor {counts.missing} 条、anchor 与原文不符 {counts.mismatch} 条</dd>
+        <dt>快照一致性</dt><dd>{counts.a} 条，其中缺 anchor {counts.missing} 条（单列，不计入误杀抽样分母），anchor 与区间原文不符 {counts.mismatch} 条</dd>
         <dt>符号归属</dt><dd>{counts.b} 条</dd>
         <dt>证据绑定</dt><dd>{counts.c} 条</dd>
         <dt>原门禁实际剔除</dt><dd>{report.removed} 项（已采用的新候选中的步骤、证据、关系、动作、展开符号和非指标面板行）</dd>

@@ -1,8 +1,10 @@
+import { checkCitation, type CitationSource } from '@repopilot/evidence'
 import type { DemoGateIssue, GenerationBatchPlan } from '../types'
 
 /** 只读事实来自适配视图或同版本的结构分析快照。 */
 interface ShadowSnapshot {
   repo: { id: string; version: string }
+  files: CitationSource['files']
   sourceText: Record<string, string>
   symbols: readonly { name: string; path: string; line: number }[]
 }
@@ -42,22 +44,25 @@ interface Location {
 
 const symbolKey = (name: string, path: string, line: number) => JSON.stringify([name, path, line])
 
-/** 不接受原文子串。保留行内空白及区间内原有的换行形式，排除末行终止符。 */
+/** 只为报告截取原文。锚点判定由共享 checkCitation 完成。 */
 function sourceReader(snapshot: ShadowSnapshot) {
   const cache = new Map<string, string[]>()
   return ({ path, start, end }: Location): string | undefined => {
     if (!Object.hasOwn(snapshot.sourceText, path)) return undefined
     let lines = cache.get(path)
     if (!lines) {
-      lines = snapshot.sourceText[path]?.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g) ?? []
+      lines = snapshot.sourceText[path]?.split('\n') ?? []
       cache.set(path, lines)
     }
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start || end > lines.length) return undefined
-    return lines.slice(start - 1, end).join('').replace(/(?:\r\n|\r|\n)$/, '')
+    return lines.slice(start - 1, end).join('\n')
   }
 }
 
-export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowScope[], batch: ShadowBatch): ShadowIssue[] {
+type AnchorSample = Location & { moduleId: string; where: string; anchor: string; snapshotIssues: string[] }
+
+export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowScope[], batch: ShadowBatch,
+  recordAnchor?: (sample: AnchorSample) => void): ShadowIssue[] {
   if (batch.kind === 'discover') return []
   const result: ShadowIssue[] = []
   const filesById = new Map(batch.candidates?.files.map(file => [file.id, file.path]))
@@ -65,6 +70,8 @@ export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowSco
   const allowed = batch.candidates ? new Set(filesById.values()) : undefined
   const scopeById = new Map(scopes.map(scope => [scope.id, new Set(scope.filePaths)]))
   const symbols = new Set(snapshot.symbols.map(s => symbolKey(s.name, s.path, s.line)))
+  const source = { repo: { commit: snapshot.repo.version }, files: snapshot.files, source: snapshot.sourceText }
+  const lineCounts = new Map(snapshot.files.map(file => [file.path, file.lineCount]))
   const read = sourceReader(snapshot)
   const value = object(batch.value)
 
@@ -90,33 +97,50 @@ export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowSco
     const outer = object(raw)
     const ref = outer.cite !== undefined ? object(outer.cite) : outer
     const loc = locate(ref)
-    const original = read(loc)
-    const failures: string[] = []
-    if (ref.repoVersion !== undefined && ref.repoVersion !== snapshot.repo.version) failures.push('version_mismatch')
-    if (original === undefined) failures.push('invalid_source_range')
-    if (ref.anchor === undefined || ref.anchor === null || ref.anchor === '') failures.push('missing_anchor')
-    else if (original !== undefined && ref.anchor !== original) failures.push('anchor_mismatch')
+    const anchor = text(ref.anchor)
+    const cite = { path: loc.path, startLine: loc.start, endLine: loc.end, anchor,
+      repoVersion: ref.repoVersion === undefined ? snapshot.repo.version : text(ref.repoVersion) }
+    const failures = new Set<string>()
+    for (const issue of checkCitation(cite, where, source)) {
+      if (issue.message.startsWith('锚点文本与源码不一致')) failures.add('anchor_mismatch')
+      else if (issue.message.startsWith('repoVersion 不匹配')) failures.add('version_mismatch')
+      else failures.add('invalid_source_range')
+    }
+    // 原始候选尚未过 CitationSchema 的正整数检查。
+    if (!Number.isSafeInteger(loc.start) || !Number.isSafeInteger(loc.end) || loc.start < 1) failures.add('invalid_source_range')
+    if (!anchor) note(moduleId, 'a', where, 'missing_anchor', loc)
+    else recordAnchor?.({ ...loc, moduleId, where, anchor, snapshotIssues: [...failures] })
     for (const reason of failures) note(moduleId, 'a', where, reason, loc)
     if (bind) {
       if (!scopeById.get(moduleId)?.has(loc.path) || (allowed && !allowed.has(loc.path))) {
         note(moduleId, 'c', where, 'outside_module_evidence', loc)
-      } else if (failures.length > 0) {
-        note(moduleId, 'c', where, 'unbound_snapshot:' + failures.join(','), loc)
+      } else if (failures.size > 0) {
+        note(moduleId, 'c', where, 'unbound_snapshot:' + [...failures].join(','), loc)
       }
     }
   }
 
-  function keySymbol(raw: unknown, moduleId: string, where: string) {
+  function structuralRef(raw: unknown, moduleId: string, where: string) {
     const ref = object(raw)
     const loc = locate(ref)
+    const count = lineCounts.get(loc.path)
+    if (count === undefined || !Number.isSafeInteger(loc.start) || !Number.isSafeInteger(loc.end) ||
+        loc.start < 1 || loc.end < loc.start || loc.end > count) {
+      note(moduleId, 'b', where, 'invalid_source_range', loc)
+    } else if (!scopeById.get(moduleId)?.has(loc.path) || (allowed && !allowed.has(loc.path))) {
+      note(moduleId, 'b', where, 'symbol_outside_module', loc)
+    }
+    return loc
+  }
+
+  function keySymbol(raw: unknown, moduleId: string, where: string) {
+    const ref = object(raw)
+    const loc = structuralRef(ref, moduleId, where)
     const named = symbolsById.get(text(ref.symbolId))
     const name = typeof ref.symbolId === 'string' ? named?.name : text(ref.name)
     if (!name || (named && named.line !== loc.start) || !symbols.has(symbolKey(name, loc.path, loc.start))) {
       note(moduleId, 'b', where, 'unknown_symbol', loc)
-    } else if (!scopeById.get(moduleId)?.has(loc.path)) {
-      note(moduleId, 'b', where, 'symbol_outside_module', loc)
     }
-    citation(ref, moduleId, where, false)
   }
 
   // 识别显式源位置及结构化引用；不判断讲解词句本身的正确性。
@@ -172,10 +196,15 @@ export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowSco
       items(step[section]).forEach((part, j) => {
         const row = object(part)
         const prefix = at + '.' + section + '[' + j + '].'
-        for (const key of ['caller', 'callee', 'at', 'init', 'update', 'evidence']) {
+        if (section === 'actions') {
+          for (const key of ['caller', 'callee']) {
+            if (row[key] !== undefined) structuralRef(row[key], moduleId, prefix + key)
+          }
+          items(row.symbols).forEach((symbol, k) => structuralRef(symbol, moduleId, prefix + 'symbols[' + k + ']'))
+        }
+        for (const key of ['at', 'init', 'update', 'evidence']) {
           if (row[key] !== undefined) citation(row[key], moduleId, prefix + key, false)
         }
-        items(row.symbols).forEach((symbol, k) => citation(symbol, moduleId, prefix + 'symbols[' + k + ']', false))
       })
     }
   })

@@ -2948,3 +2948,9 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 ## 213. V1.0 G3-B1 · 提交前复核（2026-11-30）
 
 - 用户本轮授权补跑 web typecheck 与 build。修正后的诊断为 71 条，47 种错误签名及出现次数全部与改前一致。Vite 构建完成，scan-secrets 扫描 241 个文本文件、0 命中。未运行 verify、浏览器或真实模型，四仓误杀率待人工抽样。
+
+## 214. V1.0 G3-B2a · 对齐证据子串校验并完成四仓影子复验（2026-11-30）
+
+- 在 G3-B1 提交 `fd2f1cf` 上先保存原始报告。86 条 c 类的实际原因均为 `unbound_snapshot:anchor_mismatch`。证据改用共享 `checkCitation`；结构引用核对位置和模块归属。讲解证据缺 anchor 仍单列，排除在误杀抽样分母之外，发布门禁保持影子观察前的行为。
+- 四仓 anchor 不符 188 → 0，c 类 86 → 0，b 类 0 → 0。原 473 条缺 anchor 全是结构引用，改后 0 条。校准后报告保留 782 条带锚点引用，可按字段和源码区间人工抽样。完整逐项记录位于本机 `web/.cache/audit/before-calibration.json` 和 `web/.cache/audit/after-calibration.json`。暂无外部导出包，axios/Flask 待补跑。
+- web typecheck 仍为 71 条既有诊断，签名及次数与改前相同。web build 和 scan-secrets 通过。未运行 verify、浏览器或真实模型。停在 B2a，误杀率及是否派发 B2b 由用户决定。
