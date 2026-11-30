@@ -2977,6 +2977,6 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 
 **代码改动**：`web/src/lib/import/github.ts` 将普通 GitHub API 请求超时改为 30 秒，递归文件树请求单独放宽到 120 秒；新增最多 3 次自动重试，覆盖超时、网络中断、GitHub 5xx 与 403/429 限流，重试间隔 500ms/1000ms。主动取消、404、树截断和响应结构校验保持原行为，不引入 GitHub Token、后端代理或新依赖。
 
-**文档与部署**：`TASKS.md` 新增 V1.0-REPO-5；HANDOFF 同步当前状态、变更、决策、验证证据、平台事项、下一步与记忆更新。公开静态版已部署，Function 打包仍返回 `sites_function_deploy_failed: File parsing failed`，当前发布不包含 Function，可选 QCA 未联调。
+**文档与部署**：`TASKS.md` 新增 V1.0-REPO-5；HANDOFF 同步当前状态、变更、决策、验证证据、平台事项、下一步与记忆更新。修复提交为 `103c3c6`；为生成部署产物运行 web build，退出 0，scan-secrets 扫描 245 个文本文件、0 命中。新静态发布 action `426d4dc2-fb83-4c92-875b-3400235834dc` 已发布并确认 `published: true`，站点仍为公开访问。Function 打包仍返回 `sites_function_deploy_failed: File parsing failed`，当前发布不包含 Function，可选 QCA 未联调。
 
-**验证边界**：执行方未运行编译、测试、浏览器、dev/preview 或真实 provider/QCA。只读网络测量不是线上验收；OpenViking 预检、自动重试、取消、限流与重复导入表现待用户验证。
+**验证边界**：未运行 typecheck、测试、浏览器、dev/preview 或真实 provider/QCA；web build 仅为用户要求的重新部署生成产物。只读网络测量不是线上验收；OpenViking 预检、自动重试、取消、限流与重复导入表现待用户验证。
