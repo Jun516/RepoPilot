@@ -659,11 +659,8 @@ export function validateDemoCandidate(
   candidate: DemoCandidate,
   expected: DemoGateExpected,
 ): DemoGateResult {
-  const issues: DemoGateIssue[] = []
-  const reject = (code: DemoGateIssueCode, where: string, message: string): DemoGateResult => {
-    issues.push({ code, where, message })
-    return { status: 'rejected', issues }
-  }
+  const reject = (code: DemoGateIssueCode, where: string, message: string): DemoGateResult =>
+    ({ status: 'rejected', issues: [{ code, where, message }] })
 
   if (!isObject(candidate)) return reject('candidate_shape_invalid', 'candidate', '候选不是对象')
   if (!isNonEmptyString(candidate.repoVersion) || !isNonEmptyString(candidate.analysisHash) || !('scene' in candidate)) {
@@ -688,7 +685,14 @@ export function validateDemoCandidate(
     return reject('analysis_hash_mismatch', 'candidate.analysisHash', 'analysisHash 与 expected 不一致')
   }
 
-  const scene = candidate.scene
+  return validateDemoScene(pack, candidate.scene)
+}
+
+/** 只读复验可直接提供场景，无需为预置工件填写 BYOK 来源。 */
+export function validateDemoScene(pack: DemoGateSource, scene: unknown): DemoGateResult {
+  const issues: DemoGateIssue[] = []
+  const reject = (code: DemoGateIssueCode, where: string, message: string): DemoGateResult =>
+    ({ status: 'rejected', issues: [...issues, { code, where, message }] })
   if (!isObject(scene) || !isNonEmptyString(scene.repoCommit) || !Array.isArray(scene.steps)) {
     return reject('scene_shape_invalid', 'candidate.scene', 'scene 缺少 repoCommit/steps')
   }

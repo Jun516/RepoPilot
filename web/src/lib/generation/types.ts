@@ -1,4 +1,5 @@
 import type { DemoScene } from '../demo/scene'
+import type { ShadowIssue } from './audit/shadow'
 import type { AgentError } from '../agent/types'
 import type { SemanticFeature, SemanticLayerArtifact, SemanticUsage } from '@repopilot/repository'
 import type { DepEdge, GraphEdge, ModuleCard, RepoSymbol } from '@schema'
@@ -182,7 +183,19 @@ export interface GenerationResult {
   usage: GenerationUsage
   error?: AgentError
   cachedBatches: number
+  observation?: GenerationObservation
   job?: GenerationJob
+}
+
+// Current invocation only. This report is never written to jobs, artifact or batch storage.
+export interface GenerationObservation {
+  analysisHash: string
+  checked: number
+  unavailable: string[]
+  issues: ShadowIssue[]
+  removed: number
+  gateReasons: string[]
+  structuralModules: string[]
 }
 
 export type GenerationBatchResult = 'applied' | 'gate-failed' | 'truncated' | 'provider-error' | 'skipped-cache'

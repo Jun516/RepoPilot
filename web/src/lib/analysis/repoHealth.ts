@@ -3,10 +3,11 @@ import type { ModuleCard } from '@schema'
 import { analyzeFileImpact } from './fileImpact'
 
 type Repo = LearningRepositoryView
+export type HealthInput = Pick<Repo, 'files' | 'depEdges'> & { symbols: { path: string }[] }
 type Card = Pick<ModuleCard, 'id' | 'entry' | 'keySymbols'>
 export const comparePath = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
 
-function topology(repo: Repo) {
+function topology(repo: HealthInput) {
   const paths = repo.files.map(f => f.path).sort(comparePath)
   const outgoing = new Map(paths.map(p => [p, new Map<string, boolean>()]))
   const incoming = new Map(paths.map(p => [p, new Set<string>()]))
@@ -75,7 +76,7 @@ function cycleWitnesses(graph: ReturnType<typeof topology>) {
   return cycles
 }
 
-export function repoHealth(repo: Repo) {
+export function repoHealth(repo: HealthInput) {
   const graph = topology(repo)
   const counts = new Map<string, number>(), languages = new Map<string, number>()
   for (const s of repo.symbols) counts.set(s.path,(counts.get(s.path) ?? 0) + 1)

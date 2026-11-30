@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · V1.0-REPO-4 取消导入硬上限并增加导入前规模提醒。GitHub 先获取并检查实际源码规模，本地按选定 scope 统计；large/very-large 仓库需用户确认后继续。执行方未运行编译/测试/浏览器，验收待用户。
+> 最后更新：2026-11-30 · G3-B1 完成构建与类型诊断复核，四仓只读结果见 §8。
 >
 > **2026-11-30 V1.0-REPO-4 导入规模提醒**： axios 整仓此前因 286 文件 / 1,552,822 字节 / 51,050 行被旧硬上限阻断。现取消文件数、单文件/总体积、仓库体积、源码行数和解析器默认墙钟/内存硬顶；GitHub 在正式导入前获取、校验并统计源码，检查结果直接复用，避免二次下载；大型仓库显示实际规模、粗略 BYOK token/批次/耗时与费用提醒，达到 large/very-large 阈值时需勾选确认。提醒阈值仅用于提示，不阻断或静默截断；导入本身不调用模型。本轮未生成 axios/Flask 语义工件、未调用 provider/QCA、未发布，`scripts/verify/` 的旧硬上限断言未改。
 >
@@ -54,6 +54,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-11-30 · V1.0 G3-B1**　基线为 `main@c4093f5`。已实现确定性免费地图、影子门禁、只读复验和生成观察面板。web 构建通过，类型诊断回到改前基线。四仓离线复验结果见 §8。
 
 **2026-11-30 · V1.0-REPO-4**　导入硬上限已移除并改为导入前规模提醒。GitHub 会先获取、校验和统计实际源码，正式导入直接复用检查结果；本地文件夹按已读内容与 scope 统计。large（>500 文件 / >8 MiB / >50,000 行 / >500,000 粗略生成输入 tokens）与 very-large（>2,000 / >32 MiB / >200,000 / >2,000,000）仅用于提醒和确认，不再阻断。执行方未运行编译/测试/浏览器；真实 axios 整仓导入、BYOK 生成与两仓发布仍待用户。详见 §6/§7/§8/§9/§10/§11 与 PROGRESS §211。
 
@@ -514,6 +516,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**G3-B1**　无新增平台事项。已有开放事项 2 条（事项 1、4）。本轮剩余的是本地验证、导入工件与人工抽样。
+
 **V1.0-REPO-4 · 导入规模提醒** 全部在本地实现，未执行平台操作，也未调用 provider/QCA。真实大仓库导入与浏览器验收由用户执行；开放平台事项仍为 2 条（事项 1 与 4）。
 
 **V1.0-REPO · BYOK 适配** 全部在本地实现，未执行平台操作，也未调用 QCA/provider；真实 BYOK 生成、转换与发布由用户执行。开放平台事项仍为 2 条（事项 1 与 4）。
@@ -548,6 +552,14 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**G3-B1**
+
+- `web/src/lib/analysis/freeMap.ts` 从适配视图选取范围内且具有源码快照的非 config 文件。仅计两端均在该文件集合内的 in-scope 依赖，以有向文件边执行分组与排名。
+- `web/src/components/MapView.tsx`、`FreeMapOverview.tsx`、`web/src/workers/freeMap.worker.ts` 和 `web/src/lib/analysis/repoHealth.ts` 接入独立 Worker。无 pack、无语义层的仓库显示「免费结构推导」总览，可下钻至文件、符号与源码；预置仓继续使用原语义地图分支。
+- `web/src/lib/generation/audit/shadow.ts` 和 `demoGate.ts` 复用原动作证据检查；`orchestrator.ts`、`types.ts` 传递本次新候选的观察结果；`audit/removed.ts` 对比原门禁采用前后的明细，区分实际剔除与影子标记。
+- `web/src/components/GenerationView.tsx`、`GenerationAuditPanel.tsx` 展示原门禁原因、三类影子问题、缺 anchor、实际剔除项和仅按结构展示的模块。
+- `web/src/lib/generation/audit/run.mjs` 和 `graphCases.ts` 提供离线只读复验、边界样例及逐条 JSON。运行命令见 §8。
 
 **V1.0-REPO-4 · 取消导入硬上限并增加导入前规模提醒（2026-11-30，PROGRESS §211）**
 
@@ -864,6 +876,12 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**G3-B1**
+
+- 主流程按父目录初分，用文件 PageRank 排枢纽。小仓及稀疏仓按 Tarjan 缩点与 Kahn 层级分组，用文件及符号声明归属计算排名。零边时按首层目录分组；一个文件单独成组。阻尼为 0.85，固定 40 轮。路径按字典序决胜；合并比较边权、公共目录前缀与最小路径，拆分按排名和路径。符号归属只表示声明位置。
+- 新候选在页面内存中旁路记录，保留原门禁的通过、拒绝、剔除和发布决定；缓存命中及任务回放不进入影子检查。观察报告不写入 IndexedDB，刷新后不能恢复本次明细。
+- 快照按指定行区间原文比较，保留区间内空白与原始换行形式。缺 anchor 单列；自然语言仅提取明确的文件行号或结构化引用。预置 pack 缺少独立 moduleScopes 时，沿用卡片入口文件与关键符号文件构成范围。预置演示取自原 `buildScene` 派生，不赋予 BYOK 来源。
+
 **V1.0-REPO-4 · 导入规模与费用提醒**
 
 - 用户明确要求“不用再设置上限”，因此文件数、体积、行数和解析器默认资源上限不再阻断导入；不得用缩小 scope、静默截断或跳过超大文件替代该决定。
@@ -1076,6 +1094,225 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**G3-B1 · 2026-11-30 · 提交前复核**
+
+- web typecheck 退出 1。改前为 28 个文件、47 种签名、71 条诊断；首次改后新增 1 条 TS2532，修正发布卡片的可选状态读取后复跑为 71 条。按文件、错误码、完整消息对比，所有签名及次数与下方改前清单一致。
+- 本轮获明确授权后，web build 退出 0，Vite 构建完成，scan-secrets 扫描 241 个文本文件、0 命中。未运行 verify、浏览器、真实模型或 QCA。
+- 临时 Dry 在正式算法落盘前完成。随后通过正式只读入口，经 adapter 从同一批工件重新取数，并对每个仓库连续独立计算两次，对完整地图和逐条报告进行 deep-equal 比较。离线入口在仓库根调用 `npm exec --offline -- tsx --tsconfig web/tsconfig.json web/src/lib/generation/audit/run.mjs`，标准输出为完整 JSON。
+  
+| 仓库 | 有效文件 | 内部边 | 分流 | 初分 → 收敛 | deep-equal | 快照 a（缺失 / 不符） | 归属 b | 绑定 c |
+|---|---:|---:|---|---:|---|---:|---:|---:|
+| zustand | 16 | 23 | 主流程 | 4 → 4 | true | 119（84 / 35） | 0 | 16 |
+| preact | 41 | 79 | 主流程 | 5 → 5 | true | 183（126 / 57） | 0 | 24 |
+| httpie | 78 | 201 | 主流程 | 12 → 8 | true | 190（140 / 50） | 0 | 24 |
+| fastify | 32 | 93 | 主流程 | 1 → 3 | true | 169（123 / 46） | 0 | 22 |
+
+- axios、Flask 在指定路径没有导出包，待导入完成后补跑。六个独立图样例覆盖单文件、零依赖、稀疏链、14 与 15 文件纯环及 15 文件 14 边分流。影子反例覆盖精确 CRLF 原文、缺 anchor、子串不全等、跨模块符号和说明中的越界引用。离线断言完成。
+- 共 747 条规则标记，其中 a 类 661 条（缺 anchor 473 条、内容不符 188 条），b 类 0 条，c 类 86 条。同一引用可能触发 a 和 c，不能据此计算误杀率。抽样入口为报告各仓的 `issues[]`。例如 zustand 的 `vanilla-store` 卡片引用 `src/vanilla.ts:99-100` 标为 `anchor_mismatch`，原文首行为 `export const createStore = ((createState) =>`。需要人工对照完整区间与原工件决定是否误杀；尚无低于 5% 的验收结论。
+
+<details>
+<summary>改前已有的 47 种完整错误签名（首列为改前次数）</summary>
+
+~~~text
+3  ../packages/repository/src/adapter.ts  TS18048
+   'semantic.features.challenges' is possibly 'undefined'.
+
+4  ../packages/repository/src/adapter.ts  TS2532
+   Object is possibly 'undefined'.
+
+1  ../packages/repository/src/index.ts  TS2345
+   Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BufferSource'.
+     Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'ArrayBufferView<ArrayBuffer>'.
+       Types of property 'buffer' are incompatible.
+         Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.
+           Type 'SharedArrayBuffer' is not assignable to type 'ArrayBuffer'.
+             Types of property '[Symbol.toStringTag]' are incompatible.
+               Type '"SharedArrayBuffer"' is not assignable to type '"ArrayBuffer"'.
+
+1  src/components/ChallengesView.tsx  TS18048
+   'repository.capabilityStatus.challenges' is possibly 'undefined'.
+
+3  src/components/GenerationView.tsx  TS2532
+   Object is possibly 'undefined'.
+
+1  src/components/HomeView.tsx  TS18048
+   'repository.capabilityStatus.semanticDemo' is possibly 'undefined'.
+
+1  src/components/ImportDialog.tsx  TS18047
+   'preflight' is possibly 'null'.
+
+1  src/components/MapView.tsx  TS18048
+   'repository.capabilityStatus.agent' is possibly 'undefined'.
+
+1  src/components/MapView.tsx  TS18048
+   'repository.capabilityStatus.semanticDemo' is possibly 'undefined'.
+
+1  src/components/MapView.tsx  TS2322
+   Type 'DisplayKnowledgePack' is not assignable to type 'SemanticMapSource'.
+     Type '{ schemaVersion: 1; repo: { name: string; commit: string; url: string; version: string; owner: string; tag?: string | undefined; }; generator: { semantic: "byok"; deterministic: string; indexedAt: string; }; ... 12 more ...; learningPath?: { ...; } | undefined; }' is not assignable to type 'SemanticMapSource'.
+       Types of property 'symbols' are incompatible.
+         Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; exported: boolean; }[]' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }[]'.
+           Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; exported: boolean; }' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }'.
+             Types of property 'kind' are incompatible.
+               Type '"function" | "type" | "class" | "interface" | "const" | "variable" | "method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+                 Type '"method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+
+1  src/components/ModulePanel.tsx  TS18048
+   'repository.challenges' is possibly 'undefined'.
+
+1  src/components/MyRepositories.tsx  TS2532
+   Object is possibly 'undefined'.
+
+1  src/components/TourPanel.tsx  TS2322
+   Type '{ schemaVersion: 1; repo: { name: string; commit: string; url: string; version: string; owner: string; tag?: string | undefined; }; generator: { semantic: "byok"; deterministic: string; indexedAt: string; }; ... 12 more ...; learningPath?: { ...; } | undefined; } | SemanticMapSource | null' is not assignable to type 'SemanticMapSource | null'.
+     Type '{ schemaVersion: 1; repo: { name: string; commit: string; url: string; version: string; owner: string; tag?: string | undefined; }; generator: { semantic: "byok"; deterministic: string; indexedAt: string; }; ... 12 more ...; learningPath?: { ...; } | undefined; }' is not assignable to type 'SemanticMapSource'.
+       Types of property 'symbols' are incompatible.
+         Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; exported: boolean; }[]' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }[]'.
+           Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; exported: boolean; }' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }'.
+             Types of property 'kind' are incompatible.
+               Type '"function" | "type" | "class" | "interface" | "const" | "variable" | "method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+                 Type '"method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+
+1  src/lib/agent/tools.ts  TS2307
+   Cannot find module '../store' or its corresponding type declarations.
+
+1  src/lib/analysis/importPortal.ts  TS2307
+   Cannot find module '../store' or its corresponding type declarations.
+
+3  src/lib/analysis/importPortal.ts  TS7006
+   Parameter 'e' implicitly has an 'any' type.
+
+1  src/lib/ask/recommended.ts  TS2307
+   Cannot find module '../store' or its corresponding type declarations.
+
+1  src/lib/ask/recommended.ts  TS7006
+   Parameter 'm' implicitly has an 'any' type.
+
+3  src/lib/ask/recommended.ts  TS7006
+   Parameter 's' implicitly has an 'any' type.
+
+1  src/lib/callgraph/callgraph.worker.ts  TS2322
+   Type 'Node' is not assignable to type 'BrowserSyntaxNode'.
+     Types of property 'namedChildren' are incompatible.
+       Type '(Node | null)[]' is not assignable to type 'readonly BrowserSyntaxNode[]'.
+         Type 'Node | null' is not assignable to type 'BrowserSyntaxNode'.
+           Type 'null' is not assignable to type 'BrowserSyntaxNode'.
+
+3  src/lib/callgraph/callgraph.worker.ts  TS2345
+   Argument of type 'ArrayBuffer' is not assignable to parameter of type 'string | Uint8Array<ArrayBufferLike>'.
+     Type 'ArrayBuffer' is missing the following properties from type 'Uint8Array<ArrayBufferLike>': BYTES_PER_ELEMENT, buffer, byteOffset, copyWithin, and 24 more.
+
+5  src/lib/demo/derive/buildScene.ts  TS2345
+   Argument of type 'DisplayKnowledgePack' is not assignable to parameter of type 'DemoGateSource'.
+     Type '{ schemaVersion: 1; repo: { name: string; commit: string; url: string; version: string; owner: string; tag?: string | undefined; }; generator: { semantic: "byok"; deterministic: string; indexedAt: string; }; ... 12 more ...; learningPath?: { ...; } | undefined; }' is not assignable to type 'DemoGateSource'.
+       Types of property 'symbols' are incompatible.
+         Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; exported: boolean; }[]' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }[]'.
+           Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; exported: boolean; }' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }'.
+             Types of property 'kind' are incompatible.
+               Type '"function" | "type" | "class" | "interface" | "const" | "variable" | "method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+                 Type '"method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+
+1  src/lib/demo/engine.tsx  TS2307
+   Cannot find module '../store' or its corresponding type declarations.
+
+6  src/lib/demo/engine.tsx  TS2339
+   Property 'name' does not exist on type '{}'.
+
+1  src/lib/demo/engine.tsx  TS2339
+   Property 'tagline' does not exist on type '{}'.
+
+1  src/lib/demo/engine.tsx  TS7006
+   Parameter 'item' implicitly has an 'any' type.
+
+1  src/lib/demo/engine.tsx  TS7006
+   Parameter 'module' implicitly has an 'any' type.
+
+1  src/lib/demo/panel.tsx  TS7006
+   Parameter 'detail' implicitly has an 'any' type.
+
+1  src/lib/demo/panel.tsx  TS7006
+   Parameter 'index' implicitly has an 'any' type.
+
+2  src/lib/demo/panel.tsx  TS7006
+   Parameter 'item' implicitly has an 'any' type.
+
+2  src/lib/generation/demoGate.ts  TS18046
+   'at' is of type 'unknown'.
+
+1  src/lib/generation/demoGate.ts  TS18046
+   'init' is of type 'unknown'.
+
+1  src/lib/generation/demoGate.ts  TS18046
+   'update' is of type 'unknown'.
+
+1  src/lib/generation/demoGate.ts  TS2353
+   Object literal may only specify known properties, and 'challenges' does not exist in type 'DemoGateSource'.
+
+1  src/lib/generation/gates.ts  TS2322
+   Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; line: number; endLine: number; exported: boolean; }[]' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }[]'.
+     Type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; line: number; endLine: number; exported: boolean; }' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }'.
+       Types of property 'kind' are incompatible.
+         Type '"function" | "type" | "class" | "interface" | "const" | "variable" | "method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+           Type '"method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+
+1  src/lib/generation/gates.ts  TS2532
+   Object is possibly 'undefined'.
+
+1  src/lib/generation/orchestrator.ts  TS2532
+   Object is possibly 'undefined'.
+
+1  src/lib/generation/orchestrator.ts  TS2552
+   Cannot find name 'putGenerationJob'. Did you mean 'getGenerationJob'?
+
+1  src/lib/import/exportRestore.ts  TS2339
+   Property 'scopeRoot' does not exist on type 'ImportCacheRecord'.
+
+1  src/lib/import/inspection.ts  TS2339
+   Property 'path' does not exist on type 'SourceFile | [string, SourceFile]'.
+     Property 'path' does not exist on type '[string, SourceFile]'.
+
+1  src/lib/import/inspection.ts  TS2345
+   Argument of type 'SourceFile | [string, SourceFile]' is not assignable to parameter of type 'SourceFile'.
+     Type '[string, SourceFile]' is not assignable to type 'SourceFile'.
+
+1  src/lib/import/job.ts  TS2322
+   Type '{ code: string; stage: ImportStage; message: string; retryable: boolean; suggestion: string; } | null' is not assignable to type 'ImportJobError'.
+     Type 'null' is not assignable to type 'ImportJobError'.
+
+1  src/lib/import/local.ts  TS2339
+   Property 'entries' does not exist on type 'FileSystemDirectoryHandle'.
+
+1  src/lib/import/preflight.ts  TS2345
+   Argument of type 'Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'BufferSource'.
+     Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'ArrayBufferView<ArrayBuffer>'.
+       Types of property 'buffer' are incompatible.
+         Type 'ArrayBufferLike' is not assignable to type 'ArrayBuffer'.
+           Type 'SharedArrayBuffer' is not assignable to type 'ArrayBuffer'.
+             Types of property '[Symbol.toStringTag]' are incompatible.
+               Type '"SharedArrayBuffer"' is not assignable to type '"ArrayBuffer"'.
+
+1  src/lib/import/storage.ts  TS2304
+   Cannot find name 'conflict'.
+
+1  src/lib/mapLayout.ts  TS2322
+   Type '{ id: string; name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; declarationFile: boolean; exported: boolean; }[]' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }[]'.
+     Type '{ id: string; name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable" | "method"; path: string; endLine: number; line: number; declarationFile: boolean; exported: boolean; }' is not assignable to type '{ name: string; kind: "function" | "type" | "class" | "interface" | "const" | "variable"; path: string; endLine: number; line: number; exported: boolean; }'.
+       Types of property 'kind' are incompatible.
+         Type '"function" | "type" | "class" | "interface" | "const" | "variable" | "method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+           Type '"method"' is not assignable to type '"function" | "type" | "class" | "interface" | "const" | "variable"'.
+
+1  src/lib/repository/parserClient.ts  TS2769
+   No overload matches this call.
+     Overload 1 of 2, '(type: "abort", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | EventListenerOptions | undefined): void | undefined', gave the following error.
+       Argument of type '(() => void) | null' is not assignable to parameter of type '(this: AbortSignal, ev: Event) => any'.
+         Type 'null' is not assignable to type '(this: AbortSignal, ev: Event) => any'.
+     Overload 2 of 2, '(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions | undefined): void | undefined', gave the following error.
+       Argument of type '(() => void) | null' is not assignable to parameter of type 'EventListenerOrEventListenerObject'.
+         Type 'null' is not assignable to type 'EventListenerOrEventListenerObject'.
+~~~
+
+</details>
 
 **V1.0-REPO-4 · 取消导入硬上限与规模提醒（2026-11-30，PROGRESS §211）**
 
@@ -2383,6 +2620,8 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**G3-B1**　改前类型检查已报告生成任务记录写入处的 `putGenerationJob` 未解析，以及若干旧类型导入和可空值问题。逐项见 §8。现有符号引用常只存名字、文件和行号；这类记录缺 anchor 的数量单列，供判断严格门禁对既有产物的影响。
+
 **V1.0-REPO-4 · 导入规模提醒**
 
 - `scripts/verify/v05c-r.console.js` 等既有脚本仍断言旧文件/体积/行数上限与 50,000 行硬顶。当前任务禁止修改 `scripts/verify/`，因此这些断言已与新口径冲突，需用户后续单独更新；本轮未运行。
@@ -2510,6 +2749,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**G3-B1**　进入 G3-B2a 影子门禁校准，保留校准前后两份只读报告，由用户抽样判断误杀率。axios/Flask 缺少本地导出工件，浏览器验收待用户。
+
 **V1.0-REPO-4 · 用户验收导入规模提醒（PROGRESS §211）**
 
 1. 先运行 web/pipeline typecheck 与 web build；再用 axios 整仓走一遍新流程，确认旧 286 文件 / 1,552,822 字节 / 51,050 行不再阻断。
@@ -2616,6 +2857,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**G3-B1**　地图阈值取自 adapter 的有效文件和内部边，只有非语义导入仓使用新工作台。影子统计区分实际剔除、新候选潜在拦截和旧缓存；类型诊断基线为 71 条，误杀率须由用户抽样。
 
 **V1.0-REPO-4 · 导入不再设硬上限（2026-11-30，PROGRESS §211）** 用户明确要求取消导入文件数、单文件/总体积、仓库体积、源码行数和解析器默认墙钟/内存硬顶，改为导入前检验并提醒。**现行口径**：① GitHub 文件树无可靠行数，必须先获取、校验并统计源码，再让用户决定；检查结果直接复用给正式导入，不二次下载，检查阶段不创建最终记录、不解析、不调用模型；② large 为 >500 文件 / >8 MiB / >50,000 行 / >500,000 粗略生成输入 tokens，very-large 为 >2,000 / >32 MiB / >200,000 / >2,000,000，只警告和确认，不阻断、不静默截断；③ 源码 token 按字符数 ÷4，四类语义功能复用源码所以生成输入粗估 ×4，批次和耗时也仅为估算，不是报价/真实 usage；④ `ImportFilters` 旧值只用于缓存/导出哈希兼容，不再参与纳入；⑤ 无默认限制不等于资源无限，浏览器内存、IndexedDB 与模型上下文限制仍需真实验收；⑥ `scripts/verify/` 旧硬上限断言尚未更新，本轮禁止修改和运行，不能作为新流程通过证据；⑦ 执行方未跑编译/测试/浏览器/provider/QCA/平台，开放平台事项仍 2 条。
 

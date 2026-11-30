@@ -11,11 +11,13 @@ import {
   type GenerationJob,
   type GenerationPlan,
   type GenerationProgress,
+  type GenerationObservation,
   type GenerationScope,
 } from '../lib/generation/types'
 import type { RepoAnalysisArtifact } from '@repopilot/repository'
 import { useApp } from '../store'
 import { AgentSettings } from './AgentSettings'
+import { GenerationAuditPanel } from './GenerationAuditPanel'
 import { ShieldIcon, ZapIcon } from './Icons'
 
 const FEATURE_LABELS: Record<SemanticFeature, string> = {
@@ -60,6 +62,7 @@ export function GenerationView() {
   const [plan, setPlan] = useState<GenerationPlan | null>(null)
   const [planning, setPlanning] = useState(false)
   const [progress, setProgress] = useState<GenerationProgress | null>(null)
+  const [observation, setObservation] = useState<GenerationObservation>()
   const [confirmed, setConfirmed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [recovery, setRecovery] = useState<{ job: GenerationJob; mismatch: string[] } | null>(null)
@@ -158,6 +161,7 @@ export function GenerationView() {
     if (!resume && (!confirmed || !plan)) return
     const run = new AbortController()
     controller.current = run
+    setObservation(undefined)
     setProgress({
       status: 'preparing',
       completedBatches: resume?.progress.completedBatches ?? 0,
@@ -174,9 +178,11 @@ export function GenerationView() {
       budget,
       signal: run.signal,
       onProgress: setProgress,
+      onObservation: setObservation,
       resumeJobId: resume?.jobId,
     })
     applySemanticLayer(result.artifact)
+    setObservation(result.observation)
     const degradeNote = result.artifact.gate.structure === 'degraded'
       ? result.artifact.features['knowledge-card'].reason ?? '学习路径部分步骤未通过门禁，已保留合格步骤并标记降级。'
       : null
@@ -280,7 +286,13 @@ export function GenerationView() {
         {progress.usage.stopReason && <p>停止原因：{progress.usage.stopReason}</p>}
         {progress.error && <p className="agent-field-error">{progress.error.code} · {progress.error.message}</p>}
       </section>}
-      {semanticLayer && <section className="generation-card"><h2>当前语义工件</h2><p>模型 {semanticLayer.provenance.model} · 服务商 {semanticLayer.provenance.providerHost} · 生成于 {semanticLayer.provenance.generatedAt}</p><div className="generation-features">{(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <span className="generation-feature-state" key={feature} title={semanticLayer.features[feature].reason}>{FEATURE_LABELS[feature]}：{semanticLayer.features[feature].state}{feature === 'knowledge-card' && semanticLayer.gate.structure === 'degraded' ? '（降级）' : ''}</span>)}</div></section>}
+      {observation && observation.analysisHash === repository.provenance.analysis && <GenerationAuditPanel report={observation} running={running} />}
+      {semanticLayer && <section className="generation-card"><h2>当前语义工件</h2><p>模型 {semanticLayer.provenance.model} · 服务商 {semanticLayer.provenance.providerHost} · 生成于 {semanticLayer.provenance.generatedAt}</p><div className="generation-features">{(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <span className="generation-feature-state" key={feature} title={semanticLayer.features[feature].reason}>{FEATURE_LABELS[feature]}：{semanticLayer.features[feature].state}{feature === 'knowledge-card' && semanticLayer.gate.structure === 'degraded' ? '（降级）' : ''}</span>)}</div>
+        {(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map(feature => {
+          const reason = semanticLayer.features[feature]?.reason
+          return reason && <p key={feature}>{FEATURE_LABELS[feature]}：{reason}</p>
+        })}
+      </section>}
     </div>
   )
 }
