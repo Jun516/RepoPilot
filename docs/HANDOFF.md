@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · G3-B2b 已交付（Codex 实现、CN 接手收口验证与提交），门禁默认 shadow。四仓 audit 非回退与抽样判据见 §8；下一步为用户真实 BYOK 生成 axios/Flask 后抽样，<5% 再单行切 strict。
+> 最后更新：2026-11-30 · G3-B2bR1 修正切片边界的模式分支与错锚抽样。真实 BYOK 外部仓的误杀率待用户复核，当前默认 shadow。
 >
 > **2026-11-30 V1.0-REPO-4 导入规模提醒**： axios 整仓此前因 286 文件 / 1,552,822 字节 / 51,050 行被旧硬上限阻断。现取消文件数、单文件/总体积、仓库体积、源码行数和解析器默认墙钟/内存硬顶；GitHub 在正式导入前获取、校验并统计源码，检查结果直接复用，避免二次下载；大型仓库显示实际规模、粗略 BYOK token/批次/耗时与费用提醒，达到 large/very-large 阈值时需勾选确认。提醒阈值仅用于提示，不阻断或静默截断；导入本身不调用模型。本轮未生成 axios/Flask 语义工件、未调用 provider/QCA、未发布，`scripts/verify/` 的旧硬上限断言未改。
 >
@@ -54,6 +54,8 @@
 ---
 
 ## 1. 此刻状态
+
+**G3-B2bR1**　新候选超出提示词切片时，shadow 记录 `slice_boundary`，继续走已有的发布校验；strict 剔除。源码区间内无法匹配的 anchor 只进入候选观察，导出后仍可按原文抽样。
 
 **2026-11-30 · V1.0 G3-B2b（Codex 实现，CN 接手收口）**　Codex 在额度耗尽前完成 B2b 全部代码（11 个修改文件 + `slices.ts`/`evidenceFirst.ts`/`version.ts` 3 个新文件），停在"改后签名对比"一步；CN 按同一临时授权接手：typecheck 签名级 diff（71→70，唯一差异为特批的 `putGenerationJob` TS2552 删除，`mapLayout.ts` 及其余诊断逐字原样）、web build（scan-secrets 244 文件 0 命中）、audit 只读非回退核对（四仓 a/b/c=0、deep-equal×4）与台账收口。落地内容：AST 边界切片（Top-K=8、≤6000 字符、确定性排序键见 §8）、Evidence-First（`PROMPT_VERSION='v4'`、`ARTIFACT_VERSION='2'` 代际隔离）、`GateAuditMode` 枚举默认 `'shadow'`（strict 分支与 ≤1 次定向重修、usage 先记账均已实现；shadow 下不剔除、不重修、零额外请求）、旧缓存不回溯。**下一步**：用户真实 BYOK 生成 axios/Flask → 六仓 audit → 对 BYOK 工件标记抽样（missing_anchor 不计分母）<5% → 单行切 strict。误杀率此前从未在有效人群上验证，四预置仓 0 标记只是金标准非回退。
 
@@ -520,6 +522,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**G3-B2bR1**　无新增平台事项，既有事项 1、4 仍开放。浏览器导出、恢复和真实 BYOK 抽样归用户。
+
 **G3-B2a**　本轮无新增平台事项，原有事项 1、4 仍开放。人工抽样和外部仓导出包均属本地验收。
 
 **G3-B1**　无新增平台事项。已有开放事项 2 条（事项 1、4）。本轮剩余的是本地验证、导入工件与人工抽样。
@@ -558,6 +562,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**G3-B2bR1**　生成层 `gates.ts` 接收 `applyBatch` 已有的 strict 参数。`audit/shadow.ts` 和 `GenerationAuditPanel.tsx` 保留并展示原始锚点和批次标识。`orchestrator.ts` 收集每次候选响应的切片清单与标记，`storage.ts` 在原 IndexedDB v2 工件记录中原子保存观察历史。`exportRestore.ts`、`packageValidation.ts` 支持可选 sidecar 的导出和恢复。`audit/sidecar.ts` 与 `audit/run.mjs` 提供抽样计数和反例断言。
 
 **G3-B2b（Codex 实现 14 文件，CN 接手验证收口）**　新增 `web/src/lib/generation/slices.ts`（AST 节点边界切片：Top-K=8、单模块 ≤6000 字符、允许引用集合=实际喂入片段集合）、`evidenceFirst.ts`（先 evidenceRefs 后讲解/路径/演示）、`version.ts`（`PROMPT_VERSION='v4'`、`ARTIFACT_VERSION='2'`、`GATE_AUDIT_MODE: 'shadow'|'strict'` 默认 shadow，单行切换位）。改 `orchestrator.ts`（strict 拦截→≤1 次定向重修→降级卡；shadow 仅记录、不剔除、不重修、零额外请求；重修请求在截断/空返回判定前计入 usage 与请求数；`putGenerationJob` 补导入为用户特批例外）、`gates.ts`/`planner.ts`/`provider.ts`/`types.ts`/`audit/shadow.ts`/`audit/run.mjs`/`GenerationAuditPanel.tsx`/`GenerationView.tsx`、`packages/repository/src/browser.ts`+`index.ts`（AST 元数据放分析工件独立字段，`mapLayout.ts` 保持原样）。旧缓存不回溯：门禁只作用于切换后新生成与手动重生成批次。
 
@@ -886,6 +892,8 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**G3-B2bR1**　sidecar 按结构哈希、仓库版本关联，按响应 ID 合并观察历史，保留批次缓存键与每个切片的文件、符号和行区间。候选分母取 anchor_mismatch 与 c 类位置的并集，排除明确缺锚点的引用；按响应、模块、引用位置去重。发布工件仍仅保留通过源码校验的 anchor。
+
 **G3-B2a**
 
 - 对讲解、卡片、路径、挑战和演示证据直接调用共享 `checkCitation`。非空 anchor 在指定行区间内按原样匹配，保留空白与换行差异。缺 anchor 单记 `missing_anchor`，排除在误杀抽样分母之外；路径、行号、版本或绑定的独立错误仍记。
@@ -1109,6 +1117,11 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**G3-B2bR1 · 2026-11-30**　web typecheck 改前和改后均退出 1，各 70 条既有诊断。按路径、错误码、完整错误消息计数，所有签名及次数一致。web build 退出 0；scan-secrets 扫描 245 个文本文件，0 命中。
+
+- 离线反例同时覆盖超出切片行区间和同一行内超出节点列边界。shadow 保留经原门禁校验的学习步骤及有效锚点，观察含 `slice_boundary`；strict 剔除。错锚不入发布步骤，序列化并解析 sidecar 后，原文、`anchor_mismatch` 和切片标识仍可读取，a/c 连带标记的抽样分母为 1。
+- zustand、preact、httpie、fastify 各自 a/b/c 均为 0，全部双跑 deep-equal。axios、Flask 缺本地导出包。未运行 verify、浏览器、真实模型或 QCA；导出和恢复的浏览器交互待验收。
 
 **G3-B2b · 2026-11-30 · CN 接手收口（Codex 额度耗尽于改后验证前）**
 
@@ -2658,6 +2671,8 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**G3-B2bR1**　旧包缺少候选原文，离线报告用 `countsSource` 标明计数来源；无法从已清洗工件恢复早期错锚。已发布工件的缺锚记录可与新候选观察分开查看。
+
 **G3-B2a**　四仓工件中有锚点的样本不代表新生成候选也有锚点。后续生成缺 anchor 时，保留独立标记，Evidence-First 提示词留待 G3-B2b。
 
 **G3-B1**　改前类型检查已报告生成任务记录写入处的 `putGenerationJob` 未解析，以及若干旧类型导入和可空值问题。逐项见 §8。现有符号引用常只存名字、文件和行号；这类记录缺 anchor 的数量单列，供判断严格门禁对既有产物的影响。
@@ -2789,6 +2804,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**G3-B2bR1**　保持 shadow。用户对真实 BYOK 导入仓手动生成新批次并导出本机包，确认 audit 的 `countsSource` 为 `provider-candidates`，对照 `observedBatches`、`issues` 与 `candidateDenominator` 抽样。人工确认误杀率低于 5% 后再决定切换 strict。
+
 **当前停点 · G3-B2b 已交付（shadow 默认）**　用户动作依次为：① 浏览器真实 BYOK 导入并生成 axios/Flask，导出工件到 `web/.cache/exports/`；② 六仓 audit 复跑；③ 对 BYOK 工件标记人工抽样（分母 = anchor_mismatch + c 类去重，missing_anchor 不计），<5% 后单行切 `GATE_AUDIT_MODE='strict'` 并记录；④ strict 首个批次验收定向重修、usage 记账与降级卡。若 CN 复核 B2b 代码发现偏离，先出定点返修再抽样。
 
 **G3-B1**　进入 G3-B2a 影子门禁校准，保留校准前后两份只读报告，由用户抽样判断误杀率。axios/Flask 缺少本地导出工件，浏览器验收待用户。
@@ -2899,6 +2916,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**G3-B2bR1**　`slice_boundary` 是影子观察和严格剔除共用的边界标记。带 sidecar 的包在主计数中使用候选观察，发布工件复验结果另存 `publishedIssues`，两者不相加。缓存回放不制造新的候选观察。
 
 **G3-B2b**　实现与收口可以分属两个执行方：Codex 额度耗尽于验证前，CN 按同一临时授权接手做签名级 diff、build、audit 与台账，commit 归因按实书写（实现 Codex / 收口 CN）。签名级 diff 必须用归一化格式（tsc 两种输出格式 `file(l,c):` 与 `file:l:c -`）对比文件+错误码+消息，行号漂移不算差异。特批修复历史诊断的四条件落地样板：只此一行、HANDOFF 记例外、commit 正文单列、其余不碰；此后基线 71→70 已在 §8 宣布。shadow 模式"零额外请求"是实现约束不是文档口号：strict 分支的剔除/重修/记账必须全部在 `GATE_AUDIT_MODE==='strict'` 条件内。
 

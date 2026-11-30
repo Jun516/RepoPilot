@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AuditSidecarSchema } from '../generation/audit/sidecar'
 import {
   RepoAnalysisArtifactSchema,
   SemanticLayerArtifactSchema,
@@ -61,7 +62,10 @@ export const RepoExportSchema = z.object({
   source: SourceSnapshotSchema,
   analysis: RepoAnalysisArtifactSchema,
   semantic: SemanticLayerArtifactSchema.optional(),
-})
+  auditSidecar: AuditSidecarSchema.optional(),
+}).refine(pkg => !pkg.auditSidecar || (pkg.semantic &&
+  pkg.auditSidecar.analysisHash === pkg.analysis.analysisHash && pkg.auditSidecar.repoVersion === pkg.analysis.repo.version),
+  { message: '门禁观察与导出工件身份不一致' })
 
 export type RepoExportPackage = z.infer<typeof RepoExportSchema>
 

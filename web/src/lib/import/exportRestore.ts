@@ -1,6 +1,7 @@
 import {
   deleteSemanticArtifactsByAnalysisHash,
   getSemanticArtifact,
+  getSemanticSnapshot,
   putSemanticArtifact,
 } from '../generation/storage'
 import {
@@ -52,7 +53,7 @@ function deterministicJson(value: unknown): string {
 export async function buildRepoExport(reuseKey: string): Promise<RepoExportDownload> {
   const [analysisRecord, sourceRecord] = await Promise.all([getImportAnalysis(reuseKey), getImportSource(reuseKey)])
   if (!analysisRecord || !sourceRecord) throw new Error('未找到完整的本机导入记录，无法导出。')
-  const semantic = await getSemanticArtifact(analysisRecord.analysisHash)
+  const { semantic, auditSidecar } = await getSemanticSnapshot(analysisRecord.analysisHash)
   const value: RepoExportPackage = {
     format: REPO_EXPORT_FORMAT,
     schemaVersion: REPO_EXPORT_VERSION,
@@ -60,6 +61,7 @@ export async function buildRepoExport(reuseKey: string): Promise<RepoExportDownl
     repoName: sourceRecord.snapshot.repoName,
     source: sourceRecord.snapshot,
     analysis: analysisRecord.artifact,
+    auditSidecar,
     ...(semantic ? { semantic } : {}),
   }
   const parsed = RepoExportSchema.safeParse(value)
@@ -72,6 +74,7 @@ export async function buildRepoExport(reuseKey: string): Promise<RepoExportDownl
     repoName: sourceRecord.snapshot.repoName,
     source: validated.sourceRecord.snapshot,
     analysis: validated.analysis,
+    auditSidecar: parsed.data.auditSidecar,
     ...(validated.semantic ? { semantic: validated.semantic } : {}),
   }
   const name = sourceRecord.snapshot.repoName.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'repository'
@@ -118,7 +121,7 @@ export async function restoreRepoPackage(file: File): Promise<RepoRestoreResult>
   await restoreImportRecord(analysisRecord, validated.sourceRecord)
   if (validated.semantic) {
     try {
-      await putSemanticArtifact(validated.semantic)
+      await putSemanticArtifact(validated.semantic, parsed.data.auditSidecar)
     } catch (error) {
       await deleteImportAnalysis(analysisRecord.cacheKey)
       if (!existingSource) await deleteImportRecord(analysisRecord.cacheKey)

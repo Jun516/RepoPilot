@@ -12,6 +12,7 @@ import { legacyReplayCandidates } from './slices'
 import { bindEvidence, wireItems } from './evidenceFirst'
 import { PROMPT_VERSION, ARTIFACT_VERSION, GATE_AUDIT_MODE } from './version'
 import { auditShadow } from './audit/shadow'
+import type { AuditSidecar } from './audit/sidecar'
 import { countRemovedContent } from './audit/removed'
 import {
   buildSemanticGraph,
@@ -220,6 +221,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     analysisHash: options.analysis.analysisHash, checked: 0, unavailable: [], issues: [],
     removed: 0, gateReasons: [], structuralModules: [], repairs: [], blockedItems: 0,
   }
+  const auditSidecar: AuditSidecar = { version: 1, analysisHash: options.analysis.analysisHash,
+    repoVersion: options.analysis.repo.version, batches: [] }
   const attemptedCards = new Set<string>()
   const clip = (text: string, max: number) => {
     // 诊断信息在句子尾部（如候选符号计数），只切头部会让它整段消失。
@@ -423,6 +426,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     emit('running', batch.label)
   }
   function inspectCandidate(batch: GenerationBatchPlan, raw: unknown, allowDegraded: boolean) {
+    const issueOffset = observation.issues.length
     const bound = bindEvidence(parseValue(raw), batch.kind)
     const strict = GATE_AUDIT_MODE === 'strict' && batch.kind !== 'discover'
     const flags = new Set(bound.issues)
@@ -448,6 +452,14 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     }
     if (strict && !outcome.applied) {
       observation.blockedItems += wireItems(raw).filter(item => !String(item.where).startsWith('evidenceRefs[')).length
+    }
+    if (batch.kind !== 'discover') {
+      const responseId = crypto.randomUUID()
+      const slices = batch.candidates?.symbols.map(s => ({ symbolId: s.id, path: s.path,
+        fileId: batch.candidates!.files.find(f => f.path === s.path)!.id, start: s.line, end: s.endLine })) ?? []
+      const issues = observation.issues.slice(issueOffset)
+      for (const row of issues) row.batchKey = batch.cacheKey
+      auditSidecar.batches.push({ responseId, batchKey: batch.cacheKey, moduleId: batch.moduleId ?? '', slices, issues })
     }
     options.onObservation?.({ ...observation })
     return { outcome, value: bound.value }
@@ -696,7 +708,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         providerTotalTokens: usage.providerTotalTokens,
       },
     }
-    try { await putSemanticArtifact(artifact) } catch { error ??= { code: 'unknown', message: '语义工件保存失败。' } }
+    try { await putSemanticArtifact(artifact, auditSidecar) } catch { error ??= { code: 'unknown', message: '语义工件与门禁观察保存失败。' } }
     await checkpointJob()
     await persistJob({
       status: jobStatus,
@@ -731,7 +743,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     gateDetails?: string[]
     resolutionIssues?: { where: string; message: string }[]
   } => {
-    const resolved = resolveGenerationCandidate(parseValue(raw), batch, batch.candidates, options.analysis, artifact.graph)
+    const resolved = resolveGenerationCandidate(parseValue(raw), batch, batch.candidates, options.analysis, artifact.graph, strict)
     const batchIssues = resolved.issues.map((issue) => `${issue.where}: ${issue.message}`)
     const report = (items: Array<{ where: string; message: string } | string>) => {
       batchIssues.push(...items.map((item) => typeof item === 'string' ? item : `${item.where}: ${item.message}`))

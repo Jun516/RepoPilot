@@ -6,7 +6,8 @@ import { buildFreeMap, freeMapInput } from '../../analysis/freeMap.ts'
 import { buildScene } from '../../demo/derive/buildScene.ts'
 import { RepoExportSchema } from '../../import/packageValidation.ts'
 import { validateDemoScene } from '../demoGate.ts'
-import { semanticDemoSource } from '../gates.ts'
+import { resolveGenerationCandidate, semanticDemoSource, validateLearningPath } from '../gates.ts'
+import { AuditSidecarSchema, summarizeCandidates } from './sidecar.ts'
 import { assertGraphCases } from './graphCases.ts'
 import { bindEvidence } from '../evidenceFirst.ts'
 import { moduleSlices } from '../slices.ts'
@@ -33,7 +34,7 @@ function preset(pack) {
 }
 
 function imported(raw) {
-  const { analysis, semantic } = RepoExportSchema.parse(raw)
+  const { analysis, semantic, auditSidecar } = RepoExportSchema.parse(raw)
   const view = analysisArtifactToLearningRepositoryView(analysis)
   if (semantic) {
     assert.equal(semantic.analysisHash, analysis.analysisHash)
@@ -42,7 +43,7 @@ function imported(raw) {
     assert.equal(semantic.repoVersion, view.repo.version)
   }
   return {
-    analysis, view, scopes: semantic?.moduleScopes ?? [], modules: semantic?.modules ?? [],
+    analysis, auditSidecar, view, scopes: semantic?.moduleScopes ?? [], modules: semantic?.modules ?? [],
     path: semantic?.learningPath, challenges: semantic?.challenges, scenes: semantic?.demoScenes ?? [],
     demoSource: semantic && semanticDemoSource(analysis, semantic),
     sceneSource: semantic?.demoScenes.length ? 'artifact' : 'none',
@@ -80,7 +81,10 @@ function inspect(raw, external) {
     const demoIssues = validateDemoScene(demoSource, scene).issues
     issues.push(...inspectBatch({ kind: 'demo', value: scene, demoIssues }, `scenes[${index}].`))
   }
-  return { map, slices, issues, anchorSamples, sceneSource: data.sceneSource, scenes: scenes.length }
+  const candidates = data.auditSidecar && summarizeCandidates(data.auditSidecar)
+  return { map, slices, issues: candidates?.issues ?? issues, anchorSamples,
+    candidateDenominator: candidates?.denominator, publishedIssues: candidates ? issues : undefined,
+    observedBatches: data.auditSidecar?.batches, sceneSource: data.sceneSource, scenes: scenes.length }
 }
 
 // Separate counterexamples from repository statistics. Exercise provider IDs before the
@@ -135,16 +139,35 @@ const fixture = {
 }
 const candidate = { files: [{ id: 'F1', path: 'a.ts', lineCount: 3 }], sliced: true,
   symbols: [{ id: 'S1', path: 'a.ts', name: 'x', line: 2, endLine: 2, code: 'x = 1' }] }
-function slicedEvidence(line, anchor) {
+function slicedEvidence(line, anchor, strict = false) {
   const bound = bindEvidence({ evidenceRefs: [{ id: 'E1', fileId: 'F1', symbolId: 'S1',
-    startLine: line, endLine: line, anchor }], steps: [{ evidence: [{ evidenceId: 'E1' }] }] }, 'path')
+    startLine: line, endLine: line, anchor }], steps: [{ id: 'step', title: '示例', relationEdgeIds: [], evidence: [{ evidenceId: 'E1' }] }] }, 'path')
   assert.deepStrictEqual(bound.issues, [])
-  return auditShadow(fixture, [{ id: 'm', filePaths: ['a.ts'] }],
-    { kind: 'path', moduleId: 'm', candidates: candidate, value: bound.value })
+  const scopes = [{ id: 'm', filePaths: ['a.ts'] }]
+  const batch = { kind: 'path', moduleId: 'm', candidates: candidate, value: bound.value }
+  const issues = auditShadow(fixture, scopes, batch)
+  const resolved = resolveGenerationCandidate(bound.value, batch, candidate, fixture, [], strict)
+  const published = !resolved.issues.length && validateLearningPath(resolved.value, fixture,
+    [{ id: 'm', entry: { path: 'a.ts' }, keySymbols: [] }], scopes, []).path
+  return { issues, published }
 }
-assert.deepStrictEqual(slicedEvidence(2, 'x = 1'), [])
-assert.ok(slicedEvidence(1, 'first').some(row => row.reason === 'outside_prompt_slice'))
-assert.ok(slicedEvidence(2, 'y = 2').some(row => row.reason === 'anchor_outside_prompt_slice'))
+assert.deepStrictEqual(slicedEvidence(2, 'x = 1').issues, [])
+for (const [line, anchor] of [[1, 'first'], [2, 'y = 2']]) {
+  const shadow = slicedEvidence(line, anchor)
+  assert.equal(shadow.published.steps[0].evidence[0].anchor, anchor)
+  assert.ok(shadow.issues.some(row => row.reason === 'slice_boundary'))
+  assert.ok(!slicedEvidence(line, anchor, true).published)
+}
+const wrong = slicedEvidence(2, 'absent text')
+assert.ok(!Object.hasOwn(wrong.published.steps[0].evidence[0], 'anchor'))
+const saved = AuditSidecarSchema.parse(JSON.parse(JSON.stringify({ version: 1, analysisHash: 'fixture', repoVersion: '1',
+  batches: [{ batchKey: 'batch', moduleId: 'm', responseId: 'response',
+    slices: [{ fileId: 'F1', symbolId: 'S1', path: 'a.ts', start: 2, end: 2 }], issues: wrong.issues }] })))
+const reviewed = summarizeCandidates(saved)
+assert.equal(reviewed.denominator, 1)
+assert.ok(reviewed.issues.some(row => row.reason === 'anchor_mismatch' && row.anchor === 'absent text' &&
+  row.symbolId === saved.batches[0].slices[0].symbolId && row.batchKey === 'batch'))
+assert.ok(!reviewed.issues.some(row => row.reason === 'missing_anchor'))
 const results = []
 const externalRepos = new Set(['axios', 'flask'])
 try {
@@ -181,6 +204,8 @@ for (const { repo, external } of inputs) {
     repo, files: map.fileCount, internalEdges: map.edgeCount, branch: map.branch,
     initialModules: map.initialCount, finalModules: map.modules.length, deepEqual: true,
     input: path, slices, sceneSource, scenes, counts, reasons, issues, anchorSamples,
+    countsSource: first.observedBatches ? 'provider-candidates' : 'published-artifact',
+    candidateDenominator: first.candidateDenominator, observedBatches: first.observedBatches, publishedIssues: first.publishedIssues,
   })
 }
 checkShadowBoundaries()

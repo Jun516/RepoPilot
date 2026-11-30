@@ -28,6 +28,9 @@ export interface ShadowIssue {
   citationLoc: string
   reason: string
   sourceSnippet: string
+  anchor?: string
+  symbolId?: string
+  batchKey?: string
 }
 
 type Fields = Record<string, unknown>
@@ -84,12 +87,13 @@ export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowSco
     return { path: path ?? '', start: typeof start === 'number' ? start : 0, end: typeof end === 'number' ? end : 0 }
   }
 
-  function note(moduleId: string, type: ShadowIssue['checkType'], where: string, reason: string, loc?: Location) {
+  function note(moduleId: string, type: ShadowIssue['checkType'], where: string, reason: string, loc?: Location,
+    original?: Pick<ShadowIssue, 'anchor' | 'symbolId'>) {
     const actual = loc && read(loc)
     const suffix = loc?.path ? ' · ' + loc.path + ':' + loc.start + '-' + loc.end : ''
     result.push({
       repo: snapshot.repo.id, moduleOrBatch: moduleId || batch.kind, checkType: type,
-      citationLoc: where + suffix, reason, sourceSnippet: actual?.slice(0, 320) ?? '',
+      citationLoc: where + suffix, reason, sourceSnippet: actual?.slice(0, 320) ?? '', ...original,
     })
   }
 
@@ -101,29 +105,31 @@ export function auditShadow(snapshot: ShadowSnapshot, scopes: readonly ShadowSco
     const cite = { path: loc.path, startLine: loc.start, endLine: loc.end, anchor,
       repoVersion: ref.repoVersion === undefined ? snapshot.repo.version : text(ref.repoVersion) }
     const failures = new Set<string>()
+    const original = { anchor, symbolId: text(ref.symbolId) }
+    const citationIssues = checkCitation(cite, where, source)
     if (batch.candidates?.sliced) {
       const slice = batch.candidates.symbols.find(item => item.path === loc.path &&
         loc.start >= item.line && loc.end <= item.endLine && (ref.symbolId === undefined || item.id === ref.symbolId))
-      if (!slice) failures.add('outside_prompt_slice')
-      else if (anchor && !slice.code?.split('\n').slice(loc.start - slice.line, loc.end - slice.line + 1).join('\n').includes(anchor)) {
-        failures.add('anchor_outside_prompt_slice')
+      if (!slice) failures.add('slice_boundary')
+      else if (!citationIssues.length && anchor && !slice.code?.split('\n').slice(loc.start - slice.line, loc.end - slice.line + 1).join('\n').includes(anchor)) {
+        failures.add('slice_boundary')
       }
     }
-    for (const issue of checkCitation(cite, where, source)) {
+    for (const issue of citationIssues) {
       if (issue.message.startsWith('锚点文本与源码不一致')) failures.add('anchor_mismatch')
       else if (issue.message.startsWith('repoVersion 不匹配')) failures.add('version_mismatch')
       else failures.add('invalid_source_range')
     }
     // 原始候选尚未过 CitationSchema 的正整数检查。
     if (!Number.isSafeInteger(loc.start) || !Number.isSafeInteger(loc.end) || loc.start < 1) failures.add('invalid_source_range')
-    if (!anchor) note(moduleId, 'a', where, 'missing_anchor', loc)
+    if (!anchor) note(moduleId, 'a', where, 'missing_anchor', loc, original)
     else recordAnchor?.({ ...loc, moduleId, where, anchor, snapshotIssues: [...failures] })
-    for (const reason of failures) note(moduleId, 'a', where, reason, loc)
+    for (const reason of failures) note(moduleId, 'a', where, reason, loc, original)
     if (bind) {
       if (!scopeById.get(moduleId)?.has(loc.path) || (allowed && !allowed.has(loc.path))) {
-        note(moduleId, 'c', where, 'outside_module_evidence', loc)
+        note(moduleId, 'c', where, 'outside_module_evidence', loc, original)
       } else if (failures.size > 0) {
-        note(moduleId, 'c', where, 'unbound_snapshot:' + [...failures].join(','), loc)
+        note(moduleId, 'c', where, 'unbound_snapshot:' + [...failures].join(','), loc, original)
       }
     }
   }

@@ -88,6 +88,7 @@ export function resolveGenerationCandidate(
   candidates: GenerationCandidates | undefined,
   analysis: RepoAnalysisArtifact,
   graph: SemanticGraphEdge[],
+  strict = false,
 ): { value: unknown; issues: SemanticGateIssue[] } {
   if (batch.kind === 'discover') return { value: input, issues: [] }
   const issues: SemanticGateIssue[] = []
@@ -119,13 +120,16 @@ export function resolveGenerationCandidate(
     const cite = { path: file.path, startLine: Number(startLine), endLine: Number(endLine), repoVersion: analysis.repo.version }
     if (candidates.sliced) {
       const slice = symbolById.get(String(ref.symbolId))
-      if (!slice || slice.path !== file.path || cite.startLine < slice.line || cite.endLine > slice.endLine) {
+      if (strict && (!slice || slice.path !== file.path || cite.startLine < slice.line || cite.endLine > slice.endLine)) {
         issues.push({ where, message: '引用超出本批 AST 片段或 symbolId 与文件不匹配' })
         return null
       }
       if (typeof ref.anchor === 'string' && ref.anchor &&
-          slice.code?.split('\n').slice(cite.startLine - slice.line, cite.endLine - slice.line + 1).join('\n').includes(ref.anchor) &&
           !checkCitation({ ...cite, anchor: ref.anchor }, where, { repo: { commit: analysis.repo.version }, files: analysis.files, source: analysis.sourceText }).length) {
+        if (strict && slice && !slice.code?.split('\n').slice(cite.startLine - slice.line, cite.endLine - slice.line + 1).join('\n').includes(ref.anchor)) {
+          issues.push({ where, message: '引用锚点超出本批 AST 片段' })
+          return null
+        }
         return { ...cite, anchor: ref.anchor }
       }
     }

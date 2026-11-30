@@ -35,6 +35,8 @@ export function GenerationAuditPanel({ report, running }: { report: GenerationOb
         {expanded && <ol>{report.issues.map((issue, index) => <li key={index}>
           <strong>{issue.moduleOrBatch}</strong> · {issue.checkType} · {issue.reason}
           <div>{issue.citationLoc}</div>
+          {issue.anchor && <div>候选原始锚点 <code>{issue.anchor}</code></div>}
+          {issue.batchKey && <small>{issue.batchKey} · {issue.symbolId || '无符号 ID'}</small>}
           {issue.sourceSnippet && <code style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{issue.sourceSnippet}</code>}
         </li>)}</ol>}
       </details>

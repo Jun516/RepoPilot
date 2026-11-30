@@ -1,4 +1,5 @@
 import { SemanticLayerArtifactSchema, type SemanticLayerArtifact } from '@repopilot/repository'
+import { AuditSidecarSchema, type AuditSidecar } from './audit/sidecar'
 import {
   type GenerationBatchEvent,
   type GenerationJob,
@@ -88,23 +89,44 @@ export async function putGenerationBatch(cacheKey: string, value: unknown): Prom
   }
 }
 
-export async function getSemanticArtifact(analysisHash: string): Promise<SemanticLayerArtifact | null> {
+export async function getSemanticSnapshot(analysisHash: string) {
   const database = await openDatabase()
   const transaction = database.transaction('artifacts', 'readonly')
   const values = await requestResult<unknown[]>(transaction.objectStore('artifacts').index('analysisHash').getAll(analysisHash))
   const valid = values.flatMap((value) => {
     const parsed = SemanticLayerArtifactSchema.safeParse(value)
-    return parsed.success && parsed.data.analysisHash === analysisHash ? [parsed.data] : []
+    return parsed.success && parsed.data.analysisHash === analysisHash
+      ? [{ semantic: parsed.data, record: value as { auditSidecar?: AuditSidecar } }] : []
   })
-  return valid.sort((a, b) => b.provenance.generatedAt.localeCompare(a.provenance.generatedAt))[0] ?? null
+  const latest = valid.sort((a, b) => b.semantic.provenance.generatedAt.localeCompare(a.semantic.provenance.generatedAt))[0]
+  return { semantic: latest?.semantic ?? null, auditSidecar: latest?.record.auditSidecar }
 }
 
-export async function putSemanticArtifact(artifact: SemanticLayerArtifact): Promise<void> {
+export async function getSemanticArtifact(analysisHash: string): Promise<SemanticLayerArtifact | null> {
+  return (await getSemanticSnapshot(analysisHash)).semantic
+}
+
+export async function putSemanticArtifact(artifact: SemanticLayerArtifact, sidecar?: AuditSidecar): Promise<void> {
   try {
     const parsed = SemanticLayerArtifactSchema.parse(artifact)
+    if (sidecar && (sidecar.analysisHash !== parsed.analysisHash || sidecar.repoVersion !== parsed.repoVersion)) {
+      throw new Error('门禁观察与语义工件版本不匹配')
+    }
+    const incoming = sidecar?.batches.length ? AuditSidecarSchema.parse(sidecar) : undefined
     const database = await openDatabase()
     const transaction = database.transaction('artifacts', 'readwrite')
-    transaction.objectStore('artifacts').put({ ...parsed, cacheKey: `semantic:${parsed.analysisHash}` })
+    const store = transaction.objectStore('artifacts')
+    const cacheKey = `semantic:${parsed.analysisHash}`
+    const prior = store.get(cacheKey)
+    prior.onsuccess = () => {
+      let auditSidecar: AuditSidecar | undefined = prior.result?.auditSidecar
+      if (incoming) {
+        const batches = new Map(auditSidecar?.batches.map(batch => [batch.responseId, batch]))
+        for (const batch of incoming.batches) batches.set(batch.responseId, batch)
+        auditSidecar = { ...incoming, batches: [...batches.values()] }
+      }
+      store.put({ ...parsed, cacheKey, auditSidecar })
+    }
     await transactionComplete(transaction)
   } catch (error) {
     throw generationStorageError('写入语义工件', error)
