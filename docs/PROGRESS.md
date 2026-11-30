@@ -2980,3 +2980,29 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **文档与部署**：`TASKS.md` 新增 V1.0-REPO-5；HANDOFF 同步当前状态、变更、决策、验证证据、平台事项、下一步与记忆更新。修复提交为 `103c3c6`；为生成部署产物运行 web build，退出 0，scan-secrets 扫描 245 个文本文件、0 命中。新静态发布 action `426d4dc2-fb83-4c92-875b-3400235834dc` 已发布并确认 `published: true`，站点仍为公开访问。Function 打包仍返回 `sites_function_deploy_failed: File parsing failed`，当前发布不包含 Function，可选 QCA 未联调。
 
 **验证边界**：未运行 typecheck、测试、浏览器、dev/preview 或真实 provider/QCA；web build 仅为用户要求的重新部署生成产物。只读网络测量不是线上验收；OpenViking 预检、自动重试、取消、限流与重复导入表现待用户验证。
+
+## 218. V1.0-REPO-6 · 修复 TypeScript NodeNext 依赖解析（2026-11-30）
+
+**用户证据**：真实 BYOK 导入 `helsome/tinycode` 后，学习地图只有孤立模块卡，没有预置仓库那样的模块关系。该仓 70 文件、7,172 行、14 模块。
+
+**根因**：tinycode 的 TypeScript 导入使用 NodeNext 风格的编译产物说明符，例如 `../permissions/manager.js`，实际范围内文件却是 `manager.ts`。旧 `resolveDependency` 只尝试说明符本身、追加 `.ts/.tsx/.d.ts` 等，不会先把 `.js` 映射回 `.ts`，因此内部依赖被判为 `out-of-scope`。`buildSemanticGraph` 只消费 `in-scope` 边，最终语义图无边。
+
+**修复**：`packages/repository/src/browser.ts` 新增 TypeScript 产物扩展名候选映射：`.js → .ts/.tsx/.d.ts`、`.jsx → .tsx`、`.mjs → .mts/.d.mts`、`.cjs → .cts/.d.cts`。候选必须真实存在于已解析文件集合，不生成跨范围目标。`web/src/lib/import/preflight.ts` 将 `PARSER_CONFIG` 升至 v3 并记录 NodeNext 扩展名支持，旧结构缓存会重新分析。
+
+**边界**：未改 Node pipeline、冻结 `packages/schema`/`SCHEMA_VERSION`、语义门禁、地图悬空边过滤、依赖、提示词或 Key 边界；未修改既有工件或冒充新结果。执行方未运行编译/测试/浏览器/真实 provider/QCA，未执行平台写操作。待用户重新导入 tinycode，确认语义地图出现真实模块边、文件级影响仍准确，并回归预置仓库。
+
+**变更文件**：`packages/repository/src/browser.ts`、`web/src/lib/import/preflight.ts`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。
+
+## 219. V1.0-REPO-7 · 优化 BYOK 生成调度与停止反馈（2026-11-30）
+
+**用户证据**：tinycode 动态演示生成过久并显示失败。截图进度为 14 模块、38 批待处理、22 批缓存、停止原因 `cancelled`。模块卡统计与 60 批计划不是同一口径，实际范围以页面生成计划为准；取消表示 AbortSignal 被触发，不等同供应商报错，生成页卸载也会触发取消。
+
+**调度修复**：`web/src/lib/generation/planner.ts` 将每模块顺序调整为 cards → demo → path → challenges，避免输出量较大的演示批次长期排在路径之后形成尾部。仍保持每模块串行、最多三模块并发；orchestrator 的 path 分支继续要求同模块 cards 已成功，能力边界跳过逻辑不变。只选知识卡/路径、不选演示时，path 仍会规划。
+
+**重试修复**：`web/src/lib/generation/orchestrator.ts` 新增可 Abort 的递增退避，限流从 1 秒起、其余可恢复错误从 500ms 起。超时、限流、服务端、网络及 JSON/候选解析类 bad_request 仍最多重试；CORS 与普通永久 bad_request 不再自动重复付费请求。未新增默认请求/总超时或预算。
+
+**界面修复**：`GenerationProgress` 新增 `remainingBatches` 与 `inFlightBatches`，生成页显示真实剩余与在途数量；计划区把“缓存命中”改为“缓存存在”，避免暗示已通过门禁。停止按钮点击后显示“正在停止…”并禁用；运行区提示切换页面会停止后续请求，已通过门禁的批次保留并可恢复。
+
+**边界**：未改提示词、批次缓存键、语义门禁、默认无预算/无超时、冻结 schema、依赖、Key 内存边界或 QCA 回退。执行方未运行编译/测试/浏览器/真实 provider/QCA，未部署。待用户验证演示提前完成、剩余/在途计数、停止后无新派发与部分结果保留、退避及永久错误不空转。
+
+**变更文件**：`web/src/lib/generation/{planner,orchestrator,types}.ts`、`web/src/components/GenerationView.tsx`、`TASKS.md`、`docs/HANDOFF.md`、`docs/PROGRESS.md`。`.RepoPilot.qoder.site` 不纳入提交。

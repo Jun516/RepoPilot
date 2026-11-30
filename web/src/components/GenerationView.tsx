@@ -65,6 +65,7 @@ export function GenerationView() {
   const [observation, setObservation] = useState<GenerationObservation>()
   const [confirmed, setConfirmed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [stopping, setStopping] = useState(false)
   const [recovery, setRecovery] = useState<{ job: GenerationJob; mismatch: string[] } | null>(null)
   const [recoverTick, setRecoverTick] = useState(0)
   const controller = useRef<AbortController | null>(null)
@@ -166,6 +167,8 @@ export function GenerationView() {
       status: 'preparing',
       completedBatches: resume?.progress.completedBatches ?? 0,
       totalBatches: resume?.progress.totalBatches ?? plan?.batches.length ?? 0,
+      remainingBatches: resume ? Math.max(0, resume.progress.totalBatches - resume.progress.completedBatches) : plan?.batches.length ?? 0,
+      inFlightBatches: 0,
       currentLabel: null,
       usage: resume ? { ...resume.usage } : { ...EMPTY_GENERATION_USAGE },
     })
@@ -196,6 +199,7 @@ export function GenerationView() {
       degradeNote,
     ].filter((note): note is string => Boolean(note)).join(' ') || null)
     setRecoverTick((tick) => tick + 1)
+    setStopping(false)
     controller.current = null
   }
 
@@ -241,7 +245,7 @@ export function GenerationView() {
           <h2>3. 运行方式</h2>
           <p className="generation-hint">不设请求数、token 或时长上限；批次会一直执行到完成、失败或你主动停止。可恢复错误最多自动重试 3 次，仅用于防止无限重试。</p>
           <div className="generation-estimate">
-            <span>{planning ? '正在估算…' : plan ? `待请求 ${plan.batches.filter((batch) => !batch.cached).length} 批 · 缓存命中 ${plan.cacheHits} 批` : '完成配置后显示估算'}</span>
+            <span>{planning ? '正在估算…' : plan ? `计划待请求 ${plan.batches.filter((batch) => !batch.cached).length} 批 · 缓存存在 ${plan.cacheHits} 批` : '完成配置后显示估算'}</span>
             {projected && <span>本地估算：输入 {projected.input.toLocaleString()} / 输出 {projected.output.toLocaleString()} / 合计 {projected.total.toLocaleString()} tokens</span>}
           </div>
           <p className="generation-warning">开始前请确认模型与范围。停止请求不保证供应商零计费；Key 不写入缓存或工件，源码按不可信资料处理，不会自动回退 QCA。</p>
@@ -249,8 +253,9 @@ export function GenerationView() {
           <div className="generation-actions">
             <button className="btn btn-primary" disabled={!plan || planning || running || !confirmed || !config || !isConfigReady({ ...config, model })} onClick={() => void start()}><ZapIcon /> 开始生成</button>
             {!!plan?.cacheHits && <button className="btn" disabled={running || planning || !confirmed || !config || !isConfigReady({ ...config, model })} onClick={() => void start(undefined, true)}>重新生成所选范围（重新请求 {plan.batches.length} 批）</button>}
-            {running && <button className="btn" onClick={() => controller.current?.abort()}>停止后续请求</button>}
+            {running && <button className="btn" disabled={stopping} onClick={() => { setStopping(true); controller.current?.abort() }}>{stopping ? '正在停止…' : '停止后续请求'}</button>}
           </div>
+          {running && <p className="generation-hint">切换页面会停止后续请求；已成功并通过门禁的批次会保留，可从恢复卡继续。</p>}
         </section>
       </div>
 
@@ -282,7 +287,7 @@ export function GenerationView() {
       </section>}
       {progress && <section className="generation-card generation-progress" aria-live="polite">
         <h2>生成进度 · {progress.status}</h2>
-        <p>{progress.currentLabel ?? '等待下一批请求'} · {progress.completedBatches}/{progress.totalBatches} 批</p>
+        <p>{progress.currentLabel ?? '等待下一批请求'} · {progress.completedBatches}/{progress.totalBatches} 批 · 剩余 {progress.remainingBatches} 批 · {progress.inFlightBatches} 批在途</p>
         <div className="generation-usage"><span>请求 {progress.usage.requests}</span><span>耗时 {(progress.usage.durationMs / 1000).toFixed(1)} 秒</span><span>供应商输入 {usageText(progress.usage.providerInputTokens)}</span><span>供应商输出 {usageText(progress.usage.providerOutputTokens)}</span><span>供应商总计 {usageText(progress.usage.providerTotalTokens)}</span></div>
         <p className="generation-hint">本地字符估算：输入 {progress.usage.estimatedInputTokens.toLocaleString()} / 输出 {progress.usage.estimatedOutputTokens.toLocaleString()}；供应商未报告用量时显示“未知”，不按字符伪造。</p>
         {progress.usage.stopReason && <p>停止原因：{progress.usage.stopReason}</p>}

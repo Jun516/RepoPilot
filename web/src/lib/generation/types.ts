@@ -174,6 +174,8 @@ export interface GenerationProgress {
   status: 'idle' | 'preparing' | 'running' | 'paused-budget' | 'completed' | 'failed' | 'cancelled'
   completedBatches: number
   totalBatches: number
+  remainingBatches: number
+  inFlightBatches: number
   currentLabel: string | null
   usage: GenerationUsage
   error?: AgentError

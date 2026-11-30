@@ -1,7 +1,9 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · V1.0-REPO-5 修复大型 GitHub 仓库预检超时。真实 BYOK 外部仓的误杀率待用户复核，当前默认 shadow。
+> 最后更新：2026-11-30 · V1.0-REPO-6/7 修复 tinycode 语义地图无边并优化 BYOK 生成调度与停止反馈。执行方未运行编译/测试/浏览器；验收待用户。
+>
+> **2026-11-30 V1.0-REPO-6/7 tinycode 真实 BYOK 反馈修复**：tinycode 使用 TypeScript NodeNext 风格的 `.js` 导入说明符，实际文件为 `.ts`，旧浏览器依赖解析没有回映射，内部文件被误判为 `out-of-scope`，语义图因此没有可用边。现补齐 `.js/.jsx/.mjs/.cjs` 到 `.ts/.tsx/.mts/.cts` 与声明文件的候选映射，并升级 `PARSER_CONFIG` 强制重分析旧缓存；不补造跨范围边，地图既有悬空边过滤保留。生成侧将每模块顺序调整为 cards → demo → path → challenges，仍最多三模块并发、path 仍等待 cards；可恢复错误递增退避，CORS 和普通永久 bad_request 不再自动重试；进度显示真实剩余与在途批次，停止按钮有“正在停止”反馈，并提示切换页面会取消后续请求。未改提示词、默认无超时/无预算、冻结 schema、依赖、Key 边界或 QCA 回退。未编译、未测试、未浏览器、未调用 provider/QCA、未部署；待用户重新导入 tinycode 验收。
 >
 > **2026-11-30 V1.0-REPO-5 大型 GitHub 仓库预检超时**：线上导入 `volcengine/OpenViking` 时，递归文件树请求在固定 15 秒客户端超时内无法完成。实测该仓约 447 MB，压缩文件树响应约 438 KB、本机仍需约 22 秒。现把 GitHub API 默认超时调整为 30 秒，递归文件树单独放宽到 120 秒，并对超时、网络中断、GitHub 5xx 和限流最多自动重试 3 次；主动取消、404、树截断与响应结构校验保持不变。修复已提交为 `103c3c6`，重新构建后以 action `426d4dc2-fb83-4c92-875b-3400235834dc` 发布到现有公开静态站点。未改导入规模提醒、QCA/BYOK、冻结 schema 或函数级事实边界。
 >
@@ -56,6 +58,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-11-30 · V1.0-REPO-6/7**　tinycode 的 NodeNext `.js` 导入已回映射到真实 `.ts` 源码，旧结构缓存通过 parser v3 重新分析，修复语义地图无内部边；每模块生成顺序改为 cards → demo → path → challenges，并补真实剩余/在途进度、停止反馈与可取消退避。CORS 和普通永久 bad_request 不再自动重试，默认无超时/无预算不变。执行方未运行编译/测试/浏览器；tinycode 重新导入、地图关系与生成表现待用户验收。详见 TASKS.md V1.0-REPO-6/7 与 PROGRESS §218/§219。
 
 **2026-11-30 · V1.0-REPO-5**　大型 GitHub 仓库预检不再使用固定 15 秒超时。默认 API 请求 30 秒，递归文件树 120 秒；超时、网络中断、5xx 与限流最多重试 3 次，间隔递增。执行方未运行编译/测试/浏览器；线上 OpenViking 预检与取消/限流表现待用户验收。详见 TASKS.md V1.0-REPO-5 与 PROGRESS §217。
 
@@ -526,6 +530,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**V1.0-REPO-6/7**　全部为本地代码与台账改动，未执行平台操作、未部署。开放平台事项仍为 2 条（事项 1、4）；tinycode 重新导入与真实 BYOK 验收归用户。
+
 **V1.0-REPO-5**　用户已批准部署。公开静态版已发布到 `repopilot-z5tgpx7srge.qoder.zone`；Function 打包返回 `sites_function_deploy_failed: File parsing failed`，因此当前发布不包含 Function，可选 QCA 联调仍未完成。无新增平台事项，既有事项 1、4 仍开放。
 
 **G3-B2bR1**　无新增平台事项，既有事项 1、4 仍开放。浏览器导出、恢复和真实 BYOK 抽样归用户。
@@ -568,6 +574,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-REPO-6/7**　`packages/repository/src/browser.ts` 为 TypeScript 相对导入增加 NodeNext 产物扩展名回映射，`web/src/lib/import/preflight.ts` 升级 parser v3 使旧缓存重新分析；`web/src/lib/generation/planner.ts` 将每模块顺序调整为 cards → demo → path → challenges，`orchestrator.ts` 增加可取消递增退避并停止对 CORS/普通永久 bad_request 自动重试，`types.ts` 与 `GenerationView.tsx` 增加真实剩余/在途批次、停止中文案和切页取消提示。`TASKS.md` 新增两项任务。
 
 **V1.0-REPO-5**　`web/src/lib/import/github.ts` 将 GitHub API 默认超时从 15 秒调整为 30 秒，递归文件树请求单独使用 120 秒；新增最多 3 次自动重试，覆盖超时、网络中断、GitHub 5xx 与限流，重试间隔为 500ms/1000ms。主动取消、404、树截断和响应结构校验保持原行为。`TASKS.md` 新增 V1.0-REPO-5。
 
@@ -900,6 +908,10 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**V1.0-REPO-6**　NodeNext 扩展名只做候选回映射，目标必须已在真实文件集合中；不把缺失文件、目录外目标或推断路径纳入图。通过 parser 配置版本使旧错误缓存自然失配，不手工迁移或修补 IndexedDB 记录。
+
+**V1.0-REPO-7**　提速采用批次顺序调整，不增加并发模块数或取消 cards → path 依赖；演示先于路径可减少尾部等待。重试只覆盖可恢复错误，CORS 与永久请求错误立即停止，避免反复计费；默认不新增超时。进度中的“缓存存在”仅表示计划识别到缓存，不代表门禁回放成功；“剩余”按已完成批次计算，“在途”取当前 worker 的已启动未完成批次。
+
 **V1.0-REPO-5**　超时按请求类型区分，而不是全局统一放大：普通 API 30 秒，递归文件树 120 秒。只对可恢复错误自动重试，404、树截断、取消和结构错误不重试；不引入后端代理、GitHub Token 或新依赖，保持浏览器直连与无凭证边界。
 
 **G3-B2bR1**　sidecar 按结构哈希、仓库版本关联，按响应 ID 合并观察历史，保留批次缓存键与每个切片的文件、符号和行区间。候选分母取 anchor_mismatch 与 c 类位置的并集，排除明确缺锚点的引用；按响应、模块、引用位置去重。发布工件仍仅保留通过源码校验的 anchor。
@@ -1127,6 +1139,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-REPO-6/7 · 2026-11-30**　执行方未运行编译/测试/浏览器；验收待用户。根因来自 tinycode 真实反馈与静态调用链核对；没有本次代码运行结果，也没有重新导入或真实生成成功证据。当前线上版本仍为 REPO-5，REPO-6/7 未部署。
 
 **V1.0-REPO-5 · 2026-11-30**　为生成部署产物运行 `npm run build --workspace=@repopilot/web`，退出 0；scan-secrets 扫描 245 个文本文件、0 命中。未运行 typecheck、测试、浏览器、dev/preview 或真实 provider/QCA。只读网络诊断显示：OpenViking 仓库约 447 MB；未压缩递归文件树请求曾在 60 秒内收到 1.2 MB 后被对端重置；启用压缩后同一请求约 22.3 秒完成，下载 438,481 字节。新静态发布 action `426d4dc2-fb83-4c92-875b-3400235834dc` 已确认 `published: true`；线上预检、自动重试、取消和限流表现待用户验收。
 
@@ -2683,6 +2697,8 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**V1.0-REPO-6/7**　NodeNext 目录导入（如 `./foo/index.js`）仍按既有相对路径与 `index.ts/index.tsx` 规则处理，本轮只修明确产物扩展名；若 tinycode 仍有部分无边，需看具体 specifier 与实际文件清单。生成总耗时仍受供应商延迟、完整源码 prompt、模型输出长度与重试影响，调整顺序只能减少演示等待，不能承诺固定完成时间。默认无应用层超时意味着供应商连接长期不返回时仍可能一直等待，按现行产品决定不在本轮改加超时。
+
 **G3-B2bR1**　旧包缺少候选原文，离线报告用 `countsSource` 标明计数来源；无法从已清洗工件恢复早期错锚。已发布工件的缺锚记录可与新候选观察分开查看。
 
 **G3-B2a**　四仓工件中有锚点的样本不代表新生成候选也有锚点。后续生成缺 anchor 时，保留独立标记，Evidence-First 提示词留待 G3-B2b。
@@ -2816,6 +2832,14 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-REPO-6/7 · tinycode 用户验收**
+
+1. 使用新代码重新导入 `helsome/tinycode`。parser v3 应使旧结构缓存重新分析；确认文件数仍为实际 scope 文件数，没有因映射增加或删除文件。
+2. 打开学习路径地图，确认至少存在连接不同模块的真实依赖边；点边或相关模块核对来自源码 import，不把文件级静态边说成函数调用。
+3. 运行 BYOK 语义生成，观察每模块是否先知识卡、再机制演示，然后学习路径与挑战；确认演示不再全部堆到最后。进度中的剩余与在途数量应随完成/派发变化，停止时最终在途为 0。
+4. 中途点“停止后续请求”，确认不再派发新批次、按钮显示“正在停止…”，已成功并通过门禁的批次保留；重新进入页面时按现有恢复卡继续。不要以一次缓存回放当作新请求成功。
+5. 若仍失败，回传停止原因、批次标签、错误行和截图；`cancelled` 需区分主动停止与切页卸载，`cors`/永久 `bad_request` 应直接显示而不连续重试。验收前不部署新版本。
+
 **V1.0-REPO-5**　用户重新构建并部署后，在线上用 `volcengine/OpenViking` 再点一次“解析并预检”，确认递归文件树在 15 秒以上仍能完成；随后验证一次正常仓库、主动取消、重复导入与限流/失败提示。执行方未运行编译/测试/浏览器，不把网络诊断当作线上验收。
 
 **G3-B2bR1**　保持 shadow。用户对真实 BYOK 导入仓手动生成新批次并导出本机包，确认 audit 的 `countsSource` 为 `provider-candidates`，对照 `observedBatches`、`issues` 与 `candidateDenominator` 抽样。人工确认误杀率低于 5% 后再决定切换 strict。
@@ -2930,6 +2954,10 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-REPO-6 · TypeScript NodeNext 依赖（2026-11-30，PROGRESS §218）** `.js/.jsx/.mjs/.cjs` 导入说明符在 TypeScript 源码中可以对应 `.ts/.tsx/.mts/.cts` 与声明文件。浏览器解析必须先把产物扩展名回映射，再检查真实文件集合；漏映射会把内部依赖误记为 `out-of-scope`，进而让 `buildSemanticGraph` 无边。修改解析规则须同步升级 `PARSER_CONFIG`，否则 IndexedDB 旧分析会继续复用错误结果。不得跨 scope 猜路径，也不得改 Node pipeline 或冻结 schema。
+
+**V1.0-REPO-7 · BYOK 生成调度与停止（2026-11-30，PROGRESS §219）** 每模块现行顺序为 cards → demo → path → challenges，最多三模块并发，path 必须等待 cards；即使未选演示，path 也独立保留。可恢复错误采用可 Abort 的递增退避，CORS 与普通永久 bad_request 不自动重试，JSON/候选解析错误仍可重试；不得擅自新增默认超时或预算。`cancelled` 表示 AbortSignal 触发，可能来自主动停止或生成页卸载，不能直接判供应商失败。进度“缓存存在”不等于门禁回放成功；`remainingBatches` 与 `inFlightBatches` 是展示字段，不改变事件日志事实来源。
 
 **V1.0-REPO-5 · 大型 GitHub 仓库预检超时（2026-11-30）** 线上与本地页面不共享 HTTP 缓存；大仓库递归文件树可能超过旧 15 秒上限。现行 GitHub API 默认超时 30 秒、文件树 120 秒，可恢复错误最多重试 3 次；404、取消、树截断与结构错误不重试。不得为“修复超时”引入 GitHub Token、后端代理或改变无凭证浏览器直连边界。公开静态版已上线，Function 打包仍失败，QCA 默认关闭。
 

@@ -1234,6 +1234,19 @@ Commit 顺序与标题：
 - **复用与边界**：GitHub 检查阶段的已验证源码直接传给导入任务，不重复下载；检查阶段不创建最终导入记录、不启动解析、不调用模型。保留 `ImportFilters` 旧值用于缓存/导出哈希兼容，但不再作为纳入或阻断条件；保留主动取消、逐文件获取重试、哈希/字节校验、路径与 scope 校验、Worker 取消和 IndexedDB 持久化。
 - **验收（代码与文档产出）**：预检、本地读取、导入任务、解析器与界面均移除旧硬上限；GitHub 检查进度、实际规模、large/very-large 提醒与确认控件已接线；scope 切换会重置检查与确认；README/ARCHITECTURE/HANDOFF/PROGRESS 已同步。执行方不运行编译、测试或浏览器，真实导入与回归由用户验收；`scripts/verify/` 旧硬上限断言不在本轮修改范围，须由用户后续更新。
 
+### V1.0-REPO-6 · 修复 TypeScript NodeNext 依赖解析（2026-11-30 用户反馈）
+
+- **目标**：修复 tinycode 等 TypeScript NodeNext 仓库使用 `.js`/`.jsx`/`.mjs`/`.cjs` 导入说明符、实际源码却为 `.ts`/`.tsx`/`.mts`/`.cts` 时被解析为范围外依赖，导致语义地图没有模块关系边的问题。
+- **实现口径**：浏览器结构层在 TypeScript 候选路径中优先将编译产物扩展名映射回对应源码与声明文件；只复用真实存在且已在 scope 内的文件，不猜测跨范围目标。升级 `PARSER_CONFIG` 使旧结构缓存重新分析。
+- **验收（代码与文档产出）**：`packages/repository/src/browser.ts` 与 `web/src/lib/import/preflight.ts` 已完成映射和缓存版本升级；HANDOFF/PROGRESS 已同步并独立 commit。执行方不运行编译、测试或浏览器；用户重新导入 tinycode 后核对模块间真实依赖边、文件级影响与预置仓库无回归。
+
+### V1.0-REPO-7 · 优化 BYOK 生成调度与停止反馈（2026-11-30 用户反馈）
+
+- **目标**：减少陌生仓库动态演示生成长时间排在末尾的问题，并让用户区分计划待请求、缓存存在、真实剩余与在途批次；明确停止和切换页面的后果。
+- **实现口径**：每模块保持 cards 先执行，其后按 demo → path → challenges 串行，最多三模块并发；path 仍等同模块 cards 成功。可恢复错误采用递增退避，CORS 与普通永久 bad_request 不再自动重试，JSON/候选解析错误仍可重试；不新增应用层超时或预算。
+- **进度与停止**：`GenerationProgress` 增加 `remainingBatches` 与 `inFlightBatches`；停止按钮显示停止中并禁用重复点击；切换页面会停止后续请求的提示常驻运行区。缓存命中仍须通过门禁回放，不把“缓存存在”写成已完成。
+- **验收（代码与文档产出）**：planner、orchestrator、进度类型与生成页已同步；HANDOFF/PROGRESS 已更新并独立 commit。执行方不运行编译、测试或浏览器；用户验证 tinycode 演示批次提前、真实剩余/在途计数、停止后不派发新批次、已通过批次保留，以及限流/网络错误退避和永久错误不空转。
+
 ### V1.0-REPO-5 · 修复大型 GitHub 仓库预检超时（2026-11-30 用户批准）
 
 - **目标**：避免 OpenViking 等大型仓库在递归文件树响应较大或网络波动时，被固定 15 秒客户端超时立即中断。

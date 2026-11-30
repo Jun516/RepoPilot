@@ -132,6 +132,21 @@ function budgetStop(usage: GenerationUsage, budget: GenerationConfig['budget'], 
   return null
 }
 
+function retryDelay(ms: number, signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (signal.aborted) { resolve(false); return }
+    const onAbort = () => {
+      clearTimeout(timer)
+      resolve(false)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve(true)
+    }, ms)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
 function featureState(artifact: SemanticLayerArtifact, feature: SemanticFeature, state: 'running' | 'generated' | 'gate-failed' | 'ready' | 'failed', reason?: string): void {
   artifact.features[feature] = { state, reason, updatedAt: new Date().toISOString() }
 }
@@ -374,7 +389,10 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   }
   const emit = (status: GenerationProgress['status'], label: string | null, message?: string) => {
     options.onProgress?.({
-      status, completedBatches, totalBatches, currentLabel: label,
+      status, completedBatches, totalBatches,
+      remainingBatches: Math.max(0, totalBatches - completedBatches),
+      inFlightBatches: inFlight.length,
+      currentLabel: label,
       usage: { ...usage, stopReason }, error, message,
     })
   }
@@ -530,7 +548,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       const shapeIssues = moduleId && response.error ? response.issues?.map(item => item.where + ': ' + item.message) : undefined
       if (response.error && !shapeIssues?.length) {
         const responseIssues = response.issues?.map((issue) => `${issue.where}: ${issue.message}`) ?? []
-        const retryable = ['timeout', 'rate_limit', 'server', 'network', 'cors', 'bad_request'].includes(response.error.code)
+        const retryable = ['timeout', 'rate_limit', 'server', 'network'].includes(response.error.code)
+          || (response.error.code === 'bad_request' && /JSON|候选内容|候选/.test(response.error.message))
         if (retryable && attempt < options.budget.maxRetries && !signals.signal.aborted) {
           const signature = `provider|${(responseIssues.length > 0 ? responseIssues : [response.error.message]).slice(0, 6).join('|')}`
           if (signature === lastSignature) {
@@ -540,6 +559,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           }
           lastSignature = signature
           feedback.push(...(responseIssues.length > 0 ? responseIssues : [response.error.message]))
+          const delayMs = response.error.code === 'rate_limit' ? 1000 * 2 ** attempt : 500 * 2 ** attempt
+          if (!await retryDelay(delayMs, signals.signal)) return { status: 'stopped' }
           continue
         }
         error = response.error
@@ -719,7 +740,10 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     })
     options.onProgress?.({
       status: stopReason === 'cancelled' ? 'cancelled' : budgetPause ? 'paused-budget' : failedFeatures.length > 0 || missingMaterials.length > 0 ? 'failed' : 'completed',
-      completedBatches, totalBatches, currentLabel: null, usage: { ...usage, stopReason }, error, message: stopReason ?? undefined,
+      completedBatches, totalBatches,
+      remainingBatches: Math.max(0, totalBatches - completedBatches),
+      inFlightBatches: 0,
+      currentLabel: null, usage: { ...usage, stopReason }, error, message: stopReason ?? undefined,
     })
     options.signal?.removeEventListener('abort', callerAbort)
     const publishedCards = new Set(artifact.features['knowledge-card']?.state === 'ready'
@@ -904,7 +928,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         }
         return runPlannedBatch(batch)
       }
-      // Three modules may run concurrently. Within each module, publish in dependency order.
+      // Three modules may run concurrently. Demo starts before path to avoid a heavy batch tail; path still waits for cards.
       const groups = new Map<string, GenerationBatchPlan[]>()
       for (const batch of plan.batches) {
         if (!batch.moduleId) continue

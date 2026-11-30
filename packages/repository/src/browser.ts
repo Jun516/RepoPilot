@@ -186,6 +186,16 @@ function normalizeBase(fromFile: string, specifier: string): string {
   return parts.join('/').replace(/^\.\//, '')
 }
 
+function typescriptEmittedCandidates(base: string): string[] {
+  const match = base.match(/^(.*)\.(js|jsx|mjs|cjs)$/)
+  if (!match) return []
+  const stem = match[1]
+  if (match[2] === 'jsx') return [`${stem}.tsx`]
+  if (match[2] === 'mjs') return [`${stem}.mts`, `${stem}.d.mts`]
+  if (match[2] === 'cjs') return [`${stem}.cts`, `${stem}.d.cts`]
+  return [`${stem}.ts`, `${stem}.tsx`, `${stem}.d.ts`]
+}
+
 function resolveDependency(
   fromFile: string,
   specifier: string,
@@ -210,7 +220,7 @@ function resolveDependency(
   const javascript = language === 'javascript'
   const candidates = javascript
     ? [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, `${base}.jsx`, `${base}/index.js`]
-    : [base, `${base}.ts`, `${base}.tsx`, `${base}.d.ts`, `${base}/index.ts`, `${base}/index.tsx`]
+    : [...typescriptEmittedCandidates(base), base, `${base}.ts`, `${base}.tsx`, `${base}.d.ts`, `${base}/index.ts`, `${base}/index.tsx`]
   const resolved = candidates.find((candidate) => known.has(candidate))
   if (resolved) return { to: resolved, resolution: 'in-scope' }
   return { to: null, resolution: 'out-of-scope' }
