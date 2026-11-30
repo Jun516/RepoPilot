@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { citationLabel, useApp } from '../../store'
 import { getExamples } from '../../data/exampleConversations'
 import { openCitation, toAskCitations } from '../../lib/askCitations'
 import { recommendedQuestions, type RecommendedQuestion } from '../../lib/ask/recommended'
 import { matchExampleTurn, type ExampleTurnMatch } from '../../lib/ask/exampleMatch'
 import { getConfigSnapshot, isConfigReady } from '../../lib/agent/session'
-import { AskEvidenceRail, AskPaneTabs, AskQuickChips, RecommendedPane, type RailEvidence } from './AskRail'
+import { AskEvidenceRail, AskExplore, AskPaneTabs, AskQuickChips, RecommendedPane, type RailEvidence } from './AskRail'
 
 // 示例模式（V0.3A B3，默认）：无 Key、零联网，展示 curated-example 预置问答。
 // 引用展示前逐条 checkCitation，点击走既有源码跳转；不冒充 QCA 或实时 Agent。
@@ -17,28 +17,43 @@ interface FollowUp {
   match: ExampleTurnMatch | null
 }
 
-export function ExampleMode() {
+export function ExampleMode({ modeControls }: { modeControls: ReactNode }) {
   const repoId = useApp((s) => s.repoId)
   const pack = useApp((s) => s.pack)
   const repository = useApp((s) => s.repository)
   const selectedModuleId = useApp((s) => s.selectedModuleId)
-  const examples = getExamples(repoId)
+  const examples = pack ? getExamples(repoId) : []
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pane, setPane] = useState<'session' | 'reco'>('session')
   const [followUps, setFollowUps] = useState<FollowUp[]>([])
+  const [draft, setDraft] = useState('')
+  const scrollRef = useRef<HTMLDivElement>(null)
   const active = examples.find((c) => c.id === selectedId) ?? examples[0]
   const askQuestion = useApp((s) => s.askQuestion)
 
   const byokReady = isConfigReady(getConfigSnapshot())
   const questions = useMemo(
-    () => recommendedQuestions({ pack, repository, moduleId: selectedModuleId ?? undefined }),
+    () => pack ? recommendedQuestions({ pack, repository, moduleId: selectedModuleId ?? undefined }) : [],
     [pack, repository, selectedModuleId],
   )
 
-  const askInExample = (q: RecommendedQuestion) => {
-    setFollowUps((prev) => [...prev, { question: q.text, match: matchExampleTurn(q.text, examples) }])
+  const appendQuestion = (question: string) => {
+    setFollowUps((prev) => [...prev, { question, match: matchExampleTurn(question, examples) }])
     setPane('session')
   }
+  const askInExample = (q: RecommendedQuestion) => appendQuestion(q.text)
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const question = draft.trim()
+    if (!question || !active) return
+    appendQuestion(question)
+    setDraft('')
+  }
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTop = followUps.length > 0 ? el.scrollHeight : 0
+  }, [active?.id, followUps.length])
 
   const railItems = useMemo<RailEvidence[]>(() => {
     const rows: RailEvidence[] = []
@@ -56,47 +71,44 @@ export function ExampleMode() {
     if (active) active.turns.forEach((turn, ti) => push(turn.citations, `rail:example:${active.id}:${ti}`, `第 ${ti + 1} 轮回答`))
     followUps.forEach((f, fi) => {
       if (!f.match) return
-      push(f.match.citations, `rail:reco:${f.match.exampleId}:${f.match.turnIndex}`, `推荐提问第 ${fi + 1} 轮`)
+      push(f.match.citations, `rail:reco:${f.match.exampleId}:${f.match.turnIndex}`, `追问第 ${fi + 1} 轮`)
     })
     return rows
-  }, [active, followUps])
-
-  if (!pack) {
-    return (
-      <div className="ask-view">
-        <section className="ask-main">
-          <div className="ask-empty">
-            <h3>导入仓库暂无 curated 示例</h3>
-            <p>示例问答只覆盖预置仓库。请切换到 BYOK Agent；它只会读取当前导入仓库的真实结构工件，不会伪造语义答案。</p>
-          </div>
-        </section>
-      </div>
-    )
-  }
+  }, [active, followUps, repository])
 
   return (
     <div className="ask-view ask-view-3col">
       <aside className="ask-sessions">
-        <AskPaneTabs pane={pane} onChange={setPane} sessionLabel="示例对话" recoCount={questions.length} />
+        <AskPaneTabs pane={pane} onChange={setPane} sessionLabel="会话对话" recoCount={questions.length} />
         {pane === 'session' ? (
           <>
+            <h3 className="ask-side-heading">预置对话</h3>
             <div className="ask-session-list">
               {examples.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   data-example-id={c.id}
+                  data-session-id={c.id}
+                  aria-current={active?.id === c.id ? 'true' : undefined}
                   className={`ask-session-item${active?.id === c.id ? ' active' : ''}`}
                   onClick={() => {
                     setSelectedId(c.id)
                     setFollowUps([])
+                    setDraft('')
                   }}
                 >
                   <span className="ask-session-title">{c.title}</span>
                 </button>
               ))}
             </div>
-            <p className="ask-sessions-hint">示例对话来自真实工件与源码，非实时模型；无需 Key。</p>
+            <p className="ask-sessions-hint">{examples.length ? '对话来自预置示例，无需模型或 Key。' : '当前仓库暂无预置对话。'}</p>
+            {questions.length > 0 && (
+              <>
+                <h3 className="ask-side-heading">推荐提问</h3>
+                <AskQuickChips questions={questions} mode="example" ready={byokReady} onAsk={askInExample} />
+              </>
+            )}
           </>
         ) : (
           <RecommendedPane
@@ -104,12 +116,13 @@ export function ExampleMode() {
             mode="example"
             ready={byokReady}
             onAsk={askInExample}
-            hint="点击后在当前示例对话里接着回答：命中预置示例就用它的真实答案与引用，未命中会如实说明。"
+            hint={questions.length ? '点击问题可在当前对话查看匹配的示例回答。' : '当前仓库暂无示例提问。'}
           />
         )}
       </aside>
 
       <section className="ask-main">
+        {modeControls}
         <header className="ask-header">
           <h2>仓库问答</h2>
           <span className="ask-mock-badge" title="curated-example：预置示例，引用真实源码，不调用任何模型。">
@@ -117,11 +130,11 @@ export function ExampleMode() {
           </span>
         </header>
 
-        <div className="ask-messages">
+        <div className="ask-messages" ref={scrollRef}>
           {!active && (
             <div className="ask-empty">
-              <h3>本仓库示例准备中</h3>
-              <p>示例库覆盖 zustand / httpie / fastify / preact，引用均可点击定位源码。</p>
+              <h3>{pack ? '本仓库示例准备中' : '导入仓库暂无 curated 示例'}</h3>
+              <p>{pack ? '已有示例的回答与引用可在左侧预置对话中查看。' : '示例问答只覆盖预置仓库。切换到 BYOK Agent 可针对当前仓库提问。'}</p>
             </div>
           )}
           {active?.turns.map((turn, ti) => {
@@ -154,6 +167,7 @@ export function ExampleMode() {
                       )}
                     </div>
                   )}
+                  <AskExplore citations={citations} context={`example:${active.id}:${ti}`} />
                 </div>
               </div>
             )
@@ -210,19 +224,19 @@ export function ExampleMode() {
                       </div>
                     </>
                   )}
+                  <AskExplore citations={citations} context={`example:follow-up:${fi}`} />
                 </div>
               </div>
             )
           })}
-          {active && (
-            <div className="ask-example-foot">
-              <AskQuickChips questions={questions} mode="example" ready={byokReady} onAsk={askInExample} />
-              <p className="ask-example-note">
-                示例为静态预置问答；上方「推荐提问」会接着在当前对话里给出对应的示例答案，需要真实取证时再切到「BYOK Agent」。
-              </p>
-            </div>
-          )}
         </div>
+        {active && (
+          <form className="ask-input" onSubmit={submit}>
+            <input className="ask-input-field" type="text" value={draft} aria-label="示例追问"
+              placeholder="继续提问，查找当前仓库的示例回答" onChange={(event) => setDraft(event.target.value)} />
+            <button className="ask-send-btn" type="submit" disabled={!draft.trim()}>发送</button>
+          </form>
+        )}
       </section>
 
       <AskEvidenceRail
@@ -233,9 +247,9 @@ export function ExampleMode() {
           { label: '数据源', value: 'curated-example' },
           { label: '示例对话', value: String(examples.length) },
           { label: '本例引用', value: String(railItems.length) },
-          { label: '真实文件', value: String(repository?.files.length ?? pack.files.length) },
+          { label: '仓库文件', value: String(repository?.files.length ?? pack?.files.length ?? '未加载') },
         ]}
-        footnote="示例问答为手工预置（generator.semantic 标注来源），每条引用都逐条校验源码行区间后才显示；不调用任何模型。"
+        footnote="示例回答来自本地预置对话。点击已校验的引用可查看当前版本的源码。"
       />
     </div>
   )

@@ -4,24 +4,22 @@
 // V1.0 UI-3（2026-11-29 用户指令）：问答页不再提供 QCA 入口；`functions/` 侧 QCA 路由与工件来源标注（「QCA 生成 · 已校验」）保持不变。
 // 会话/消息状态局部于本文件模块作用域：不进全局 store；真实模式会话 id = 服务端 conversation uuid。
 // 真实模式快照为替换语义（DB 终稿 + 草稿 overlay），重连不重复文本；引用在终态后经详情路由取回。
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import type { Citation } from '@schema'
 import { citationLabel, useApp } from '../store'
 import { validateCitation } from '../lib/askCitations'
 import { ExampleMode } from './ask/ExampleMode'
 import { ByokMode } from './ask/ByokMode'
+import { AskEvidenceRail, AskExplore, AskPaneTabs, RecommendedPane } from './ask/AskRail'
+import { recommendedQuestions } from '../lib/ask/recommended'
+import { BookIcon, LayersIcon } from './Icons'
 
 export type AskMode = 'example' | 'byok'
 
-const MODES: { id: AskMode; label: string }[] = [
-  { id: 'example', label: '示例' },
-  { id: 'byok', label: 'BYOK Agent' },
+const MODES: { id: AskMode; label: string; hint: string }[] = [
+  { id: 'example', label: '示例模式', hint: '预置对话 · 无需 Key' },
+  { id: 'byok', label: '自带模型', hint: 'BYOK Agent · 直连服务商' },
 ]
-
-const MODE_HINT: Record<AskMode, string> = {
-  example: '示例对话：来自真实工件的预置问答，非实时模型，无需 Key。',
-  byok: 'BYOK Agent：浏览器直连你填写的服务商，工具只读取证，Key 仅存页面内存。',
-}
 
 export type AskMessageStatus = 'streaming' | 'done' | 'interrupted' | 'error'
 
@@ -443,14 +441,56 @@ function openCitation(sessionId: string, messageId: string, index: number) {
 }
 
 export function AskView() {
-  const snap = useSyncExternalStore(subscribe, getSnapshot)
+  return (
+    <div className="ask-shell">
+      <header className="ask-banner">
+        <div className="ask-banner-copy">
+          <h1>AI 教练 <span aria-hidden="true">/</span> 溯源问答</h1>
+          <p>从仓库问题出发，跟随回答中的文件与行号回到源码。</p>
+        </div>
+        <svg className="ask-banner-art" viewBox="0 0 300 96" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="ask-screen" x2="1" y2="1" gradientUnits="objectBoundingBox">
+              <stop stopColor="#eee7ff" /><stop offset="1" stopColor="#aa8aef" />
+            </linearGradient>
+            <linearGradient id="ask-case" x2=".85" y2="1">
+              <stop stopColor="#fff" /><stop offset=".66" stopColor="#efeaff" /><stop offset="1" stopColor="#a791d9" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="147" cy="85" rx="123" ry="5" fill="#ab94d2" opacity=".23" />
+          <g transform="translate(105 15) skewX(-10) rotate(-4)">
+            <rect x="2" width="113" height="66" rx="8" fill="#7e66c8" />
+            <rect width="111" height="63" rx="7" fill="url(#ask-case)" stroke="#ae98e3" />
+            <rect x="5" y="5" width="101" height="53" rx="4" fill="url(#ask-screen)" />
+            <path d="M12 14h38m-38 7h23m-23 7h16" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+            <path d="m61 28-8 7 8 7m21-14 8 7-8 7m-7-18-6 22" fill="none" stroke="#7156be" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M0 63h115l8 7H-13z" fill="#c8b6eb" />
+          </g>
+          <g transform="translate(36 11) rotate(-8 35 35)">
+            <ellipse cx="33" cy="60" rx="19" ry="15" fill="url(#ask-case)" />
+            <rect x="4" y="6" width="59" height="43" rx="20" fill="url(#ask-case)" stroke="#c4b4e2" />
+            <rect x="10" y="13" width="47" height="27" rx="13" fill="#292544" />
+            <path d="M20 26q4-7 8 0m10 0q4-7 8 0" fill="none" stroke="#ffd288" strokeWidth="2.8" strokeLinecap="round" />
+            <rect x="1" y="21" width="7" height="13" rx="3.5" fill="#ff953e" />
+            <rect x="59" y="20" width="7" height="13" rx="3.5" fill="#ff953e" />
+            <path d="m27 55-4 4 4 4m10-8 4 4-4 4" fill="none" stroke="#f38439" strokeWidth="2.3" />
+          </g>
+          <g transform="translate(217 60) rotate(-4)">
+            <rect y="10" width="48" height="12" rx="4" fill="#ac93db" /><path d="M5 16h37" stroke="#fbf4ff" strokeWidth="5" />
+            <rect x="5" width="43" height="12" rx="4" fill="#ff9b58" /><path d="M10 6h32" stroke="#ffeddd" strokeWidth="5" />
+          </g>
+        </svg>
+      </header>
+      {ASK_MOCK ? <MockConversation /> : <ModeWorkspace />}
+    </div>
+  )
+}
+
+function ModeWorkspace() {
   const repository = useApp((s) => s.repository)
   const pack = useApp((s) => s.pack)
   const askSeed = useApp((s) => s.askSeed)
   const [mode, setMode] = useState<AskMode>('example')
-  const inputRef = useRef<HTMLInputElement>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const active = snap.sessions.find((s) => s.id === snap.activeId) ?? snap.sessions[0]
 
   useEffect(() => {
     if (repository && !pack) setMode('byok')
@@ -461,6 +501,39 @@ export function AskView() {
     if (!askSeed) return
     setMode(pack ? askSeed.mode : 'byok')
   }, [askSeed, pack])
+
+  const controls = (
+    <div className="ask-modebar" role="tablist" aria-label="问答模式">
+      {MODES.map(({ id, label, hint }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          data-mode={id}
+          aria-selected={mode === id}
+          className={`ask-mode-btn${mode === id ? ' active' : ''}`}
+          onClick={() => setMode(id)}
+        >
+          <span className="ask-mode-icon" aria-hidden="true">{id === 'example' ? <BookIcon /> : <LayersIcon />}</span>
+          <span className="ask-mode-copy"><strong>{label}</strong><small>{hint}</small></span>
+        </button>
+      ))}
+    </div>
+  )
+  return mode === 'example'
+    ? <ExampleMode key={`${repository?.repo.id}@${repository?.repo.version}`} modeControls={controls} />
+    : <ByokMode modeControls={controls} />
+}
+
+function MockConversation() {
+  const snap = useSyncExternalStore(subscribe, getSnapshot)
+  const repository = useApp((s) => s.repository)
+  const pack = useApp((s) => s.pack)
+  const questions = useMemo(() => recommendedQuestions({ pack, repository }), [pack, repository])
+  const [pane, setPane] = useState<'session' | 'reco'>('session')
+  const inputRef = useRef<HTMLInputElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const active = snap.sessions.find((s) => s.id === snap.activeId) ?? snap.sessions[0]
 
   useEffect(() => {
     const el = scrollRef.current
@@ -477,28 +550,51 @@ export function AskView() {
     if (inputRef.current) inputRef.current.value = ''
   }
 
-  const conversation = active ? (
-    <div className="ask-view">
+  if (!active) return null
+  const rows = active.messages.flatMap((message, turn) =>
+    (message.citations ?? []).map(({ cite }, index) => {
+      const issues = validateCitation(cite, `mock:${message.id}#${index}`)
+      return {
+        id: `${turn + 1}.${index + 1}`,
+        cite,
+        origin: '固定示例引用',
+        ok: issues.length === 0,
+        issueText: issues.join('；'),
+      }
+    }),
+  )
+  return (
+    <div className="ask-view ask-view-3col">
       <aside className="ask-sessions">
-        <button className="ask-new-btn" onClick={newSession}>
-          ＋ 新会话
-        </button>
-        <div className="ask-session-list">
-          {snap.sessions.map((s) => (
-            <button
-              key={s.id}
-              data-session-id={s.id}
-              className={`ask-session-item${s.id === snap.activeId ? ' active' : ''}`}
-              onClick={() => selectSession(s.id)}
-            >
-              <span className="ask-session-title">{s.title}</span>
-              {s.messages.some((m) => m.status === 'streaming') && <span className="ask-session-dot" aria-label="流式进行中" />}
-            </button>
-          ))}
-        </div>
-        <p className="ask-sessions-hint">
-          {ASK_MOCK ? '会话仅保存在内存中，刷新页面即清空。' : '会话保存在站点数据库，仅自己可见。'}
-        </p>
+        <AskPaneTabs pane={pane} onChange={setPane} sessionLabel="会话对话" recoCount={questions.length} />
+        {pane === 'session' ? (
+          <>
+            <button className="ask-new-btn" type="button" onClick={newSession}>＋ 新会话</button>
+            <div className="ask-session-list">
+              {snap.sessions.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  data-session-id={s.id}
+                  className={`ask-session-item${s.id === snap.activeId ? ' active' : ''}`}
+                  onClick={() => selectSession(s.id)}
+                >
+                  <span className="ask-session-title">{s.title}</span>
+                  {s.messages.some((m) => m.status === 'streaming') && <span className="ask-session-dot" aria-label="流式进行中" />}
+                </button>
+              ))}
+            </div>
+            <p className="ask-sessions-hint">会话仅保存在内存中，刷新页面即清空。</p>
+          </>
+        ) : (
+          <RecommendedPane
+            questions={questions}
+            mode="example"
+            ready={false}
+            hint="选择问题可填入输入框，发送后播放固定示例。"
+            onAsk={(question) => { if (inputRef.current) inputRef.current.value = question.text }}
+          />
+        )}
       </aside>
 
       <section className="ask-main">
@@ -513,11 +609,7 @@ export function AskView() {
           {active.messages.length === 0 && (
             <div className="ask-empty">
               <h3>问一个关于这个仓库的问题</h3>
-              <p>
-                {ASK_MOCK
-                  ? '当前为本地 mock 流式联调：回复来自固定脚本，不来自真实模型。'
-                  : '回答由真实模型基于仓库知识工件与确定性工具生成，引用可点击定位源码。'}
-              </p>
+              <p>当前为本地 mock 流式联调，回复来自固定脚本。</p>
             </div>
           )}
           {active.messages.map((m) => (
@@ -560,6 +652,7 @@ export function AskView() {
                   </button>
                 </div>
               )}
+              {m.role === 'assistant' && m.status === 'done' && <AskExplore citations={m.citations ?? []} context={`mock:${m.id}`} />}
             </div>
           ))}
         </div>
@@ -569,7 +662,7 @@ export function AskView() {
             ref={inputRef}
             className="ask-input-field"
             type="text"
-            placeholder={ASK_MOCK ? '输入问题（本地 mock 流，不调用真实模型）' : '输入问题（真实模型，引用可溯源）'}
+            placeholder="输入问题（本地 mock 流，不调用真实模型）"
             aria-label="问题输入框"
           />
           <button className="ask-send-btn" type="submit" disabled={streaming}>
@@ -577,40 +670,13 @@ export function AskView() {
           </button>
         </form>
       </section>
-    </div>
-  ) : (
-    <div className="ask-view">
-      <section className="ask-main">
-        <div className="ask-empty">
-          <h3>正在加载会话…</h3>
-          <p>真实问答需要站点 Function 已部署并登录 Qoder 账户。</p>
-        </div>
-      </section>
-    </div>
-  )
-
-  if (ASK_MOCK) return conversation
-
-  return (
-    <div className="ask-shell">
-      <div className="ask-modebar" role="tablist" aria-label="问答模式">
-        {MODES.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            data-mode={id}
-            aria-selected={mode === id}
-            className={`ask-mode-btn${mode === id ? ' active' : ''}`}
-            onClick={() => setMode(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <p className="ask-mode-hint">{MODE_HINT[mode]}</p>
-      {mode === 'example' && <ExampleMode />}
-      {mode === 'byok' && <ByokMode />}
+      <AskEvidenceRail
+        items={rows}
+        toolCount={0}
+        statusTitle="回答来源"
+        statusLines={[{ label: '当前会话', value: active.title }, { label: '回复方式', value: '本地固定示例' }]}
+        footnote="引用由固定脚本提供，打开时按当前仓库版本校验。"
+      />
     </div>
   )
 }

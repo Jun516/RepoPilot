@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import type { Citation } from '@schema'
 import { citationLabel, useApp } from '../../store'
 import { AgentSettings } from '../AgentSettings'
@@ -8,7 +8,7 @@ import { createAgentTools } from '../../lib/agent/tools'
 import { sessionHistory, toModelMessages } from '../../lib/agent/history'
 import { agentErrorText, type LimitReached, type ToolCallRecord } from '../../lib/agent/types'
 import { openCitation, toAskCitations, validateCitation, type AskCitation } from '../../lib/askCitations'
-import { AskEvidenceRail, AskPaneTabs, AskQuickChips, RecommendedPane, type RailEvidence } from './AskRail'
+import { AskEvidenceRail, AskExplore, AskPaneTabs, AskQuickChips, RecommendedPane, type RailEvidence } from './AskRail'
 import { recommendedQuestions } from '../../lib/ask/recommended'
 import askPrompt from '../../../../docs/prompts/ask.md?raw'
 
@@ -177,7 +177,7 @@ function retry(repoKey: string, messageId: string) {
   void startRun(repoKey, prompt, messageId)
 }
 
-export function ByokMode() {
+export function ByokMode({ modeControls }: { modeControls: ReactNode }) {
   useSyncExternalStore(subscribe, getSnapshot)
   const config = useSyncExternalStore(subscribeConfig, getConfigSnapshot)
   const repoId = useApp((s) => s.repoId)
@@ -212,7 +212,7 @@ export function ByokMode() {
       const issues = validateCitation(cite, `rail:${id}`)
       return { id, cite, origin: origin.get(id) ?? '工具证据', ok: issues.length === 0, issueText: issues.join('；') }
     })
-  }, [lastAssistant])
+  }, [lastAssistant, repository])
   const providerHost = useMemo(() => {
     const url = ready ? config?.baseUrl ?? '' : ''
     if (!url) return '未配置'
@@ -263,9 +263,6 @@ export function ByokMode() {
         <AskPaneTabs pane={pane} onChange={setPane} sessionLabel="会话对话" recoCount={questions.length} />
         {pane === 'session' ? (
           <>
-            <button className="ask-new-btn" type="button" onClick={() => setSettingsOpen((v) => !v)}>
-              {settingsOpen ? '收起设置' : 'BYOK 设置'}
-            </button>
             <button
               className="ask-new-btn"
               type="button"
@@ -276,9 +273,18 @@ export function ByokMode() {
             >
               ＋ 新会话
             </button>
+            <h3 className="ask-side-heading">当前会话</h3>
+            <div className="ask-session-list">
+              <button type="button" className="ask-session-item active" data-session-id={repoKey}
+                onClick={() => scrollRef.current?.focus()}>
+                <span className="ask-session-title">{session.messages[0]?.text || '新会话'}</span>
+              </button>
+            </div>
             <p className="ask-sessions-hint">
-              {ready ? '已配置 BYOK；Key 仅存页面内存，刷新即清除。' : '尚未配置；填写 Base URL / Key / 模型后即可提问。'}
+              {ready ? 'Key 仅存页面内存，刷新即清除。' : '连接服务商后即可发送问题。'}
             </p>
+            <h3 className="ask-side-heading">推荐提问</h3>
+            <AskQuickChips questions={questions} mode="byok" ready={ready} />
           </>
         ) : (
           <RecommendedPane
@@ -291,6 +297,7 @@ export function ByokMode() {
       </aside>
 
       <section className="ask-main">
+        {modeControls}
         <header className="ask-header">
           <h2>仓库问答</h2>
           <span className="ask-mock-badge" title="浏览器直连你填写的服务商；工具只读，引用经证据校验。">
@@ -298,13 +305,7 @@ export function ByokMode() {
           </span>
         </header>
 
-        {settingsOpen && (
-          <div className="ask-settings-wrap">
-            <AgentSettings onSaved={() => setSettingsOpen(false)} />
-          </div>
-        )}
-
-        <div className="ask-messages" ref={scrollRef}>
+        <div className="ask-messages" ref={scrollRef} tabIndex={-1} aria-label="当前会话消息">
           {session.messages.length === 0 && (
             <div className="ask-empty">
               <h3>{ready ? '问一个关于这个仓库的问题' : '先配置你的模型服务'}</h3>
@@ -312,7 +313,6 @@ export function ByokMode() {
               {repository && !pack && (
                 <p>免费结构模式只提供真实文件、符号、源码和文件级依赖；语义模块卡与架构工具会返回 semantic_unavailable。</p>
               )}
-              <AskQuickChips questions={questions} mode="byok" ready={ready} />
             </div>
           )}
           {session.messages.map((m) => (
@@ -364,6 +364,9 @@ export function ByokMode() {
                   <button className="ask-retry-btn" type="button" onClick={() => retry(repoKey, m.id)}>重试</button>
                 </div>
               )}
+              {m.role === 'assistant' && m.status === 'done' && (
+                <AskExplore citations={m.citations} context={`byok:${m.id}`} />
+              )}
             </div>
           ))}
         </div>
@@ -396,7 +399,19 @@ export function ByokMode() {
           { label: '已校验引用', value: String((lastAssistant?.citations ?? []).filter((c) => c.issues.length === 0).length) },
         ]}
         footnote="Key 只存页面内存；请求只发往你填写的 Base URL；工具全部只读，引用逐条校验后才显示。"
-      />
+      >
+        <section className="ask-rail-card ask-model-settings">
+          <button className="ask-new-btn ask-settings-toggle" type="button" aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((open) => !open)}>
+            <span>BYOK 设置</span><span>{settingsOpen ? '收起' : '展开'}</span>
+          </button>
+          {settingsOpen && (
+            <div className="ask-settings-wrap">
+              <AgentSettings onSaved={() => setSettingsOpen(false)} />
+            </div>
+          )}
+        </section>
+      </AskEvidenceRail>
     </div>
   )
 }
