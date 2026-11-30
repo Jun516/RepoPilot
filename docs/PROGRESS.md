@@ -2970,3 +2970,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 - 沿用 applyBatch 的 strict 参数。影子模式下，行或列越出实际切片会记录 slice_boundary；文件、行界、归属和源码锚点仍经原门禁。离线反例验证同一候选在 shadow 可发布、在 strict 被剔除。
 - 新导出包可携带 auditSidecar，保留每次候选响应的原始错锚、原因、引用位置和批次切片。离线反例确认发布工件没有该错锚，sidecar 往返后 anchor_mismatch 进入分母，同位置的 a、c 标记只计一次。旧包继续支持发布工件复验。
 - web typecheck 前后均为 70 条既有诊断，完整签名与次数一致；web build 通过，scan-secrets 扫描 245 个文本文件、0 命中。四预置仓各自 a/b/c 均为 0，连续双跑一致。未运行 verify、浏览器或真实模型，真实外部仓误杀率及浏览器导出恢复待用户验收。
+
+## 217. V1.0-REPO-5 · 修复大型 GitHub 仓库预检超时（2026-11-30）
+
+**用户问题**：线上导入 `volcengine/OpenViking` 时显示“GitHub 请求超时”，本地未出现。只读诊断确认该仓约 447 MB；未压缩递归文件树请求曾在 60 秒内收到 1.2 MB 后被对端重置，启用压缩后同一请求约 22.3 秒完成（438,481 字节）。旧实现固定 15 秒超时，且本地与线上 Origin 不共享 HTTP 缓存，因此线上需要重新下载大响应。
+
+**代码改动**：`web/src/lib/import/github.ts` 将普通 GitHub API 请求超时改为 30 秒，递归文件树请求单独放宽到 120 秒；新增最多 3 次自动重试，覆盖超时、网络中断、GitHub 5xx 与 403/429 限流，重试间隔 500ms/1000ms。主动取消、404、树截断和响应结构校验保持原行为，不引入 GitHub Token、后端代理或新依赖。
+
+**文档与部署**：`TASKS.md` 新增 V1.0-REPO-5；HANDOFF 同步当前状态、变更、决策、验证证据、平台事项、下一步与记忆更新。公开静态版已部署，Function 打包仍返回 `sites_function_deploy_failed: File parsing failed`，当前发布不包含 Function，可选 QCA 未联调。
+
+**验证边界**：执行方未运行编译、测试、浏览器、dev/preview 或真实 provider/QCA。只读网络测量不是线上验收；OpenViking 预检、自动重试、取消、限流与重复导入表现待用户验证。

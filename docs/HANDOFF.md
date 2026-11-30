@@ -1,7 +1,9 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · G3-B2bR1 修正切片边界的模式分支与错锚抽样。真实 BYOK 外部仓的误杀率待用户复核，当前默认 shadow。
+> 最后更新：2026-11-30 · V1.0-REPO-5 修复大型 GitHub 仓库预检超时。真实 BYOK 外部仓的误杀率待用户复核，当前默认 shadow。
+>
+> **2026-11-30 V1.0-REPO-5 大型 GitHub 仓库预检超时**：线上导入 `volcengine/OpenViking` 时，递归文件树请求在固定 15 秒客户端超时内无法完成。实测该仓约 447 MB，压缩文件树响应约 438 KB、本机仍需约 22 秒。现把 GitHub API 默认超时调整为 30 秒，递归文件树单独放宽到 120 秒，并对超时、网络中断、GitHub 5xx 和限流最多自动重试 3 次；主动取消、404、树截断与响应结构校验保持不变。未改导入规模提醒、QCA/BYOK、冻结 schema 或函数级事实边界。
 >
 > **2026-11-30 V1.0-REPO-4 导入规模提醒**： axios 整仓此前因 286 文件 / 1,552,822 字节 / 51,050 行被旧硬上限阻断。现取消文件数、单文件/总体积、仓库体积、源码行数和解析器默认墙钟/内存硬顶；GitHub 在正式导入前获取、校验并统计源码，检查结果直接复用，避免二次下载；大型仓库显示实际规模、粗略 BYOK token/批次/耗时与费用提醒，达到 large/very-large 阈值时需勾选确认。提醒阈值仅用于提示，不阻断或静默截断；导入本身不调用模型。本轮未生成 axios/Flask 语义工件、未调用 provider/QCA、未发布，`scripts/verify/` 的旧硬上限断言未改。
 >
@@ -54,6 +56,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-11-30 · V1.0-REPO-5**　大型 GitHub 仓库预检不再使用固定 15 秒超时。默认 API 请求 30 秒，递归文件树 120 秒；超时、网络中断、5xx 与限流最多重试 3 次，间隔递增。执行方未运行编译/测试/浏览器；线上 OpenViking 预检与取消/限流表现待用户验收。详见 TASKS.md V1.0-REPO-5 与 PROGRESS §217。
 
 **G3-B2bR1**　新候选超出提示词切片时，shadow 记录 `slice_boundary`，继续走已有的发布校验；strict 剔除。源码区间内无法匹配的 anchor 只进入候选观察，导出后仍可按原文抽样。
 
@@ -522,6 +526,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**V1.0-REPO-5**　用户已批准部署。公开静态版已发布到 `repopilot-z5tgpx7srge.qoder.zone`；Function 打包返回 `sites_function_deploy_failed: File parsing failed`，因此当前发布不包含 Function，可选 QCA 联调仍未完成。无新增平台事项，既有事项 1、4 仍开放。
+
 **G3-B2bR1**　无新增平台事项，既有事项 1、4 仍开放。浏览器导出、恢复和真实 BYOK 抽样归用户。
 
 **G3-B2a**　本轮无新增平台事项，原有事项 1、4 仍开放。人工抽样和外部仓导出包均属本地验收。
@@ -546,7 +552,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
 - [x] ~~V0.3 平台四步 — 第一步：建站草稿 + 开 Sites 后端 + 平台 PAT~~ — **2026-11-26 完成（§8.40）**：站点 `repopilot`（host `repopilot-z5tgpx7srge.qoder.zone`，private，未发布）、backend `ready`（database/functions/qoder/storage）、`function_backend`、DB 0 表、`QODER_PAT` 平台托管、credits 0。首跑失败与重试见 §8.39/§8.40。
 - [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
-- [ ] **平台事项 1 — V0.3B 平台收尾**：Function 草稿/部署、公开发布、可选真实 QCA 联调 — Qoder CN + 用户 — 阻塞公开发布与可选真实 QCA，**不阻塞 V0.3A BYOK、V0.4 或 V0.5C 本地技术验证/开发**。DB 已完成；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。用户操作：选择是否继续发布，并逐步批准部署、发布及可选 QCA；QCA 默认关闭，启用时才填 `CLOUD_AGENTS_ORIGIN` 并确认模型。Secret/PAT 只在 Site Settings 录入。
+- [ ] **平台事项 1 — V0.3B 平台收尾**：公开静态版已于 2026-11-30 发布；Function 打包仍失败（`sites_function_deploy_failed: File parsing failed`），可选真实 QCA 联调未完成 — Qoder CN + 用户 — 只阻塞可选 Function/QCA，**不阻塞当前公开静态版、V0.3A BYOK、V0.4 或 V0.5C 本地技术验证/开发**。DB 已完成；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。用户操作：如需 Function/QCA，再逐步批准部署、发布及模型配置；QCA 默认关闭，启用时才填 `CLOUD_AGENTS_ORIGIN` 并确认模型。Secret/PAT 只在 Site Settings 录入。
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
 - [x] ~~**平台事项 2 — httpie/fastify 真实 open 挑战题及契约扩展**~~ — **已接受延期，不阻塞当前阶段**。2026-11-22 用户接受 fixture 演示；2026-11-27 进一步确定 V0.4 只做本机学习闭环，开放题继续参考答案对照 + 用户自评。冻结 schema 只有 choice/judge；只有未来恢复真实 open 题时，才需批准 `ChallengeType`/answerKey 形状，并另行授权 QCA 重生成与 credits。用户当前操作：无；维持延期即可。
 - [x] ~~**C-R 是否需要 Sites Function 代理下载 GitHub 归档**~~ — **2026-11-27 实测后判定：不需要，已关闭**。ZIP 归档确实无法浏览器直连（`codeload`/`render` 无跨域），但逐文件路线完全可用：`api.github.com` 取 `git/trees?recursive=1` + `raw.githubusercontent.com` 取内容，zustand 51 文件并发 8 全成功（5.9 秒），`/rate_limit` 显示 raw 不计 API 配额。因此不开后端、不部署 Function、不建 Secret/PAT、不要 GitHub Token。见 §8 与 PROGRESS §121。
@@ -557,11 +563,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 - [ ] **流程事项 6 — 「零编译」纪律是否放开一道语法级兜底（2026-11-30 新增，用户裁定）**：UI-3 引入的 JSX 语法错误让首页白屏，只有用户开 dev 才暴露。提议允许我对**本轮改过的 `.tsx`** 单独跑 `esbuild.transformSync(src, {loader:'tsx'})`（vite 自带依赖，纯语法解析、不解析类型、不产出 bundle、秒级），仍禁止 `npm run typecheck`/`npm run build`/`npm run verify`/dev/浏览器。**用户点头前我不跑**；不点头则维持现状，代价是同类错误继续由用户先发现。
 
-**四条历史平台主题的现状**：① V0.3B 收尾仍开放，只阻塞发布/可选 QCA；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测超出当前范围。真正尚待用户选择的是 ① 是否继续发布和 ④ 是否改变产品范围；②③ 无需操作。四条均不阻塞 V0.5C 本地技术验证与开发。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。
+**四条历史平台主题的现状**：① 公开静态版已发布，Function/QCA 收尾仍开放；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测超出当前范围。真正尚待用户选择的是 ① 是否继续 Function/QCA 和 ④ 是否改变产品范围；②③ 无需操作。四条均不阻塞当前公开静态版与 V0.5C 本地技术验证/开发。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。
 
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-REPO-5**　`web/src/lib/import/github.ts` 将 GitHub API 默认超时从 15 秒调整为 30 秒，递归文件树请求单独使用 120 秒；新增最多 3 次自动重试，覆盖超时、网络中断、GitHub 5xx 与限流，重试间隔为 500ms/1000ms。主动取消、404、树截断和响应结构校验保持原行为。`TASKS.md` 新增 V1.0-REPO-5。
 
 **G3-B2bR1**　生成层 `gates.ts` 接收 `applyBatch` 已有的 strict 参数。`audit/shadow.ts` 和 `GenerationAuditPanel.tsx` 保留并展示原始锚点和批次标识。`orchestrator.ts` 收集每次候选响应的切片清单与标记，`storage.ts` 在原 IndexedDB v2 工件记录中原子保存观察历史。`exportRestore.ts`、`packageValidation.ts` 支持可选 sidecar 的导出和恢复。`audit/sidecar.ts` 与 `audit/run.mjs` 提供抽样计数和反例断言。
 
@@ -892,6 +900,8 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**V1.0-REPO-5**　超时按请求类型区分，而不是全局统一放大：普通 API 30 秒，递归文件树 120 秒。只对可恢复错误自动重试，404、树截断、取消和结构错误不重试；不引入后端代理、GitHub Token 或新依赖，保持浏览器直连与无凭证边界。
+
 **G3-B2bR1**　sidecar 按结构哈希、仓库版本关联，按响应 ID 合并观察历史，保留批次缓存键与每个切片的文件、符号和行区间。候选分母取 anchor_mismatch 与 c 类位置的并集，排除明确缺锚点的引用；按响应、模块、引用位置去重。发布工件仍仅保留通过源码校验的 anchor。
 
 **G3-B2a**
@@ -1117,6 +1127,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-REPO-5 · 2026-11-30**　执行方未运行编译、测试、浏览器、dev/preview 或真实 provider/QCA。只读网络诊断显示：OpenViking 仓库约 447 MB；未压缩递归文件树请求曾在 60 秒内收到 1.2 MB 后被对端重置；启用压缩后同一请求约 22.3 秒完成，下载 438,481 字节。代码修改前后的 typecheck/build 未运行，线上预检、自动重试、取消和限流表现待用户验收。
 
 **G3-B2bR1 · 2026-11-30**　web typecheck 改前和改后均退出 1，各 70 条既有诊断。按路径、错误码、完整错误消息计数，所有签名及次数一致。web build 退出 0；scan-secrets 扫描 245 个文本文件，0 命中。
 
@@ -2804,6 +2816,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-REPO-5**　用户重新构建并部署后，在线上用 `volcengine/OpenViking` 再点一次“解析并预检”，确认递归文件树在 15 秒以上仍能完成；随后验证一次正常仓库、主动取消、重复导入与限流/失败提示。执行方未运行编译/测试/浏览器，不把网络诊断当作线上验收。
+
 **G3-B2bR1**　保持 shadow。用户对真实 BYOK 导入仓手动生成新批次并导出本机包，确认 audit 的 `countsSource` 为 `provider-candidates`，对照 `observedBatches`、`issues` 与 `candidateDenominator` 抽样。人工确认误杀率低于 5% 后再决定切换 strict。
 
 **当前停点 · G3-B2b 已交付（shadow 默认）**　用户动作依次为：① 浏览器真实 BYOK 导入并生成 axios/Flask，导出工件到 `web/.cache/exports/`；② 六仓 audit 复跑；③ 对 BYOK 工件标记人工抽样（分母 = anchor_mismatch + c 类去重，missing_anchor 不计），<5% 后单行切 `GATE_AUDIT_MODE='strict'` 并记录；④ strict 首个批次验收定向重修、usage 记账与降级卡。若 CN 复核 B2b 代码发现偏离，先出定点返修再抽样。
@@ -2916,6 +2930,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-REPO-5 · 大型 GitHub 仓库预检超时（2026-11-30）** 线上与本地页面不共享 HTTP 缓存；大仓库递归文件树可能超过旧 15 秒上限。现行 GitHub API 默认超时 30 秒、文件树 120 秒，可恢复错误最多重试 3 次；404、取消、树截断与结构错误不重试。不得为“修复超时”引入 GitHub Token、后端代理或改变无凭证浏览器直连边界。公开静态版已上线，Function 打包仍失败，QCA 默认关闭。
 
 **G3-B2bR1**　`slice_boundary` 是影子观察和严格剔除共用的边界标记。带 sidecar 的包在主计数中使用候选观察，发布工件复验结果另存 `publishedIssues`，两者不相加。缓存回放不制造新的候选观察。
 

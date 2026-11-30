@@ -9,6 +9,9 @@ import type {
 
 const API_ORIGIN = 'https://api.github.com'
 const SEARCH_TTL_MS = 5 * 60 * 1000
+const MAX_ATTEMPTS = 3
+const DEFAULT_TIMEOUT_MS = 30_000
+const TREE_TIMEOUT_MS = 120_000
 const searchCache = new Map<string, { expiresAt: number; result: SearchResult }>()
 
 export class GithubRequestError extends Error {
@@ -29,48 +32,71 @@ function apiUrl(path: string): string {
   return `${API_ORIGIN}${path}`
 }
 
-async function requestJson(path: string, signal?: AbortSignal, timeoutMs = 15_000): Promise<unknown> {
-  const controller = new AbortController()
-  let timedOut = false
-  const onAbort = () => controller.abort()
-  if (signal?.aborted) controller.abort()
-  else signal?.addEventListener('abort', onAbort, { once: true })
-  const timer = window.setTimeout(() => {
-    timedOut = true
-    controller.abort()
-  }, timeoutMs)
-
-  try {
-    const response = await fetch(apiUrl(path), {
-      headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      signal: controller.signal,
-    })
-    if (!response.ok) {
-      if (response.status === 403 || response.status === 429) {
-        throw new GithubRequestError('rate_limited', 'GitHub 公共 API 已限流，请稍后重试。', response.status, true)
-      }
-      if (response.status === 404) {
-        throw new GithubRequestError('not_found', '仓库或 ref 不存在，或仓库为私有仓库。', response.status)
-      }
-      if (response.status >= 500) {
-        throw new GithubRequestError('github_unavailable', 'GitHub 暂时不可用，请稍后重试。', response.status, true)
-      }
-      throw new GithubRequestError('github_request_failed', `GitHub 请求失败（HTTP ${response.status}）。`, response.status)
-    }
-    return await response.json() as unknown
-  } catch (error) {
-    if (error instanceof GithubRequestError) throw error
+function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      throw new GithubRequestError('cancelled', '请求已取消。', null)
+      reject(new GithubRequestError('cancelled', '请求已取消。', null))
+      return
     }
-    if (timedOut) {
-      throw new GithubRequestError('timeout', 'GitHub 请求超时，请重试。', null, true)
+    const onAbort = () => {
+      window.clearTimeout(timer)
+      reject(new GithubRequestError('cancelled', '请求已取消。', null))
     }
-    throw new GithubRequestError('network_error', '无法连接 GitHub，请检查网络或跨域访问状态。', null, true)
-  } finally {
-    window.clearTimeout(timer)
-    signal?.removeEventListener('abort', onAbort)
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+async function requestJson(path: string, signal?: AbortSignal, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<unknown> {
+  let lastError: GithubRequestError | null = null
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    if (signal?.aborted) throw new GithubRequestError('cancelled', '请求已取消。', null)
+    const controller = new AbortController()
+    let timedOut = false
+    const onAbort = () => controller.abort()
+    if (signal?.aborted) controller.abort()
+    else signal?.addEventListener('abort', onAbort, { once: true })
+    const timer = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, timeoutMs)
+
+    try {
+      const response = await fetch(apiUrl(path), {
+        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        if (response.status === 403 || response.status === 429) {
+          throw new GithubRequestError('rate_limited', 'GitHub 公共 API 已限流，请稍后重试。', response.status, true)
+        }
+        if (response.status === 404) {
+          throw new GithubRequestError('not_found', '仓库或 ref 不存在，或仓库为私有仓库。', response.status)
+        }
+        if (response.status >= 500) {
+          throw new GithubRequestError('github_unavailable', 'GitHub 暂时不可用，请稍后重试。', response.status, true)
+        }
+        throw new GithubRequestError('github_request_failed', `GitHub 请求失败（HTTP ${response.status}）。`, response.status)
+      }
+      return await response.json() as unknown
+    } catch (error) {
+      let requestError: GithubRequestError
+      if (error instanceof GithubRequestError) requestError = error
+      else if (signal?.aborted) requestError = new GithubRequestError('cancelled', '请求已取消。', null)
+      else if (timedOut) requestError = new GithubRequestError('timeout', 'GitHub 请求超时，请重试。', null, true)
+      else requestError = new GithubRequestError('network_error', '无法连接 GitHub，请检查网络或跨域访问状态。', null, true)
+      lastError = requestError
+      if (!requestError.retryable || attempt === MAX_ATTEMPTS - 1) throw requestError
+    } finally {
+      window.clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+    }
+    await abortableDelay(500 * 2 ** attempt, signal)
   }
+  throw lastError ?? new GithubRequestError('network_error', '无法连接 GitHub，请检查网络或跨域访问状态。', null, true)
 }
 
 function objectValue(value: unknown): Record<string, unknown> {
@@ -233,6 +259,7 @@ export async function fetchGithubTree(
   const payload = objectValue(await requestJson(
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(commit)}?recursive=1`,
     signal,
+    TREE_TIMEOUT_MS,
   ))
   if (!Array.isArray(payload.tree)) {
     throw new GithubRequestError('invalid_response', 'GitHub 树响应缺少条目列表。')
