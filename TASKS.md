@@ -3,6 +3,8 @@
 > 派发前必读 `AGENTS.md`（红线）与 `docs/HANDOFF.md`（当前状态与坑）。
 > **当前状态（2026-11-29）**：当前阶段为 **V0.5C C-M 用户验收**。C-R1/R2 已正式关闭；C-B1/C-B2、C-G1/C-G2、C-M1/M3 与 C-M2R1/R2/R3 的实现已交付，均不得把实现当验收通过。最新提交为 `90dc9f8`；C-M1、C-M2、C-M3 与真实 BYOK 仍待用户签字。四预置仓库的调用图仍是 not-run 文件级，真实四仓无人工 gold。
 > **范围变更（2026-11-29 用户确认）**：**V0.5A/B 取消，不再作为当前任务、V1.0 或公开发布前置**。C1 的独立契约/not-run CLI、第二批 5 的浏览器候选分析器与准确性门禁仅保留为历史技术资产；C2–C5 与 I1–I4 不再派发。当前产品只承诺文件级静态依赖与文件级影响，不宣传 caller/callee、函数级调用流、AI 修改意图或函数级影响预测。重新启动该方向须用户另行明确批准。
+> **2026-11-30 V1.0-REPO 当前状态**：用户选定新增 axios + Flask，并要求完整语义生成、先报价。V1.0-REPO-1 已完成接入基线与真实 dry-run：axios 59,991 tokens（72 文件 / 9,563 行），Flask 59,476 tokens（24 文件 / 9,199 行）。规划报价为每仓 8–20 credits、合计 16–40 credits，非保证价；尚未调用 QCA 或消耗 credits，V1.0-REPO-2 等待用户明确批准真实生成费用。
+>
 > 每条任务的“验收”是用户/CN 的验收口径，不是要求执行方自行审查、编译或测试。执行方只按清单实现与完善、更新 HANDOFF/PROGRESS 并独立 commit；不运行 typecheck/build/deno check/verify/check/防线/数据自检/bundle grep，不启动 dev/preview/mock/浏览器，不调用真实 provider/QCA，不自行代码审查/交付审查/质量评审。
 >
 > **2026-11-29 运行边界修订（覆盖历史 B1、R1、R2 与 C-G1 的预算/截断口径）**：用户明确要求撤销影响完整体验的人为边界，费用不做本地管控。现行口径为 Agent 仅保留 64 步防死循环硬上限；不设应用层请求/总时长、会话历史、工具结果、证据数量或固定回答长度限制。语义生成默认关闭请求数/token/时长预算，不设置本地批次输出 token 上限，不裁剪模块源码；仅保留最多 3 次可恢复错误重试与用户主动停止。Key 安全、只读工具白名单、源码不可信、引用/结构门禁、禁止 QCA 回退和冻结 schema 不变。历史条目保留审计，不再作为现行实现或验收要求。
@@ -1195,6 +1197,20 @@ Commit 顺序与标题：
 - **范围**：`ChallengesView.tsx` 桌面三栏（左掌握度、中题目、右本机档案）；`AskView.tsx`/`ask/ExampleMode.tsx`/`ask/ByokMode.tsx` 三栏（左会话与推荐提问、中回答、右证据溯源 + 可折叠模型接入设置）；`web/src/data/exampleConversations.ts` 每仓 +1~2 条推荐提问；导入仓库 BYOK 动态推荐提问。
 - **硬约束**：`.ask-view`/`.ask-msg`/`.ask-msg-text`/`.ask-input-field`/`.ask-send-btn`/`.ask-retry-btn`/`.ask-mode-btn[data-mode]`+`.active`/`.ask-error`/`.ask-session-item`/`.ask-new-btn`/`.ask-empty`/`.ask-cite-degraded`/`.ask-mock-badge`/`.ask-tools`/`.cite-chip`（mock 末条恰 2 个且在 `.ask-msg-text` 之后同级）保持；`.challenges-inner`/`.challenge-card`/`.open-challenge-card`/`.verdict`/`.path-order-challenge` 保持；示例回答引用必须能在对应 `artifacts/<repo>/<commit>/pack.json` 的 `source` 中逐字对上，`anchor` 落在区间内；导入仓未配置 Key 时只展开设置，不生成假回答。
 - **验收（代码与文档产出）**：陌生导入仓推荐提问只取真实 hub 文件或真实模块名；右栏证据列表与消息引用同源；HANDOFF/PROGRESS 已更新并独立 commit。
+
+## V1.0-REPO · 新增 axios 与 Flask 预置仓库（2026-11-30 用户批准，先报价后生成）
+
+### V1.0-REPO-1 · 接入配置与 dry-run 报价
+
+- 用户已选定 axios + Flask，并要求完整语义生成、先报价。接入基线为 `axios/axios@v1.21.1`（JavaScript，`lib`，MIT）与 `pallets/flask@3.1.3`（Python，`src/flask`，BSD-3-Clause）。
+- 仅允许登记预置配置、执行 `--dry-run` 与读取既有 generation report 来估算；不得读取 `.env`，不得运行任何非 dry-run 生成，不得消耗 credits。
+- 报价须给出实际解析文件数、源码行数、上下文 token、跳过文件、参考历史 credits 的估算区间，并等待用户对真实 QCA 生成逐项明确同意。
+
+### V1.0-REPO-2 · 完整语义工件与前端接入（待报价批准）
+
+- 仅在用户明确批准真实 QCA 费用后，为 axios 与 Flask 生成完整模块卡、架构图、学习路径和挑战题，并沿用现有证据校验与真实来源标注。
+- 同步版本化工件、`web/public/data/` 与 manifest；补齐两仓真实统计和推荐提问，不手写语义层冒充 QCA，不修改冻结 schema，不触碰历史调用图资产。
+- 更新 HANDOFF、追加 PROGRESS，并按仓库规则只提交本轮相关文件。编译、测试、浏览器与真实生成验收按用户授权执行。
 
 ---
 

@@ -2873,3 +2873,30 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 - 示例追问及推荐提问使用原有 curated 匹配。BYOK 沿用服务商配置判断，推荐提问在配置就绪时发起取证，否则仅预填。模型设置在右栏复用原有表单。mock 继续单独显示固定脚本来源。
 - 完成的助手回答可前往学习地图、演示和已校验引用的源码。右栏证据卡列出实际文件路径、行区间与来源，无有效引用时禁用源码入口。
 - 本轮临时授权的 web build 退出码为 0。前、后两次 web typecheck 都报告 19 个文件、27 种签名、37 条既有诊断，逐项计数完全一致，清单见 HANDOFF §8。未运行 verify、浏览器或真实 provider/QCA。1440px、390px 布局及交互待用户验收。
+
+## 209. V1.0-REPO · axios 与 Flask 预置接入配置及 QCA dry-run 报价（2026-11-30）
+
+**授权范围**：用户选定新增 axios 与 Flask，并选择「完整语义生成，先报价」。本轮只登记预置配置、核对官方版本/许可/源码根、执行安全 dry-run 与读取既有 generation report；真实 QCA 生成与 credits 消耗仍须用户另行逐项明确同意。
+
+**接入基线**：
+
+- axios：`axios/axios@v1.21.1`，commit `335e2f8464f58a3ab485486b8d6964fea3e3f30a`，JavaScript，源码根 `lib`，MIT。
+- Flask：`pallets/flask@3.1.3`，annotated tag `8d05782cf7e01c815ceed85eac9d744533af4c44` 指向 commit `22d924701a6ae2e4cd01e9a15bbaf3946094af65`，Python，源码根 `src/flask`，BSD-3-Clause。
+- `pipeline/src/repos.ts` 的 `REPOS` 注册两项，`repoById()` 同步接受两个新 ID；未改冻结 schema、依赖、既有工件或 manifest。
+
+**真实解析与 dry-run 结果**（官方发布归档 + 正式 `parseRepo`/`dryRun`）：
+
+| 仓库 | 文件 | 行数 | 选中源码字节 | 符号 | 依赖边 | 上下文 tokens | 纳入文件 | 跳过文件 | suspicious |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| axios | 72 | 9,563 | 282,016 | 1,130 | 177 | 59,991 | 71 | `lib/utils.js` | 0 |
+| Flask | 24 | 9,199 | 337,446 | 953 | 87 | 59,476 | 19 | `src/flask/sansio/scaffold.py`、`sessions.py`、`testing.py`、`views.py`、`wrappers.py` | 0 |
+
+两仓均超过 `generateSemantic` 的 30,000-token 大上下文阈值：每次结构化调用预算上限为 `25.00` credits，轮询超时为 1,500,000ms。该值是单次调用上限，不是整仓总价硬上限；模块、图、挑战及可能发生的返修都可能继续计费。
+
+**报价口径**：现有四仓 generation report 的累计记录分别为 zustand 6.37、httpie 12.55、fastify 11.75、preact 18.39 credits，实际总量随上下文和门禁返修明显波动。axios/Flask 本轮上下文接近 60k，建议按每仓 8–20 credits 规划，两仓合计 **16–40 credits**；这是历史数据校准后的估计，不是 QCA 保证价。历史 preact 报告中的 18.39 credits 不含其首次 challenges schema 失败时已消耗的 4.82 credits，说明失败调用也可能产生费用。
+
+**当前产出与边界**：`TASKS.md` 登记 V1.0-REPO-1/2，HANDOFF 同步配置、报价、跳过文件与授权门。dry-run 辅助脚本和官方归档仅位于被忽略的 `pipeline/.cache/`，不提交。尚未生成 `artifacts/`、`web/public/data/` pack 或 manifest 条目，首页仍是四个既有预置仓库。未读取或打印 `pipeline/.env`，未调用 QCA/provider、未消耗 credits、未执行平台写操作、编译、测试或浏览器。
+
+**待处理障碍**：正常 Git clone 被用户既有 `http.https://github.com/.proxy=http://127.0.0.1:7890` 配置阻断；本轮未修改全局 Git 配置，改用 `curl --noproxy '*'` 获取官方发布归档报价。真实生成获批前，须用命令级代理绕过或准备与官方 commit 一致的本地 Git clone，不能把报价输入当作正式缓存身份。
+
+**下一步**：等待用户批准两仓真实 QCA 费用后，再完成模块卡、架构图、学习路径、挑战题、证据门禁、版本化工件、前端 manifest、真实统计与推荐提问；完成后更新 HANDOFF、追加 PROGRESS，并仅提交本轮相关文件。

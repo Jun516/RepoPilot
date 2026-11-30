@@ -1,7 +1,9 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · V1.0 UI-4-ask 问答页视觉重构。本轮校验记录见 §8，用户浏览器检查项见 §10。
+> 最后更新：2026-11-30 · V1.0-REPO 新增 axios 与 Flask 预置仓库接入配置及 QCA dry-run 报价。本轮报价记录见 §6/§8，下一步先等用户批准真实生成，再完成语义工件。
+>
+> **2026-11-30 V1.0-REPO 接入配置与报价（用户选定 axios + Flask，要求完整语义生成、先报价）**：已登记 `axios/axios@v1.21.1`（commit `335e2f8464f58a3ab485486b8d6964fea3e3f30a`，JavaScript，`lib`，MIT）与 `pallets/flask@3.1.3`（commit `22d924701a6ae2e4cd01e9a15bbaf3946094af65`，Python，`src/flask`，BSD-3-Clause）。官方发布归档经真实 `parseRepo` 与 `dryRun` 处理：axios 72 文件 / 9,563 行 / 59,991 context tokens，Flask 24 文件 / 9,199 行 / 59,476 context tokens；两者均无 suspicious 文件，分别因 60,000-token 上下文预算跳过 1 与 5 个文件。建议规划区间为每仓 8–20 credits、两仓合计 16–40 credits，参照四仓 generation report 的实际总量（6.37–18.39）及本轮接近 60k 的上下文，不是保证价；管线对这两仓的每次结构化调用设置 `max_credit_cost=25.00`、超时 1,500,000ms，**不是整仓总价上限**。本轮未调用 QCA/provider、未读 `.env`、未生成工件、未执行平台写操作或编译/测试/浏览器；真实生成必须等用户再次明确批准费用。
 >
 > **2026-11-29 用户确认取消 V0.5A/V0.5B**：因验收门槛过高且实现结果不确定，用户决定不继续函数级调用图与函数级修改影响。两阶段不再是当前任务、V1.0 或公开发布前置；C1、浏览器候选分析器与准确性门禁保留为历史技术资产，C2–C5 与 I1–I4 不再派发。当前产品只承诺文件级静态依赖与文件级影响，不宣传 caller/callee、函数级调用流、AI 修改意图或函数级影响预测。主线改为完成 C-M 用户验收 → V0.3B 公开体验 → V1.0 收口。本轮纯文档，未改产品代码、契约、依赖或平台状态。
 >
@@ -50,6 +52,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-11-30 · V1.0-REPO**　用户选定新增 axios + Flask，并要求完整语义生成、先报价。接入配置与安全 dry-run 已完成：axios 72 文件 / 9,563 行 / 59,991 tokens，Flask 24 文件 / 9,199 行 / 59,476 tokens；规划报价为每仓 8–20 credits、两仓 16–40 credits。当前只等用户明确批准真实 QCA 费用，之后才生成语义工件并接入 manifest。详见 §6/§8/PROGRESS §209。
 
 **2026-11-30 · V1.0 UI-4-ask**　基线为 `main@3469de6`。问答页采用首页的暖橙白配色，桌面依次排列会话、回答和证据。窄屏在同一页面内按顺序阅读，并可继续访问模型设置。视觉与浏览器验收待用户。
 
@@ -506,6 +510,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**V1.0-REPO** 配置与报价均在本地完成，未执行平台操作。两仓真实 QCA 生成是另一项待用户明确批准的费用操作，不计入 Sites 平台写操作；开放平台事项仍为 2 条（事项 1 与 4）。
+
 **UI-4-ask** 全部变更在本地完成，本轮未产生新的平台事项。现有开放事项共 2 条（事项 1 与 4）。
 
 **UI-4aR1** 全部改动位于本地，未执行平台操作。开放平台事项仍为 2 条（下列事项 1、4）。本轮 build/typecheck 临时授权仅适用于 UI-4aR1，流程事项 6 的长期规则仍待另行裁定。
@@ -534,6 +540,15 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-REPO · 接入配置与 dry-run 报价（2026-11-30，PROGRESS §209）**
+
+- `pipeline/src/repos.ts` 新增 `axios`（`axios/axios@v1.21.1`，commit `335e2f8464f58a3ab485486b8d6964fea3e3f30a`，JavaScript，`lib`，MIT）与 `flask`（`pallets/flask@3.1.3`，commit `22d924701a6ae2e4cd01e9a15bbaf3946094af65`，Python，`src/flask`，BSD-3-Clause）。`repoById()` 同步接受新 ID；未改冻结 schema、既有工件、依赖或 manifest。
+- `TASKS.md` 新增 V1.0-REPO-1/2：本轮只做配置、dry-run 与报价；真实模块卡/架构图/学习路径/挑战生成、证据门禁、工件发布、前端统计与推荐提问必须等用户明确批准费用后再执行。
+- 官方发布归档经真实 `parseRepo`/`dryRun` 处理：axios 72 文件 / 9,563 行 / 282,016 字节 / 1,130 符号 / 177 边 / 59,991 tokens；Flask 24 文件 / 9,199 行 / 337,446 字节 / 953 符号 / 87 边 / 59,476 tokens。两仓 suspicious 均为 0。
+- 上下文预算跳过 axios `lib/utils.js`，以及 Flask `src/flask/sansio/scaffold.py`、`src/flask/sessions.py`、`src/flask/testing.py`、`src/flask/views.py`、`src/flask/wrappers.py`。跳过是生成上下文预算结果，不是源码不存在或结构解析失败。
+- 报价建议为每仓 8–20 credits、两仓 16–40 credits。参考四仓 generation report 累计 6.37、12.55、11.75、18.39 credits；两仓接近 60k tokens，且门禁返修可能追加费用。两仓每次结构化调用设置 `max_credit_cost=25.00`、超时 1,500,000ms，不是整仓总价上限。
+- 未调用 QCA/provider，未消耗 credits，未读取 `.env`，未生成 `artifacts/`、`web/public/data/` pack 或 manifest 条目。当前首页仍只有四个既有预置仓库。
 
 **V1.0 UI-4-ask**
 
@@ -821,6 +836,14 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**V1.0-REPO**
+
+- 用户选定 axios + Flask 与「完整语义生成，先报价」，该选择只授权配置核对和 dry-run；真实 QCA 生成仍须再次明确同意费用。
+- 预置基线固定到官方发布 tag 与完整 commit，源码根与许可同时登记；报价辅助输入不冒充 `pipeline/.cache/<id>/.git` 正式缓存。
+- 用 8–20 credits/仓、16–40 credits/两仓作为规划区间。单次调用的 25 credits 预算不是整仓硬上限，不承诺最终价格或调用次数。
+- dry-run 的 skipped 文件如实保留。完整语义生成仍须让模型覆盖或合理拆出这些文件，不能把当前 60k 上下文子集称为整仓全覆盖。
+- 真实生成批准后仍走既有证据门禁和 `generator.semantic` 来源标注，不手写语义层，不修改冻结 schema，不触碰历史函数级资产。
+
 **UI-4-ask**
 
 - 模式选择留在中栏，公共 Banner 独立在网格之前，每种运行模式只有一个 Banner。
@@ -1009,6 +1032,13 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-REPO · 2026-11-30**
+
+- 本轮只运行安全 dry-run，并用仓库现有 `parseRepo` 解析官方发布归档。axios：72 文件、9,563 行、282,016 字节、1,130 符号、177 边、59,991 tokens；Flask：24 文件、9,199 行、337,446 字节、953 符号、87 边、59,476 tokens。
+- 两仓 suspicious files 均为空。60,000-token 上下文预算跳过 axios `lib/utils.js` 与 Flask `src/flask/sansio/scaffold.py`、`src/flask/sessions.py`、`src/flask/testing.py`、`src/flask/views.py`、`src/flask/wrappers.py`；这是 dry-run 输入范围，不代表这些文件不存在。
+- 历史四仓 generation report 的累计 credits 为 6.37、12.55、11.75、18.39。preact 报告中的 18.39 不含首次 challenges schema 失败时已计费的 4.82，故报价必须考虑失败调用与返修波动。
+- 执行方未运行编译、测试、浏览器、dev/preview 或平台操作；未调用真实 provider/QCA，未消耗 credits，未读取或打印 `.env`。真实生成与界面验收均待用户批准后执行。
 
 **V1.0 UI-4-ask · 2026-11-30**
 
@@ -2298,6 +2328,13 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**V1.0-REPO 报价阶段**
+
+- 正常 axios/Flask Git clone 被用户既有 `http.https://github.com/.proxy=http://127.0.0.1:7890` 配置阻断，报 `Failed to connect to 127.0.0.1 port 7890`。本轮没有修改全局 Git 配置；报价改用 `curl --noproxy '*'` 获取官方发布归档，并记录官方 commit 身份。
+- `pipeline/src/repos.ts` 的 `ensureRepo()` 正式路径要求 `pipeline/.cache/<id>/.git`。当前解压目录和 dry-run 输出不能直接冒充 Git clone；真实生成获批前须用命令级代理绕过或准备与官方 commit 一致的 Git clone。
+- 两仓的真实 dry-run 上下文都接近 60,000 tokens，部分源码因文件顺序与预算被跳过。完整语义生成前需确认生成范围，不能把当前 dry-run 子集表述为整仓全覆盖。
+- `generateSemantic` 在大上下文下给每次结构化调用设置 `maxCredits='25.00'`。该值是单次预算而非仓库总预算，重试与返修仍可能累计；报价不能写成固定 25 credits/仓。
+
 **UI-4-ask**　`ask-check` J5 的外部 URL 白名单与 GitHub 导入功能现有地址冲突，留待用户裁定。问答重构没有调整扫描规则、导入地址或 `AgentSettings.tsx` 的既有占位符。
 
 **UI-4aR1 待用户裁定的两处既有回归断言**
@@ -2406,6 +2443,14 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-REPO · 先等真实 QCA 费用批准（PROGRESS §209）**
+
+1. 用户核对报价：axios 8–20 credits、Flask 8–20 credits，两仓规划合计 16–40 credits；该区间不是保证价，单次调用 25 credits 也不是整仓总价上限。
+2. 用户明确批准后，先解决本地 GitHub 代理造成的 clone 障碍，只使用与官方 commit 一致的 Git clone 作为正式生成缓存。
+3. 为两仓运行完整语义生成，沿用既有证据门禁、真实来源标注与返修流程；记录实际 calls 和 credits，不手写语义层。
+4. 发布 `artifacts/`、`web/public/data/` pack、answer key 与 manifest，为两仓补齐真实统计、推荐提问和示例覆盖。若验证脚本存在固定四仓假设，按新 manifest 核对并只在本轮范围内更新。
+5. 更新 HANDOFF、追加 PROGRESS 并提交相关文件；编译、测试、浏览器和真实生成结果由用户按批准范围验收。
+
 **UI-4-ask 用户浏览器验收**
 
 1. 1440px 检查引导区位于三栏上方，会话、对话流与证据没有互相挤压。390px 检查单栏能从左栏内容滚到中栏输入，再滚到证据与设置，mock 标识完整可见。
@@ -2495,6 +2540,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-REPO（2026-11-30）** 用户选定 axios + Flask，要求完整语义生成、先报价。本轮只授权配置与 dry-run，真实 QCA/credits 必须再次明确同意。基线为 axios `axios/axios@v1.21.1`（commit `335e2f8…`，`lib`，MIT）与 Flask `pallets/flask@3.1.3`（commit `22d9247…`，`src/flask`，BSD-3-Clause）。dry-run 分别为 59,991 与 59,476 tokens，各有 1 和 5 个源码文件因 60k 预算跳过。规划报价每仓 8–20、合计 16–40 credits，历史四仓报告总量 6.37–18.39，preact 首次 schema 失败另有 4.82 credits 未含在报告总和中。大上下文 `maxCredits='25.00'` 是每次调用上限，不是整仓总价。正常 Git clone 被既有 `127.0.0.1:7890` 代理阻断，报价用官方 tarball + `--noproxy '*'`；正式生成前必须准备正确 commit 的 Git clone 或命令级绕过，不能把解压目录冒充缓存。当前未生成工件、未更新 manifest，平台开放事项仍 2 条。
 
 **UI-4-ask**　示例、BYOK 和 mock 分别标注预置来源、用户服务商和固定脚本。继续探索与溯源提示独立于 `.ask-msg-text`。证据编号取自实际引用或工具证据，模型设置通过右栏插槽复用。此次 build/typecheck 临时授权只适用于本轮。
 
