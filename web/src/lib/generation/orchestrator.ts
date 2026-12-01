@@ -5,6 +5,9 @@ import {
   type SemanticLayerArtifact,
   type SemanticProvenance,
 } from '@repopilot/repository'
+import { deriveMetricsForSequence } from '../demo/derive/metrics'
+import { detectCapabilities } from '../demo/derive/capabilities'
+import type { DemoGateSource } from './types'
 import type { DemoScene, DemoStep } from '../demo/scene'
 import type { AgentConfig, AgentError } from '../agent/types'
 import { validateDemoCandidate } from './demoGate'
@@ -42,6 +45,8 @@ import {
   type GenerationBatchEvent,
   type GenerationBatchPlan,
   type GenerationBatchResult,
+  batchFailureCounts,
+  finishedBatchOutcomes,
   type GenerationConfig,
   type GenerationEnvironmentFingerprint,
   type DemoGateIssue,
@@ -86,14 +91,29 @@ function asDemoScene(value: unknown): (DemoScene & { id: string }) | null {
   return candidate.id === DEMO_SCENE_ID ? (candidate as DemoScene & { id: string }) : null
 }
 
-function mergeDemoScene(previous: unknown[], scene: DemoScene, steps: DemoStep[]): unknown[] {
+function mergeDemoScene(previous: unknown[], scene: DemoScene, steps: DemoStep[], source: DemoGateSource): unknown[] {
   const current = previous.map(asDemoScene).find((item): item is DemoScene & { id: string } => item !== null)
+  const incomingModules = new Set(steps.map(step => step.moduleId))
+  const retained = (current?.steps ?? []).filter(step => !incomingModules.has(step.moduleId))
+  const occupied = new Set(retained.map(step => step.id))
+  const incoming = steps.map(step => {
+    let id = step.id
+    while (occupied.has(id)) id = JSON.stringify([step.moduleId, id])
+    occupied.add(id)
+    return id === step.id ? step : { ...step, id }
+  })
+  const insertion = current?.steps.findIndex(step => incomingModules.has(step.moduleId)) ?? -1
+  retained.splice(insertion < 0 ? retained.length : insertion, 0, ...incoming)
   const merged: DemoScene & { id: string } = {
     id: DEMO_SCENE_ID,
     repoCommit: scene.repoCommit,
-    capabilities: [...new Set([...(current?.capabilities ?? []), ...scene.capabilities])],
-    steps: mergeById(current?.steps ?? [], steps),
+    capabilities: detectCapabilities(source, retained),
+    steps: retained,
   }
+  const moduleIds = merged.steps.map(step => step.moduleId)
+  merged.steps = merged.steps.map((step, i) => ({ ...step, panel: [
+    ...deriveMetricsForSequence(source, moduleIds, i), ...step.panel.filter(row => row.kind !== 'metrics'),
+  ] }))
   return [...previous.filter((item) => asDemoScene(item) === null), merged]
 }
 
@@ -147,7 +167,7 @@ function retryDelay(ms: number, signal: AbortSignal): Promise<boolean> {
   })
 }
 
-function featureState(artifact: SemanticLayerArtifact, feature: SemanticFeature, state: 'running' | 'generated' | 'gate-failed' | 'ready' | 'failed', reason?: string): void {
+function featureState(artifact: SemanticLayerArtifact, feature: SemanticFeature, state: SemanticLayerArtifact['features'][SemanticFeature]['state'], reason?: string): void {
   artifact.features[feature] = { state, reason, updatedAt: new Date().toISOString() }
 }
 
@@ -266,7 +286,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     missingMaterials.push({ feature: batch.feature, moduleId: batch.moduleId, label: batch.label, reason })
   }
   const emptyProgress = (): GenerationJobProgress => ({
-    totalBatches: 0, completedBatches: 0, appliedBatches: 0, recoveredBatches: 0, skippedCacheBatches: 0, failedBatches: 0, unresolvedBatches: 0,
+    totalBatches: 0, completedBatches: 0, appliedBatches: 0, recoveredBatches: 0, skippedCacheBatches: 0,
+    failedBatches: 0, gateFailedBatches: 0, providerFailedBatches: 0, boundaryBatches: 0, unresolvedBatches: 0,
   })
   const job: GenerationJob = resumedJob
     ? {
@@ -309,12 +330,11 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const appliedCacheKeys = new Set<string>()
   const legacyEvents = new Map<string, string>()
   const deriveState = async (): Promise<{ outcomes: Map<string, GenerationBatchResult>; openRequests: number; usage: GenerationUsage; progress: GenerationJobProgress }> => {
-    const events = await listGenerationBatchEvents(job.jobId)
-    const outcomes = new Map<string, GenerationBatchResult>()
+    const events = (await listGenerationBatchEvents(job.jobId)).filter(event => event.fingerprint?.analysisHash === fingerprint.analysisHash)
+    const outcomes = finishedBatchOutcomes(events)
     const open = new Set<string>()
     let total = { ...EMPTY_GENERATION_USAGE }
     for (const event of events) {
-      if (!event.fingerprint || event.fingerprint.analysisHash !== fingerprint.analysisHash) continue
       if (event.kind === 'request_usage') {
         if (event.usageDelta) total = aggregateUsage(total, event.usageDelta)
         continue
@@ -322,8 +342,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       if (event.kind === 'batch_started') { open.add(event.cacheKey); continue }
       if (event.kind !== 'batch_finished' || !event.result) continue
       open.delete(event.cacheKey)
-      outcomes.set(event.cacheKey, event.result)
-      if (resumedJob && event.cacheKey.startsWith('semantic-v3:') &&
+      if (resumedJob && (event.cacheKey.startsWith('semantic-v3:') || event.feature === 'mechanism-demo') &&
           (event.result === 'applied' || event.result === 'skipped-cache')) {
         legacyEvents.set(JSON.stringify([event.feature, event.moduleId, event.label]), event.cacheKey)
       }
@@ -337,7 +356,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       appliedBatches: appliedCount,
       recoveredBatches,
       skippedCacheBatches: [...outcomes.values()].filter((result) => result === 'skipped-cache').length,
-      failedBatches: outcomes.size - appliedCount,
+      ...batchFailureCounts(outcomes),
       unresolvedBatches: Math.max(0, totalBatches - outcomes.size),
     }
     return { outcomes, openRequests: open.size, usage: total, progress }
@@ -454,7 +473,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       observation.issues.push(...rows)
       for (const row of rows) flags.add(row.citationLoc + ': ' + row.reason)
     }
-    const outcome = strict && flags.size ? { applied: false, issues: [...flags] }
+    const outcome: ReturnType<typeof applyBatch> = strict && flags.size ? { applied: false, issues: [...flags] }
       : applyBatch(batch, bound.value, allowDegraded, strict)
     if (outcome.demoIssues || outcome.resolutionIssues) {
       const rows = auditShadow(options.analysis, artifact.moduleScopes, { ...batch, value: bound.value,
@@ -542,7 +561,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       }
       if (signals.signal.aborted) {
         if (repair) repair.status = '已停止'
-        await recordBatchFinish(batch, 'provider-error', batchUsage, { reason: '用户已停止' })
+        await recordBatchFinish(batch, 'cancelled', batchUsage, { reason: '用户已停止' })
         return { status: 'stopped' }
       }
       const shapeIssues = moduleId && response.error ? response.issues?.map(item => item.where + ': ' + item.message) : undefined
@@ -553,6 +572,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         if (retryable && attempt < options.budget.maxRetries && !signals.signal.aborted) {
           const signature = `provider|${(responseIssues.length > 0 ? responseIssues : [response.error.message]).slice(0, 6).join('|')}`
           if (signature === lastSignature) {
+            stopReason = 'failed'
+            error = response.error
             markMissing(batch, `供应商错误重试的诊断与上一轮完全一致，按无进展提前停止以免重复计费：${response.error.message}`)
             await recordBatchFinish(batch, 'provider-error', batchUsage, { reason: `无进展提前停止：${response.error.message}`, issues: responseIssues })
             return { status: 'stopped', issues: responseIssues }
@@ -560,7 +581,11 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           lastSignature = signature
           feedback.push(...(responseIssues.length > 0 ? responseIssues : [response.error.message]))
           const delayMs = response.error.code === 'rate_limit' ? 1000 * 2 ** attempt : 500 * 2 ** attempt
-          if (!await retryDelay(delayMs, signals.signal)) return { status: 'stopped' }
+          if (!await retryDelay(delayMs, signals.signal)) {
+            stopReason ??= 'cancelled'
+            await recordBatchFinish(batch, 'cancelled', batchUsage, { reason: '用户已停止' })
+            return { status: 'stopped' }
+          }
           continue
         }
         error = response.error
@@ -581,7 +606,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       }
       raw = response.value
       if (batch.kind === 'cards' && batch.moduleId) attemptedCards.add(batch.moduleId)
-      const checked = shapeIssues?.length
+      const checked: ReturnType<typeof inspectCandidate> = shapeIssues?.length
         ? { value: null, outcome: { applied: false, issues: shapeIssues } }
         : inspectCandidate(batch, raw, !strict)
       const applied = checked.outcome
@@ -598,7 +623,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         if (repair) repair.status = '重修通过'
         await putGenerationBatch(batch.cacheKey, checked.value)
         publishBatch(batch)
-        await recordBatchFinish(batch, 'applied', batchUsage)
+        await recordBatchFinish(batch, 'applied', batchUsage, { issues: applied.gateDetails })
         return { status: 'applied' }
       }
       if (!moduleId && attempt < options.budget.maxRetries && !signals.signal.aborted) {
@@ -648,45 +673,48 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     const expectedModules = requestedModules(artifact, options.scope)
     const boundaryIds = new Set([...boundaryModules.keys()].filter((id) => expectedModules.includes(id)))
     const allHave = (ids: Set<string>, exempt?: Set<string>) => expectedModules.length > 0 && expectedModules.every((id) => ids.has(id) || exempt?.has(id))
+    const onlyBoundary = expectedModules.length > 0 && expectedModules.every(id => boundaryIds.has(id))
+    const incompleteState = stopReason && stopReason !== 'completed' ? 'failed' : onlyBoundary ? 'pending' : 'gate-failed'
     const failureReason = (feature: SemanticFeature, summary: string) => {
       const detail = gateFailureText(feature)
+      if (incompleteState === 'pending' && !detail) return '模块缺少预算内可完整引用的声明，本项未发起请求，保留文件结构。'
       return detail ? `${summary}（${detail}）`.slice(0, 420) : summary
     }
     if (options.features.includes('knowledge-card')) {
-      const complete = artifact.moduleScopes.length > 0 && allHave(cardIds, boundaryIds)
+      const complete = artifact.moduleScopes.length > 0 && cardIds.size > 0 && allHave(cardIds, boundaryIds)
         && expectedModules.every((id) => pathModuleIds.has(id) || boundaryModules.has(id))
       generatedReady.set('knowledge-card', complete)
       const ready = complete || (fallbackModules.size > 0 && artifact.modules.length > 0) || previousStates.get('knowledge-card') === 'ready'
       const pathDegraded = complete && pathDegradations.length > 0
       const boundaryDegraded = complete && boundaryIds.size > 0
       const boundaryNote = boundaryDegraded
-        ? `能力边界：${boundaryIds.size} 个模块范围内没有可引用的真实符号，未生成知识卡与学习路径（${[...boundaryIds].map((id) => boundaryModules.get(id) ?? id).slice(0, 3).join('、')}${boundaryIds.size > 3 ? ' 等' : ''}）；这些模块仍按结构层展示。`
+        ? `能力边界：${boundaryIds.size} 个模块缺少预算内可完整引用的声明，未生成知识卡与学习路径（${[...boundaryIds].map((id) => boundaryModules.get(id) ?? id).slice(0, 3).join('、')}${boundaryIds.size > 3 ? ' 等' : ''}）；这些模块仍按结构层展示。`
         : null
       const degradedNote = [pathDegraded ? `学习路径已降级：${pathDegradations.slice(0, 3).join('；')}` : null, boundaryNote]
         .filter((note): note is string => note !== null).join(' ') || undefined
       featureState(
         artifact,
         'knowledge-card',
-        ready ? 'ready' : stopReason ? 'failed' : 'gate-failed',
+        ready ? 'ready' : incompleteState,
         ready
           ? (fallbackModules.size ? `严格门禁降级：${fallbackModules.size} 个模块仅展示结构事实。` : degradedNote)
           : failureReason('knowledge-card', '模块卡或学习路径未完整通过门禁'),
       )
-      artifact.gate.structure = ready ? (pathDegraded || boundaryDegraded || fallbackModules.size ? 'degraded' : 'passed') : 'failed'
+      artifact.gate.structure = ready ? (pathDegraded || boundaryDegraded || fallbackModules.size ? 'degraded' : 'passed') : incompleteState === 'pending' ? 'not-run' : 'failed'
     }
     if (options.features.includes('mechanism-demo')) {
       const complete = artifact.moduleScopes.length > 0 && allHave(demoModuleIds)
       generatedReady.set('mechanism-demo', complete)
-      const ready = complete || (fallbackModules.size > 0 && demoModuleIds.size > 0) || previousStates.get('mechanism-demo') === 'ready'
-      featureState(artifact, 'mechanism-demo', ready ? 'ready' : stopReason ? 'failed' : 'gate-failed', ready ? undefined : failureReason('mechanism-demo', '机制演示未完整通过动作与证据门禁'))
-      artifact.gate.demo = ready ? (complete && demoDegraded ? 'degraded' : 'passed') : 'failed'
+      const ready = complete || demoModuleIds.size > 0 || previousStates.get('mechanism-demo') === 'ready'
+      featureState(artifact, 'mechanism-demo', ready ? 'ready' : incompleteState, ready ? undefined : failureReason('mechanism-demo', '机制演示未完整通过动作与证据门禁'))
+      artifact.gate.demo = ready ? (!complete || demoDegraded ? 'degraded' : 'passed') : incompleteState === 'pending' ? 'not-run' : 'failed'
     }
     if (options.features.includes('challenges')) {
       const complete = artifact.moduleScopes.length > 0 && allHave(challengeModuleIds)
       generatedReady.set('challenges', complete)
       const ready = complete || (fallbackModules.size > 0 && challengeModuleIds.size > 0) || previousStates.get('challenges') === 'ready'
-      featureState(artifact, 'challenges', ready ? 'ready' : stopReason ? 'failed' : 'gate-failed', ready ? undefined : failureReason('challenges', '挑战未完整通过答案与引用门禁'))
-      artifact.gate.challenges = ready ? 'passed' : 'failed'
+      featureState(artifact, 'challenges', ready ? 'ready' : incompleteState, ready ? undefined : failureReason('challenges', '挑战未完整通过答案与引用门禁'))
+      artifact.gate.challenges = ready ? 'passed' : incompleteState === 'pending' ? 'not-run' : 'failed'
     }
     const updatedProvenance = options.features
       .map((feature) => artifact.featureProvenance[feature])
@@ -699,14 +727,14 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     const completedFeatures = options.features.filter((feature) => generatedReady.get(feature) === true)
     const failedFeatures = options.features.filter((feature) => generatedReady.get(feature) !== true)
     const budgetPause = stopReason !== null && ['request-limit', 'input-token-limit', 'output-token-limit', 'total-token-limit', 'total-timeout'].includes(stopReason)
-    const partialRun = failedFeatures.length > 0 || missingMaterials.length > 0
+    const partialRun = failedFeatures.length > 0 || missingMaterials.length > 0 || demoDegraded || pathDegradations.length > 0
     const artifactStatus: SemanticLayerArtifact['generation']['status'] = stopReason === 'cancelled'
       ? 'cancelled'
       : budgetPause
         ? 'paused-budget'
         : stopReason === 'completed' || stopReason === 'no-progress'
           ? (partialRun ? 'partial' : 'completed')
-          : appliedInRun + recoveredBatches > 0 ? 'partial' : 'failed'
+          : 'failed'
     const jobStatus: GenerationJobStatus = artifactStatus === 'completed'
       ? 'completed'
       : artifactStatus === 'cancelled'
@@ -739,9 +767,9 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       missingMaterials: [...missingMaterials],
     })
     options.onProgress?.({
-      status: stopReason === 'cancelled' ? 'cancelled' : budgetPause ? 'paused-budget' : failedFeatures.length > 0 || missingMaterials.length > 0 ? 'failed' : 'completed',
-      completedBatches, totalBatches,
-      remainingBatches: Math.max(0, totalBatches - completedBatches),
+      status: artifactStatus,
+      completedBatches: job.progress.completedBatches, totalBatches,
+      remainingBatches: job.progress.unresolvedBatches,
       inFlightBatches: 0,
       currentLabel: null, usage: { ...usage, stopReason }, error, message: stopReason ?? undefined,
     })
@@ -768,11 +796,11 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     resolutionIssues?: { where: string; message: string }[]
   } => {
     const resolved = resolveGenerationCandidate(parseValue(raw), batch, batch.candidates, options.analysis, artifact.graph, strict)
-    const batchIssues = resolved.issues.map((issue) => `${issue.where}: ${issue.message}`)
+    const batchIssues = resolved.issues.map((issue) => `${issue.code ? issue.code + ' · ' : ''}${issue.where}: ${issue.message}`)
     const report = (items: Array<{ where: string; message: string } | string>) => {
       batchIssues.push(...items.map((item) => typeof item === 'string' ? item : `${item.where}: ${item.message}`))
     }
-    if (resolved.issues.length > 0) return { applied: false, issues: batchIssues, resolutionIssues: resolved.issues }
+    if (resolved.issues.length > 0 && (batch.kind !== 'demo' || strict && resolved.issues.some(issue => issue.code !== 'relation_edge_filtered'))) return { applied: false, issues: batchIssues, resolutionIssues: resolved.issues }
     const value = asObject(resolved.value)
     if (batch.kind === 'discover') {
       const result = validateModuleScopes(value.moduleScopes, options.analysis)
@@ -824,7 +852,8 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         provenance: { ...provenance, granularity: 'mechanism-demo' },
         scene: { repoCommit: options.analysis.repo.version, steps: value.steps },
       }
-      const result = validateDemoCandidate(semanticDemoSource(options.analysis, artifact), candidate, {
+      const source = semanticDemoSource(options.analysis, artifact, cardIds)
+      const result = validateDemoCandidate(source, candidate, {
         repoVersion: options.analysis.repo.version,
         analysisHash: options.analysis.analysisHash,
       })
@@ -833,7 +862,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       }).filter(row => row.checkType === 'c') : []
       if (demoFlags.length) return { applied: false, issues: demoFlags.map(row => row.citationLoc + ': ' + row.reason), demoIssues: result.issues }
       if (result.status === 'rejected') {
-        report(result.issues)
+        report(result.issues.map(issue => `${issue.code} · ${issue.where}: ${issue.message}`))
         return { applied: false, issues: batchIssues, demoIssues: result.issues }
       }
       if (!result.scene.steps.some((step) => step.moduleId === scope.id)) {
@@ -841,14 +870,15 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
         return { applied: false, issues: batchIssues }
       }
       const steps = result.scene.steps.filter((step) => step.moduleId === scope.id)
-      artifact.demoScenes = mergeDemoScene(artifact.demoScenes, result.scene, steps)
+      artifact.demoScenes = mergeDemoScene(artifact.demoScenes, result.scene, steps, source)
       steps.forEach((step) => demoModuleIds.add(step.moduleId))
-      if (result.status === 'degraded') {
+      if (result.status === 'degraded' || resolved.issues.length) {
         demoDegraded = true
-        report(['机制演示已删除无证据动作并降级为结构/旁白'])
+        report(['演示已按步骤保留通过校验的内容'])
       }
-      return { applied: true, issues: [], resolvedSteps: value.steps, retainedSteps: steps, demoIssues: result.issues,
-        gateDetails: result.issues.map(issue => `${issue.where}: ${issue.message}`) }
+      return { applied: true, issues: [], resolvedSteps: value.steps, retainedSteps: steps, demoIssues: result.issues, resolutionIssues: resolved.issues,
+        gateDetails: [...resolved.issues.map(issue => `${issue.code ?? 'candidate_item_filtered'} · ${issue.where}: ${issue.message}`),
+          ...result.issues.map(issue => `${issue.code} · ${issue.where}: ${issue.message}`)] }
     }
     const result = validateChallenges(value.challenges, options.analysis, artifact.moduleScopes)
     report(result.issues)
@@ -867,7 +897,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     if (legacyKey) {
       const scope = artifact.moduleScopes.find(module => module.id === batch.moduleId)
       return executeBatch({ ...batch, cacheKey: legacyKey,
-        candidates: scope ? legacyReplayCandidates(options.analysis, scope) : undefined }, await getGenerationBatch(legacyKey))
+        candidates: scope && legacyKey.startsWith('semantic-v3:') ? legacyReplayCandidates(options.analysis, scope) : batch.candidates }, await getGenerationBatch(legacyKey))
     }
     const cached = options.regenerate && !appliedCacheKeys.has(batch.cacheKey) ? undefined : await getGenerationBatch(batch.cacheKey)
     return executeBatch(batch, cached)
@@ -903,12 +933,12 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           return { status: 'skipped' }
         }
         const eventKey = JSON.stringify([batch.feature, batch.moduleId, batch.label])
-        if (!legacyEvents.has(eventKey) && !batch.cached && batch.candidates && !batch.candidates.symbols.length && batch.moduleId) {
+        if (!appliedCacheKeys.has(batch.cacheKey) && !legacyEvents.has(eventKey) && !batch.cached && batch.candidates && !batch.candidates.symbols.length && batch.moduleId) {
           const reason = '范围内没有可在 6000 字符预算内完整展示的 AST 声明；保留文件结构。'
           boundaryModules.set(batch.moduleId, batch.moduleId)
           recordBoundary(batch, reason)
           markMissing(batch, reason)
-          await recordBatchFinish(batch, 'gate-failed', { ...EMPTY_GENERATION_USAGE }, { reason })
+          await recordBatchFinish(batch, 'skipped-boundary', { ...EMPTY_GENERATION_USAGE }, { reason })
           return { status: 'skipped' }
         }
         if (batch.kind === 'path' && batch.moduleId) {
@@ -916,9 +946,9 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
           if (stopReason) return { status: 'stopped' }
           if (cardsStatus !== 'applied') {
             if (cardsStatus === 'skipped' && boundaryModules.has(batch.moduleId)) {
-              recordBoundary(batch, `${batch.label}按能力边界跳过：该模块的知识卡因范围内无符号未生成，学习路径步骤会因缺少卡片被全部剔除，本批未发起请求。`)
-              markMissing(batch, '按能力边界跳过：同模块知识卡因范围内无真实符号未生成，本批未发起请求。')
-              await recordBatchFinish(batch, 'gate-failed', { ...EMPTY_GENERATION_USAGE }, { reason: '能力边界跳过，未发起请求' })
+              recordBoundary(batch, `${batch.label}按能力边界跳过：该模块的知识卡因能力边界跳过，学习路径步骤会因缺少卡片被全部剔除，本批未发起请求。`)
+              markMissing(batch, '按能力边界跳过：同模块知识卡因能力边界跳过，本批未发起请求。')
+              await recordBatchFinish(batch, 'skipped-boundary', { ...EMPTY_GENERATION_USAGE }, { reason: '能力边界跳过，未发起请求' })
               return { status: 'skipped' }
             }
             recordGateFailure(batch, `${batch.label}未发起请求：同模块知识卡未成功通过门禁。`)

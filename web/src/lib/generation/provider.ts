@@ -70,6 +70,25 @@ const WireDemoSchema = z.object({
     ])).min(1),
   })).min(1),
 })
+// If the provider rejects the aggregate shape, validate each demo step before resolving any IDs.
+function recoverDemoSteps(text: string | undefined) {
+  if (!text) return undefined
+  let raw: unknown
+  try { raw = JSON.parse(stripJsonFence(text)) } catch { return undefined }
+  const envelope = z.object({ evidenceRefs: EvidenceRefs, steps: z.array(z.unknown()) }).safeParse(raw)
+  if (!envelope.success) return undefined
+  const steps = envelope.data.steps.map(step => {
+    const parsed = WireDemoSchema.shape.steps.element.safeParse(step)
+    if (parsed.success) return parsed.data
+    if (step && typeof step === 'object' && 'panel' in step && Array.isArray(step.panel)) {
+      const panel = step.panel.filter(row => row?.kind !== 'metrics')
+      const repaired = WireDemoSchema.shape.steps.element.safeParse({ ...step, panel })
+      if (repaired.success) return repaired.data
+    }
+    return null
+  })
+  return steps.some(step => step !== null) ? { evidenceRefs: envelope.data.evidenceRefs, steps } : undefined
+}
 const WireChallengesSchema = z.object({
   evidenceRefs: EvidenceRefs,
   challenges: z.array(z.object({
@@ -200,13 +219,19 @@ export async function requestGenerationBatch(
           abortSignal: controller.signal,
           telemetry: { isEnabled: false },
         })
+        // Reading output can throw NoObjectGeneratedError, whose usage is recorded below.
+        const value = result.finishReason === 'length' ? null : result.output
         addUsage(result.usage)
         structuredOutputCapability.set(capabilityKey, true)
         if (result.finishReason === 'length') return { value: null, usage: usage(), truncated: true }
-        return { value: result.output, usage: usage() }
+        return { value, usage: usage() }
       } catch (error) {
         if (NoObjectGeneratedError.isInstance(error)) {
           addUsage(error.usage)
+          if (batch.kind === 'demo' && error.finishReason !== 'length') {
+            const value = recoverDemoSteps(error.text)
+            if (value) return { value, usage: usage() }
+          }
           if (structuredOutputUnsupported(error)) {
             structuredOutputCapability.set(capabilityKey, false)
           } else {
@@ -256,6 +281,8 @@ export async function requestGenerationBatch(
     }
     const parsed = schema.safeParse(json)
     if (!parsed.success) {
+      const value = batch.kind === 'demo' ? recoverDemoSteps(text) : undefined
+      if (value) return { value, usage: usage() }
       const issues = parsed.error.issues.slice(0, 8).map((issue) => ({
         where: issue.path.map(String).join('.') || 'output',
         message: issue.message,

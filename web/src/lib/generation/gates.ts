@@ -20,6 +20,7 @@ import type { DemoAction, DemoEvidence, PanelRow, SymbolRef } from '../demo/scen
 import type { DemoGateSource, GenerationBatchPlan, GenerationCandidates } from './types'
 
 export interface SemanticGateIssue {
+  code?: 'relation_edge_filtered' | 'step_rejected'
   where: string
   message: string
 }
@@ -199,20 +200,19 @@ export function resolveGenerationCandidate(
     const resolveAction = (value: unknown, where: string): DemoAction | null => {
       const raw = candidateRecord(value)
       if (raw.kind === 'focus') {
-        const relationEdgeIds = Array.isArray(raw.relationEdgeIds) ? raw.relationEdgeIds.filter((id): id is string => typeof id === 'string') : []
+        const relationEdgeIds: string[] = []
         const neighbors: string[] = []
-        let valid = Array.isArray(raw.relationEdgeIds) && relationEdgeIds.length === raw.relationEdgeIds.length
-        for (const id of relationEdgeIds) {
-          const edge = edgeById.get(id)
-          if (!edge || (edge.from !== batch.moduleId && edge.to !== batch.moduleId)) {
-            valid = false
-            issues.push({ where, message: `focus 关系边候选无效 ${id}` })
+        for (const id of Array.isArray(raw.relationEdgeIds) ? raw.relationEdgeIds : []) {
+          const edge = typeof id === 'string' ? edgeById.get(id) : undefined
+          if (!edge || (edge.from !== batch.moduleId && edge.to !== batch.moduleId) || relationEdgeIds.includes(edge.id)) {
+            issues.push({ code: 'relation_edge_filtered', where, message: '未知、重复或不属于当前模块的关系边已过滤' })
             continue
           }
+          relationEdgeIds.push(edge.id)
           const neighbor = edge.from === batch.moduleId ? edge.to : edge.from
-          if (!neighbors.includes(neighbor)) neighbors.push(neighbor)
+          if (neighbor !== batch.moduleId && !neighbors.includes(neighbor)) neighbors.push(neighbor)
         }
-        return valid ? { kind: 'focus', moduleId: batch.moduleId!, neighbors, relationEdgeIds } : null
+        return { kind: 'focus', moduleId: batch.moduleId!, neighbors, relationEdgeIds }
       }
       if (raw.kind === 'flow') {
         if (typeof raw.fromModuleId !== 'string' || typeof raw.toModuleId !== 'string' || (raw.direction !== 'in' && raw.direction !== 'out')) {
@@ -290,7 +290,7 @@ export function resolveGenerationCandidate(
         return resolved ? [resolved] : []
       }) : []
       if (!Array.isArray(raw.actions) || !Array.isArray(raw.panel) || actions.length === 0 || panel.length === 0) {
-        issues.push({ where, message: '演示步骤缺少动作或面板' })
+        issues.push({ code: 'step_rejected', where, message: '演示步骤缺少可解析的动作或面板' })
         return []
       }
       return [{ ...raw, moduleId: batch.moduleId, actions, panel }]
@@ -570,8 +570,9 @@ export function structuralCard(analysis: RepoAnalysisArtifact, scope: SemanticMo
 export function semanticDemoSource(
   analysis: RepoAnalysisArtifact,
   artifact: SemanticLayerArtifact,
+  acceptedCards?: ReadonlySet<string>,
 ): DemoGateSource {
-  const cards = artifact.features['knowledge-card'].state === 'ready' ? artifact.modules : []
+  const cards = artifact.features['knowledge-card'].state === 'ready' ? artifact.modules : artifact.modules.filter(card => acceptedCards?.has(card.id))
   const cardById = new Map(cards.map((module) => [module.id, module]))
   const modules: ModuleCard[] = artifact.moduleScopes.map((scope) => {
     const card = cardById.get(scope.id)

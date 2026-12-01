@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-11-30 · V1.0-REPO-6/7 修复 tinycode 语义地图无边并优化 BYOK 生成调度与停止反馈。执行方未运行编译/测试/浏览器；验收待用户。
+> 最后更新：2026-12-01 · V1.0-DEMO-1，BYOK 机制演示逐步门禁与恢复卡分类。执行方未运行编译/测试/浏览器；验收待用户。
 >
 > **2026-11-30 V1.0-REPO-6/7 tinycode 真实 BYOK 反馈修复**：tinycode 使用 TypeScript NodeNext 风格的 `.js` 导入说明符，实际文件为 `.ts`，旧浏览器依赖解析没有回映射，内部文件被误判为 `out-of-scope`，语义图因此没有可用边。现补齐 `.js/.jsx/.mjs/.cjs` 到 `.ts/.tsx/.mts/.cts` 与声明文件的候选映射，并升级 `PARSER_CONFIG` 强制重分析旧缓存；不补造跨范围边，地图既有悬空边过滤保留。生成侧将每模块顺序调整为 cards → demo → path → challenges，仍最多三模块并发、path 仍等待 cards；可恢复错误递增退避，CORS 和普通永久 bad_request 不再自动重试；进度显示真实剩余与在途批次，停止按钮有“正在停止”反馈，并提示切换页面会取消后续请求。未改提示词、默认无超时/无预算、冻结 schema、依赖、Key 边界或 QCA 回退。未编译、未测试、未浏览器、未调用 provider/QCA、未部署；待用户重新导入 tinycode 验收。
 >
@@ -58,6 +58,8 @@
 ---
 
 ## 1. 此刻状态
+
+**V1.0-DEMO-1**　基线 `937663c`。tinycode 的「计划 16 批、应用 6 批、失败 10 批」为用户提供的改前现象。改后真实仓库的通过、降级及跳过数量待用户复跑。
 
 **2026-11-30 · V1.0-REPO-6/7**　tinycode 的 NodeNext `.js` 导入已回映射到真实 `.ts` 源码，旧结构缓存通过 parser v3 重新分析，修复语义地图无内部边；每模块生成顺序改为 cards → demo → path → challenges，并补真实剩余/在途进度、停止反馈与可取消退避。CORS 和普通永久 bad_request 不再自动重试，默认无超时/无预算不变。执行方未运行编译/测试/浏览器；tinycode 重新导入、地图关系与生成表现待用户验收。详见 TASKS.md V1.0-REPO-6/7 与 PROGRESS §218/§219。
 
@@ -530,6 +532,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**V1.0-DEMO-1**　既有平台事项 1、4 仍开放。本轮验收由用户在本机使用自有 BYOK 配置完成。
+
 **V1.0-REPO-6/7**　全部为本地代码与台账改动，未执行平台操作、未部署。开放平台事项仍为 2 条（事项 1、4）；tinycode 重新导入与真实 BYOK 验收归用户。
 
 **V1.0-REPO-5**　用户已批准部署。公开静态版已发布到 `repopilot-z5tgpx7srge.qoder.zone`；Function 打包返回 `sites_function_deploy_failed: File parsing failed`，因此当前发布不包含 Function，可选 QCA 联调仍未完成。无新增平台事项，既有事项 1、4 仍开放。
@@ -574,6 +578,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-DEMO-1**　`generation/planner.ts` 将当前模块、可用关系边和动作配对规则写入提示词。`provider.ts`、`gates.ts`、`demoGate.ts` 按步处理可解析候选，过滤非法边、核对源码区间并重建面板和指标。`orchestrator.ts`、`types.ts` 与 `GenerationView.tsx` 按批次事件区分门禁失败、供应商失败与能力边界跳过，保留已通过的演示。
 
 **V1.0-REPO-6/7**　`packages/repository/src/browser.ts` 为 TypeScript 相对导入增加 NodeNext 产物扩展名回映射，`web/src/lib/import/preflight.ts` 升级 parser v3 使旧缓存重新分析；`web/src/lib/generation/planner.ts` 将每模块顺序调整为 cards → demo → path → challenges，`orchestrator.ts` 增加可取消递增退避并停止对 CORS/普通永久 bad_request 自动重试，`types.ts` 与 `GenerationView.tsx` 增加真实剩余/在途批次、停止中文案和切页取消提示。`TASKS.md` 新增两项任务。
 
@@ -908,6 +914,12 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**V1.0-DEMO-1**
+
+- 配对键使用版本、路径与起止行。模型原锚继续接受核对并保留在既有审计路径。发布的动作与面板采用经过验证的本地源码证据和派生文案。
+- 按最终保留的步骤序列计算八行 metrics。缺省静默补齐，错误值记录 `metrics_recomputed`，该提示本身不触发降级。单步失败记录 `step_rejected`，过滤关系边记录 `relation_edge_filtered`。
+- 本轮采用本地修复，未新增反馈请求。未发请求的 AST 边界写入 `skipped-boundary`。学习路径仍须等待同模块知识卡通过。
+
 **V1.0-REPO-6**　NodeNext 扩展名只做候选回映射，目标必须已在真实文件集合中；不把缺失文件、目录外目标或推断路径纳入图。通过 parser 配置版本使旧错误缓存自然失配，不手工迁移或修补 IndexedDB 记录。
 
 **V1.0-REPO-7**　提速采用批次顺序调整，不增加并发模块数或取消 cards → path 依赖；演示先于路径可减少尾部等待。重试只覆盖可恢复错误，CORS 与永久请求错误立即停止，避免反复计费；默认不新增超时。进度中的“缓存存在”仅表示计划识别到缓存，不代表门禁回放成功；“剩余”按已完成批次计算，“在途”取当前 worker 的已启动未完成批次。
@@ -1139,6 +1151,10 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-DEMO-1**
+
+执行方未运行编译/测试/浏览器；验收待用户。
 
 **V1.0-REPO-6/7 · 2026-11-30**　执行方未运行编译/测试/浏览器；验收待用户。根因来自 tinycode 真实反馈与静态调用链核对；没有本次代码运行结果，也没有重新导入或真实生成成功证据。当前线上版本仍为 REPO-5，REPO-6/7 未部署。
 
@@ -2697,6 +2713,8 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**V1.0-DEMO-1**　旧恢复检查点只存失败总数。展示时可从原批次事件重建分类，日志不足则标注「历史失败记录（未分类）」。
+
 **V1.0-REPO-6/7**　NodeNext 目录导入（如 `./foo/index.js`）仍按既有相对路径与 `index.ts/index.tsx` 规则处理，本轮只修明确产物扩展名；若 tinycode 仍有部分无边，需看具体 specifier 与实际文件清单。生成总耗时仍受供应商延迟、完整源码 prompt、模型输出长度与重试影响，调整顺序只能减少演示等待，不能承诺固定完成时间。默认无应用层超时意味着供应商连接长期不返回时仍可能一直等待，按现行产品决定不在本轮改加超时。
 
 **G3-B2bR1**　旧包缺少候选原文，离线报告用 `countsSource` 标明计数来源；无法从已清洗工件恢复早期错锚。已发布工件的缺锚记录可与新候选观察分开查看。
@@ -2832,6 +2850,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-DEMO-1 用户验收**　用 tinycode 核对有坏步骤时保留的演示和源码引用，查看非法关系边与错误锚点的诊断。对照事件日志检查 partial、能力边界的零请求、取消后停止派发，以及恢复时已应用批次的请求次数。
+
 **V1.0-REPO-6/7 · tinycode 用户验收**
 
 1. 使用新代码重新导入 `helsome/tinycode`。parser v3 应使旧结构缓存重新分析；确认文件数仍为实际 scope 文件数，没有因映射增加或删除文件。
@@ -2954,6 +2974,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-DEMO-1**　`completed` 停止原因指队列走完。存在缺失材料或降级成果时，生成结果显示 `partial`。恢复依据仍是批次事件与缓存。抽样时分别查看原锚诊断和发布工件中的本地引用，并以最终保留步骤的顺序核对累计指标。
 
 **V1.0-REPO-6 · TypeScript NodeNext 依赖（2026-11-30，PROGRESS §218）** `.js/.jsx/.mjs/.cjs` 导入说明符在 TypeScript 源码中可以对应 `.ts/.tsx/.mts/.cts` 与声明文件。浏览器解析必须先把产物扩展名回映射，再检查真实文件集合；漏映射会把内部依赖误记为 `out-of-scope`，进而让 `buildSemanticGraph` 无边。修改解析规则须同步升级 `PARSER_CONFIG`，否则 IndexedDB 旧分析会继续复用错误结果。不得跨 scope 猜路径，也不得改 Node pipeline 或冻结 schema。
 

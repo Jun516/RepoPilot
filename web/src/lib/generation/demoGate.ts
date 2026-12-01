@@ -19,7 +19,7 @@ import type {
 // V0.5C C-G1/G2-1RR · 候选演示门禁（纯函数，定点返修）。
 // 只校验/降级/拒绝 BYOK 候选演示，不接 provider/UI/存储/IndexedDB/平台；输入不变、确定性。
 // 证据源可以是预置 pack 或 analysis + semantic 的只读适配，不依赖数据来源。
-// 任何实际裁剪/删除/重算/规范化都发稳定 issue；ready 必须 issues.length === 0。
+// 裁剪与删步保留稳定 issue；本地补齐指标或重建展示文案无需降级。
 // 不伪造 invoke、状态执行结果、调用关系或运行时指标。
 
 const ACTION_KINDS = ['focus', 'flow', 'invoke', 'stateDelta', 'branch', 'expand'] as const
@@ -46,7 +46,7 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 function citationKey(cite: Citation): string {
-  return [cite.path, cite.startLine, cite.endLine, cite.repoVersion, cite.anchor ?? ''].join('|')
+  return JSON.stringify([cite.repoVersion, cite.path, cite.startLine, cite.endLine])
 }
 function symbolKey(ref: SymbolRef): string {
   return `${ref.name}|${ref.path}|${ref.line}|${ref.endLine}`
@@ -90,7 +90,12 @@ function isCitationShape(value: unknown): value is Citation {
 function validEvidence(value: unknown, where: string, sets: ClosedSets): DemoEvidence | undefined {
   if (!isObject(value) || !isNonEmptyString(value.where) || !isCitationShape(value.cite)) return undefined
   const cite = value.cite
-  return checkCitation(cite, where, sets.evidencePack).length === 0 ? { cite, where: value.where } : undefined
+  if (checkCitation(cite, where, sets.evidencePack).length) return undefined
+  const lines = sets.reader.read(cite.path)?.lines
+  if (!lines || cite.endLine > lines.length) return undefined
+  const anchor = lines.slice(cite.startLine - 1, cite.endLine).join('\n')
+  if (!anchor.trim()) return undefined
+  return { cite: { ...cite, anchor }, where: value.where }
 }
 function sourceLine(sets: ClosedSets, path: string, line: number): string {
   return sets.reader.read(path)?.lines[line - 1] ?? ''
@@ -136,16 +141,16 @@ function flowEvidence(
   from: string,
   to: string,
   edgeId: unknown,
-  preferredLabel: unknown,
+  panelKeys: Set<string>,
   occurrence: number,
-): { evidence: DemoEvidence; edge: DepEdge } | undefined {
+): { evidence: DemoEvidence; edge: DepEdge; edgeId?: string } | undefined {
   const moduleFiles = sets.filesOf.get(moduleId)
   if (!moduleFiles) return undefined
   const relationEdges = relationEdgeIds.flatMap((id) => {
     const edge = sets.graphEdgeById.get(id)
     return edge ? [edge] : []
   })
-  const matches: { evidence: DemoEvidence; edge: DepEdge; label: string; from: string; to: string; edgeId?: string }[] = []
+  const matches: { evidence: DemoEvidence; edge: DepEdge; edgeId?: string }[] = []
   const sourceEdges = pack.depEdges.filter((edge) => direction === 'out' ? moduleFiles.has(edge.from) : moduleFiles.has(edge.to))
   const candidateEdges = direction === 'out' ? sourceEdges.slice(0, 4) : sourceEdges
   let incomingCount = 0
@@ -153,7 +158,6 @@ function flowEvidence(
     let actionFrom: string
     let actionTo: string
     let actionEdgeId: string | undefined
-    let label: string
     if (direction === 'out') {
       const target = pack.modules.find((module) => module.id !== moduleId && sets.filesOf.get(module.id)?.has(edge.to))
         ?? pack.modules.find((module) => sets.filesOf.get(module.id)?.has(edge.to))
@@ -161,14 +165,12 @@ function flowEvidence(
       actionFrom = moduleId
       actionTo = target.id
       actionEdgeId = relationEdges.find((item) => item.from === moduleId && item.to === target.id)?.id
-      label = `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实`
     } else {
       const graphEdge = relationEdges.find((item) => item.to === moduleId && sets.filesOf.get(item.from)?.has(edge.from))
       if (!graphEdge) continue
       actionFrom = graphEdge.from
       actionTo = graphEdge.to
       actionEdgeId = graphEdge.id
-      label = `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实`
     }
     const evidence = dependencyEvidence(pack, sets.reader, edge)
     if (!evidence) continue
@@ -176,8 +178,8 @@ function flowEvidence(
       incomingCount += 1
       if (incomingCount > 4) break
     }
-    if (actionFrom !== from || actionTo !== to || actionEdgeId !== edgeId || label !== preferredLabel) continue
-    matches.push({ evidence, edge, label, from: actionFrom, to: actionTo, ...(actionEdgeId !== undefined ? { edgeId: actionEdgeId } : {}) })
+    if (actionFrom !== from || actionTo !== to || (edgeId !== undefined && actionEdgeId !== edgeId)) continue
+    if (panelKeys.has(citationKey(evidence.cite))) matches.push({ evidence, edge, edgeId: actionEdgeId })
   }
   return matches[occurrence]
 }
@@ -191,7 +193,7 @@ function sanitizeStep(
   pack: DemoGateSource,
   raw: unknown,
   index: number,
-  moduleIds: string[],
+  acceptedModuleIds: string[],
   sets: ClosedSets,
   issues: DemoGateIssue[],
 ): StepOutcome {
@@ -229,17 +231,17 @@ function sanitizeStep(
   // relationEdgeIds 必须存在且与当前模块关联；neighbors 由最终 relationEdgeIds 确定性派生。
   const rawRelationEdges = Array.isArray(rawFocus.relationEdgeIds) ? rawFocus.relationEdgeIds : []
   if (!Array.isArray(rawFocus.relationEdgeIds)) {
-    note('action_closed_set_violation', `${at}.actions.focus.relationEdgeIds`, 'relationEdgeIds 不是数组，已规范为空')
+    note('relation_edge_filtered', `${at}.actions.focus.relationEdgeIds`, 'relationEdgeIds 不是数组，已规范为空')
   }
   const relationEdgeIds: string[] = []
   for (const id of rawRelationEdges) {
     const edge = isNonEmptyString(id) ? sets.graphEdgeById.get(id) : undefined
     if (!edge || (edge.from !== moduleId && edge.to !== moduleId)) {
-      note('action_closed_set_violation', `${at}.actions.focus.relationEdgeIds`, `关系边不存在或未关联当前模块：${String(id)}`)
+      note('relation_edge_filtered', `${at}.actions.focus.relationEdgeIds`, `关系边不存在或未关联当前模块：${String(id)}`)
       continue
     }
     if (relationEdgeIds.includes(id as string)) {
-      note('action_closed_set_violation', `${at}.actions.focus.relationEdgeIds`, `关系边重复：${id as string}`)
+      note('relation_edge_filtered', `${at}.actions.focus.relationEdgeIds`, `关系边重复：${id as string}`)
       continue
     }
     relationEdgeIds.push(id as string)
@@ -266,6 +268,12 @@ function sanitizeStep(
   let stateCount = 0
   let branchCount = 0
   let expandSymbols = 0
+  const structureKeys = new Set<string>()
+  for (const row of raw.panel) {
+    if (!isObject(row) || row.kind !== 'structure') continue
+    const evidence = validEvidence(row.evidence, at, sets)
+    if (evidence) structureKeys.add(citationKey(evidence.cite))
+  }
   const flowOccurrences = new Map<string, number>()
 
   for (const [ai, rawAction] of raw.actions.entries()) {
@@ -311,7 +319,7 @@ function sanitizeStep(
       }
       if (direction === 'out') outFlow += 1
       else inFlow += 1
-      const flowKey = JSON.stringify([direction, from, to, edgeId, rawAction.payloadLabel])
+      const flowKey = JSON.stringify([direction, from, to, edgeId])
       const occurrence = flowOccurrences.get(flowKey) ?? 0
       flowOccurrences.set(flowKey, occurrence + 1)
       const matched = flowEvidence(
@@ -323,7 +331,7 @@ function sanitizeStep(
         from as string,
         to as string,
         edgeId,
-        rawAction.payloadLabel,
+        structureKeys,
         occurrence,
       )
       if (!matched) {
@@ -334,12 +342,9 @@ function sanitizeStep(
       const payloadLabel = direction === 'out'
         ? `${edge.kind}${edge.typeOnly ? ' type' : ''}: ${edge.from} → ${edge.to} · 非调用事实`
         : `被依赖 · ${edge.kind}${edge.typeOnly ? ' type' : ''} · 工件结构关系，非调用事实`
-      if (rawAction.payloadLabel !== payloadLabel) {
-        note('action_evidence_invalid', `${aat}.payloadLabel`, 'flow.payloadLabel 与确定性派生值不一致，已规范化')
-      }
       const flowAction: Extract<DemoAction, { kind: 'flow' }> = {
         kind: 'flow',
-        ...(edgeId !== undefined ? { edgeId: edgeId as string } : {}),
+        ...(matched.edgeId !== undefined ? { edgeId: matched.edgeId } : {}),
         direction: direction as 'in' | 'out',
         fromModuleId: from as string,
         toModuleId: to as string,
@@ -371,9 +376,6 @@ function sanitizeStep(
         note('action_evidence_invalid', aat, 'invoke 与源码派生调用不精确匹配，已删除')
         continue
       }
-      if (at.where !== matched.at.where) {
-        note('panel_evidence_invalid', `${aat}.at.where`, 'invoke.at.where 与确定性派生值不一致，已规范化')
-      }
       const text = sourceLine(sets, matched.at.cite.path, matched.at.cite.startLine)
       kept.push({ action: matched, reqs: [{ kind: 'calls', key: citationKey(matched.at.cite), text, evidence: matched.at, satisfied: false }] })
       invokeCount += 1
@@ -403,12 +405,6 @@ function sanitizeStep(
         note('action_evidence_invalid', aat, 'stateDelta 与源码派生赋值不精确匹配，已删除')
         continue
       }
-      if (init.where !== matched.init.where) {
-        note('panel_evidence_invalid', `${aat}.init.where`, 'stateDelta.init.where 与确定性派生值不一致，已规范化')
-      }
-      if (update.where !== matched.update.where) {
-        note('panel_evidence_invalid', `${aat}.update.where`, 'stateDelta.update.where 与确定性派生值不一致，已规范化')
-      }
       const text = stateDeltaText(matched.symbol, matched.from, matched.to)
       kept.push({
         action: matched,
@@ -435,10 +431,7 @@ function sanitizeStep(
         note('action_evidence_invalid', aat, 'branch 非真实条件行或 arms 为空，已删除')
         continue
       }
-      if (at.where !== matched.at.where) {
-        note('panel_evidence_invalid', `${aat}.at.where`, 'branch.at.where 与确定性派生值不一致，已规范化')
-      }
-      const branchAction: Extract<DemoAction, { kind: 'branch' }> = { kind: 'branch', at: matched.at, arms: rawAction.arms as string[] }
+      const branchAction: Extract<DemoAction, { kind: 'branch' }> = { kind: 'branch', at: matched.at, arms: matched.arms }
       const text = sourceLine(sets, matched.at.cite.path, matched.at.cite.startLine)
       kept.push({ action: branchAction, reqs: [{ kind: 'ops', key: citationKey(matched.at.cite), text, evidence: matched.at, satisfied: false }] })
       branchCount += 1
@@ -484,13 +477,13 @@ function sanitizeStep(
   }
 
   // 面板处理：metrics 规范化；mechanism/structure 双向配对；evidenceOnly/events 文案规范。
-  const canonicalMetrics = deriveMetricsForSequence(pack, moduleIds, index)
+  const canonicalMetrics = deriveMetricsForSequence(pack, [...acceptedModuleIds, moduleId], acceptedModuleIds.length)
   const candidateMetrics = raw.panel.filter((r) => isObject(r) && r.kind === 'metrics')
   const metricsAtFront = raw.panel.slice(0, canonicalMetrics.length)
     .every((r, i) => isObject(r) && r.kind === 'metrics' && JSON.stringify(r) === JSON.stringify(canonicalMetrics[i]))
-  if (candidateMetrics.length !== canonicalMetrics.length || !metricsAtFront
-    || JSON.stringify(candidateMetrics) !== JSON.stringify(canonicalMetrics)) {
-    note('metrics_recomputed', `${at}.panel.metrics`, 'metrics 缺失/额外/顺序/位置/数值/cumulative 不一致，已按候选序列重算为固定 8 行')
+  if (candidateMetrics.length && (candidateMetrics.length !== canonicalMetrics.length || !metricsAtFront
+    || JSON.stringify(candidateMetrics) !== JSON.stringify(canonicalMetrics))) {
+    note('metrics_recomputed', `${at}.panel.metrics`, '候选 metrics 已替换为按保留步骤序列派生的 8 行')
   }
 
   const allReqs = kept.flatMap((k) => k.reqs)
@@ -514,9 +507,6 @@ function sanitizeStep(
       if (!evidence) {
         note('panel_evidence_invalid', pat, 'evidenceOnly 引用无效，已删除')
         continue
-      }
-      if (rawRow.text !== title) {
-        note('panel_evidence_invalid', pat, 'evidenceOnly.text 已规范为 step.title')
       }
       keptEvidenceOnly.push({ kind: 'evidenceOnly', text: title, evidence })
       continue
@@ -545,7 +535,6 @@ function sanitizeStep(
         note('panel_orphan_mechanism', pat, 'stateDelta 面板行无对应保留动作，已删除')
         continue
       }
-      if (rawRow.text !== req.text) note('panel_evidence_invalid', pat, 'stateDelta 面板文案与动作不一致，已规范化')
       req.satisfied = true
       continue
     }
@@ -562,7 +551,6 @@ function sanitizeStep(
       note(kind === 'structure' ? 'panel_orphan_structure' : 'panel_orphan_mechanism', pat, `${kind} 面板行无对应保留动作，已删除`)
       continue
     }
-    if (rawRow.text !== req.text) note('panel_evidence_invalid', pat, `${kind} 面板文案与源码原文不一致，已规范化`)
     req.satisfied = true
   }
 
@@ -600,7 +588,7 @@ function sanitizeStep(
   const mechanism = finalActions.some((a) => a.kind === 'invoke' || a.kind === 'stateDelta' || a.kind === 'branch')
   const structural = finalActions.some((a) => a.kind === 'flow')
   const tier: DemoTier = mechanism ? 'mechanism' : structural ? 'structural' : 'narration'
-  if (raw.tier !== tier) {
+  if (raw.tier !== undefined && raw.tier !== tier) {
     note('tier_corrected', `${at}.tier`, `tier 由 ${String(raw.tier)} 重算为 ${tier}`)
   }
 
@@ -622,12 +610,21 @@ function sanitizeStep(
     const disallowed = finalActions.filter((action) => action.kind !== 'focus')
     if (disallowed.length > 0) {
       note('action_closed_set_violation', `${at}.actions`, `narration 不允许 ${disallowed.map((action) => action.kind).join(', ')}，已删除`)
+      // An expand-only step can still cite its verified declaration as narration.
+      for (const row of actionRows) {
+        if (row.kind === 'structure' && !keptEvidenceOnly.some(item => item.kind === 'evidenceOnly' && citationKey(item.evidence.cite) === citationKey(row.evidence.cite))) {
+          keptEvidenceOnly.push({ kind: 'evidenceOnly', text: title, evidence: row.evidence })
+        }
+      }
     }
     if (keptEvents.length > 0) {
       note('panel_evidence_invalid', `${at}.panel.events`, 'narration 不允许 events 面板，已删除')
     }
     actions = [focus]
     panel = [...canonicalMetrics, ...keptEvidenceOnly]
+  }
+  if (tier === 'narration' && keptEvidenceOnly.length === 0) {
+    return fail('step_shape_invalid', at, '步骤没有通过校验的动作证据或旁白引用')
   }
   const candidatePanelOrder = raw.panel.filter((row) => !isObject(row) || row.kind !== 'metrics').map(panelOrderKey)
   const canonicalPanelOrder = panel.filter((row) => row.kind !== 'metrics').map(panelOrderKey)
@@ -640,11 +637,11 @@ function sanitizeStep(
   const rawCamera = raw.camera
   const cameraEqual = isObject(rawCamera) && JSON.stringify(rawCamera.focusModuleIds) === JSON.stringify(canonicalCamera.focusModuleIds)
     && rawCamera.zoom === canonicalCamera.zoom
-  if (!cameraEqual) {
+  if (rawCamera !== undefined && !cameraEqual) {
     note('camera_recomputed', `${at}.camera`, 'camera 已固定重算为 [moduleId,...neighbors]/zoom 1')
   }
   const canonicalDuration = 1600 + actions.length * 420
-  if (raw.durationMs !== canonicalDuration) {
+  if (raw.durationMs !== undefined && raw.durationMs !== canonicalDuration) {
     note('duration_recomputed', `${at}.durationMs`, 'durationMs 已固定重算为 1600 + actions.length * 420')
   }
 
@@ -704,31 +701,38 @@ export function validateDemoScene(pack: DemoGateSource, scene: unknown): DemoGat
   }
 
   const sets = buildClosedSets(pack)
-  const moduleIds = scene.steps.map((s) => (isObject(s) && isNonEmptyString(s.moduleId) ? s.moduleId : ''))
+  const moduleIds: string[] = []
   const steps: DemoStep[] = []
   const seenIds = new Set<string>()
   for (const [index, rawStep] of scene.steps.entries()) {
     if (isObject(rawStep) && isNonEmptyString(rawStep.id)) {
       if (seenIds.has(rawStep.id)) {
-        return reject('step_id_duplicate', `scene.steps[${index}].id`, `步骤 id 重复：${rawStep.id}`)
+        issues.push({ code: 'step_rejected', where: `scene.steps[${index}].id`, message: `步骤 id 重复：${rawStep.id}` })
+        continue
       }
-      seenIds.add(rawStep.id)
     }
     const outcome = sanitizeStep(pack, rawStep, index, moduleIds, sets, issues)
-    if (!outcome.ok || !outcome.step) return { status: 'rejected', issues }
+    if (!outcome.ok || !outcome.step) {
+      issues.push({ code: 'step_rejected', where: `scene.steps[${index}]`, message: '步骤未通过门禁，已跳过' })
+      continue
+    }
+    seenIds.add(outcome.step.id)
+    moduleIds.push(outcome.step.moduleId)
     steps.push(outcome.step)
   }
+
+  if (!steps.length) return { status: 'rejected', issues }
 
   // capabilities 用最终步骤重算；缺失/形状错误/不相等都发 issue。
   const capabilities = detectCapabilities(pack, steps)
   const rawCaps = scene.capabilities
   const capsEqual = Array.isArray(rawCaps) && JSON.stringify(rawCaps) === JSON.stringify(capabilities)
-  if (!capsEqual) {
+  if (rawCaps !== undefined && !capsEqual) {
     issues.push({ code: 'capabilities_recomputed', where: 'scene.capabilities', message: 'capabilities 缺失/形状错误/不相等，已用 detectCapabilities 重算' })
   }
   const sanitized: DemoScene = { repoCommit: pack.repo.commit, steps, capabilities }
 
-  return issues.length === 0
+  return issues.every(issue => issue.code === 'metrics_recomputed')
     ? { status: 'ready', scene: sanitized, issues }
     : { status: 'degraded', scene: sanitized, issues }
 }

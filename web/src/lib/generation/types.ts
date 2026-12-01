@@ -47,6 +47,8 @@ export type DemoGateIssueCode =
   | 'analysis_hash_mismatch'
   | 'scene_commit_mismatch'
   | 'scene_shape_invalid'
+  | 'step_rejected'
+  | 'relation_edge_filtered'
   | 'step_shape_invalid'
   | 'step_id_duplicate'
   | 'focus_module_missing'
@@ -171,7 +173,7 @@ export interface GenerationPlan {
 }
 
 export interface GenerationProgress {
-  status: 'idle' | 'preparing' | 'running' | 'paused-budget' | 'completed' | 'failed' | 'cancelled'
+  status: 'idle' | 'preparing' | 'running' | 'paused-budget' | 'completed' | 'partial' | 'failed' | 'cancelled'
   completedBatches: number
   totalBatches: number
   remainingBatches: number
@@ -204,7 +206,7 @@ export interface GenerationObservation {
   blockedItems: number
 }
 
-export type GenerationBatchResult = 'applied' | 'gate-failed' | 'truncated' | 'provider-error' | 'skipped-cache'
+export type GenerationBatchResult = 'applied' | 'gate-failed' | 'truncated' | 'provider-error' | 'cancelled' | 'skipped-boundary' | 'skipped-cache'
 
 export interface GenerationEnvironmentFingerprint {
   repoVersion: string
@@ -226,6 +228,9 @@ export interface GenerationJobProgress {
   appliedBatches: number
   recoveredBatches: number
   skippedCacheBatches: number
+  gateFailedBatches?: number
+  providerFailedBatches?: number
+  boundaryBatches?: number
   failedBatches: number
   unresolvedBatches: number
 }
@@ -275,6 +280,33 @@ export interface GenerationBatchEvent {
 }
 
 export type NewGenerationBatchEvent = Omit<GenerationBatchEvent, 'eventKey' | 'sequence'>
+
+// Read older checkpoints using their recorded reasons. Never rewrite events or infer a request from a UI count.
+export function finishedBatchOutcomes(events: readonly GenerationBatchEvent[]) {
+  const batches = new Map<string, GenerationBatchEvent>()
+  for (const event of events) {
+    if (event.kind === 'batch_finished' && event.result) {
+      batches.set(JSON.stringify([event.feature, event.moduleId, event.label]), event)
+    }
+  }
+  const outcomes = new Map<string, GenerationBatchResult>()
+  for (const event of batches.values()) {
+    let result = event.result!
+    if (result === 'gate-failed' && (event.reason === '能力边界跳过，未发起请求'
+      || event.reason?.startsWith('范围内没有可在 6000 字符预算内完整展示的 AST 声明'))) result = 'skipped-boundary'
+    if (result === 'provider-error' && event.reason === '用户已停止') result = 'cancelled'
+    outcomes.set(event.cacheKey, result)
+  }
+  return outcomes
+}
+
+export function batchFailureCounts(outcomes: Map<string, GenerationBatchResult>) {
+  const results = [...outcomes.values()]
+  const gateFailedBatches = results.filter(result => result === 'gate-failed').length
+  const providerFailedBatches = results.filter(result => result === 'provider-error' || result === 'truncated').length
+  const boundaryBatches = results.filter(result => result === 'skipped-boundary').length
+  return { gateFailedBatches, providerFailedBatches, boundaryBatches, failedBatches: gateFailedBatches + providerFailedBatches }
+}
 
 export const EMPTY_GENERATION_USAGE: GenerationUsage = {
   estimatedInputTokens: 0,

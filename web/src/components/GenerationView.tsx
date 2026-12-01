@@ -4,10 +4,12 @@ import { getConfigSnapshot, isConfigReady, subscribeConfig } from '../lib/agent/
 import { generateSemanticLayer } from '../lib/generation/orchestrator'
 import { createGenerationPlan, generationConfigHash, generationModuleScopes, generationProviderHost, resolveGenerationPlan } from '../lib/generation/planner'
 import { getImportAnalysis } from '../lib/import/storage'
-import { getLatestOpenGenerationJob } from '../lib/generation/storage'
+import { getLatestOpenGenerationJob, listGenerationBatchEvents } from '../lib/generation/storage'
 import {
   DEFAULT_GENERATION_BUDGET,
   EMPTY_GENERATION_USAGE,
+  batchFailureCounts,
+  finishedBatchOutcomes,
   type GenerationJob,
   type GenerationPlan,
   type GenerationProgress,
@@ -128,7 +130,7 @@ export function GenerationView() {
       analysisHash: analysis.analysisHash,
       generationConfigHash: generationConfigHash({ model, providerHost: generationProviderHost(config?.baseUrl ?? ''), budget }),
     }
-    void getLatestOpenGenerationJob(analysis.analysisHash).then((job) => {
+    void getLatestOpenGenerationJob(analysis.analysisHash).then(async (job) => {
       if (!active) return
       if (!job) {
         setRecovery(null)
@@ -137,7 +139,14 @@ export function GenerationView() {
       const mismatch = (Object.keys(FINGERPRINT_LABELS) as (keyof typeof FINGERPRINT_LABELS)[])
         .filter((key) => job.fingerprint[key] !== fingerprint[key])
         .map((key) => FINGERPRINT_LABELS[key])
-      setRecovery({ job, mismatch })
+      let progress = job.progress
+      if (progress.boundaryBatches === undefined) {
+        // Older checkpoints stored only a failure total. Use their event log when available.
+        const events = await listGenerationBatchEvents(job.jobId).catch(() => [])
+        const outcomes = finishedBatchOutcomes(events.filter(event => event.fingerprint?.analysisHash === fingerprint.analysisHash))
+        if (outcomes.size) progress = { ...progress, ...batchFailureCounts(outcomes) }
+      }
+      if (active) setRecovery({ job: { ...job, progress }, mismatch })
     }).catch(() => {
       if (active) setRecovery(null)
     })
@@ -262,12 +271,18 @@ export function GenerationView() {
       {notice && <p className="generation-notice" role="status">{notice}</p>}
       {recovery && <section className="generation-card generation-recovery" aria-live="polite">
         <h2>上次未完成的生成任务 · {JOB_STATUS_LABELS[recovery.job.status]}</h2>
-        <p>停止位置：{recovery.job.lastLabel ?? '尚未记录到批次'} · 停止原因：{recovery.job.stopReason ?? '未知'} · 记录于 {recovery.job.updatedAt}</p>
+        <p>最近批次：{recovery.job.lastLabel ?? '尚未记录到批次'} · {recovery.job.stopReason === 'completed' ? '已处理完计划队列' : `停止原因：${recovery.job.stopReason ?? '未知'}`} · 记录于 {recovery.job.updatedAt}</p>
         <div className="generation-usage">
           <span>计划 {recovery.job.progress.totalBatches} 批</span>
           <span>已应用 {recovery.job.progress.appliedBatches}</span>
           <span>缓存复用 {recovery.job.progress.skippedCacheBatches}</span>
-          <span>失败 {recovery.job.progress.failedBatches}</span>
+          {recovery.job.progress.boundaryBatches === undefined
+            ? <span>历史失败记录 {recovery.job.progress.failedBatches}（未分类）</span>
+            : <>
+              <span>门禁失败 {recovery.job.progress.gateFailedBatches}</span>
+              <span>供应商失败 {recovery.job.progress.providerFailedBatches}</span>
+              <span>能力边界跳过（未发请求） {recovery.job.progress.boundaryBatches}</span>
+            </>}
           <span>未执行 {recovery.job.progress.unresolvedBatches}</span>
         </div>
         <p className="generation-hint">事件日志记录的真实用量：请求 {recovery.job.usage.requests} · 供应商输入 {usageText(recovery.job.usage.providerInputTokens)} / 输出 {usageText(recovery.job.usage.providerOutputTokens)} / 合计 {usageText(recovery.job.usage.providerTotalTokens)}（不是本地字符估算）</p>
@@ -287,10 +302,10 @@ export function GenerationView() {
       </section>}
       {progress && <section className="generation-card generation-progress" aria-live="polite">
         <h2>生成进度 · {progress.status}</h2>
-        <p>{progress.currentLabel ?? '等待下一批请求'} · {progress.completedBatches}/{progress.totalBatches} 批 · 剩余 {progress.remainingBatches} 批 · {progress.inFlightBatches} 批在途</p>
+        <p>{progress.currentLabel ?? (running ? '等待下一批请求' : '本轮已结束')} · {progress.completedBatches}/{progress.totalBatches} 批 · 剩余 {progress.remainingBatches} 批 · {progress.inFlightBatches} 批在途</p>
         <div className="generation-usage"><span>请求 {progress.usage.requests}</span><span>耗时 {(progress.usage.durationMs / 1000).toFixed(1)} 秒</span><span>供应商输入 {usageText(progress.usage.providerInputTokens)}</span><span>供应商输出 {usageText(progress.usage.providerOutputTokens)}</span><span>供应商总计 {usageText(progress.usage.providerTotalTokens)}</span></div>
         <p className="generation-hint">本地字符估算：输入 {progress.usage.estimatedInputTokens.toLocaleString()} / 输出 {progress.usage.estimatedOutputTokens.toLocaleString()}；供应商未报告用量时显示“未知”，不按字符伪造。</p>
-        {progress.usage.stopReason && <p>停止原因：{progress.usage.stopReason}</p>}
+        {progress.usage.stopReason && <p>{progress.usage.stopReason === 'completed' ? '已处理完计划队列' : `停止原因：${progress.usage.stopReason}`}</p>}
         {progress.error && <p className="agent-field-error">{progress.error.code} · {progress.error.message}</p>}
       </section>}
       {observation && observation.analysisHash === repository.provenance.analysis && <GenerationAuditPanel report={observation} running={running} />}
