@@ -8,7 +8,7 @@ import { getLatestOpenGenerationJob, listGenerationBatchEvents } from '../lib/ge
 import {
   DEFAULT_GENERATION_BUDGET,
   EMPTY_GENERATION_USAGE,
-  batchFailureCounts,
+  batchProgressCounts,
   finishedBatchOutcomes,
   type GenerationJob,
   type GenerationPlan,
@@ -140,11 +140,14 @@ export function GenerationView() {
         .filter((key) => job.fingerprint[key] !== fingerprint[key])
         .map((key) => FINGERPRINT_LABELS[key])
       let progress = job.progress
-      if (progress.boundaryBatches === undefined) {
-        // Older checkpoints stored only a failure total. Use their event log when available.
-        const events = await listGenerationBatchEvents(job.jobId).catch(() => [])
-        const outcomes = finishedBatchOutcomes(events.filter(event => event.fingerprint?.analysisHash === fingerprint.analysisHash))
-        if (outcomes.size) progress = { ...progress, ...batchFailureCounts(outcomes) }
+      if (progress.cancelledBatches === undefined) {
+        const events = await listGenerationBatchEvents(job.jobId).catch(() => null)
+        if (events) {
+          const outcomes = finishedBatchOutcomes(events.filter(event => event.fingerprint?.analysisHash === fingerprint.analysisHash))
+          if (outcomes.size >= progress.completedBatches) {
+            progress = { ...progress, ...batchProgressCounts(outcomes, progress.totalBatches) }
+          }
+        }
       }
       if (active) setRecovery({ job: { ...job, progress }, mismatch })
     }).catch(() => {
@@ -274,16 +277,17 @@ export function GenerationView() {
         <p>最近批次：{recovery.job.lastLabel ?? '尚未记录到批次'} · {recovery.job.stopReason === 'completed' ? '已处理完计划队列' : `停止原因：${recovery.job.stopReason ?? '未知'}`} · 记录于 {recovery.job.updatedAt}</p>
         <div className="generation-usage">
           <span>计划 {recovery.job.progress.totalBatches} 批</span>
-          <span>已应用 {recovery.job.progress.appliedBatches}</span>
-          <span>缓存复用 {recovery.job.progress.skippedCacheBatches}</span>
-          {recovery.job.progress.boundaryBatches === undefined
-            ? <span>历史失败记录 {recovery.job.progress.failedBatches}（未分类）</span>
+          {recovery.job.progress.cancelledBatches === undefined
+            ? <span>历史批次日志不完整，分类暂不可用</span>
             : <>
+              <span>已应用 {recovery.job.progress.appliedBatches}</span>
+              <span>缓存复用 {recovery.job.progress.skippedCacheBatches}</span>
               <span>门禁失败 {recovery.job.progress.gateFailedBatches}</span>
               <span>供应商失败 {recovery.job.progress.providerFailedBatches}</span>
               <span>能力边界跳过（未发请求） {recovery.job.progress.boundaryBatches}</span>
+              <span>已停止/取消 {recovery.job.progress.cancelledBatches}</span>
+              <span>未执行 {recovery.job.progress.unresolvedBatches}</span>
             </>}
-          <span>未执行 {recovery.job.progress.unresolvedBatches}</span>
         </div>
         <p className="generation-hint">事件日志记录的真实用量：请求 {recovery.job.usage.requests} · 供应商输入 {usageText(recovery.job.usage.providerInputTokens)} / 输出 {usageText(recovery.job.usage.providerOutputTokens)} / 合计 {usageText(recovery.job.usage.providerTotalTokens)}（不是本地字符估算）</p>
         {recovery.job.missingMaterials.length > 0 && <ul className="generation-hint">
@@ -309,7 +313,7 @@ export function GenerationView() {
         {progress.error && <p className="agent-field-error">{progress.error.code} · {progress.error.message}</p>}
       </section>}
       {observation && observation.analysisHash === repository.provenance.analysis && <GenerationAuditPanel report={observation} running={running} />}
-      {semanticLayer && <section className="generation-card"><h2>当前语义工件</h2><p>模型 {semanticLayer.provenance.model} · 服务商 {semanticLayer.provenance.providerHost} · 生成于 {semanticLayer.provenance.generatedAt}</p><div className="generation-features">{(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <span className="generation-feature-state" key={feature} title={semanticLayer.features[feature].reason}>{FEATURE_LABELS[feature]}：{semanticLayer.features[feature].state}{feature === 'knowledge-card' && semanticLayer.gate.structure === 'degraded' ? '（降级）' : ''}</span>)}</div>
+      {semanticLayer && <section className="generation-card"><h2>当前语义工件</h2><p>模型 {semanticLayer.provenance.model} · 服务商 {semanticLayer.provenance.providerHost} · 生成于 {semanticLayer.provenance.generatedAt}</p><div className="generation-features">{(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map((feature) => <span className="generation-feature-state" key={feature} title={semanticLayer.features[feature].reason}>{FEATURE_LABELS[feature]}：{feature === 'mechanism-demo' && semanticLayer.features[feature].state === 'generated' ? '部分完成' : semanticLayer.features[feature].state}{feature === 'knowledge-card' && semanticLayer.gate.structure === 'degraded' ? '（降级）' : ''}</span>)}</div>
         {(Object.keys(FEATURE_LABELS) as SemanticFeature[]).map(feature => {
           const reason = semanticLayer.features[feature]?.reason
           return reason && <p key={feature}>{FEATURE_LABELS[feature]}：{reason}</p>

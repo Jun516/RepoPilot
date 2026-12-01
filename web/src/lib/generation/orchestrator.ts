@@ -45,7 +45,7 @@ import {
   type GenerationBatchEvent,
   type GenerationBatchPlan,
   type GenerationBatchResult,
-  batchFailureCounts,
+  batchProgressCounts,
   finishedBatchOutcomes,
   type GenerationConfig,
   type GenerationEnvironmentFingerprint,
@@ -248,6 +248,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   const pathModuleIds = new Set<string>()
   const challengeModuleIds = new Set<string>()
   const demoModuleIds = new Set<string>()
+  let demoFailure: 'failed' | 'gate-failed' | undefined
   let demoDegraded = false
   const pathDegradations: string[] = []
   const boundaryModules = new Map<string, string>()
@@ -287,7 +288,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   }
   const emptyProgress = (): GenerationJobProgress => ({
     totalBatches: 0, completedBatches: 0, appliedBatches: 0, recoveredBatches: 0, skippedCacheBatches: 0,
-    failedBatches: 0, gateFailedBatches: 0, providerFailedBatches: 0, boundaryBatches: 0, unresolvedBatches: 0,
+    failedBatches: 0, gateFailedBatches: 0, providerFailedBatches: 0, boundaryBatches: 0, cancelledBatches: 0, unresolvedBatches: 0,
   })
   const job: GenerationJob = resumedJob
     ? {
@@ -348,16 +349,9 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       }
       if (event.usageDelta) total = aggregateUsage(total, event.usageDelta)
     }
-    const isApplied = (result: GenerationBatchResult) => result === 'applied' || result === 'skipped-cache'
-    const appliedCount = [...outcomes.values()].filter(isApplied).length
     const progress: GenerationJobProgress = {
-      totalBatches,
-      completedBatches: outcomes.size,
-      appliedBatches: appliedCount,
+      ...batchProgressCounts(outcomes, Math.max(totalBatches, resumedJob?.progress.totalBatches ?? 0)),
       recoveredBatches,
-      skippedCacheBatches: [...outcomes.values()].filter((result) => result === 'skipped-cache').length,
-      ...batchFailureCounts(outcomes),
-      unresolvedBatches: Math.max(0, totalBatches - outcomes.size),
     }
     return { outcomes, openRequests: open.size, usage: total, progress }
   }
@@ -398,6 +392,10 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     batchUsage: GenerationUsage,
     detail?: { reason?: string; issues?: string[] },
   ): Promise<void> => {
+    if (batch.kind === 'demo') {
+      if (result === 'provider-error' || result === 'truncated') demoFailure = 'failed'
+      if (result === 'gate-failed') demoFailure ??= 'gate-failed'
+    }
     await logBatchEvent('batch_finished', batch, { result, usageDelta: batchUsage, ...detail })
     job.lastLabel = batch.label
     await checkpointJob()
@@ -650,6 +648,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
   }
 
   const finish = async (): Promise<GenerationResult> => {
+    if (signals.signal.aborted) stopReason = 'cancelled'
     for (const scope of artifact.moduleScopes.filter(item => fallbackModules.has(item.id))) {
       const card = structuralCard(options.analysis, scope)
       artifact.modules = artifact.modules.filter(item => item.id !== scope.id)
@@ -703,11 +702,28 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
       artifact.gate.structure = ready ? (pathDegraded || boundaryDegraded || fallbackModules.size ? 'degraded' : 'passed') : incompleteState === 'pending' ? 'not-run' : 'failed'
     }
     if (options.features.includes('mechanism-demo')) {
-      const complete = artifact.moduleScopes.length > 0 && allHave(demoModuleIds)
-      generatedReady.set('mechanism-demo', complete)
-      const ready = complete || demoModuleIds.size > 0 || previousStates.get('mechanism-demo') === 'ready'
-      featureState(artifact, 'mechanism-demo', ready ? 'ready' : incompleteState, ready ? undefined : failureReason('mechanism-demo', '机制演示未完整通过动作与证据门禁'))
-      artifact.gate.demo = ready ? (!complete || demoDegraded ? 'degraded' : 'passed') : incompleteState === 'pending' ? 'not-run' : 'failed'
+      generatedReady.set('mechanism-demo', allHave(demoModuleIds))
+      // Job completion concerns the requested scope. Feature availability concerns the saved scene.
+      const covered = new Set(demoModuleIds)
+      if (options.scope.kind !== 'repository' && ['ready', 'generated'].includes(previousStates.get('mechanism-demo') ?? '')) {
+        for (const raw of artifact.demoScenes) {
+          const scene = asDemoScene(raw)
+          if (!scene || !Array.isArray(scene.steps)) continue
+          for (const step of scene.steps) {
+            if (step?.moduleId && !expectedModules.includes(step.moduleId)) covered.add(step.moduleId)
+          }
+        }
+      }
+      const scopes = generationModuleScopes(options.analysis, artifact)
+      const count = scopes.filter(scope => covered.has(scope.id)).length
+      const ready = count > 0 && count === scopes.length
+      const state = ready ? 'ready' : count > 0 ? 'generated' : stopReason === 'cancelled' ? 'pending' : demoFailure ?? 'pending'
+      const reason = state === 'generated' ? `部分完成：${count}/${scopes.length} 个模块已有通过门禁的演示。`
+        : state === 'pending' && stopReason === 'cancelled' ? '用户已停止，本轮未生成可用的演示步骤。'
+        : state === 'pending' && !onlyBoundary ? '尚无已完成的演示批次。'
+        : state === 'ready' ? undefined : failureReason('mechanism-demo', '机制演示未完整通过动作与证据门禁')
+      featureState(artifact, 'mechanism-demo', state, reason)
+      artifact.gate.demo = ready && !demoDegraded ? 'passed' : count > 0 ? 'degraded' : state === 'pending' ? 'not-run' : 'failed'
     }
     if (options.features.includes('challenges')) {
       const complete = artifact.moduleScopes.length > 0 && allHave(challengeModuleIds)
@@ -725,9 +741,11 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     artifact.gate.citations = artifact.modules.length > 0 && artifact.challenges.every((challenge) => challenge.evidence.length > 0) ? 'passed' : 'not-run'
     artifact.gate.dependencies = artifact.moduleScopes.length > 0 ? 'passed' : 'not-run'
     const completedFeatures = options.features.filter((feature) => generatedReady.get(feature) === true)
-    const failedFeatures = options.features.filter((feature) => generatedReady.get(feature) !== true)
+    const failedFeatures = options.features.filter(feature => feature === 'mechanism-demo'
+      ? ['gate-failed', 'failed'].includes(artifact.features[feature].state)
+      : generatedReady.get(feature) !== true)
     const budgetPause = stopReason !== null && ['request-limit', 'input-token-limit', 'output-token-limit', 'total-token-limit', 'total-timeout'].includes(stopReason)
-    const partialRun = failedFeatures.length > 0 || missingMaterials.length > 0 || demoDegraded || pathDegradations.length > 0
+    const partialRun = completedFeatures.length < options.features.length || missingMaterials.length > 0 || demoDegraded || pathDegradations.length > 0
     const artifactStatus: SemanticLayerArtifact['generation']['status'] = stopReason === 'cancelled'
       ? 'cancelled'
       : budgetPause
@@ -768,7 +786,7 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     })
     options.onProgress?.({
       status: artifactStatus,
-      completedBatches: job.progress.completedBatches, totalBatches,
+      completedBatches: job.progress.completedBatches, totalBatches: job.progress.totalBatches,
       remainingBatches: job.progress.unresolvedBatches,
       inFlightBatches: 0,
       currentLabel: null, usage: { ...usage, stopReason }, error, message: stopReason ?? undefined,
@@ -800,7 +818,9 @@ export async function generateSemanticLayer(options: GenerateSemanticOptions): P
     const report = (items: Array<{ where: string; message: string } | string>) => {
       batchIssues.push(...items.map((item) => typeof item === 'string' ? item : `${item.where}: ${item.message}`))
     }
-    if (resolved.issues.length > 0 && (batch.kind !== 'demo' || strict && resolved.issues.some(issue => issue.code !== 'relation_edge_filtered'))) return { applied: false, issues: batchIssues, resolutionIssues: resolved.issues }
+    const blockingIssue = resolved.issues.some(issue => batch.kind !== 'demo' ||
+      !(issue.code === 'relation_edge_filtered' || (!strict && issue.code === 'step_rejected')))
+    if (blockingIssue) return { applied: false, issues: batchIssues, resolutionIssues: resolved.issues }
     const value = asObject(resolved.value)
     if (batch.kind === 'discover') {
       const result = validateModuleScopes(value.moduleScopes, options.analysis)

@@ -231,6 +231,7 @@ export interface GenerationJobProgress {
   gateFailedBatches?: number
   providerFailedBatches?: number
   boundaryBatches?: number
+  cancelledBatches?: number
   failedBatches: number
   unresolvedBatches: number
 }
@@ -305,7 +306,21 @@ export function batchFailureCounts(outcomes: Map<string, GenerationBatchResult>)
   const gateFailedBatches = results.filter(result => result === 'gate-failed').length
   const providerFailedBatches = results.filter(result => result === 'provider-error' || result === 'truncated').length
   const boundaryBatches = results.filter(result => result === 'skipped-boundary').length
-  return { gateFailedBatches, providerFailedBatches, boundaryBatches, failedBatches: gateFailedBatches + providerFailedBatches }
+  const cancelledBatches = results.filter(result => result === 'cancelled').length
+  return { gateFailedBatches, providerFailedBatches, boundaryBatches, cancelledBatches, failedBatches: gateFailedBatches + providerFailedBatches }
+}
+
+export function batchProgressCounts(outcomes: Map<string, GenerationBatchResult>, planned: number) {
+  const results = [...outcomes.values()]
+  const totalBatches = Math.max(planned, outcomes.size)
+  return {
+    totalBatches,
+    completedBatches: outcomes.size,
+    appliedBatches: results.filter(result => result === 'applied').length,
+    skippedCacheBatches: results.filter(result => result === 'skipped-cache').length,
+    ...batchFailureCounts(outcomes),
+    unresolvedBatches: totalBatches - outcomes.size,
+  }
 }
 
 export const EMPTY_GENERATION_USAGE: GenerationUsage = {
