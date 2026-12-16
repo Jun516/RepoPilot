@@ -155,10 +155,11 @@ export function createChatService(deps: ChatServiceDeps) {
       await ownedConversation(ownerId, conversationId)
       const found = rows(await db.from('message')
         .select('id,conversation_id,request_id,role,content,citations,created_at')
-        .eq('conversation_id', conversationId).eq('owner_id', ownerId)
-        .order('created_at', { ascending: true }).order('id', { ascending: true })
-        .limit(200))
+        .eq('conversation_id', conversationId).eq('owner_id', ownerId).limit(200))
+      // 链式两次 .order() 到平台只剩后一个生效（线上实测按 uuid 排），会话顺序会整个错乱，
+      // 因此按 (created_at, id) 在内存里重排；写入用同一个 stamp()，同秒内以 uuid 稳定决胜。
       return found.map(toMessage)
+        .sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? -1 : 1) : a.createdAt < b.createdAt ? -1 : 1))
     },
 
     // 幂等前置：先插 message_intent（冲突比 fingerprint），再插 user message。
@@ -253,13 +254,16 @@ export function createChatService(deps: ChatServiceDeps) {
       }
     },
 
-    // 会话意图：锁内读 → 无则插 pending → 创建云会话由调用方注入 → CAS ready。
+    // 会话意图：锁内读 → 无则插 pending → **每轮提问换一条新云会话** → CAS ready。
+    // 不跨轮复用：实测同一条已跑完一轮的云会话再发 user.message 会被上游 400 拒
+    // （官方 client 在非 2xx 时丢弃响应体，原因不可见）。跨轮上下文由 ask-dispatch 注入历史承担。
+    // 旧会话的游标对新会话无意义，轮换时一并清空。
     async ensureSession(
       ownerId: string,
       conversation: ConversationRecord,
       bindingRef: string,
       createCloudSession: () => Promise<string>,
-    ): Promise<{ cloudSessionId: string; lastEventId?: string }> {
+    ): Promise<{ cloudSessionId: string }> {
       const lockKey = sessionLockKey(ownerId, conversation.id)
       return await coordinator.withLock(lockKey, async () => {
         let row = await readSession(ownerId, conversation.id)
@@ -279,16 +283,11 @@ export function createChatService(deps: ChatServiceDeps) {
           if (!row) fail('service_unavailable', 503)
         }
         await claimSession(ownerId, conversation.id, lockKey, row)
-        const existingId = optStr(row, 'cloud_session_id')
-        if (str(row, 'intent_state') === 'ready' && existingId !== undefined) {
-          const lastEventId = optStr(row, 'last_event_id')
-          return { cloudSessionId: existingId, ...(lastEventId !== undefined ? { lastEventId } : {}) }
-        }
-        // pending / creating / unknown：先对账（调用方 probe），未命中才创建；不删行。
         const cloudSessionId = await createCloudSession()
         const held = sessionToken(lockKey)
         const updated = rows(await db.from('session_intent').update({
           cloud_session_id: cloudSessionId,
+          last_event_id: null,
           intent_state: 'ready',
           updated_at: stamp(),
         })

@@ -208,11 +208,16 @@ Deno.test('L9 工具多轮：同轮合并回填、逐结果复检、只校验本
     if (event.type !== 'user.custom_tool_result') {
       throw new Error('预期 tool_result')
     }
-    const payload = JSON.parse(event.content) as {
+    const block = event.content[0]
+    if (!block || block.type !== 'text' || typeof block.text !== 'string') {
+      throw new Error('tool_result 必须是 text content block，官方接口不收字符串 content')
+    }
+    const payload = JSON.parse(block.text) as {
       summary: string
       evidence: Array<{ path: string }>
     }
     deepStrictEqual(Object.keys(payload).sort(), ['evidence', 'summary'])
+    strictEqual(event.content.length, 1)
     return payload
   })
   const expectedCitationCount = payloads.reduce(

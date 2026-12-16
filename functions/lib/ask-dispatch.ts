@@ -193,8 +193,9 @@ export function createAskDispatch(deps: AskDispatchDeps) {
         context: { repoVersion: conversation.repoVersion, budget: { maxToolRounds: MAX_TOOL_ROUNDS } },
         sessionId: cloudSessionId,
         title: conversation.title.slice(0, 120),
-        // start() 只在 beginRequest 返回 fresh（本轮消息刚落库）时进入：同一条 app 会话复用同一个
-        // 云会话，历史里必然躺着上一轮的 user.message，按恢复语义会被判成不一致而整轮失败。
+        // 本轮按「新一轮」处理：跳过逐字历史护栏，也不继承上一轮的终态/待办/文本。
+        // 轮换后拿到的通常是空会话，护栏本不会触发；保留 new-turn 是为了轮换失效
+        // （写冲突或重启后读到旧 id）时仍能正常出本轮答案而不是整轮失败。
         turnMode: 'new-turn',
       })
       // interrupt 已把 run 置为 interrupted：不再覆盖状态或补写终稿。
@@ -229,12 +230,40 @@ export function createAskDispatch(deps: AskDispatchDeps) {
     }
   }
 
+  // 每轮换一条新云会话（见 chat-service.ensureSession），云端因此不记得上一轮：
+  // 多轮上下文只能由 app 侧注入。只喂已落库的用户问题与回答原文，不喂工具输出——
+  // 后者体积大且会诱导模型复述，破坏 ask.md 的终稿 JSON 契约。
+  const HISTORY_MESSAGES = 12
+  const HISTORY_MAX_CHARS = 6_000
+
+  async function composeTurnPrompt(
+    ownerId: string,
+    conversation: ConversationRecord,
+    requestId: string,
+    prompt: string,
+  ): Promise<string> {
+    const persisted = await service.listMessages(ownerId, conversation.id)
+    const prior = persisted.filter((message) => message.requestId !== requestId && message.content.trim())
+    const turns: string[] = []
+    let used = 0
+    for (let i = prior.length - 1; i >= 0 && turns.length < HISTORY_MESSAGES; i--) {
+      const message = prior[i]!
+      const line = `${message.role === 'user' ? '用户' : '助手'}：${message.content.trim()}`
+      if (used + line.length > HISTORY_MAX_CHARS) break
+      used += line.length
+      turns.unshift(line)
+    }
+    if (turns.length === 0) return prompt
+    return `[本轮之前的对话记录，仅用于理解指代，不要复述]\n${turns.join('\n')}\n\n[本轮问题]\n${prompt}`
+  }
+
   async function start(input: { ownerId: string; conversation: ConversationRecord; requestId: string; prompt: string }): Promise<void> {
     if (!configured) chatFail('chat_not_configured')
     const existing = runs.get(input.conversation.id)
     if (existing?.state === 'running') chatFail('conversation_busy')
     const { cloud, definitions } = await ensureConfig()
     const resources = await ensureResources(cloud, definitions)
+    const turnPrompt = await composeTurnPrompt(input.ownerId, input.conversation, input.requestId, input.prompt)
     const session = await service.ensureSession(input.ownerId, input.conversation, 'site:agent', async () => {
       const created = await cloud.request('/api/v1/cloud/sessions', {
         method: 'POST',
@@ -263,8 +292,9 @@ export function createAskDispatch(deps: AskDispatchDeps) {
       subscribers: new Set(),
     }
     runs.set(input.conversation.id, run)
-    // 后台执行；HTTP 202 先回，watch 投影进度。
-    void runQca(run, input.conversation, input.prompt, cloud, session.cloudSessionId)
+    // 后台执行；HTTP 202 先回，watch 投影进度。发送的是注入历史后的整轮 prompt，
+    // 页面与 DB 里存的仍是用户原始问题。
+    void runQca(run, input.conversation, turnPrompt, cloud, session.cloudSessionId)
   }
 
   async function buildSnapshot(ownerId: string, conversation: ConversationRecord): Promise<ConversationSnapshot> {

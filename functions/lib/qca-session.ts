@@ -25,7 +25,8 @@ export interface QcaUserMessageEvent {
 export interface QcaCustomToolResultEvent {
   type: 'user.custom_tool_result'
   custom_tool_use_id: string
-  content: string
+  /** 官方 send-events 只收 content block 数组，明确不支持字符串：字符串会让任何工具轮整请求 400。 */
+  content: Array<{ type: 'text'; text: string }>
 }
 
 export type QcaInputEvent = QcaUserMessageEvent | QcaCustomToolResultEvent
@@ -399,7 +400,7 @@ export function createQcaSessionRunner(dependencies: QcaSessionDependencies) {
       return {
         type: 'user.custom_tool_result',
         custom_tool_use_id: call.id,
-        content: JSON.stringify({ summary, evidence: validEvidence }),
+        content: [{ type: 'text', text: JSON.stringify({ summary, evidence: validEvidence }) }],
       }
     }
 
