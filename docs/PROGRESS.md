@@ -3054,3 +3054,17 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **结果**：`artifacts/tinycode/6f70d7e/generation-report.json` 记录模型 `qmodel_38o`、1 attempt、3 calls、14.80 credits；三段调用分别为 `modules` 4.26、`graph` 0.64、`challenges` 9.90。控制台显示 12 模块卡 / 12 图节点 / 12 挑战 / 4647 行源码，并通过全量证据校验和防线自测。本地静态核对 `pack.json` 还包含 `learningPath` 与 32 条模块关系边。
 
 **影响**：`--qca` 已按现有管线写入 `artifacts/tinycode/6f70d7e/`，同步 `web/public/data/tinycode/pack.json`、`answer-key.json` 和 `web/public/data/index.json`。这是本地产物，线上未部署，Qoder Sites Functions 未变更。下一步由用户本地预览 tinycode，检查地图关系、模块卡、挑战、源码跳转和动态演示是否达到预期；满意后再决定是否提交工件与前端数据，若要上线需另行明确批准部署。
+
+## 225. V1.0-PIPE-STAGE-3 · tinycode 预览反馈：演示 flow 与掌握度口径（2026-12-16）
+
+**目标**：处理用户本地预览 tinycode 后的两项反馈——动态演示看不到模块间交互、答完 12 题后掌握度仍 0%。
+
+**用户实测现象**：学习地图 12 模块与 32 条关系边显示正常；动态演示停在 step 02 时只有静态关系箭头，没有 zustand 那种沿边流动的脉冲；挑战页 12 题全对、左侧「按模块判分」1/1 全部判分，但掌握度环 0%、已掌握 0/12、学习中 12。
+
+**诊断 1（演示）**：动画流只由带 `edgeId` 的 `flow` 动作驱动（`web/src/lib/demo/engine.tsx:180-186`、`276-287`），而 `buildScene.ts` 生成 flow 前必须先用 `dependencyEvidence()` 在源文件里定位那条 import。`web/src/lib/demo/derive/buildScene.ts:12-23` 的 `resolveJsImport()` 仍是旧候选表，`.ts` 分支只试 `base/.ts/.d.ts/index.ts`，不认 NodeNext 的 `./x.js`；tinycode 源码全是这种写法（`pipeline/.cache/tinycode/src/bootstrap.ts:6-27`），于是每条边的证据都定位失败、flow 全部被丢弃。这是 NodeNext 坑的第 3 次复发（前两次在浏览器解析器与离线管线）。
+
+**本轮改动**：`buildScene.ts` 新增 `typescriptEmittedCandidates()` 并对齐 `packages/repository/src/browser.ts`、`pipeline/src/parse.ts` 的候选顺序，补 `.tsx/.mts/.cts/.d.*` 与 `index.tsx`。无扩展名与 Python 分支不变。按 pack 数据推算修复后 tinycode 12 步可命中 39 条 out-flow 与 39 条 in-flow（zustand 同口径 18/18）。
+
+**诊断 2（掌握度）**：不是记录故障。`packages/mastery/src/index.ts:45-46` 要求同一模块 ≥2 个不同 challengeId 且正确率 ≥2/3 才 mastered；而五个 pack 每模块只有 1 道客观题（tinycode 12 模块/12 题，zustand 11 模块/12 题且仅 1 个模块有 2 题），门槛在现有工件上永远达不到，所以全对仍是 learning=12、mastered=0。`docs/ARCHITECTURE.md` §5.2 把该规则写成产品口径，改与不改属用户裁定，本轮未动代码。
+
+**边界**：执行方未运行编译/测试/浏览器/dev preview；未改 `packages/schema`、`@repopilot/mastery`、artifacts、`web/public/data`、manifest 或平台资源。tinycode 工件与前端数据仍未提交。顺手发现：`packages/tools/src/internal.ts:136` 是同一规则的第 4 份副本，仍未做 NodeNext 回映射，本轮按不扩大范围未改。
