@@ -3044,3 +3044,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **本轮改动**：`pipeline/src/parse.ts` 新增 `typescriptEmittedCandidates()`，将离线解析对齐浏览器侧规则：`.js → .ts/.tsx/.d.ts`、`.jsx → .tsx`、`.mjs → .mts/.d.mts`、`.cjs → .cts/.d.cts`，并补充 `index.ts/index.tsx` 候选。未修改冻结 schema、前端代码、QCA 调用、生成门禁、依赖、锁文件、artifacts、`web/public/data`、manifest 或平台资源。
 
 **边界**：执行方未运行 typecheck、build、verify、浏览器、dev/preview、真实 QCA、平台写操作或部署；未读取或提交 `pipeline/.env`。用户需重跑 tinycode dry-run，确认依赖边不再为 0 后，再决定是否批准真实 QCA。
+
+## 224. V1.0-PIPE-STAGE-2 · tinycode 离线真实 QCA 生成成功（2026-12-16）
+
+**目标**：在本地验证离线管线 + QCA 能否产出接近实例仓库的预置包，不更新线上网站。
+
+**用户执行**：用户先重跑 `npm run index --workspace=@repopilot/pipeline -- --repo tinycode --dry-run`，得到 47 文件 / 583 符号 / 103 依赖边 / 4647 行、39,360 context tokens、无 skipped/suspicious。随后用户批准真实 QCA 费用并运行 `npm run index --workspace=@repopilot/pipeline -- --repo tinycode --qca`。
+
+**结果**：`artifacts/tinycode/6f70d7e/generation-report.json` 记录模型 `qmodel_38o`、1 attempt、3 calls、14.80 credits；三段调用分别为 `modules` 4.26、`graph` 0.64、`challenges` 9.90。控制台显示 12 模块卡 / 12 图节点 / 12 挑战 / 4647 行源码，并通过全量证据校验和防线自测。本地静态核对 `pack.json` 还包含 `learningPath` 与 32 条模块关系边。
+
+**影响**：`--qca` 已按现有管线写入 `artifacts/tinycode/6f70d7e/`，同步 `web/public/data/tinycode/pack.json`、`answer-key.json` 和 `web/public/data/index.json`。这是本地产物，线上未部署，Qoder Sites Functions 未变更。下一步由用户本地预览 tinycode，检查地图关系、模块卡、挑战、源码跳转和动态演示是否达到预期；满意后再决定是否提交工件与前端数据，若要上线需另行明确批准部署。
