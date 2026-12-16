@@ -3098,3 +3098,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **澄清（写入 §5 现状）**：事项 ① 指 V0.3B 的 Function 后端收尾——建站、后端 ready、`QODER_PAT` 托管、六表迁移、F1–F4 代码与本地编译都已完成，卡在 `sites_function_deploy_failed: File parsing failed`，所以 2026-11-30 发布的是纯静态版。它**不含**把离线 `pipeline/` 搬到线上：管线是本地 Node 工具，产出静态 JSON 工件后由 `web/public/data` 随静态站发布（tinycode 即此路径）。剩余三步（修 Function 打包与部署 → 填 `CLOUD_AGENTS_ORIGIN` 与模型配置 → 真实 QCA 联调）逐项待用户批准，BYOK 主路径不依赖它们。
 
 **边界**：执行方未运行编译/测试/浏览器，未执行平台操作、未部署、未调用 QCA；只改 `docs/HANDOFF.md` 与本文件，未动代码、契约、工件或 `web/public/data`。
+
+## 229. V1.0-FN-DEPLOY-1 · Function 产物重建 + origin 落值 + 可发布草稿（2026-12-16，停在 publish 前）
+
+**触发**：用户指令「那就修好 Function，然后把他搬到线上」，并经选择确认两项授权：本会话破例跑一次 `npm run build:functions`（部署产物构建），以及「一路做到发布，publish 前停一次」。
+
+**做了什么**：`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 从空串改为逐字取自平台 `get_context.runtime.cloudAgents.apiOrigin` 的 `https://api.qoder.com.cn`（`apiPathPrefix=/api/v1/cloud` 由官方 client 自拼，故不带前缀；注释记录来源与禁用 `openapi.*` 顶替）。按批准运行 `node scripts/build-functions.mjs` 两次：第一次证明 `functions/dist/` 此前是空目录（改后得到 `app.mjs` 2088.4 KiB + `index.ts`），第二次在填 origin 后重建并核对产物内 `api.qoder.com.cn` 命中 1 次、`openapi` 0 次。平台只读复核：身份门禁通过（`productId=qoder-cn` / `region=cn` / projectId 逐字一致）、站点 backend `ready` 且 capabilities 含 `qoder`、`database_access_model: function_backend`、**已发布版 `functions: []`**、`secrets: []`。`get_database_schema(refresh:true)`（requestId `0f13c733-2120-464d-9f69-b70e6f47450f`，operation `01a27ee3-d267-72e9-98e3-85595482baec` `succeeded`）后取得新 `schemaRef`（六表、`stale:false`、`observed_at 2026-12-16T12:46:30Z`）。`prepare_site`（action `965dd33f-b6d6-480d-90d4-cbb814085f59`，`webDirectory: web/dist`、`functionDirectory: functions/dist`、`databaseAccess: read_write`、`spa: true`、无 `secretNames`）→ `get_publish_status`：`artifactReady: true`、`dependenciesReady: true`、`canPublish: true`、`blockers: []`、校验 operation `01a27ee5-4f6c-7a04-9aea-a4de9b7ec683` `succeeded`；同 action 同输入重跑把 `.RepoPilot.qoder.site` 从 `pending` 写成 `written`。**11-30 的 `sites_function_deploy_failed: File parsing failed` 在打包/校验阶段未复现。**
+
+**关键决策**：这次草稿刻意沿用 2026-11-30 的 `web/dist`，不重建前端——发布是整套替换，重建会把用户尚未决定入库/上线的 tinycode 数据和本轮未验收的掌握度 UI 一并推上公开站，越出「搬 Function」的授权范围。`QODER_PAT` 不进 `secretNames`（平台托管）。
+
+**证据与边界**：除用户批准的 `npm run build:functions` 外，未运行 typecheck/build/verify/dev/浏览器，未调用真实 QCA/provider，未读 `.env`，无 Secret 值出现在命令或文件。平台写操作仅 `prepare_site` 与数据库 catalog 刷新；**未 `publish_site`**，故线上仍是静态版。发布、`/functions/v1/app/api/...` 连通、模型 `qfmodel` 确认与真实 QCA credits 均留给用户逐项批准，检查项见 `docs/HANDOFF.md` §10。

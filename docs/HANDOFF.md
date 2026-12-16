@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-12-16 · V1.0-MASTERY-1，掌握度百分比在首页/学习地图/挑战页统一为「当前工件全部模块」口径（挑战页原先用档案里有答题记录的模块数，故 zustand 出现 67% 对 36%），并在学习地图 HUD 与挑战页侧栏新增「重置进度」内联确认入口，`clearLearningProfile` 现一并清掉本次会话答题卡。执行方未运行编译/测试/浏览器；tinycode 演示交互、自适应门槛与新增重置入口均待用户本地预览验收。上一轮 V1.0-PIPE-STAGE-2 的 tinycode 离线真实 QCA（`qmodel_38o`，14.80 credits，12 模块卡 / 12 图节点 / 32 图边 / 12 挑战 / 学习路径）产物仍在 `artifacts/tinycode/6f70d7e/` 与 `web/public/data/tinycode/`，线上未部署。
+> 最后更新：2026-12-16 · V1.0-FN-DEPLOY-1，修好 Function 部署产物并把它做成可发布的草稿：`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 逐字填入平台 `runtime.cloudAgents.apiOrigin = https://api.qoder.com.cn`，经用户临时批准跑 `npm run build:functions` 重新生成 `functions/dist/`（此前该目录为空，是 2026-11-30 发布只带静态版的最强本地嫌疑），刷新 DB catalog 取新 `schemaRef` 后 `prepare_site`（action `965dd33f-b6d6-480d-90d4-cbb814085f59`）返回 `artifactReady/dependenciesReady/canPublish = true`、`blockers: []`、校验 operation `succeeded`，**没有再出现 `sites_function_deploy_failed`**。按用户授权在 publish 前停手：真实发布、发布后 Function 路由与平台 QCA 联调仍待用户点头。上一轮 V1.0-MASTERY-1 的掌握度分母统一与「重置进度」入口、tinycode 演示交互与自适应门槛均待用户本地预览验收；tinycode 工件仍在 `artifacts/tinycode/6f70d7e/` 与 `web/public/data/tinycode/`，**本次草稿刻意沿用 11-30 的 `web/dist`，不含 tinycode 数据与本会话的 UI 改动**。
 >
 > **2026-12-16 V1.0-PIPE-STAGE-1 tinycode 离线管线登记**：GitHub API 核验 `helsome/tinycode` 当前只有 `main` 分支、无 tags/releases，最新默认分支 commit 为 `6f70d7e8738642df7d8ff1414c37e985d1f4b6cd`，语言为 TypeScript，许可证为 MIT，核心源码在 `src`。已在 `pipeline/src/repos.ts` 增加 `tinycode`，`tag` 暂用 `main` 以适配现有 `ensureRepo()` 的浅克隆参数。本轮只登记管线输入，不生成 `artifacts` 或 `web/public/data`，不发布线上站点，不读取或提交 `pipeline/.env`；真实 `--qca` 需要用户另行批准消耗 QCA credits。
 >
@@ -66,6 +66,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-12-16 · V1.0-FN-DEPLOY-1**　用户指令「那就修好 Function，然后把他搬到线上」，并授权①本会话破例跑一次 `npm run build:functions`（部署产物构建），②一路做到 publish 前停一次。已完成：只读身份复核（`get_context` → `productId=qoder-cn` / `region=cn` / projectId 逐字命中，红线 1 满足）→ 读站点（backend `ready`、能力 database/functions/qoder/storage、`function_backend`、**已发布版 `functions: []`**、`secrets: []`）→ 定位本地可解释的失败原因（`functions/dist/` 在 11-30 那轮是空目录且被 gitignore，同时 `CLOUD_AGENTS_ORIGIN` 仍是空串）→ 用平台返回的 `runtime.cloudAgents.apiOrigin` 逐字填 `https://api.qoder.com.cn` 并重建产物（`app.mjs` 2088.4 KiB + `index.ts`；产物内 `api.qoder.com.cn` 命中 1 次、`openapi` 0 次）→ `get_database_schema(refresh:true)` 轮询到 `succeeded` 后取新 `schemaRef`（6 表、`stale:false`）→ `prepare_site` 带 `functionDirectory: "functions/dist"` + `databaseAccess: "read_write"` 成功，`canPublish: true`、`blockers: []`、校验 operation `succeeded`、descriptor 已指向新 action，**`sites_function_deploy_failed` 未复现**。**未发布**：真实 `publish_site`、发布后的 `/functions/v1/app/api/...` 路由连通、平台 QCA 与 credits 使用全部留给用户决定（见 §5/§10）。
 
 **2026-12-16 · V1.0-MASTERY-1**　用户追问「学习地图进度与挑战页进度为何不一致」并要求「学习进度加个可重置的按钮」，两项均已实现。① 不一致根因是两个分母：挑战页用 `summarizeMastery().total`（= 档案里**有答题记录的模块数**），地图与首页用 pack 的模块总数，所以 zustand 答过 6 个模块时同一仓库显示 67%（4/6）与 36%（4/11）；tinycode 每模块都答过，两处才都是 100%。现统一为「当前工件全部模块」口径，`packages/mastery` 保持纯函数不改契约。② 重置入口新增在地图 HUD 与挑战页侧栏（内联二次确认，不弹系统对话框），复用首页既有的 `clearLearningProfile`；该 action 现在除清本机档案外，一并清 `answers` / `openAnswers` / `reviewOnly`，避免档案归零后答题卡还留着上一轮的勾。执行方未运行编译/测试/浏览器，效果待用户预览验收。
 
@@ -546,6 +548,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**V1.0-FN-DEPLOY-1**　平台事项仍为 1 条（事项 1），但状态已变：Function 草稿准备完成、`canPublish: true`、零 blocker，**唯一等用户的是 `publish_site` 这个写操作**（以及发布后的真实 QCA / credits 与 `MODEL_ID='qfmodel'` 是否沿用）。本轮已执行的站点写操作只有 `prepare_site`（含 `get_database_schema(refresh:true)` 的 catalog 刷新）；未发布、未调用 QCA、未改动 Secret。另需用户同时决定：这次发布沿用 11-30 的 `web/dist`（不含 tinycode 数据、不含本会话的掌握度 UI），若要连带上新前端需另行批准 `npm run build --workspace=@repopilot/web` 并先定 tinycode 工件是否上线。
+
 **V1.0-MASTERY-1**　全部为本地前端与台账改动，未执行平台操作、未部署，无新增平台事项；开放事项仍为 2 条（事项 1、4）。三处掌握度百分比与「重置进度」的实际效果、以及 tinycode 工件是否入库与是否上线，均由用户逐项决定。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 / PIPE-STAGE-2**　全部为本地管线登记、解析修复、用户批准后的真实 QCA 生成与台账更新，未执行平台操作、未部署。开放平台事项仍为 2 条（事项 1、4）；tinycode 工件提交、本地预览验收与线上部署均由用户逐项批准。
@@ -582,7 +586,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~V0.3 平台四步前置：只读身份探针~~ — **2026-11-26 订阅会话已执行并通过**：工作区 ID 与 CN 本会话逐字一致 + `productId=qoder-cn` / `region=cn` / `openapi.qoder.com.cn` → 判定**同一 CN 账户**；0 站点属预期。见 §8.37。**红线 1 已于同日修订获批（§8.38）；建站草稿 + 开后端已于同日完成（§8.40）。**
 - [x] ~~V0.3 平台四步 — 第一步：建站草稿 + 开 Sites 后端 + 平台 PAT~~ — **2026-11-26 完成（§8.40）**：站点 `repopilot`（host `repopilot-z5tgpx7srge.qoder.zone`，private，未发布）、backend `ready`（database/functions/qoder/storage）、`function_backend`、DB 0 表、`QODER_PAT` 平台托管、credits 0。首跑失败与重试见 §8.39/§8.40。
 - [x] ~~V0.3 平台四步 — 第二步：DB 迁移~~ — **2026-11-26 完成（§8.42）**：plan `01a217ed…` validated → apply `01a217f0…` succeeded；六表三索引经 CN 只读复核；`access_policies` 为 function_backend 固定私有模板；零 DML/种子/credits。
-- [ ] **平台事项 1 — V0.3B 平台收尾**：公开静态版已于 2026-11-30 发布；Function 打包仍失败（`sites_function_deploy_failed: File parsing failed`），可选真实 QCA 联调未完成 — Qoder CN + 用户 — 只阻塞可选 Function/QCA，**不阻塞当前公开静态版、V0.3A BYOK、V0.4 或 V0.5C 本地技术验证/开发**。DB 已完成；Function 打包前须重新 `get_database_schema(refresh:true)` 取新 `schemaRef`。用户操作：如需 Function/QCA，再逐步批准部署、发布及模型配置；QCA 默认关闭，启用时才填 `CLOUD_AGENTS_ORIGIN` 并确认模型。Secret/PAT 只在 Site Settings 录入。
+- [ ] **平台事项 1 — V0.3B 平台收尾（2026-12-16 V1.0-FN-DEPLOY-1 推进到「草稿可发布，停在 publish 前」）**：公开静态版已于 2026-11-30 发布；11-30 那轮 Function 报 `sites_function_deploy_failed: File parsing failed`，本地根因判断为部署目录 `functions/dist/` 当时是空目录（该目录被 gitignore，那轮台账只记录了 web 构建）且 `CLOUD_AGENTS_ORIGIN` 仍为空串。现 origin 已逐字填 `https://api.qoder.com.cn`、产物重建、新 `schemaRef` 读取完毕，`prepare_site`（action `965dd33f-b6d6-480d-90d4-cbb814085f59`）给出 `canPublish: true` 且零 blocker，未复现打包失败 — 用户 — **剩余动作是 `publish_site`（写操作，需单独点头）**，随后才是浏览器侧 Function 路由与真实 QCA/credits。复用的复跑配方：`npm run build:functions` → `get_database_schema(refresh:true)` 轮询 succeeded 后取 `schemaRef` → `prepare_site` 带 `functionDirectory: "functions/dist"` + `databaseAccess: "read_write"`（**不带 `secretNames`**，`QODER_PAT` 是平台 `qoder` 能力托管的，不是应用 Secret）。Secret/PAT 值只在 Site Settings 录入，不进聊天/日志/文件。
 - [x] ~~**Sites Function 里 zod 这一个 npm 依赖怎么带**~~ — **2026-11-26 D0 由 CN 定为默认方案 A：构建期 esbuild 打包**。`scripts/build-functions.mjs` 把 `functions/index.ts` 打成单文件（含 zod、`@repopilot/tools`/`schema`/`evidence` 的运行时部分），部署目录 = `functions/dist/`（F1 构建产物，P1 的 `functionDirectory`），根上 `index.ts` + `app.mjs`，`_qoder/` 只在平台注入侧、不落盘；产物里不得有裸 workspace 导入或 `_qoder/` 之外的外部引用。F1 交付后若 esbuild 对某依赖打包失败，执行方停在报错原文回 CN，不许改用 JSR/手写复制。原先「构建产物 / JSR / 自动生成复制」三选一的其他两项作废。
 - [x] ~~**平台事项 2 — httpie/fastify 真实 open 挑战题及契约扩展**~~ — **已接受延期，不阻塞当前阶段**。2026-11-22 用户接受 fixture 演示；2026-11-27 进一步确定 V0.4 只做本机学习闭环，开放题继续参考答案对照 + 用户自评。冻结 schema 只有 choice/judge；只有未来恢复真实 open 题时，才需批准 `ChallengeType`/answerKey 形状，并另行授权 QCA 重生成与 credits。用户当前操作：无；维持延期即可。
 - [x] ~~**C-R 是否需要 Sites Function 代理下载 GitHub 归档**~~ — **2026-11-27 实测后判定：不需要，已关闭**。ZIP 归档确实无法浏览器直连（`codeload`/`render` 无跨域），但逐文件路线完全可用：`api.github.com` 取 `git/trees?recursive=1` + `raw.githubusercontent.com` 取内容，zustand 51 文件并发 8 全成功（5.9 秒），`/rate_limit` 显示 raw 不计 API 配额。因此不开后端、不部署 Function、不建 Secret/PAT、不要 GitHub Token。见 §8 与 PROGRESS §121。
@@ -593,11 +597,13 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 - [x] ~~工作区 13 个文件未提交真实重生成改动待对账~~（外部 agent L4 轮提出）— 2026-11-22 Qoder 已复核并提交（本轮 commit 见 §1 与 §6）
 - [ ] **流程事项 6 — 「零编译」纪律是否放开一道语法级兜底（2026-11-30 新增，用户裁定）**：UI-3 引入的 JSX 语法错误让首页白屏，只有用户开 dev 才暴露。提议允许我对**本轮改过的 `.tsx`** 单独跑 `esbuild.transformSync(src, {loader:'tsx'})`（vite 自带依赖，纯语法解析、不解析类型、不产出 bundle、秒级），仍禁止 `npm run typecheck`/`npm run build`/`npm run verify`/dev/浏览器。**用户点头前我不跑**；不点头则维持现状，代价是同类错误继续由用户先发现。
 
-**四条历史平台主题的现状（2026-12-16 更新）**：① 公开静态版已发布，Function 打包与可选 QCA 收尾仍开放；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测——**2026-12-16 用户裁定「不用管了」，已关闭**。因此真正尚待用户选择的只剩 **① 是否把 Function 后端部署上线并接通平台侧 QCA**（离线 `pipeline/` 不在此范围：它是本地工具，产出静态 JSON 工件随静态站发布）。②③④ 无需操作。四条均不阻塞当前公开静态版与 V0.5C/V1.0 本地开发。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。今后 §5 各轮条目里的「开放平台事项」计数按 **1 条（事项 1）** 记，另有流程事项 6 与 tinycode 工件提交/是否上线两项等非平台决策。
+**四条历史平台主题的现状（2026-12-16 V1.0-FN-DEPLOY-1 更新）**：① Function 侧已从「打包失败」推进到「草稿 `canPublish: true`、零 blocker」，**只剩 `publish_site` 与发布后的真实 QCA 联调两项用户决定**（离线 `pipeline/` 不在此范围：它是本地工具，产出静态 JSON 工件随静态站发布）；② 真实 open 题已接受延期；③ 两账号隔离已关闭/不适用；④ 运行时遥测——2026-12-16 用户裁定「不用管了」，已关闭。②③④ 无需操作。四条均不阻塞当前公开静态版与 V0.5C/V1.0 本地开发。BYOK 主路径不依赖平台事项；Token Plan Lite 不等于 QCA credits 或平台资源。今后 §5 各轮条目里的「开放平台事项」计数按 **1 条（事项 1）** 记，另有流程事项 6、tinycode 工件提交/是否上线、本次草稿是否连带重建前端等非标决策。
 
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-FN-DEPLOY-1**　代码改动只有一处：`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 由空串改为逐字取自平台 `runtime.cloudAgents.apiOrigin` 的 `https://api.qoder.com.cn`（含来源与「不含路径前缀、禁用 `openapi.*` 顶替」注释）；`APPLICATION_SCOPE` / `MODEL_ID` / 超时与重连上限 / `cloudAgentsConfigured()` 未动。部署产物 `functions/dist/`（gitignore，不入库）按用户临时批准重建两次：`node scripts/build-functions.mjs` 输出 `app.mjs` 2088.4 KiB + 复制 `index.ts`。台账：本文件 §1/§5/§6/§7/§8/§10/§11 与 `docs/PROGRESS.md` §229。平台侧新增持久化对象：draft action `965dd33f-b6d6-480d-90d4-cbb814085f59` 与本地描述符 `.RepoPilot.qoder.site`（指向新 action，仍未提交的仓库文件）。`web/`、`packages/`、`pipeline/`、`artifacts/`、`web/public/data/` 与冻结 schema 本轮零改动。
 
 **V1.0-MASTERY-1**　`web/src/components/ChallengesView.tsx` 的掌握度环与文字改成与首页/地图同口径的 `masteryTotal = modules.length`（`pack.modules ?? repository.modules`），不再用 `summarizeMastery().total`；`web/src/store.ts` 的 `clearLearningProfile` 追加 `answers: {}`、`openAnswers: {}`、`reviewOnly: false`；`web/src/components/MapView.tsx` 与 `ChallengesView.tsx` 各加一个 `.progress-reset` 区块（有 attempt 才出现，点击展开内联「确认重置 / 取消」）；`web/src/styles.css` 新增 `.progress-reset` / `.progress-reset-yes` 共用样式（紧接 `.hud-progress-note`）。`docs/ARCHITECTURE.md` §5.2 补两条口径：分母统一、重置入口共用。`packages/mastery` 与 `packages/schema` 未改，未新增依赖、未动存储键与 `SCHEMA_VERSION`。
 
@@ -942,6 +948,8 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**V1.0-FN-DEPLOY-1**　① `CLOUD_AGENTS_ORIGIN` 只取平台 `get_context.runtime.cloudAgents.apiOrigin` 的逐字值，不用文档示例、不加 `/api/v1/cloud` 前缀（官方 client 自己拼路径），也不用 `openapi.*` 管理面 origin。② 这次草稿**刻意不重建前端**，沿用 11-30 的 `web/dist`：发布是「整套替换」，重建 web 会把用户尚未决定入库/上线的 tinycode 数据和本轮未验收的掌握度 UI 一起推上公开站，越出「把 Function 搬上线」的授权范围；要上新前端是另一个带前置决定的动作。③ `prepare_site` 不声明 `secretNames`——`QODER_PAT` 由站点 `qoder` 能力平台托管，函数运行时自行读取，应用侧从不传值、不落日志。④ `databaseAccess: "read_write"` + 同项目 freshly-read `schemaRef` 是数据库依赖草稿的必要输入，故先 `get_database_schema(refresh:true)` 轮询到 `succeeded` 再取 ref，不复用 11-30 的旧 ref。⑤ 恢复式重跑（descriptor 从 `pending` 补写）用**同一 actionId + 完全相同输入**再调一次 `prepare_site`，平台复用已冻结 ZIP，不重新打包上传。⑥ 发布前的停手点按用户选择保留在 `publish_site` 之前，而不是先斩后奏。
+
 **V1.0-MASTERY-1**　掌握度分母选「当前工件全部模块」而不是「有客观题的模块数」：五个 pack 每模块都有 ≥1 题，两者当前等值，而 pack 模块数与首页/地图已有口径一致，改动面最小；`summarizeMastery().total` 保留为档案内部计数，UI 不再引用（不改纯函数契约，避免为显示需求动 `packages/mastery`）。重置按钮复用 `clearLearningProfile` 而不新增 action，三处入口共享同一语义；按仓库版本隔离的规则不变（只清当前 `repoId@commit`）。选择「重置时一并清会话答题卡」而非保留，是因为答题卡与档案同源、留在内存里会让 0% 的环配满屏勾；`openAnswers` 虽不计入掌握度，同属本次学习轮次，故一起清。`challengeFilter`（模块筛选）与 `replayNonce` 保持不动。attempt 历史直接删除，不做软删除、归档或导出前置提示——导出入口在首页已单独存在。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　tinycode 无 tags/releases，现有 `ensureRepo()` 通过 `git clone --branch <tag>` 固定输入，因此本轮先用 `main` 作为 `tag` 跑离线管线实验；若需要长期可复现实例仓库，应要求上游补 tag 或后续另行改造管线支持 commit checkout。登记阶段不发布前端数据，避免把未验收 QCA 工件当成线上预置能力。离线 `pipeline/src/parse.ts` 的 `.js` 导入解析采用与浏览器侧相同的 NodeNext 回映射，而不是只修 tinycode 仓库名或手补依赖边；这样保持文件级静态依赖由源码解析产生，不伪造关系。
@@ -1185,6 +1193,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-FN-DEPLOY-1 · 2026-12-16**　除用户临时批准的部署产物构建（`npm run build:functions`，两次）之外，执行方未运行 typecheck/build/verify/dev/浏览器，未调用真实 QCA/provider，发布与运行时联调验收待用户。可核对的只读与平台回执证据：① `functions/dist/` 改前为空（目录 mtime 2026-11-29 13:02、无文件），重建后为 `app.mjs` 2088.4 KiB + `index.ts`；产物内 `api.qoder.com.cn` 命中 1 次、`openapi` 0 次，证明 origin 已内联且没用管理面地址顶替。② `get_context` 身份门禁：`productId=qoder-cn`、`region=cn`、projectId 与本项目逐字一致；同次返回 `runtime.cloudAgents = { apiOrigin: "https://api.qoder.com.cn", apiPathPrefix: "/api/v1/cloud", configured: true }`——origin 的来源即此处。③ `get_site(include: backend,functions,secrets)`：host `repopilot-z5tgpx7srge.qoder.zone`、lifecycle `active`、access `public`、backend `ready`（database/functions/qoder/storage）、`database_access_model: function_backend`、**已发布版 `functions: []`**、`secrets: []`——即 11-30 上线的确实是纯静态版。④ `get_database_schema(refresh:true)`（requestId `0f13c733-2120-464d-9f69-b70e6f47450f`）→ operation `01a27ee3-d267-72e9-98e3-85595482baec` 由 `queued` 到 `succeeded`（`database_catalog_refreshed`）；随后普通读取 `status: ready`、`stale: false`、`observed_at 2026-12-16T12:46:30Z`、六表（conversation 7/2、lock_lease 5/1、message 8/3、message_intent 8/2、resource_binding 9/1、session_intent 9/2）并返回新 `schemaRef`。⑤ `prepare_site`（action `965dd33f-b6d6-480d-90d4-cbb814085f59`）首次返回 `descriptorStatus: pending`，`get_publish_status` 给出 `artifactReady: true`、`dependenciesReady: true`、`canPublish: true`、`published: false`、`blockers: []`、`preparation.state: ready`、校验 operation `01a27ee5-4f6c-7a04-9aea-a4de9b7ec683` `state: succeeded`；同 action 同输入重跑后 `descriptorStatus: written`。**11-30 的 `sites_function_deploy_failed: File parsing failed` 在打包/校验阶段未复现**，但函数真正部署发生在 publish 时，因此「修好了」目前只到草稿可发布这一步，不等于线上 Function 已工作。⑥ 未读取、未打印、未提交 `pipeline/.env`；无 Secret 值出现在命令、日志或文件里。
 
 **V1.0-MASTERY-1 · 2026-12-16**　执行方未运行编译/测试/浏览器；验收待用户。依据为只读静态核对与用户截图：① 用户提供的两张 zustand 截图（挑战页「已掌握 4 / 6 个模块」67%，地图「已掌握 4 / 11」36%）与 `ChallengesView.tsx:318,324` 使用 `mastery?.total`、`MapView.tsx:383` 使用 `pack.modules.length` 完全对应，`packages/mastery/src/index.ts` 的 `summarizeMastery()` 里 `total = profile.modules.length` 即「有 attempt 的模块数」，证实差异来自分母而非判分或存储。tinycode 每模块都答过（12/12）故两处同为 100%，也解释为何该仓没暴露问题。② 重置入口的既有实现核查：`store.ts` 原 `clearLearningProfile` 只写回 `learningProfile` 与 `learningStorage`，不含 `answers`/`openAnswers`；`HomeView.tsx:139/141/272-275` 的确认态为可复制的内联模式。③ `scripts/verify/` 全量 grep 无「已掌握」「hud-progress」「mastery」「clearLearningProfile」相关断言（`agent-browser-check.mjs:324` 的“清除”指 BYOK API Key 输入框，与档案无关），故本次口径与重置语义调整不触碰既有回归断言。仓库名/工件数据未改，无新增网络请求。
 
@@ -2900,6 +2910,13 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-FN-DEPLOY-1 · publish 停等点（用户已选「一路做到发布，publish 前停一次」）**
+
+1. 用户点头后执行 `publish_site`，参数只有 actionId `965dd33f-b6d6-480d-90d4-cbb814085f59`；随后按 `retryAfterMs` 轮询 `get_publish_status` 直到 `published: true` 或出现失败码。若这次仍报 `sites_function_deploy_failed`，把 `safe_message` 原文抄回台账再诊断，不改输入重跑同一个永久失败。
+2. 发布成功的判据是两层，缺一不可：`get_site` 的已发布版 `functions` 不再是空数组；浏览器侧 `/functions/v1/app/api/...` 有响应（不是静态 fallback 的 HTML）。
+3. 发布后若要真实平台 QCA：先在问答页确认模型 `MODEL_ID='qfmodel'` 是否沿用，再单独批准 credits 消耗；BYOK 主路径不受本次发布影响，也不得因 BYOK 失败自动回退 QCA。
+4. 如需把本会话的前端改动（掌握度分母 + 重置入口 + tinycode 数据）一并上线：先决定 tinycode 工件是否入库/公开，再跑 `npm run build --workspace=@repopilot/web` 并用**新 actionId** 重新 `prepare_site`（Function 目录必须一起带上，省略即变静态草稿）。
+
 **V1.0-MASTERY-1 · 掌握度口径统一与重置入口用户验收**
 
 1. 同一仓库（建议 zustand）对比三处百分比：首页学习进度、地图 HUD、挑战页侧栏应给出相同分母（当前 11 个模块），不再出现 67% 与 36% 并存。
@@ -3044,6 +3061,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-FN-DEPLOY-1 · Function 部署的可复用配方与事实边界（2026-12-16）** ① `CLOUD_AGENTS_ORIGIN` 的唯一合法来源是平台 `get_context.runtime.cloudAgents.apiOrigin` 的逐字值（本机实测 `https://api.qoder.com.cn`，`apiPathPrefix=/api/v1/cloud` 由官方 client 自拼，故 origin **不带**前缀）；禁止用文档示例、`openapi.*` 管理面地址顶替。② 带数据库的 Function 草稿必须先 `get_database_schema(refresh:true)` 并轮询该 operation 到 `succeeded`，再用同项目返回的新 `schemaRef` 调 `prepare_site`；`databaseAccess` 非 none 时必须带 `functionDirectory`，缺省即变静态草稿且发布不保留旧 Function。③ `QODER_PAT` 是站点 `qoder` 能力平台托管的 Secret，**不出现在 `secretNames`、不进仓库、不进日志**，函数运行时由官方 client 自行读取。④ 11-30 那次 `sites_function_deploy_failed: File parsing failed` 的本地根因是 `functions/dist/` 为空目录（该目录被 gitignore，构建从未在那轮执行），因此「发布前必须先跑 `npm run build:functions` 并确认 dist 非空」应成为固定前置检查。⑤ 描述符 `descriptorStatus: pending` 时不要新建 action：`get_publish_status` 确认 ready 后用**同一 actionId + 完全相同输入**重跑 `prepare_site` 即可从冻结 ZIP 补写 `.RepoPilot.qoder.site`。⑥ **发布是整套替换**：本次为把 delta 限制在「只加 Function」而沿用 11-30 的 `web/dist`，所以公开站前端仍是旧版、无 tinycode 数据、无本轮掌握度改动——不要把这版线上说成「最新本地代码」。⑦ 「修好 Function」的证据链分三层：草稿 `canPublish: true` 只证明打包+依赖校验过；`published: true` 只证明发布过；已发布版 `functions` 非空 + 浏览器 `/functions/v1/app/api/...` 有响应才算线上 Function 可用。本轮停在第二层之前。
 
 **V1.0-MASTERY-1 · 掌握度分母与重置口径（2026-12-16）** 掌握度百分比的分母统一为「当前工件的全部模块」（pack/repository 的 `modules.length`），首页、学习地图、挑战页三处同口径；`summarizeMastery().total` 只是档案内有答题记录的模块数，不得再当作 UI 掌握度分母，否则同一仓库会出现两个百分比。重置学习进度走同一个 `store.clearLearningProfile`：入口在首页「清空当前档案」、地图 HUD 与挑战页侧栏「重置进度」（后两处本轮新增，内联二次确认、不做系统弹窗），语义包含清 localStorage 档案 + 本次会话 `answers` / `openAnswers` / `reviewOnly`，仍只作用于当前 `repoId@commit`，不做 attempt 软删除或归档。今后若要把「仅清档案」与「整轮重置」拆开、或改分母为「有客观题的模块数」，属用户裁定的产品口径，实现方不得自行决定。UI 层校验仍归用户（`scripts/verify/` 无掌握度显示断言）。
 
