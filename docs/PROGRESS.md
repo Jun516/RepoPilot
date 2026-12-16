@@ -3032,3 +3032,15 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **边界**：执行方未运行 typecheck、build、verify、浏览器、dev/preview、dry-run、真实 QCA、平台写操作或部署；未读取或提交 `pipeline/.env`。用户先在本机跑 `--repo tinycode --dry-run`；只有 dry-run 通过并明确批准 QCA 费用后，才允许跑 `--repo tinycode --qca`。成功生成并人工验收后，再考虑学习路径 augment、提交工件、部署线上。
 
 执行方未运行编译/测试/浏览器；验收待用户。
+
+## 223. V1.0-PIPE-STAGE-1R1 · tinycode 离线 dry-run 依赖边修复（2026-12-16）
+
+**目标**：用户本机运行 tinycode 离线管线 dry-run 后，判断是否可以进入真实 QCA 生成。
+
+**用户实测现象**：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --dry-run` 成功完成，输出 `helsome/tinycode @ 6f70d7e`、47 文件、583 符号、0 依赖边、4647 行，上下文约 39,360 tokens，产物写入 `pipeline/.cache/tinycode/dry-run`。
+
+**诊断**：tinycode 的 TypeScript 源码大量使用 NodeNext 风格相对导入，如 `./agent/runtime.js`，但真实文件是 `./agent/runtime.ts`。浏览器侧 `packages/repository/src/browser.ts` 已在 V1.0-REPO-6 修复同类问题；离线 `pipeline/src/parse.ts` 的 `resolveImport()` 仍把 `.js` 当真实路径，导致内部依赖边全为 0。
+
+**本轮改动**：`pipeline/src/parse.ts` 新增 `typescriptEmittedCandidates()`，将离线解析对齐浏览器侧规则：`.js → .ts/.tsx/.d.ts`、`.jsx → .tsx`、`.mjs → .mts/.d.mts`、`.cjs → .cts/.d.cts`，并补充 `index.ts/index.tsx` 候选。未修改冻结 schema、前端代码、QCA 调用、生成门禁、依赖、锁文件、artifacts、`web/public/data`、manifest 或平台资源。
+
+**边界**：执行方未运行 typecheck、build、verify、浏览器、dev/preview、真实 QCA、平台写操作或部署；未读取或提交 `pipeline/.env`。用户需重跑 tinycode dry-run，确认依赖边不再为 0 后，再决定是否批准真实 QCA。

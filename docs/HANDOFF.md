@@ -1,9 +1,11 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-12-16 · V1.0-PIPE-STAGE-1，tinycode 已登记到离线管线仓库表，供用户本机先跑 dry-run；未运行 QCA、未生成工件、未部署线上。执行方未运行编译/测试/浏览器；验收待用户。
+> 最后更新：2026-12-16 · V1.0-PIPE-STAGE-1R1，tinycode 离线管线 dry-run 已通过但暴露 `0 依赖边`；已修复 `pipeline/src/parse.ts` 的 NodeNext `.js → .ts` 回映射。未运行 QCA、未生成工件、未部署线上。执行方未运行编译/测试/浏览器；验收待用户。
 >
 > **2026-12-16 V1.0-PIPE-STAGE-1 tinycode 离线管线登记**：GitHub API 核验 `helsome/tinycode` 当前只有 `main` 分支、无 tags/releases，最新默认分支 commit 为 `6f70d7e8738642df7d8ff1414c37e985d1f4b6cd`，语言为 TypeScript，许可证为 MIT，核心源码在 `src`。已在 `pipeline/src/repos.ts` 增加 `tinycode`，`tag` 暂用 `main` 以适配现有 `ensureRepo()` 的浅克隆参数。本轮只登记管线输入，不生成 `artifacts` 或 `web/public/data`，不发布线上站点，不读取或提交 `pipeline/.env`；真实 `--qca` 需要用户另行批准消耗 QCA credits。
+>
+> **2026-12-16 V1.0-PIPE-STAGE-1R1 tinycode 离线 dry-run 依赖边修复**：用户本机 dry-run 成功读到 `helsome/tinycode @ 6f70d7e`，输出 47 文件 / 583 符号 / 0 依赖边 / 4647 行、上下文 39,360 tokens。静态核对发现 tinycode 源码使用 TypeScript NodeNext 风格 `./x.js` 导入，实际文件为 `./x.ts`，但离线 `pipeline/src/parse.ts` 的 `resolveImport()` 仍只把 `.js` 当作真实路径，导致内部依赖边全为 0。现将离线解析器对齐浏览器侧 `packages/repository/src/browser.ts` 的产物扩展名回映射：`.js → .ts/.tsx/.d.ts`、`.jsx → .tsx`、`.mjs → .mts/.d.mts`、`.cjs → .cts/.d.cts`，并补充目录 `index.ts/index.tsx` 候选。本轮只修离线管线文件级静态依赖解析，不运行 QCA、不生成工件、不发布线上。
 >
 > **2026-11-30 V1.0-DEMO-1R 状态续记**：取消批次分类、演示覆盖状态与 resolver 透传范围已提交，验收仍待用户本机实测。
 >
@@ -538,7 +540,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
-**V1.0-PIPE-STAGE-1**　全部为本地管线登记与台账更新，未执行平台操作、未调用 QCA、未生成工件、未部署。开放平台事项仍为 2 条（事项 1、4）；tinycode 的 `dry-run`、真实 QCA、工件发布与线上部署均由用户逐项批准。
+**V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　全部为本地管线登记、解析修复与台账更新，未执行平台操作、未调用 QCA、未生成工件、未部署。开放平台事项仍为 2 条（事项 1、4）；tinycode 的重新 `dry-run`、真实 QCA、工件发布与线上部署均由用户逐项批准。
 
 **V1.0-DEMO-1R**　既有事项 1、4 仍开放。
 
@@ -589,7 +591,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-**V1.0-PIPE-STAGE-1**　`pipeline/src/repos.ts` 将 `helsome/tinycode` 登记为离线管线仓库，使用 `main` 分支、TypeScript 语言和 `src` 源码目录。本轮不生成 `artifacts`，不同步 `web/public/data`，不修改 manifest，不发布线上网站。
+**V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　`pipeline/src/repos.ts` 将 `helsome/tinycode` 登记为离线管线仓库，使用 `main` 分支、TypeScript 语言和 `src` 源码目录。`pipeline/src/parse.ts` 将离线 `resolveImport()` 对齐浏览器侧 NodeNext 回映射，支持 `.js/.jsx/.mjs/.cjs` 产物导入回到 `.ts/.tsx/.mts/.cts/.d.*`，并补充 `index.ts/index.tsx` 候选。本轮不生成 `artifacts`，不同步 `web/public/data`，不修改 manifest，不发布线上网站。
 
 **V1.0-DEMO-1R**　生成层 `types.ts`、`orchestrator.ts` 和 `GenerationView.tsx` 统一恢复卡分类，旧停止原因在读取事件时归类。演示部分覆盖使用 `generated`，仓库视图适配器保留已通过步骤并展示部分完成。调度器在调用演示门禁前拒绝白名单以外的 resolver 诊断。
 
@@ -928,7 +930,7 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
-**V1.0-PIPE-STAGE-1**　tinycode 无 tags/releases，现有 `ensureRepo()` 通过 `git clone --branch <tag>` 固定输入，因此本轮先用 `main` 作为 `tag` 跑离线管线实验；若需要长期可复现实例仓库，应要求上游补 tag 或后续另行改造管线支持 commit checkout。登记阶段不发布前端数据，避免把未验收 QCA 工件当成线上预置能力。
+**V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　tinycode 无 tags/releases，现有 `ensureRepo()` 通过 `git clone --branch <tag>` 固定输入，因此本轮先用 `main` 作为 `tag` 跑离线管线实验；若需要长期可复现实例仓库，应要求上游补 tag 或后续另行改造管线支持 commit checkout。登记阶段不发布前端数据，避免把未验收 QCA 工件当成线上预置能力。离线 `pipeline/src/parse.ts` 的 `.js` 导入解析采用与浏览器侧相同的 NodeNext 回映射，而不是只修 tinycode 仓库名或手补依赖边；这样保持文件级静态依赖由源码解析产生，不伪造关系。
 
 **V1.0-DEMO-1R**　每个逻辑批次取最后一个结束事件。已应用专指 `applied`，缓存复用单列，取消单列。任务取消与工件覆盖分别记录，前者可为 `cancelled`，后者可为 `generated`。
 
@@ -1170,7 +1172,7 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 
 ## 8. 验证证据
 
-**V1.0-PIPE-STAGE-1 · 2026-12-16**　执行方未运行管线 dry-run、真实 QCA、typecheck、build、verify、浏览器或平台操作。tinycode 仓库元数据来自 GitHub API 只读核验；`srcDirs: ['src']` 来自仓库根目录 tree 中 TypeScript `src/` 结构的静态核对。没有工件、前端数据、manifest 或线上发布证据。
+**V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 · 2026-12-16**　执行方未运行 typecheck、build、verify、浏览器、真实 QCA、平台操作或部署。用户已在本机运行首次 `--repo tinycode --dry-run`，产物为 `pipeline/.cache/tinycode/dry-run`，meta 记录 commit `6f70d7e8738642df7d8ff1414c37e985d1f4b6cd`、47 文件、583 符号、0 依赖边、39,360 context tokens；本轮静态核对 tinycode 源码后确认 `0 依赖边` 来自离线解析器缺少 NodeNext `.js → .ts` 回映射。修复后需用户重跑同一 dry-run，确认依赖边不再为 0；没有工件、前端数据、manifest 或线上发布证据。
 
 **V1.0-DEMO-1R**
 
@@ -2737,7 +2739,7 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
-**V1.0-PIPE-STAGE-1**　tinycode 没有 tags/releases，当前 `ensureRepo()` 只能用分支名固定输入；若后续把它变成长期预置仓库，需要补稳定 release/tag 或另行改造管线支持 commit 级 checkout，不能把 `main` 的偶然 HEAD 当成稳定版本。
+**V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　tinycode 没有 tags/releases，当前 `ensureRepo()` 只能用分支名固定输入；若后续把它变成长期预置仓库，需要补稳定 release/tag 或另行改造管线支持 commit 级 checkout，不能把 `main` 的偶然 HEAD 当成稳定版本。首次 dry-run 的 `0 依赖边` 不是 tinycode 无内部依赖，而是离线管线与浏览器侧解析规则不同步；后续应让离线/浏览器共用同一依赖解析逻辑，避免同类问题再次出现。
 
 **V1.0-DEMO-1R**　旧检查点的已应用数包含缓存复用。旧事件不足以重建分类时，恢复卡提示分类暂不可用。
 
@@ -2878,9 +2880,9 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
-**V1.0-PIPE-STAGE-1 tinycode 离线管线用户验收**
+**V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 tinycode 离线管线用户验收**
 
-1. 先在本机跑 dry-run：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --dry-run`，确认 clone/parse/context 可完成，并记录文件数、符号数、依赖边数、上下文 token 与跳过文件。
+1. 先重跑 dry-run：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --dry-run`，确认仍为 47 文件 / 583 符号，但依赖边不再为 0，并记录新的依赖边数与上下文 token。
 2. dry-run 通过且你明确批准 QCA 费用后，再跑：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --qca`。这一步会消耗你的 QCA credits，执行方不得代跑。
 3. 若模块卡、架构图、挑战题通过，再跑：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --augment` 派生学习路径。只有本地产物检查满意后，才考虑提交 `artifacts`、`web/public/data` 或部署。
 
@@ -3011,7 +3013,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
-**V1.0-PIPE-STAGE-1 · tinycode 离线管线试跑入口（2026-12-16）** `helsome/tinycode` 已作为离线管线新仓库输入登记，当前没有 tags/releases，只有 `main` 分支；本轮用 `main` 适配 `git clone --branch <tag>`，不代表可长期复现。登记不等于生成，必须区分三步：`--dry-run` 只检查解析/上下文，`--qca` 才消耗 QCA credits，`--augment` 只从既有工件派生学习路径。线上部署和 Qoder Sites Functions 未因此变更，公开站仍是 REPO-5 静态版。
+**V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 · tinycode 离线管线试跑入口（2026-12-16）** `helsome/tinycode` 已作为离线管线新仓库输入登记，当前没有 tags/releases，只有 `main` 分支；本轮用 `main` 适配 `git clone --branch <tag>`，不代表可长期复现。登记不等于生成，必须区分三步：`--dry-run` 只检查解析/上下文，`--qca` 才消耗 QCA credits，`--augment` 只从既有工件派生学习路径。首次 tinycode dry-run 出现 `0 依赖边` 的根因是离线 `pipeline/src/parse.ts` 未同步浏览器侧 NodeNext `.js → .ts` 回映射；已修复为离线管线也按真实源码文件回退解析。线上部署和 Qoder Sites Functions 未因此变更，公开站仍是 REPO-5 静态版。
 
 **V1.0-DEMO-1R**　shadow 演示 resolver 的透传集合仅含 `relation_edge_filtered`、`step_rejected`；strict 仍只允许前者继续进入后续门禁。仓库视图用现有 `partial` 能力状态展示部分演示。
 

@@ -124,14 +124,24 @@ function collectSymbols(root: SyntaxNode, filePath: string, out: RepoSymbol[]): 
   visit(root)
 }
 
+function typescriptEmittedCandidates(base: string): string[] {
+  const match = base.match(/^(.*)\.(js|jsx|mjs|cjs)$/)
+  if (!match) return []
+  const stem = match[1]!
+  if (match[2] === 'jsx') return [`${stem}.tsx`]
+  if (match[2] === 'mjs') return [`${stem}.mts`, `${stem}.d.mts`]
+  if (match[2] === 'cjs') return [`${stem}.cts`, `${stem}.d.cts`]
+  return [`${stem}.ts`, `${stem}.tsx`, `${stem}.d.ts`]
+}
+
 function resolveImport(fromFile: string, spec: string, known: Set<string>): string | null {
   if (!spec.startsWith('.')) return null
   const dir = path.posix.dirname(fromFile)
   const base = path.posix.normalize(path.posix.join(dir, spec))
   const isJs = /\.(mjs|cjs|js)$/.test(fromFile)
   const candidates = isJs
-    ? [base, `${base}.js`, `${base}/index.js`]
-    : [base, `${base}.ts`, `${base}.d.ts`, `${base}/index.ts`]
+    ? [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, `${base}.jsx`, `${base}/index.js`]
+    : [...typescriptEmittedCandidates(base), base, `${base}.ts`, `${base}.tsx`, `${base}.d.ts`, `${base}/index.ts`, `${base}/index.tsx`]
   for (const c of candidates) if (known.has(c)) return c
   return null
 }
