@@ -19,6 +19,7 @@ export const REPOS: RepoSpec[] = [
   { id: 'preact', github: 'preactjs/preact', tag: '11.2.0', lang: 'js', srcDirs: ['src', 'hooks/src', 'compat/src', 'debug/src'], license: 'MIT' },
   { id: 'axios', github: 'axios/axios', tag: 'v1.21.1', lang: 'js', srcDirs: ['lib'], license: 'MIT' },
   { id: 'flask', github: 'pallets/flask', tag: '3.1.3', lang: 'py', srcDirs: ['src/flask'], license: 'BSD-3-Clause' },
+  { id: 'tinycode', github: 'helsome/tinycode', tag: 'main', lang: 'ts', srcDirs: ['src'], license: 'MIT' },
 ]
 
 export const MAX_SOURCE_LINES = 50_000

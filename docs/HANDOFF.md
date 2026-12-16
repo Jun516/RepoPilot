@@ -1,7 +1,11 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-12-01 · V1.0-DEMO-1R，取消批次分类、演示覆盖状态与 resolver 透传范围。执行方未运行编译/测试/浏览器；验收待用户。
+> 最后更新：2026-12-16 · V1.0-PIPE-STAGE-1，tinycode 已登记到离线管线仓库表，供用户本机先跑 dry-run；未运行 QCA、未生成工件、未部署线上。执行方未运行编译/测试/浏览器；验收待用户。
+>
+> **2026-12-16 V1.0-PIPE-STAGE-1 tinycode 离线管线登记**：GitHub API 核验 `helsome/tinycode` 当前只有 `main` 分支、无 tags/releases，最新默认分支 commit 为 `6f70d7e8738642df7d8ff1414c37e985d1f4b6cd`，语言为 TypeScript，许可证为 MIT，核心源码在 `src`。已在 `pipeline/src/repos.ts` 增加 `tinycode`，`tag` 暂用 `main` 以适配现有 `ensureRepo()` 的浅克隆参数。本轮只登记管线输入，不生成 `artifacts` 或 `web/public/data`，不发布线上站点，不读取或提交 `pipeline/.env`；真实 `--qca` 需要用户另行批准消耗 QCA credits。
+>
+> **2026-11-30 V1.0-DEMO-1R 状态续记**：取消批次分类、演示覆盖状态与 resolver 透传范围已提交，验收仍待用户本机实测。
 >
 > **2026-11-30 V1.0-REPO-6/7 tinycode 真实 BYOK 反馈修复**：tinycode 使用 TypeScript NodeNext 风格的 `.js` 导入说明符，实际文件为 `.ts`，旧浏览器依赖解析没有回映射，内部文件被误判为 `out-of-scope`，语义图因此没有可用边。现补齐 `.js/.jsx/.mjs/.cjs` 到 `.ts/.tsx/.mts/.cts` 与声明文件的候选映射，并升级 `PARSER_CONFIG` 强制重分析旧缓存；不补造跨范围边，地图既有悬空边过滤保留。生成侧将每模块顺序调整为 cards → demo → path → challenges，仍最多三模块并发、path 仍等待 cards；可恢复错误递增退避，CORS 和普通永久 bad_request 不再自动重试；进度显示真实剩余与在途批次，停止按钮有“正在停止”反馈，并提示切换页面会取消后续请求。未改提示词、默认无超时/无预算、冻结 schema、依赖、Key 边界或 QCA 回退。未编译、未测试、未浏览器、未调用 provider/QCA、未部署；待用户重新导入 tinycode 验收。
 >
@@ -534,6 +538,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
+**V1.0-PIPE-STAGE-1**　全部为本地管线登记与台账更新，未执行平台操作、未调用 QCA、未生成工件、未部署。开放平台事项仍为 2 条（事项 1、4）；tinycode 的 `dry-run`、真实 QCA、工件发布与线上部署均由用户逐项批准。
+
 **V1.0-DEMO-1R**　既有事项 1、4 仍开放。
 
 **V1.0-DEMO-1**　既有平台事项 1、4 仍开放。本轮验收由用户在本机使用自有 BYOK 配置完成。
@@ -582,6 +588,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-PIPE-STAGE-1**　`pipeline/src/repos.ts` 将 `helsome/tinycode` 登记为离线管线仓库，使用 `main` 分支、TypeScript 语言和 `src` 源码目录。本轮不生成 `artifacts`，不同步 `web/public/data`，不修改 manifest，不发布线上网站。
 
 **V1.0-DEMO-1R**　生成层 `types.ts`、`orchestrator.ts` 和 `GenerationView.tsx` 统一恢复卡分类，旧停止原因在读取事件时归类。演示部分覆盖使用 `generated`，仓库视图适配器保留已通过步骤并展示部分完成。调度器在调用演示门禁前拒绝白名单以外的 resolver 诊断。
 
@@ -920,6 +928,8 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**V1.0-PIPE-STAGE-1**　tinycode 无 tags/releases，现有 `ensureRepo()` 通过 `git clone --branch <tag>` 固定输入，因此本轮先用 `main` 作为 `tag` 跑离线管线实验；若需要长期可复现实例仓库，应要求上游补 tag 或后续另行改造管线支持 commit checkout。登记阶段不发布前端数据，避免把未验收 QCA 工件当成线上预置能力。
+
 **V1.0-DEMO-1R**　每个逻辑批次取最后一个结束事件。已应用专指 `applied`，缓存复用单列，取消单列。任务取消与工件覆盖分别记录，前者可为 `cancelled`，后者可为 `generated`。
 
 **V1.0-DEMO-1**
@@ -1159,6 +1169,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-PIPE-STAGE-1 · 2026-12-16**　执行方未运行管线 dry-run、真实 QCA、typecheck、build、verify、浏览器或平台操作。tinycode 仓库元数据来自 GitHub API 只读核验；`srcDirs: ['src']` 来自仓库根目录 tree 中 TypeScript `src/` 结构的静态核对。没有工件、前端数据、manifest 或线上发布证据。
 
 **V1.0-DEMO-1R**
 
@@ -2725,6 +2737,8 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**V1.0-PIPE-STAGE-1**　tinycode 没有 tags/releases，当前 `ensureRepo()` 只能用分支名固定输入；若后续把它变成长期预置仓库，需要补稳定 release/tag 或另行改造管线支持 commit 级 checkout，不能把 `main` 的偶然 HEAD 当成稳定版本。
+
 **V1.0-DEMO-1R**　旧检查点的已应用数包含缓存复用。旧事件不足以重建分类时，恢复卡提示分类暂不可用。
 
 **V1.0-DEMO-1**　旧恢复检查点只存失败总数。展示时可从原批次事件重建分类，日志不足则标注「历史失败记录（未分类）」。
@@ -2864,6 +2878,12 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-PIPE-STAGE-1 tinycode 离线管线用户验收**
+
+1. 先在本机跑 dry-run：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --dry-run`，确认 clone/parse/context 可完成，并记录文件数、符号数、依赖边数、上下文 token 与跳过文件。
+2. dry-run 通过且你明确批准 QCA 费用后，再跑：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --qca`。这一步会消耗你的 QCA credits，执行方不得代跑。
+3. 若模块卡、架构图、挑战题通过，再跑：`npm run index --workspace=@repopilot/pipeline -- --repo tinycode --augment` 派生学习路径。只有本地产物检查满意后，才考虑提交 `artifacts`、`web/public/data` 或部署。
+
 **V1.0-DEMO-1R 用户验收**　用含缓存复用与取消事件的任务核对七类之和。核对部分覆盖、全部覆盖、全拒绝及取消后的演示状态。给 shadow 的可恢复诊断混入一条无 code 的 resolver 诊断，确认当批被拒绝。
 
 **V1.0-DEMO-1 用户验收**　用 tinycode 核对有坏步骤时保留的演示和源码引用，查看非法关系边与错误锚点的诊断。对照事件日志检查 partial、能力边界的零请求、取消后停止派发，以及恢复时已应用批次的请求次数。
@@ -2990,6 +3010,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-PIPE-STAGE-1 · tinycode 离线管线试跑入口（2026-12-16）** `helsome/tinycode` 已作为离线管线新仓库输入登记，当前没有 tags/releases，只有 `main` 分支；本轮用 `main` 适配 `git clone --branch <tag>`，不代表可长期复现。登记不等于生成，必须区分三步：`--dry-run` 只检查解析/上下文，`--qca` 才消耗 QCA credits，`--augment` 只从既有工件派生学习路径。线上部署和 Qoder Sites Functions 未因此变更，公开站仍是 REPO-5 静态版。
 
 **V1.0-DEMO-1R**　shadow 演示 resolver 的透传集合仅含 `relation_edge_filtered`、`step_rejected`；strict 仍只允许前者继续进入后续门禁。仓库视图用现有 `partial` 能力状态展示部分演示。
 

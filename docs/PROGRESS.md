@@ -3020,3 +3020,15 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 恢复卡按事件单列「已停止/取消」，缓存复用从已应用数中分出。旧停止原因在读取时归类。演示部分覆盖记录为 `generated`，用户可打开已通过的场景，取消任务保留 `cancelled`。shadow 演示仅透传两种明确可恢复的 resolver 诊断。
 
 执行方未运行编译/测试/浏览器；验收待用户。
+
+## 222. V1.0-PIPE-STAGE-1 · tinycode 离线管线登记（2026-12-16）
+
+**目标**：用户决定验证“在线 QCA 管线”前，先用本机离线管线处理 `helsome/tinycode`，不更新公开网站。
+
+**输入核验**：GitHub API 显示 `helsome/tinycode` 为 TypeScript、MIT 许可证、无 tags/releases，默认分支 `main` 的最新 commit 为 `6f70d7e8738642df7d8ff1414c37e985d1f4b6cd`；仓库顶层源码目录为 `src`。现有 `ensureRepo()` 使用 `git clone --branch <tag>`，本轮先用 `main` 作为 `tag` 登记。
+
+**本轮改动**：`pipeline/src/repos.ts` 增加 `tinycode` 仓库配置；HANDOFF 同步当前状态、变更、决策、验证证据、平台事项、顺手发现、下一步与记忆更新。未修改冻结 schema、前端代码、生成门禁、依赖、锁文件、artifacts、`web/public/data`、manifest 或平台资源。
+
+**边界**：执行方未运行 typecheck、build、verify、浏览器、dev/preview、dry-run、真实 QCA、平台写操作或部署；未读取或提交 `pipeline/.env`。用户先在本机跑 `--repo tinycode --dry-run`；只有 dry-run 通过并明确批准 QCA 费用后，才允许跑 `--repo tinycode --qca`。成功生成并人工验收后，再考虑学习路径 augment、提交工件、部署线上。
+
+执行方未运行编译/测试/浏览器；验收待用户。
