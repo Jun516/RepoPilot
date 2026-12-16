@@ -1,0 +1,50 @@
+{
+  "c01": {
+    "answer": "A",
+    "explanation": "装配层把压缩阈值默认设为 contextWindow 的 80%（拿不到才回退 100_000），同时把单次输出上限兜底为 16384，注释说明这是为了绕开 OpenRouter 402 预检；30_000 只是单条工具结果的字符预算，与压缩阈值无关。"
+  },
+  "c02": {
+    "answer": "false",
+    "explanation": "源码中 beforeToolCall 调用 permissions.check，命中 deny 才返回 block 阻断执行；afterToolCall 只把结果交给 contextManager 做长度截断——题干把两个钩子的职责说反了。"
+  },
+  "c03": {
+    "answer": "A",
+    "explanation": "evaluateRules 处理 bash 的第一步就是 findHardDeny，命中灾难规则立即给出 deny；PermissionManager.check 又先对 deny 短路返回，模式判定和记住的放行模式都在其后，所以 auto 也救不回来。"
+  },
+  "c04": {
+    "answer": "A",
+    "explanation": "切点必须落在用户消息边界，这样 assistant 消息不会被和它对应的工具结果拆散，语义完整的最近片段被原样保留；若 cutIndex 小于等于 0，old 为空数组，compact 直接返回未改动的转录。"
+  },
+  "c05": {
+    "answer": "A",
+    "explanation": "requested 先取请求里的 maxTokens，缺省时退回模型目录值 32000；只要装配层设置过 outputCap，就用 Math.min 在两者中取较小者，因此这次请求带出去的是 8192。"
+  },
+  "c06": {
+    "answer": "false",
+    "explanation": "attach 是只读的：它只 load 文件，并把 currentId 与 meta 从存储里的 header 还原，titleSet 直接置 true。注释写明理由——重写头部加全量历史，会在进程被杀时截断会话文件。"
+  },
+  "c07": {
+    "answer": "A",
+    "explanation": "occurrences 用 split 计数：为 0 报「未找到」，大于 1 且没开 replaceAll 就抛错。目的是绝不让模型顺带改掉非预期的那一处；只有显式 replaceAll 才走 join 做全量替换。"
+  },
+  "c08": {
+    "answer": "A",
+    "explanation": "定时器回调先 kill SIGTERM 并调用 escalate()，其中 2 秒后检查 exitCode/signalCode 仍为空才 SIGKILL；Capture 缓冲上限是 100_000 字符，溢出时头尾各留一半，因此长日志的开头上下文与结尾报错都还在。"
+  },
+  "c09": {
+    "answer": "false",
+    "explanation": "WorkerAgent 在构造时自建了一个 PermissionManager，并把 mode 写死为 auto，注释也讲明 worker 内部不存在对话框；它拿到的只读工具自动放行，弹窗只可能发生在根代理的 TUI 里。"
+  },
+  "c10": {
+    "answer": "A",
+    "explanation": "适配器先试裸名，撞上就用 serverName 加前缀，加完还撞就 continue 跳过；它绝不覆盖内置工具，因为 ToolRegistry.register 遇到重名是直接抛错的，跳过是唯一安全的选择。"
+  },
+  "c11": {
+    "answer": "A",
+    "explanation": "-p 分支把该值之后的剩余参数 join 成一个 prompt，并把游标推到 argv 末尾吞掉后续解析（宽松引号支持）；而没带 -p 时留下的位置参数会在收尾检查处触发 CliArgsError，避免把文件名误当成指令。"
+  },
+  "c12": {
+    "answer": "true",
+    "explanation": "startAssistant 先插入一个 Text 占位，message_update 只调 setText，开销极小；message_end 触发 finalize，才把同一索引处的组件换成 Markdown 实例并 invalidate，避免每帧重排 Markdown。"
+  }
+}

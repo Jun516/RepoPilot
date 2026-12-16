@@ -23,6 +23,12 @@
       "github": "preactjs/preact",
       "tag": "11.2.0",
       "semantic": "qca"
+    },
+    {
+      "id": "tinycode",
+      "github": "helsome/tinycode",
+      "tag": "main",
+      "semantic": "qca"
     }
   ]
 }

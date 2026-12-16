@@ -1,0 +1,30 @@
+{
+  "repo": "tinycode",
+  "commit": "6f70d7e8738642df7d8ff1414c37e985d1f4b6cd",
+  "model": "qmodel_38o",
+  "attempts": 1,
+  "contextTokens": 39360,
+  "contextSkipped": [],
+  "suspiciousFiles": [],
+  "calls": [
+    {
+      "purpose": "modules",
+      "sessionId": "sess_00ymdzbbsojcwlsne627",
+      "totalCredits": 4.26,
+      "at": "2026-12-16T07:20:05.435Z"
+    },
+    {
+      "purpose": "graph",
+      "sessionId": "sess_00ymebpz51u68rgg3zvh",
+      "totalCredits": 0.64,
+      "at": "2026-12-16T07:20:56.185Z"
+    },
+    {
+      "purpose": "challenges",
+      "sessionId": "sess_00ymeefpvj7k0awtn326",
+      "totalCredits": 9.9,
+      "at": "2026-12-16T07:32:39.281Z"
+    }
+  ],
+  "finalIssues": []
+}
