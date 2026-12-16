@@ -3142,3 +3142,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **改动**：`PlatformMode.tsx` 加 `PLATFORM_LOGIN_HREF` 与 `PlatformLoginLink`（`compact` 变体），只在 `needsLogin` 为真时渲染两处——空态文案下方、左栏 `.ask-sessions-hint` 内（该 <p> 在 ≤640 有 `display:block` 覆盖，链接跟着可见）；`styles.css` 加 `.ask-login-link` 复用 `--honey` 系。`unsupported` 分支刻意不给链接，免得暗示登录能绕过平台工件目录门禁。`platformChat.ts` 与 Function 零改动，链接是普通同源 `<a>`，不触发 fetch、不消耗 credits。
 
 **一处诚实的限制**：`web/src` 全站没有路由（`pushState`/`location.hash`/`history` grep 零命中），视图存在内存里，所以 `return_path` 只能填 `/`，登录回跳后落在首页、需再点一次问答页。要直达问答页得先加前端路由，属未批准范围，本轮没做。改动只活在本地源码：线上仍是 §231 那份 `index-BTw-p6sS.js`，要可见需重新 build + prepare + publish（三项写操作均待用户逐项点头）。typecheck/build/verify/浏览器实测全部归用户。
+
+## 233. V1.0-QCA-LIVE-1U · 登录入口重新发布上线（2026-12-16）
+
+用户指令「直接 build prepare publish 上线」，把 §232 只活在本地源码的「用 Qoder 账户登录」入口搬上线。零源码改动，纯交付：build（`✓ built in 5.00s`、`scan-secrets: PASS` 282 文件 0 命中，入口 `assets/index-BfvfHg9N.js` + `assets/index-Bv7RaH70.css`）→ `get_database_schema(refresh:true)` 取新 `schemaRef`（6 表）→ `prepare_site` 新 action `19f7d5f7-6875-4f30-8f1d-f99527df33f8`（首跑 `descriptorStatus: pending`，同 action 同输入重跑即 `written`；`canPublish: true`、零 blocker）→ `publish_site`（operation `01a27f4a-857e-7128-9efa-aaa4e634e9cb` succeeded/committed，`published: true`、站点 `active`、`access_mode: public` 未动）。
+
+**发布前对账**：本地新产物 grep `/functions/v1/app/api`=1、`用 Qoder 账户登录`=1、`__qoder_auth/start`=1、CSS `ask-login-link`=1；描述符冻结的 `indexHtml` 与 `web/dist/index.html` 逐字节相同（633 字节，sha256 前缀 `ce27d140`）。
+
+**线上三层**：JS bundle 落盘 grep 三个标记各 1 次；CSS 含 `.ask-login-link` 规则；内置浏览器忽略缓存硬刷新后 DOM 读到新 `script`/`css` 与 `h1`「从「看不懂」到「敢修改」」、`rootChildren: 1`，无白屏。
+
+**边界**：零 QCA credits（未提问）；内置浏览器指针动作仍 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，未用脚本点击绕过，所以 tab 内登录按钮的可见可点没有线上实测，留给用户目视；Function 产物未变故沿用 §231 的 `/api/health` 证据；登录回跳落首页的限制与路由缺失无关发布，仍在；旧 action 不能回退成当前版本。typecheck/verify 归用户。详见 HANDOFF §8.80。
