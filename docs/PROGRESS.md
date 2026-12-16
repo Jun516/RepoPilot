@@ -3088,3 +3088,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **做了什么**：`ChallengesView.tsx` 改用 `masteryTotal = modules.length`（`pack.modules ?? repository.modules`），与首页/地图同口径，`mastery` 为 null 时仍传 0 让环显示「—」；`packages/mastery` 未改导出与契约，`total` 保留为档案内部计数。`web/src/store.ts` 的 `clearLearningProfile` 在清档案与写回新 profile 之外，追加 `answers: {}`、`openAnswers: {}`、`reviewOnly: false`，避免档案归零后答题卡还留上一轮的勾。`MapView.tsx` 与 `ChallengesView.tsx` 各加 `.progress-reset` 区块：仅当 `learningProfile.attempts.length > 0` 时出现，点击展开内联「确认重置 / 取消」，确认后调用同一个 action 并收起确认态；首页 `HomeView.tsx:556-564` 的既有清空入口沿用同一语义。`styles.css` 在 `.hud-progress-note` 后新增 `.progress-reset` / `.progress-reset-yes` 共用样式。`docs/ARCHITECTURE.md` §5.2 补两条：分母口径统一、重置入口共用。
 
 **边界**：执行方未运行编译/测试/浏览器/dev preview；未改 `packages/schema`、`SCHEMA_VERSION`、存储键、依赖、artifacts、`web/public/data`、manifest 或平台资源。`scripts/verify/` 无掌握度显示与清档断言（`agent-browser-check.mjs:324` 的“清除”指 BYOK Key 输入框）。三处百分比一致性、重置后环归 0 且答题卡同时清空，待用户本地预览验收；tinycode 工件与前端数据仍未提交。
+
+## 228. V1.0 LEDGER · 平台事项 4 关闭与事项 1 范围澄清（2026-12-16，纯台账）
+
+**触发**：用户看过 §10 验收清单后追问「4 个开放事项是啥意思」，并裁定事项 ④（运行时遥测）「不用管了」，同时确认 ① 是否等于把管线部署上线并接入 QCA。
+
+**做了什么**：`docs/HANDOFF.md` §5 把「平台事项 4 — 真实运行追踪（C 类面板数据）」改为已关闭 `[x]`，写明 2026-12-16 用户裁定、不恢复调用次数/耗时/命中率/队列深度等运行时遥测、不批准平台沙箱与相应 credits，原条目内容留档；同节「四条历史平台主题的现状」随之更新，明确今后开放平台事项计数为 1 条（事项 1），并区分流程事项 6 与 tinycode 工件提交/是否上线等非平台决策。
+
+**澄清（写入 §5 现状）**：事项 ① 指 V0.3B 的 Function 后端收尾——建站、后端 ready、`QODER_PAT` 托管、六表迁移、F1–F4 代码与本地编译都已完成，卡在 `sites_function_deploy_failed: File parsing failed`，所以 2026-11-30 发布的是纯静态版。它**不含**把离线 `pipeline/` 搬到线上：管线是本地 Node 工具，产出静态 JSON 工件后由 `web/public/data` 随静态站发布（tinycode 即此路径）。剩余三步（修 Function 打包与部署 → 填 `CLOUD_AGENTS_ORIGIN` 与模型配置 → 真实 QCA 联调）逐项待用户批准，BYOK 主路径不依赖它们。
+
+**边界**：执行方未运行编译/测试/浏览器，未执行平台操作、未部署、未调用 QCA；只改 `docs/HANDOFF.md` 与本文件，未动代码、契约、工件或 `web/public/data`。
