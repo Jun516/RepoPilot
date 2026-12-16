@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：2026-12-16 · V1.0-PIPE-STAGE-2，用户已批准并跑通 tinycode 离线真实 QCA：模型 `qmodel_38o`，1 次尝试、3 次调用、14.80 credits，生成 12 模块卡 / 12 图节点 / 32 图边 / 12 挑战 / 学习路径，并通过防线自测。本地产物已同步到 `artifacts/tinycode/6f70d7e/` 与 `web/public/data/tinycode/`，线上未部署；执行方未运行编译/测试/浏览器；用户本地预览验收待进行。
+> 最后更新：2026-12-16 · V1.0-MASTERY-1，掌握度百分比在首页/学习地图/挑战页统一为「当前工件全部模块」口径（挑战页原先用档案里有答题记录的模块数，故 zustand 出现 67% 对 36%），并在学习地图 HUD 与挑战页侧栏新增「重置进度」内联确认入口，`clearLearningProfile` 现一并清掉本次会话答题卡。执行方未运行编译/测试/浏览器；tinycode 演示交互、自适应门槛与新增重置入口均待用户本地预览验收。上一轮 V1.0-PIPE-STAGE-2 的 tinycode 离线真实 QCA（`qmodel_38o`，14.80 credits，12 模块卡 / 12 图节点 / 32 图边 / 12 挑战 / 学习路径）产物仍在 `artifacts/tinycode/6f70d7e/` 与 `web/public/data/tinycode/`，线上未部署。
 >
 > **2026-12-16 V1.0-PIPE-STAGE-1 tinycode 离线管线登记**：GitHub API 核验 `helsome/tinycode` 当前只有 `main` 分支、无 tags/releases，最新默认分支 commit 为 `6f70d7e8738642df7d8ff1414c37e985d1f4b6cd`，语言为 TypeScript，许可证为 MIT，核心源码在 `src`。已在 `pipeline/src/repos.ts` 增加 `tinycode`，`tag` 暂用 `main` 以适配现有 `ensureRepo()` 的浅克隆参数。本轮只登记管线输入，不生成 `artifacts` 或 `web/public/data`，不发布线上站点，不读取或提交 `pipeline/.env`；真实 `--qca` 需要用户另行批准消耗 QCA credits。
 >
@@ -66,6 +66,8 @@
 ---
 
 ## 1. 此刻状态
+
+**2026-12-16 · V1.0-MASTERY-1**　用户追问「学习地图进度与挑战页进度为何不一致」并要求「学习进度加个可重置的按钮」，两项均已实现。① 不一致根因是两个分母：挑战页用 `summarizeMastery().total`（= 档案里**有答题记录的模块数**），地图与首页用 pack 的模块总数，所以 zustand 答过 6 个模块时同一仓库显示 67%（4/6）与 36%（4/11）；tinycode 每模块都答过，两处才都是 100%。现统一为「当前工件全部模块」口径，`packages/mastery` 保持纯函数不改契约。② 重置入口新增在地图 HUD 与挑战页侧栏（内联二次确认，不弹系统对话框），复用首页既有的 `clearLearningProfile`；该 action 现在除清本机档案外，一并清 `answers` / `openAnswers` / `reviewOnly`，避免档案归零后答题卡还留着上一轮的勾。执行方未运行编译/测试/浏览器，效果待用户预览验收。
 
 **2026-12-16 · V1.0-PIPE-STAGE-3**　用户本地预览 tinycode 反馈两项，均已实现。① 动态演示看不到模块间交互：根因是 `web/src/lib/demo/derive/buildScene.ts` 的 `resolveJsImport()` 仍是旧候选表，没有 NodeNext `.js → .ts` 回映射，导致 tinycode 每条 import 的证据行定位失败、`dependencyEvidence()` 返回 undefined、`flow` 动作全部被丢弃，地图上就没有 `demo-edge-flow` 与脉冲点；已补齐，与 `packages/repository/src/browser.ts`、`pipeline/src/parse.ts` 同规则。② 答完 12 题掌握度仍 0%：不是档案没写入（挑战页「学习中 12」证明 attempts 已记录），而是原门槛要求同一模块 ≥2 个不同 challengeId，而五个 pack 每模块只有 1 道客观题，门槛永远达不到。用户裁定采用自适应门槛：`min(2, 该模块客观题数)`，正确率 ≥2/3 与 sticky 语义不变，`ARCHITECTURE.md` §5.2 已同步。执行方未运行编译/测试/浏览器，两项效果待用户预览验收。
 
@@ -595,6 +597,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
+**V1.0-MASTERY-1**　`web/src/components/ChallengesView.tsx` 的掌握度环与文字改成与首页/地图同口径的 `masteryTotal = modules.length`（`pack.modules ?? repository.modules`），不再用 `summarizeMastery().total`；`web/src/store.ts` 的 `clearLearningProfile` 追加 `answers: {}`、`openAnswers: {}`、`reviewOnly: false`；`web/src/components/MapView.tsx` 与 `ChallengesView.tsx` 各加一个 `.progress-reset` 区块（有 attempt 才出现，点击展开内联「确认重置 / 取消」）；`web/src/styles.css` 新增 `.progress-reset` / `.progress-reset-yes` 共用样式（紧接 `.hud-progress-note`）。`docs/ARCHITECTURE.md` §5.2 补两条口径：分母统一、重置入口共用。`packages/mastery` 与 `packages/schema` 未改，未新增依赖、未动存储键与 `SCHEMA_VERSION`。
+
 **V1.0-PIPE-STAGE-3**　`web/src/lib/demo/derive/buildScene.ts` 新增 `typescriptEmittedCandidates()`，并把 `resolveJsImport()` 的候选表对齐浏览器解析器与离线管线：TypeScript 文件的 `.js/.jsx/.mjs/.cjs` 产物说明符先回映射 `.ts/.tsx/.d.ts/.mts/.cts/.d.mts/.d.cts`，再补 `index.ts/index.tsx`。无扩展名说明符与 Python 分支行为不变，既有四仓的场景派生不受影响。`packages/tools/src/internal.ts` 同规则的第 4 份副本一并补齐（影响 BYOK/结构工具的依赖匹配）。掌握度按用户裁定改为自适应门槛：`packages/mastery/src/index.ts` 新增 `ModuleChallengeCounts` 与 `recalcProfile()`，`recordAttempt()` 接收可选题量，`deriveModule()` 用 `min(2, 题数)` 替代固定 2；`web/src/store.ts` 增 `challengeCounts()`，在 `load`/`openImport` 载入既有档案时重算、在 `answer` 记录时传入题量。`docs/ARCHITECTURE.md` §5.2 同步口径。未改 `packages/schema`、未动工件与线上部署。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 / PIPE-STAGE-2**　`pipeline/src/repos.ts` 将 `helsome/tinycode` 登记为离线管线仓库，使用 `main` 分支、TypeScript 语言和 `src` 源码目录。`pipeline/src/parse.ts` 将离线 `resolveImport()` 对齐浏览器侧 NodeNext 回映射，支持 `.js/.jsx/.mjs/.cjs` 产物导入回到 `.ts/.tsx/.mts/.cts/.d.*`，并补充 `index.ts/index.tsx` 候选。用户批准真实 QCA 后，`--repo tinycode --qca` 写入 `artifacts/tinycode/6f70d7e/`、`web/public/data/tinycode/` 与 `web/public/data/index.json`；线上网站未部署，Qoder Sites Functions 未变更。
@@ -936,6 +940,8 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 
 ## 7. 决策
 
+**V1.0-MASTERY-1**　掌握度分母选「当前工件全部模块」而不是「有客观题的模块数」：五个 pack 每模块都有 ≥1 题，两者当前等值，而 pack 模块数与首页/地图已有口径一致，改动面最小；`summarizeMastery().total` 保留为档案内部计数，UI 不再引用（不改纯函数契约，避免为显示需求动 `packages/mastery`）。重置按钮复用 `clearLearningProfile` 而不新增 action，三处入口共享同一语义；按仓库版本隔离的规则不变（只清当前 `repoId@commit`）。选择「重置时一并清会话答题卡」而非保留，是因为答题卡与档案同源、留在内存里会让 0% 的环配满屏勾；`openAnswers` 虽不计入掌握度，同属本次学习轮次，故一起清。`challengeFilter`（模块筛选）与 `replayNonce` 保持不动。attempt 历史直接删除，不做软删除、归档或导出前置提示——导出入口在首页已单独存在。
+
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　tinycode 无 tags/releases，现有 `ensureRepo()` 通过 `git clone --branch <tag>` 固定输入，因此本轮先用 `main` 作为 `tag` 跑离线管线实验；若需要长期可复现实例仓库，应要求上游补 tag 或后续另行改造管线支持 commit checkout。登记阶段不发布前端数据，避免把未验收 QCA 工件当成线上预置能力。离线 `pipeline/src/parse.ts` 的 `.js` 导入解析采用与浏览器侧相同的 NodeNext 回映射，而不是只修 tinycode 仓库名或手补依赖边；这样保持文件级静态依赖由源码解析产生，不伪造关系。
 
 **V1.0-DEMO-1R**　每个逻辑批次取最后一个结束事件。已应用专指 `applied`，缓存复用单列，取消单列。任务取消与工件覆盖分别记录，前者可为 `cancelled`，后者可为 `generated`。
@@ -1177,6 +1183,8 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 - **V1.0-R1 提交材料真实口径（2026-11-29，CN 按用户要求写根目录 README；同日范围更新）**：README 是提交材料，不是路线图复述；只写当前可运行、可解释的能力与启动步骤。当前 README 将 C-G2/C-M1 标为已实现待验收、C-M2 标为待验收、V0.5A/B 标为已取消、V0.3B/V1.0 标为待完成。命令只写项目已存在的脚本，不写执行方未运行的通过结论；QCA 与公开部署只作为可选/待完成能力说明，不把平台草稿当成已上线。
 
 ## 8. 验证证据
+
+**V1.0-MASTERY-1 · 2026-12-16**　执行方未运行编译/测试/浏览器；验收待用户。依据为只读静态核对与用户截图：① 用户提供的两张 zustand 截图（挑战页「已掌握 4 / 6 个模块」67%，地图「已掌握 4 / 11」36%）与 `ChallengesView.tsx:318,324` 使用 `mastery?.total`、`MapView.tsx:383` 使用 `pack.modules.length` 完全对应，`packages/mastery/src/index.ts` 的 `summarizeMastery()` 里 `total = profile.modules.length` 即「有 attempt 的模块数」，证实差异来自分母而非判分或存储。tinycode 每模块都答过（12/12）故两处同为 100%，也解释为何该仓没暴露问题。② 重置入口的既有实现核查：`store.ts` 原 `clearLearningProfile` 只写回 `learningProfile` 与 `learningStorage`，不含 `answers`/`openAnswers`；`HomeView.tsx:139/141/272-275` 的确认态为可复制的内联模式。③ `scripts/verify/` 全量 grep 无「已掌握」「hud-progress」「mastery」「clearLearningProfile」相关断言（`agent-browser-check.mjs:324` 的“清除”指 BYOK API Key 输入框，与档案无关），故本次口径与重置语义调整不触碰既有回归断言。仓库名/工件数据未改，无新增网络请求。
 
 **V1.0-PIPE-STAGE-3 · 2026-12-16**　执行方未运行编译/测试/浏览器；验收待用户。依据均为只读静态核对：① `web/src/lib/demo/engine.tsx:180-186,276-287` 显示动画流只来自带 `edgeId` 的 `flow` 动作，而 `buildScene.ts` 的 flow 需要先拿到 `dependencyEvidence()` 的证据行；tinycode 源码全部写成 `./x.js`（`pipeline/.cache/tinycode/src/bootstrap.ts:6-27`），旧候选表在 `.ts` 分支只试 `base/.ts/.d.ts/index.ts`，永远命中不到，flow 数为 0。按 pack 数据推算修复后可命中 39 条与关系边对齐的 out-flow 与 39 条 in-flow（zustand 同口径 18/18）。② 掌握度：`packages/mastery/src/index.ts:45-46` 的 `MASTERY_RATIO=2/3`、`MIN_DISTINCT=2` 对比五个 pack 的题目分布（tinycode 12 模块 / 12 题、每模块 1 题；zustand 11 模块 / 12 题、仅 1 个模块有 2 题），说明 mastered 恒为 0 是门槛与工件数量冲突，不是 localStorage 或 `store.ts:330-351` 记录链路故障。用户裁定后按自适应门槛实现：`requiredDistinct()` 取 `min(2, 该模块客观题数)`，缺省仍为 2；`recalcProfile` 只从 attempts 回放重算，题量放宽不会把既有 mastered 收回，也不改 `learning-profile.v1` 存储形状与 `SCHEMA_VERSION`。当前无 verify 脚本断言旧门槛（`scripts/verify` 只有 `open-challenge-check.mjs` 涉及「已掌握」文案，属开放题自评）。
 
@@ -2890,6 +2898,12 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
+**V1.0-MASTERY-1 · 掌握度口径统一与重置入口用户验收**
+
+1. 同一仓库（建议 zustand）对比三处百分比：首页学习进度、地图 HUD、挑战页侧栏应给出相同分母（当前 11 个模块），不再出现 67% 与 36% 并存。
+2. 地图 HUD 与挑战页侧栏的「重置进度」：只在有答题记录时出现，点击展开内联确认，确认后来回环归 0%、挑战卡勾与错题复习筛选同时清空、刷新后仍为 0；切换其他仓库版本不受影响。
+3. 首页「清空当前档案」现在也会清掉本次会话答题卡，需确认这符合预期；若希望两者语义分开（仅清档案 vs 整轮重置），告知后再拆 action。
+
 **V1.0-PIPE-STAGE-3 · tinycode 预览反馈处理**
 
 1. 用户重跑本地预览，确认 tinycode 动态演示每一步出现流动边与脉冲点（与 zustand 同口径），并核对源码证据 chip 仍能跳转；同时回归看 zustand/preact 等既有仓演示没有变化。
@@ -3028,6 +3042,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-MASTERY-1 · 掌握度分母与重置口径（2026-12-16）** 掌握度百分比的分母统一为「当前工件的全部模块」（pack/repository 的 `modules.length`），首页、学习地图、挑战页三处同口径；`summarizeMastery().total` 只是档案内有答题记录的模块数，不得再当作 UI 掌握度分母，否则同一仓库会出现两个百分比。重置学习进度走同一个 `store.clearLearningProfile`：入口在首页「清空当前档案」、地图 HUD 与挑战页侧栏「重置进度」（后两处本轮新增，内联二次确认、不做系统弹窗），语义包含清 localStorage 档案 + 本次会话 `answers` / `openAnswers` / `reviewOnly`，仍只作用于当前 `repoId@commit`，不做 attempt 软删除或归档。今后若要把「仅清档案」与「整轮重置」拆开、或改分母为「有客观题的模块数」，属用户裁定的产品口径，实现方不得自行决定。UI 层校验仍归用户（`scripts/verify/` 无掌握度显示断言）。
 
 **V1.0-PIPE-STAGE-3 · 演示没有交互 ≠ 演示报错（2026-12-16）** 动态演示的模块间动画只来自 `DemoStep.actions` 里带 `edgeId` 的 `flow` 动作，而 flow 成立的前提是 `dependencyEvidence()` 能在源文件里定位那条 import。任何一份 import 解析副本漏掉 NodeNext `.js → .ts` 回映射，症状都是「演示看起来没有交互」而不是失败或报错，排查应从 `engine.tsx` 的 `flowEdgeIds` 是否为空倒推到 `buildScene.ts`。同类坑已在浏览器解析器、离线管线、演示派生三处各踩一次，`packages/tools/src/internal.ts` 是第 4 处（本轮经用户批准一并补齐，但四份仍是各自独立的副本，合并成共享工具才是根治）。另：掌握度显示 0% 不代表档案没写入——「学习中 N」说明 attempts 已落 localStorage，真正冲突的是固定 `MIN_DISTINCT=2` 门槛与「每模块只有 1 道客观题」的工件事实。**2026-12-16 用户裁定**：门槛改为 `min(2, 该模块客观题数)` 的自适应口径，正确率 ≥2/3 与 sticky 不变，题量由调用方（`web/src/store.ts`）按当前 pack 传入，`docs/ARCHITECTURE.md` §5.2 已同步；今后要再放宽或收紧掌握度规则仍属用户裁定的产品口径，不得由实现方自行决定。
 

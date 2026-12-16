@@ -248,6 +248,8 @@ function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: D
   const reviewOnly = useApp((s) => s.reviewOnly)
   const toggleReviewOnly = useApp((s) => s.toggleReviewOnly)
   const learningProfile = useApp((s) => s.learningProfile)
+  const clearLearningProfile = useApp((s) => s.clearLearningProfile)
+  const [confirmReset, setConfirmReset] = useState(false)
   const askQuestion = useApp((s) => s.askQuestion)
 
   const pendingIds = useMemo(
@@ -302,6 +304,9 @@ function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: D
     [answers, answerKey, challenges, modulesWithChallenges],
   )
   const mastery = learningProfile ? summarizeMastery(learningProfile) : null
+  // 分母与首页/学习地图一致：当前工件的全部模块，而不是档案里「有答题记录的模块数」。
+  const masteryTotal = mastery ? modules.length : 0
+  const hasProgress = Boolean(learningProfile && learningProfile.attempts.length > 0)
   const pendingCards = challenges.filter((c) => pendingSet.has(c.id)).slice(0, 5)
   const firstPending = pendingCards[0]
 
@@ -315,16 +320,31 @@ function RepositoryChallengesView({ pack, repository, pathQuestion }: { pack?: D
             <MasteryRing
               mastered={mastery?.mastered ?? 0}
               learning={mastery?.learning ?? 0}
-              total={mastery?.total ?? 0}
+              total={masteryTotal}
               size={86}
               caption="模块"
             />
             <p className="ch-side-note">
               {mastery
-                ? `已掌握 ${mastery.mastered} / ${mastery.total} 个模块 · 学习中 ${mastery.learning} · 待复习错题 ${mastery.pendingMistakes} 题`
+                ? `已掌握 ${mastery.mastered} / ${masteryTotal} 个模块 · 学习中 ${mastery.learning} · 待复习错题 ${mastery.pendingMistakes} 题`
                 : '尚无本机学习档案；答题后这里出现真实统计，进度只存当前浏览器。'}
             </p>
           </div>
+          {hasProgress && (
+            <div className="progress-reset">
+              {confirmReset ? (
+                <>
+                  <span>确认重置当前仓库版本的学习进度？其他仓库不受影响。</span>
+                  <button type="button" className="btn progress-reset-yes" onClick={() => { clearLearningProfile(); setConfirmReset(false) }}>确认重置</button>
+                  <button type="button" className="btn" onClick={() => setConfirmReset(false)}>取消</button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(true)}>
+                  <RefreshIcon /> 重置进度
+                </button>
+              )}
+            </div>
+          )}
         </div>
         <div className="ch-side-card">
           <h3 className="ch-side-title">按模块判分</h3>

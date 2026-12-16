@@ -406,7 +406,14 @@ export const useApp = create<AppState>((set, get) => ({
     const { repoId, repository } = get()
     if (!repository) return
     clearProfile(repoId, repository.repo.version)
-    set({ learningProfile: createProfile(repoId, repository.repo.version), learningStorage: getStorageStatus() })
+    // 档案归零时一并清掉本次会话的答题卡，否则挑战页仍显示上一轮的已判分勾，与 0% 的环互相矛盾。
+    set({
+      learningProfile: createProfile(repoId, repository.repo.version),
+      learningStorage: getStorageStatus(),
+      answers: {},
+      openAnswers: {},
+      reviewOnly: false,
+    })
   },
 }))
 

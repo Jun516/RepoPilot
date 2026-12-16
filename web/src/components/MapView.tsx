@@ -222,6 +222,8 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
   const answers = useApp((s) => s.answers)
   const answerKey = useApp((s) => s.answerKey)
   const learningProfile = useApp((s) => s.learningProfile)
+  const clearLearningProfile = useApp((s) => s.clearLearningProfile)
+  const [confirmReset, setConfirmReset] = useState(false)
   const { fitView, setCenter } = useReactFlow()
 
   const repository = useApp(s => s.repository)
@@ -384,6 +386,19 @@ function MapInner({ pack }: { pack: SemanticMapSource }) {
               <br />仅本机档案，按仓库版本隔离。
             </span>
           </div>
+          {Boolean(learningProfile && learningProfile.attempts.length > 0) && (
+            <div className="progress-reset">
+              {confirmReset ? (
+                <>
+                  <span>确认重置当前仓库版本的学习进度？其他仓库不受影响。</span>
+                  <button type="button" className="btn progress-reset-yes" onClick={() => { clearLearningProfile(); setConfirmReset(false) }}>确认重置</button>
+                  <button type="button" className="btn" onClick={() => setConfirmReset(false)}>取消</button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(true)}>重置进度</button>
+              )}
+            </div>
+          )}
           <div className="hud-stats">
             <span className="hud-stat"><b>{pack.files.length}</b> 文件</span>
             <span className="hud-stat"><b>{totalLines.toLocaleString()}</b> 行源码</span>

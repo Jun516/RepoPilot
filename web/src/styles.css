@@ -1349,6 +1349,11 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 /* ---- 地图 HUD：掌握度环 + 代表环定位 ---- */
 .hud-progress { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; }
 .hud-progress-note { min-width: 0; font-size: 11px; color: var(--ink-3); line-height: 1.55; }
+/* 进度重置：地图 HUD 与挑战页共用，确认态内联展开，不弹系统对话框 */
+.progress-reset { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; font-size: 11px; color: var(--ink-3); line-height: 1.55; }
+.progress-reset .btn { padding: 5px 10px; font-size: 11.5px; }
+.progress-reset .btn svg { width: 13px; height: 13px; }
+.progress-reset-yes { background: var(--red-soft); color: var(--red); border-color: var(--red); }
 .cycle-tools { margin-bottom: 8px; }
 .cycle-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 11px; }
 .cycle-row span { min-width: 0; overflow-wrap: anywhere; }

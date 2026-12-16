@@ -367,6 +367,8 @@ CallGraphEdge {
 - `learning → mastered`：该模块答过的不同 challengeId 数 ≥ `min(2, 该模块客观题数)` 且正确率 ≥2/3（题量由调用方按当前 pack 传入；每模块只有 1 题时答对即掌握，有 ≥2 题时仍要求 2 题）。
 - 答错不降级，但标记薄弱点并进入错题复习。
 - 规则集中在纯函数包，不在组件里散落。
+- 掌握度环分母统一为「当前工件的全部模块」：首页、学习地图、挑战页同口径，不用 `summarizeMastery().total`（档案里有答题记录的模块数）当分母，否则只答过部分模块时同仓库会出现两个百分比。
+- 重置入口：首页「清空当前档案」与地图 HUD / 挑战页「重置进度」共用 `store.clearLearningProfile`，只作用于当前 `repoId@commit`，并一并清掉本次会话答题卡（`answers` / `openAnswers` / `reviewOnly`）；attempt 历史直接清除，不做软删除或归档。
 
 ### 5.3 挑战范围
 

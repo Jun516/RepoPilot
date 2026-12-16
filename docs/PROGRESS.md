@@ -3078,3 +3078,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **做了什么**：`packages/mastery/src/index.ts` 新增 `ModuleChallengeCounts` 类型、`requiredDistinct()`（`min(2, 该模块客观题数)`，未传题量时仍按 2 的严格口径）与 `recalcProfile()`；`deriveModule()` 与 `recomputeModules()` 接收可选题量，`recordAttempt()` 增可选第三参。正确率 ≥2/3、sticky mastered、错题最近一次结果、`learning-profile.v1` 存储形状与 `SCHEMA_VERSION` 均未变。`web/src/store.ts` 增 `challengeCounts()`，在 `load` 与 `openImport` 载入既有档案时调用 `recalcProfile` 重算（旧档案不必清空 localStorage），在 `answer` 记录作答时传入当前 pack 的题量。`packages/tools/src/internal.ts` 的 `resolveJsImport()` 补 `typescriptEmittedCandidates()`，与浏览器解析器、离线管线、演示派生三处对齐。`docs/ARCHITECTURE.md` §5.2 的掌握度规则改为自适应口径。
 
 **边界**：执行方未运行编译/测试/浏览器/dev preview；未改 `packages/schema`、artifacts、`web/public/data`、manifest、依赖或平台资源。`scripts/verify` 中没有断言旧门槛的用例（唯一涉及「已掌握」的是 `open-challenge-check.mjs` 的开放题自评文案）。tinycode 工件与前端数据仍未提交，掌握度与演示的实际表现待用户预览验收。
+
+## 227. V1.0-MASTERY-1 · 掌握度分母统一与学习进度重置入口（2026-12-16）
+
+**目标**：接 §226，处理用户预览后追问的两点——同一仓库在学习地图与学习挑战看到不同百分比，以及完成后刷新左上角永远停在 100%、没有重置手段。
+
+**根因**：分母不同。`packages/mastery/src/index.ts` 的 `summarizeMastery()` 返回 `total = profile.modules.length`，即档案里**有答题记录的模块数**；`web/src/components/ChallengesView.tsx` 的环与文字都用它，而 `web/src/components/MapView.tsx:383` 与 `HomeView.tsx:212` 用 pack 的模块总数。用户截图对得上：zustand 答过 6 个模块 → 挑战页 4/6=67%，地图 4/11=36%；tinycode 每模块都答过（12/12）→ 两处同为 100%，所以那轮没暴露。这不是判分或 localStorage 故障。
+
+**做了什么**：`ChallengesView.tsx` 改用 `masteryTotal = modules.length`（`pack.modules ?? repository.modules`），与首页/地图同口径，`mastery` 为 null 时仍传 0 让环显示「—」；`packages/mastery` 未改导出与契约，`total` 保留为档案内部计数。`web/src/store.ts` 的 `clearLearningProfile` 在清档案与写回新 profile 之外，追加 `answers: {}`、`openAnswers: {}`、`reviewOnly: false`，避免档案归零后答题卡还留上一轮的勾。`MapView.tsx` 与 `ChallengesView.tsx` 各加 `.progress-reset` 区块：仅当 `learningProfile.attempts.length > 0` 时出现，点击展开内联「确认重置 / 取消」，确认后调用同一个 action 并收起确认态；首页 `HomeView.tsx:556-564` 的既有清空入口沿用同一语义。`styles.css` 在 `.hud-progress-note` 后新增 `.progress-reset` / `.progress-reset-yes` 共用样式。`docs/ARCHITECTURE.md` §5.2 补两条：分母口径统一、重置入口共用。
+
+**边界**：执行方未运行编译/测试/浏览器/dev preview；未改 `packages/schema`、`SCHEMA_VERSION`、存储键、依赖、artifacts、`web/public/data`、manifest 或平台资源。`scripts/verify/` 无掌握度显示与清档断言（`agent-browser-check.mjs:324` 的“清除”指 BYOK Key 输入框）。三处百分比一致性、重置后环归 0 且答题卡同时清空，待用户本地预览验收；tinycode 工件与前端数据仍未提交。
