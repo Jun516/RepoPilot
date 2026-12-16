@@ -19,6 +19,21 @@ import {
 // 请求只发往站点同源 Function，Key/PAT 不经过浏览器；未登录或仓库不在平台工件目录时不发送任何请求。
 // 本模式失败绝不自动回退 BYOK，也不自动重发消耗站点额度的请求。
 
+// 平台身份由站点自己的 Qoder OAuth 入口取得（未登录时 /api/chat/* 一律 401）。只给跳转，不做匿名通道。
+const PLATFORM_LOGIN_HREF = '/__qoder_auth/start?return_path=%2F'
+
+function PlatformLoginLink({ compact = false }: { compact?: boolean }) {
+  return (
+    <a
+      className={`ask-login-link${compact ? ' compact' : ''}`}
+      href={PLATFORM_LOGIN_HREF}
+      title="跳转到 qoder.cn 完成授权，登录后自动回到本站。账号需是站点所有者的 Qoder 账户，回答消耗该账户的 QCA 额度。"
+    >
+      用 Qoder 账户登录
+    </a>
+  )
+}
+
 export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
   const snap = useSyncExternalStore(subscribePlatform, getPlatformSnapshot)
   const repoId = useApp((s) => s.repoId)
@@ -107,7 +122,14 @@ export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
               ))}
             </div>
             <p className="ask-sessions-hint">
-              {snap.needsLogin ? '未检测到平台身份：登录后会话才会保存。' : '会话由站点数据库保存，登录同一 Qoder 账户可继续。'}
+              {snap.needsLogin ? (
+                <>
+                  未检测到平台身份：登录后会话才会保存。{' '}
+                  <PlatformLoginLink compact />
+                </>
+              ) : (
+                '会话由站点数据库保存，登录同一 Qoder 账户可继续。'
+              )}
             </p>
             <h3 className="ask-side-heading">推荐提问</h3>
             <AskQuickChips questions={questions} mode="qca" ready={sendable} />
@@ -141,6 +163,7 @@ export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
                 <>
                   <h3>平台问答需要登录 Qoder 账户</h3>
                   <p>未登录时站点服务对这些请求返回 401，这里不会自动改用别的通道。想免登录提问请用「自带模型」模式，费用由你的服务商结算。</p>
+                  <PlatformLoginLink />
                 </>
               ) : unsupported ? (
                 <>

@@ -552,6 +552,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 **V1.0-QCA-LIVE-1**　~~平台事项 1 条：`publish_site`~~ **已于 2026-12-16 22:23 发布完成**（action `2f2f986c-2f41-4004-8a58-9217634ee4eb`，`published: true`、站点 `active`、`access_mode: public` 沿用未改）。剩余需要用户逐项点头的后续动作：② 发布后跑**一次**真实 QCA 提问（消耗站点账户 QCA credits，`MODEL_ID='qfmodel'` 是否沿用待定，实际扣费如实回报不编数）；③ tinycode 要不要进平台工件目录（要改 `functions/lib/packs.ts` 并重新 `build:functions` + 重新 prepare；`artifacts/tinycode/6f70d7e/` 本轮已随 `19a75ea` 提交）；④ 是否要为未登录访客开匿名问答路由（涉及配额与滥用控制，本轮未做）。另：`可回退版本/rollback-2026-12-16.zip` 是**发布 11-30 静态版之后**的快照，回退配方见该目录 `回退说明.md`；本轮重编前端后 `web/dist` 已被覆盖，若新发布出问题只能回到那个快照版本。
 
+**V1.0-QCA-LIVE-1T**　登录入口（§8.79）只改了本地源码与样式，**线上看不到**。要让线上出现「用 Qoder 账户登录」按钮，需要用户逐项批准三步写操作：本会话跑一次 `npm run build --workspace=@repopilot/web` → 新 actionId `prepare_site`（同一 `webDirectory: "web/dist"` + `functionDirectory: "functions/dist"`）→ `publish_site`。用户已被告知可先手动打开 `/__qoder_auth/start?return_path=%2F` 立即登录，不必等重新发布。
+
 **V1.0-FN-DEPLOY-1**　平台事项仍为 1 条（事项 1），但状态已变：Function 草稿准备完成、`canPublish: true`、零 blocker，**唯一等用户的是 `publish_site` 这个写操作**（以及发布后的真实 QCA / credits 与 `MODEL_ID='qfmodel'` 是否沿用）。⚠️ 同日续查发现即便发布也没有用户可见效果——11-30 的发布产物里根本没有调用 Function 的代码（`functions/v1/app/api` 命中 0 次），问答页 QCA 入口也已在 UI-3 按用户要求移除，详见 §9；「接通线上 QCA」实际需要四项前置（改判重开入口 / 重编前端 / 确认模型 / 批准 credits），建议按 §10 顺序决定而不是先发布。本轮已执行的站点写操作只有 `prepare_site`（含 `get_database_schema(refresh:true)` 的 catalog 刷新）；未发布、未调用 QCA、未改动 Secret。另需用户同时决定：这次发布沿用 11-30 的 `web/dist`（不含 tinycode 数据、不含本会话的掌握度 UI），若要连带上新前端需另行批准 `npm run build --workspace=@repopilot/web` 并先定 tinycode 工件是否上线。
 
 **V1.0-MASTERY-1**　全部为本地前端与台账改动，未执行平台操作、未部署，无新增平台事项；开放事项仍为 2 条（事项 1、4）。三处掌握度百分比与「重置进度」的实际效果、以及 tinycode 工件是否入库与是否上线，均由用户逐项决定。
@@ -606,6 +608,8 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 **用户复跑（2026-11-26）**：`npm run verify` **13/13 脚本全 PASS**、ask-check **60/60**（截图回传）；总断言数未逐项回传，基线按「13 脚本全 PASS」记，不与 8588 直接相加。第 4 仓库轮与 scan-secrets 修复据此按用户实测关闭。
 
 ## 6. 变更
+
+**V1.0-QCA-LIVE-1T（登录入口）**　两处代码：`web/src/components/ask/PlatformMode.tsx` 新增 `PLATFORM_LOGIN_HREF = '/__qoder_auth/start?return_path=%2F'` 与 `PlatformLoginLink`（`compact` 变体），渲染在 ① needsLogin 空态文案下方、② 左栏 `.ask-sessions-hint` 内（该 <p> 在 ≤640 有 `display:block` 覆盖，链接随之可见）；`web/src/styles.css` 在 `.ask-retry-btn` 之后新增 `.ask-login-link` / `.ask-login-link.compact`（复用 `--honey` / `--honey-soft` / `--radius-sm`）。零请求逻辑改动：`platformChat.ts` 未动，链接是普通同源 `<a>` 导航，不触发任何 fetch、不消耗 credits。
 
 **V1.0-QCA-LIVE-1**　五处代码：① 新增 `web/src/lib/ask/platformChat.ts`——把 `AskView.tsx` 里 F4 遗留的真实传输整段迁出并补上平台侧状态（`repoId / sessions / activeId / loading / needsLogin / catalog`），动作 `loadPlatform / platformNewSession / platformSelectSession / platformSend / platformRetry / platformErrorText / platformRepoUnsupported`；`/api/chat/*` 与 `/api/conversations*` 的 401 统一折成 `needsLogin`，不再伪装成普通网络错误。② 新增 `web/src/components/ask/PlatformMode.tsx`——三栏布局复用 `AskPaneTabs / AskQuickChips / RecommendedPane / AskEvidenceRail / AskExplore`，未登录或仓库不在平台目录时输入框禁用并给出对应文案；推荐提问在该模式只填框不自动发送（示例/BYOK 的既有行为逐字未动）。③ `web/src/components/AskView.tsx`：删除已迁走的 203 行真实段与 `REAL_BASE`，`AskMode` 加 `'qca'`、`MODES` 三项、图标改 `MODE_ICON` 表；`send/newSession/selectSession/retry` 去掉 `ASK_MOCK` 双分支变为 mock 专用。④ `web/src/store.ts:33` `AskViewMode` 加 `'qca'`，`web/src/components/ask/AskRail.tsx` 的 `mode` 形参改用该类型（`auto: mode === 'byok' && ready` 保持不变，因此 qca 永不自动发送）。⑤ `npm run build --workspace=@repopilot/web` 重新生成 `web/dist`（含 `data/tinycode/` 与 `data/index.json` 四仓 + tinycode）。`functions/` 本轮零改动，`functions/dist/app.mjs`（2026-12-16 20:46，2,138,540 字节）沿用上一轮经批准的产物。冻结 schema、`pipeline/`、`packages/` 未动。
 
@@ -955,6 +959,8 @@ C-M2R2 · scripts/verify/lib.mjs 的 gotoApp 接受可选地址；scripts/verify
 **已完成产品裁定**：`.d.ts` 纳入浏览器源码/符号/依赖索引并标声明文件，不冒充运行时实现；`source` 冲突已按 `sourceProvenance`/`sourceText` 定名。Worker 内存指标、超过旧 50,000 行阈值的真实规模、生产 WASM 路径、TSX/JSX 与缓存仍待用户验收；50,000 行现仅为 large 提醒阈值，不再是导入硬顶，不伪装成已通过。
 
 ## 7. 决策
+
+**V1.0-QCA-LIVE-1T**　① 登录入口用平台自己的 `/__qoder_auth/start?return_path=…`（实测 302 → `https://qoder.cn/oauth/authorize`，PKCE + `redirect_uri=…/__qoder_auth/callback`），不接第三方登录、不做应用内账号体系。② `return_path` 只能是 `%2F`：`web/src` 全站无路由（grep `pushState|location.hash|history` 零命中），视图存在内存里，登录后回到首页需再点一次问答页——要能直达问答页得先加路由，属未批准范围，未做。③ 只在 `needsLogin` 为真时出现链接，`unsupported`（仓库不在平台目录）分支不给登录入口，避免暗示登录能绕过目录门禁。④ 用 `<a>` 同标签页跳转而非 `window.open`，OAuth 回跳后由 `loadPlatform` 重新探测身份；不新增匿名通道，红线 1/9 口径不变。
 
 **V1.0-QCA-LIVE-1**　① 平台问答做成第三个 tab（`id: 'qca'`，label「平台问答」，hint「站点云端 Agent · 需登录」），而不是替换 BYOK——红线 9「BYOK 失败不得自动回退 QCA」要求两条通道物理隔离，各自只在用户显式选择时发请求。② 真实传输从 `AskView.tsx` 移到 `lib/ask/platformChat.ts`：`PlatformMode` 与 `AskView` 互相引用会形成循环导入，独立模块同时让「mock 契约」和「线上路径」不再共享那段 `if (ASK_MOCK)` 分支。③ 目录门禁取免登录的 `/api/repos` 而不是猜常量：前端硬编码四个仓库 id 会在下次 bake 变化时失真；`catalog === null`（取不到）时不武断拦截，交给服务端错误态。④ 未登录只做「提示 + 禁用输入」，不做站内登录跳转、不做匿名兜底——登录流程归平台 Gateway，且加匿名分支会直接消耗站点 owner 的 credits，属未批准范围。⑤ `askSeed` 进入 qca 模式一律只填输入框（`auto` 仍只对 byok 生效），避免点推荐提问就扣费。⑥ 本轮不做「停止生成」按钮：官方 handler 的 `/interrupt` 需要 `{requestId, runId}` 且 runId 只在快照里可选出现，为它扩协议超出「接通」范围，记入 §9。⑦ 所有请求带 `credentials: 'same-origin'`，与 F4 原实现一致，浏览器侧不携带也不读取任何 token。
 
@@ -4062,3 +4068,13 @@ J2 console/pageerror 闭集豁免后 = 0          → pageerror=0 违规console=
 **未做（明确边界）**：① 未点「发送」，**零 QCA credits 消耗**——一次真实提问仍待用户点头（§5 事项 ②）；② 内置浏览器的指针动作返回 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`（`activate()` 不可用，需用户打开该页 Browser 面板），所以「平台问答」tab 的**可点击性**没有线上实测，只有 bundle 文本与本地代码证据；③ `access_mode` 仍 public、未做匿名路由，未登录访客走 401 → `needsLogin` 文案；④ 全量 `npm run verify`、typecheck 归用户。
 
 **顺手发现（未改）**：`.RepoPilot.qoder.site` 始终未被 git 跟踪（`git status` 显示 `??`，历次发布都没提交过它）。里面只有 projectId/siteId/actionId/releaseId 与两个 sha256 + base64 的 `indexHtml`，无密钥；是否入库属用户决定，本会话不擅自 `git add` 自己没写的文件。
+
+### 8.79 V1.0-QCA-LIVE-1T 平台问答登录入口（2026-12-16，本地实现完成，**不是用户验收**）
+
+**触发**：§8.78 发布后用户实测截图停在「平台问答需要登录 Qoder 账户」，问「我怎么登录呢」——UI 当时只给文案不给入口，属本轮留的缺口。
+
+**先实测再给答案**（只读，零写操作）：`GET https://repopilot-z5tgpx7srge.qoder.zone/__qoder_auth/start?return_path=%2F` → **302**，Location = `https://qoder.cn/oauth/authorize?client_id=https%3A%2F%2Fsites.qoder.zone%2Fclients%2F-qT0p2XAFHzgRivy8inMaF1XnD-73VpRXfJTRhxsmDc.json&…&code_challenge_method=S256&redirect_uri=https%3A%2F%2Frepopilot-z5tgpx7srge.qoder.zone%2F__qoder_auth%2Fcallback&scope=openid+profile`。即站点侧 OAuth 通路本来就通，缺的只是一个入口链接。权威出处：sites-building `references/functions.md:160-166`（公开访问不禁用登录；API 401 时给顶层导航到 `/__qoder_auth/start?return_path=…`）与 `assets/database-react/UserProfile.tsx:70` 的示例写法。
+
+**改动**：`PlatformMode.tsx` +16 行（`PLATFORM_LOGIN_HREF`、`PlatformLoginLink`、needsLogin 空态与左栏提示两处渲染）、`styles.css` +9 行（`.ask-login-link` / `.compact`）。`platformChat.ts` 与 Function 侧零改动。
+
+**验证**：执行方未运行 typecheck/build/verify/浏览器；本会话按纪律只做了上述只读线上探测。改动要在线上可见，需重新 `npm run build --workspace=@repopilot/web` → 新 action `prepare_site` → `publish_site`（三项均为逐项确认的写操作，当前**未做**，线上仍是 §8.78 那份 `index-BTw-p6sS.js`）。用户可先手动打开上面那条 start 链接登录，无需等新版本即可用平台问答。

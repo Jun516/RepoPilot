@@ -3132,3 +3132,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 发布后没有拿「工具说成功」当结论，而是分三层各自取证：**静态产物**——把线上 `assets/index-BTw-p6sS.js` 落盘再 grep，`/functions/v1/app/api` 命中 1 次且上下文正是 `platformChat.ts:9` 编译出的 `const ma="/functions/v1/app/api"`，「平台问答」「Qoder 云端 Agent」「chat/conversations」同时在场，这直接否掉了 §229 那个「线上前端压根不调用 Function」的旧缺陷；**Function 运行时**——无凭据 GET `/functions/v1/app/api/health` 返回真实 JSON（`ok: true` + 6 个只读工具 + 4 个 bake 仓库），证明 Function 不是 404/HTML 兜底；**UI 渲染**——内置浏览器打开生产地址，首页正常渲染、切换器出现第 5 个仓库 tinycode、四仓卡片统计仍读自真实工件。
 
 **本轮刻意越过的线**：没点发送，所以零 QCA credits 消耗，「发布后跑一次真实提问」仍留在 §5 等用户逐项点头；内置浏览器指针动作报 `NATIVE_BROWSER_VIEWPORT_UNAVAILABLE`，故「平台问答」tab 的线上可点击性**没有**实测证据，只有 bundle 文本与本地代码两条间接证据——这条差距写进 HANDOFF §8.78 而不由发布成功代替。另发现 `.RepoPilot.qoder.site` 描述符从来没进过 git（历次发布皆如此），本会话未擅自提交自己没写的文件，只记为顺手发现。
+
+## 232. V1.0-QCA-LIVE-1T · 平台问答补「用 Qoder 账户登录」入口（2026-12-16）
+
+§231 发布后用户实测停在「平台问答需要登录 Qoder 账户」，问「我怎么登录呢」。这暴露的是本轮自己留的缺口：`PlatformMode` 把 401 折成了诚实文案，却没给任何登录出口——用户看得到问题，够不到解法。
+
+**先证明入口存在再写代码**：对线上发只读 GET `/__qoder_auth/start?return_path=%2F`，返回 **302** 到 `https://qoder.cn/oauth/authorize`（PKCE `S256`、`scope=openid profile`、`redirect_uri` 指回本站 `/__qoder_auth/callback`）。权威依据是 sites-building `references/functions.md:160-166`：公开访问不会禁用登录，API 401 时应给顶层导航到该路径。也就是说站点侧 OAuth 一直是通的，缺的只是一个链接，不需要自建账号体系或匿名通道。
+
+**改动**：`PlatformMode.tsx` 加 `PLATFORM_LOGIN_HREF` 与 `PlatformLoginLink`（`compact` 变体），只在 `needsLogin` 为真时渲染两处——空态文案下方、左栏 `.ask-sessions-hint` 内（该 <p> 在 ≤640 有 `display:block` 覆盖，链接跟着可见）；`styles.css` 加 `.ask-login-link` 复用 `--honey` 系。`unsupported` 分支刻意不给链接，免得暗示登录能绕过平台工件目录门禁。`platformChat.ts` 与 Function 零改动，链接是普通同源 `<a>`，不触发 fetch、不消耗 credits。
+
+**一处诚实的限制**：`web/src` 全站没有路由（`pushState`/`location.hash`/`history` grep 零命中），视图存在内存里，所以 `return_path` 只能填 `/`，登录回跳后落在首页、需再点一次问答页。要直达问答页得先加前端路由，属未批准范围，本轮没做。改动只活在本地源码：线上仍是 §231 那份 `index-BTw-p6sS.js`，要可见需重新 build + prepare + publish（三项写操作均待用户逐项点头）。typecheck/build/verify/浏览器实测全部归用户。

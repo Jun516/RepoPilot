@@ -856,6 +856,15 @@ input, select { font-family: inherit; }
   font-size: 12.5px; font-weight: 600;
 }
 .ask-retry-btn:hover { background: var(--red); color: var(--surface); }
+.ask-login-link {
+  display: inline-flex; align-items: center;
+  margin-top: 12px; padding: 7px 16px;
+  border: 1px solid var(--honey); border-radius: var(--radius-sm);
+  background: var(--honey-soft); color: #8a5600;
+  font-size: 12.5px; font-weight: 600; text-decoration: none;
+}
+.ask-login-link:hover { background: var(--honey); color: var(--surface); }
+.ask-login-link.compact { margin: 6px 0 0; padding: 4px 10px; font-size: 11.5px; }
 .ask-citations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; max-width: 100%; }
 .ask-citations .cite-chip { min-width: 0; cursor: pointer; }
 .ask-cite-degraded {
