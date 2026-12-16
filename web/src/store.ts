@@ -18,7 +18,7 @@ import {
   type Citation,
   type PublicKnowledgePack,
 } from '@schema'
-import { createProfile, recordAttempt, type LearningProfile } from '@repopilot/mastery'
+import { createProfile, recalcProfile, recordAttempt, type LearningProfile, type ModuleChallengeCounts } from '@repopilot/mastery'
 import type { OpenAnswerRecord, OpenSelfAssessment } from './lib/openChallenges'
 import {
   clearProfile,
@@ -54,6 +54,13 @@ export interface AnswerRecord {
 }
 
 export type DisplayKnowledgePack = PublicKnowledgePack | ByokPublicPack
+
+// 掌握门槛按当前工件的每模块客观题数自适应；mastery 包保持纯函数，题量由调用方提供。
+function challengeCounts(challenges: { moduleId: string }[]): ModuleChallengeCounts {
+  const counts: ModuleChallengeCounts = {}
+  for (const challenge of challenges) counts[challenge.moduleId] = (counts[challenge.moduleId] ?? 0) + 1
+  return counts
+}
 
 export interface RepoEntry {
   id: string
@@ -189,7 +196,7 @@ export const useApp = create<AppState>((set, get) => ({
         semantic: pack.generator.semantic,
         callgraph,
       })
-      const learningProfile = getOrCreateProfile(id, repository.repo.version)
+      const learningProfile = recalcProfile(getOrCreateProfile(id, repository.repo.version), challengeCounts(pack.challenges))
       set({
         pack,
         repository,
@@ -230,7 +237,7 @@ export const useApp = create<AppState>((set, get) => ({
         semantic: null,
         semanticLayer,
       })
-      const learningProfile = getOrCreateProfile(repository.repo.id, repository.repo.version)
+      const learningProfile = recalcProfile(getOrCreateProfile(repository.repo.id, repository.repo.version), challengeCounts(repository.challenges ?? []))
       set({
         repoId: repository.repo.id,
         pack: null,
@@ -341,7 +348,7 @@ export const useApp = create<AppState>((set, get) => ({
         moduleId: challenge.moduleId,
         correct: key.answer === selected,
         answeredAt: Date.now(),
-      })
+      }, challengeCounts(pack?.challenges ?? repository?.challenges ?? []))
       // 写回前再次核对当前仓库，迟到响应不得污染新仓库。
       if (get().repoId === repoId) {
         saveProfile(next)

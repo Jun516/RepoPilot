@@ -133,13 +133,25 @@ function normalizePath(path: string): string {
   return parts.join('/')
 }
 
+// NodeNext 风格的 TS 源码把相对 import 写成编译产物名（./x.js），真实文件是 ./x.ts。
+// 与 packages/repository/src/browser.ts、pipeline/src/parse.ts、web/src/lib/demo/derive/buildScene.ts 的同名回退保持一致。
+function typescriptEmittedCandidates(base: string): string[] {
+  const match = base.match(/^(.*)\.(js|jsx|mjs|cjs)$/)
+  if (!match) return []
+  const stem = match[1]!
+  if (match[2] === 'jsx') return [`${stem}.tsx`]
+  if (match[2] === 'mjs') return [`${stem}.mts`, `${stem}.d.mts`]
+  if (match[2] === 'cjs') return [`${stem}.cts`, `${stem}.d.cts`]
+  return [`${stem}.ts`, `${stem}.tsx`, `${stem}.d.ts`]
+}
+
 function resolveJsImport(fromFile: string, specifier: string, known: Set<string>): string | null {
   if (!specifier.startsWith('.')) return null
   const base = normalizePath(`${dirname(fromFile)}/${specifier}`)
   const isJs = /\.(mjs|cjs|js)$/.test(fromFile)
   const candidates = isJs
-    ? [base, `${base}.js`, `${base}/index.js`]
-    : [base, `${base}.ts`, `${base}.d.ts`, `${base}/index.ts`]
+    ? [base, `${base}.js`, `${base}.mjs`, `${base}.cjs`, `${base}.jsx`, `${base}/index.js`]
+    : [...typescriptEmittedCandidates(base), base, `${base}.ts`, `${base}.tsx`, `${base}.d.ts`, `${base}/index.ts`, `${base}/index.tsx`]
   return candidates.find((candidate) => known.has(candidate)) ?? null
 }
 

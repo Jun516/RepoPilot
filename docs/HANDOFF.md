@@ -67,7 +67,7 @@
 
 ## 1. 此刻状态
 
-**2026-12-16 · V1.0-PIPE-STAGE-3**　用户本地预览 tinycode 反馈两项。① 动态演示看不到模块间交互：根因是 `web/src/lib/demo/derive/buildScene.ts` 的 `resolveJsImport()` 仍是旧候选表，没有 NodeNext `.js → .ts` 回映射，导致 tinycode 每条 import 的证据行定位失败、`dependencyEvidence()` 返回 undefined、`flow` 动作全部被丢弃，地图上就没有 `demo-edge-flow` 与脉冲点；已补齐，与 `packages/repository/src/browser.ts`、`pipeline/src/parse.ts` 同规则。② 答完 12 题掌握度仍 0%：不是档案没写入（挑战页「学习中 12」证明 attempts 已记录），而是 `@repopilot/mastery` 的 mastered 门槛要求同一模块 ≥2 个不同 challengeId 且正确率 ≥2/3，而五个 pack 每模块只有 1 道客观题，门槛在现有工件上永远达不到。改门槛还是补题目属产品口径，待用户裁定。执行方未运行编译/测试/浏览器。
+**2026-12-16 · V1.0-PIPE-STAGE-3**　用户本地预览 tinycode 反馈两项，均已实现。① 动态演示看不到模块间交互：根因是 `web/src/lib/demo/derive/buildScene.ts` 的 `resolveJsImport()` 仍是旧候选表，没有 NodeNext `.js → .ts` 回映射，导致 tinycode 每条 import 的证据行定位失败、`dependencyEvidence()` 返回 undefined、`flow` 动作全部被丢弃，地图上就没有 `demo-edge-flow` 与脉冲点；已补齐，与 `packages/repository/src/browser.ts`、`pipeline/src/parse.ts` 同规则。② 答完 12 题掌握度仍 0%：不是档案没写入（挑战页「学习中 12」证明 attempts 已记录），而是原门槛要求同一模块 ≥2 个不同 challengeId，而五个 pack 每模块只有 1 道客观题，门槛永远达不到。用户裁定采用自适应门槛：`min(2, 该模块客观题数)`，正确率 ≥2/3 与 sticky 语义不变，`ARCHITECTURE.md` §5.2 已同步。执行方未运行编译/测试/浏览器，两项效果待用户预览验收。
 
 **V1.0-DEMO-1R**　基线 `e492837`。恢复卡按终态互斥计数，机制演示按覆盖范围标示部分完成，shadow 已收窄可恢复诊断。
 
@@ -595,7 +595,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 6. 变更
 
-**V1.0-PIPE-STAGE-3**　`web/src/lib/demo/derive/buildScene.ts` 新增 `typescriptEmittedCandidates()`，并把 `resolveJsImport()` 的候选表对齐浏览器解析器与离线管线：TypeScript 文件的 `.js/.jsx/.mjs/.cjs` 产物说明符先回映射 `.ts/.tsx/.d.ts/.mts/.cts/.d.mts/.d.cts`，再补 `index.ts/index.tsx`。无扩展名说明符与 Python 分支行为不变，既有四仓的场景派生不受影响。未改 `packages/schema`、未改 `@repopilot/mastery` 门槛、未动工件与线上部署。
+**V1.0-PIPE-STAGE-3**　`web/src/lib/demo/derive/buildScene.ts` 新增 `typescriptEmittedCandidates()`，并把 `resolveJsImport()` 的候选表对齐浏览器解析器与离线管线：TypeScript 文件的 `.js/.jsx/.mjs/.cjs` 产物说明符先回映射 `.ts/.tsx/.d.ts/.mts/.cts/.d.mts/.d.cts`，再补 `index.ts/index.tsx`。无扩展名说明符与 Python 分支行为不变，既有四仓的场景派生不受影响。`packages/tools/src/internal.ts` 同规则的第 4 份副本一并补齐（影响 BYOK/结构工具的依赖匹配）。掌握度按用户裁定改为自适应门槛：`packages/mastery/src/index.ts` 新增 `ModuleChallengeCounts` 与 `recalcProfile()`，`recordAttempt()` 接收可选题量，`deriveModule()` 用 `min(2, 题数)` 替代固定 2；`web/src/store.ts` 增 `challengeCounts()`，在 `load`/`openImport` 载入既有档案时重算、在 `answer` 记录时传入题量。`docs/ARCHITECTURE.md` §5.2 同步口径。未改 `packages/schema`、未动工件与线上部署。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 / PIPE-STAGE-2**　`pipeline/src/repos.ts` 将 `helsome/tinycode` 登记为离线管线仓库，使用 `main` 分支、TypeScript 语言和 `src` 源码目录。`pipeline/src/parse.ts` 将离线 `resolveImport()` 对齐浏览器侧 NodeNext 回映射，支持 `.js/.jsx/.mjs/.cjs` 产物导入回到 `.ts/.tsx/.mts/.cts/.d.*`，并补充 `index.ts/index.tsx` 候选。用户批准真实 QCA 后，`--repo tinycode --qca` 写入 `artifacts/tinycode/6f70d7e/`、`web/public/data/tinycode/` 与 `web/public/data/index.json`；线上网站未部署，Qoder Sites Functions 未变更。
 
@@ -1178,7 +1178,7 @@ C-M2R3 · 场景携带唯一来源。预置 pack 的节点跳转用布局中的 
 
 ## 8. 验证证据
 
-**V1.0-PIPE-STAGE-3 · 2026-12-16**　执行方未运行编译/测试/浏览器；验收待用户。依据均为只读静态核对：① `web/src/lib/demo/engine.tsx:180-186,276-287` 显示动画流只来自带 `edgeId` 的 `flow` 动作，而 `buildScene.ts` 的 flow 需要先拿到 `dependencyEvidence()` 的证据行；tinycode 源码全部写成 `./x.js`（`pipeline/.cache/tinycode/src/bootstrap.ts:6-27`），旧候选表在 `.ts` 分支只试 `base/.ts/.d.ts/index.ts`，永远命中不到，flow 数为 0。按 pack 数据推算修复后可命中 39 条与关系边对齐的 out-flow 与 39 条 in-flow（zustand 同口径 18/18）。② 掌握度：`packages/mastery/src/index.ts:45-46` 的 `MASTERY_RATIO=2/3`、`MIN_DISTINCT=2` 对比五个 pack 的题目分布（tinycode 12 模块 / 12 题、每模块 1 题；zustand 11 模块 / 12 题、仅 1 个模块有 2 题），说明 mastered 恒为 0 是门槛与工件数量冲突，不是 localStorage 或 `store.ts:330-351` 记录链路故障。
+**V1.0-PIPE-STAGE-3 · 2026-12-16**　执行方未运行编译/测试/浏览器；验收待用户。依据均为只读静态核对：① `web/src/lib/demo/engine.tsx:180-186,276-287` 显示动画流只来自带 `edgeId` 的 `flow` 动作，而 `buildScene.ts` 的 flow 需要先拿到 `dependencyEvidence()` 的证据行；tinycode 源码全部写成 `./x.js`（`pipeline/.cache/tinycode/src/bootstrap.ts:6-27`），旧候选表在 `.ts` 分支只试 `base/.ts/.d.ts/index.ts`，永远命中不到，flow 数为 0。按 pack 数据推算修复后可命中 39 条与关系边对齐的 out-flow 与 39 条 in-flow（zustand 同口径 18/18）。② 掌握度：`packages/mastery/src/index.ts:45-46` 的 `MASTERY_RATIO=2/3`、`MIN_DISTINCT=2` 对比五个 pack 的题目分布（tinycode 12 模块 / 12 题、每模块 1 题；zustand 11 模块 / 12 题、仅 1 个模块有 2 题），说明 mastered 恒为 0 是门槛与工件数量冲突，不是 localStorage 或 `store.ts:330-351` 记录链路故障。用户裁定后按自适应门槛实现：`requiredDistinct()` 取 `min(2, 该模块客观题数)`，缺省仍为 2；`recalcProfile` 只从 attempts 回放重算，题量放宽不会把既有 mastered 收回，也不改 `learning-profile.v1` 存储形状与 `SCHEMA_VERSION`。当前无 verify 脚本断言旧门槛（`scripts/verify` 只有 `open-challenge-check.mjs` 涉及「已掌握」文案，属开放题自评）。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 / PIPE-STAGE-2 · 2026-12-16**　执行方未运行 typecheck、build、verify、浏览器、平台操作或部署。用户本机先跑 tinycode dry-run，修复后输出 47 文件 / 583 符号 / 103 依赖边 / 4647 行、39,360 context tokens、无 skipped/suspicious。随后用户批准真实 QCA 并运行 `--qca`，`generation-report.json` 记录模型 `qmodel_38o`、1 attempt、3 calls、14.80 credits；控制台显示 12 模块卡 / 12 图节点 / 12 挑战 / 4647 行源码并通过防线自测。本地静态核对 `pack.json` 还包含 `learningPath` 与 32 条模块关系边。没有部署、没有平台写操作；本地预览效果仍待用户验收。
 
@@ -2747,7 +2747,7 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
-**V1.0-PIPE-STAGE-3**　NodeNext 产物扩展名回映射这条规则现在仓库里有 4 份副本：`packages/repository/src/browser.ts`（已修）、`pipeline/src/parse.ts`（PIPE-STAGE-1R1 已修）、`web/src/lib/demo/derive/buildScene.ts`（本轮修）、`packages/tools/src/internal.ts:136`（仍未修）。最后一份服务 BYOK/结构工具的依赖匹配，对 tinycode 这类仓库会漏配但不会报错。按「不扩大范围」本轮没动它，建议后续合并成单一共享解析工具并配一条回归断言，避免第 5 次复发。
+**V1.0-PIPE-STAGE-3**　NodeNext 产物扩展名回映射这条规则在仓库里有 4 份副本：`packages/repository/src/browser.ts`（V1.0-REPO-6 已修）、`pipeline/src/parse.ts`（PIPE-STAGE-1R1 已修）、`web/src/lib/demo/derive/buildScene.ts`（本轮修）、`packages/tools/src/internal.ts`（用户批准后本轮一并修）。四处逻辑同构但各自独立，第 5 次复发只是时间问题；建议后续抽出单一共享解析工具（含 `index.js` 目录导入与多行 `import {…} from` 语句处理），并配一条跨四处一致性的回归断言。另注：`packages/tools/src/internal.ts` 的 `jsSpecifiers()` 按单行扫描，多行具名导入仍可能漏配证据行，本轮未改。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　tinycode 没有 tags/releases，当前 `ensureRepo()` 只能用分支名固定输入；若后续把它变成长期预置仓库，需要补稳定 release/tag 或另行改造管线支持 commit 级 checkout，不能把 `main` 的偶然 HEAD 当成稳定版本。首次 dry-run 的 `0 依赖边` 不是 tinycode 无内部依赖，而是离线管线与浏览器侧解析规则不同步；后续应让离线/浏览器共用同一依赖解析逻辑，避免同类问题再次出现。
 
@@ -2893,7 +2893,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **V1.0-PIPE-STAGE-3 · tinycode 预览反馈处理**
 
 1. 用户重跑本地预览，确认 tinycode 动态演示每一步出现流动边与脉冲点（与 zustand 同口径），并核对源码证据 chip 仍能跳转；同时回归看 zustand/preact 等既有仓演示没有变化。
-2. 掌握度口径待用户裁定，三选一：A 自适应门槛（模块题目总数 <2 时答对即 mastered，≥2 题时回到严格口径）；B 让 QCA 每模块出 2 题（要重跑 challenges，花 credits，且五仓都得重跑才一致）；C 保留门槛，UI 明写「掌握需 2 题，本模块仅 1 题」。推荐 A。
+2. 掌握度按用户裁定的自适应门槛验收：每模块 1 题时答对即 mastered，环与地图节点同步；答错重试需正确率 ≥2/3；模块有 ≥2 题时仍要求 2 个不同 challengeId。旧档案由 `recalcProfile` 在载入时按当前题量重算，不必清空 localStorage。
 3. 之后再决定是否提交 `artifacts/tinycode/6f70d7e/`、`web/public/data/tinycode/`、`web/public/data/index.json`；线上部署仍需用户另行明确批准。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 / PIPE-STAGE-2 tinycode 离线管线用户验收**
@@ -3029,7 +3029,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
-**V1.0-PIPE-STAGE-3 · 演示没有交互 ≠ 演示报错（2026-12-16）** 动态演示的模块间动画只来自 `DemoStep.actions` 里带 `edgeId` 的 `flow` 动作，而 flow 成立的前提是 `dependencyEvidence()` 能在源文件里定位那条 import。任何一份 import 解析副本漏掉 NodeNext `.js → .ts` 回映射，症状都是「演示看起来没有交互」而不是失败或报错，排查应从 `engine.tsx` 的 `flowEdgeIds` 是否为空倒推到 `buildScene.ts`。同类坑已在浏览器解析器、离线管线、演示派生三处各踩一次，`packages/tools/src/internal.ts` 是第 4 处。另：掌握度显示 0% 不代表档案没写入——「学习中 N」说明 attempts 已落 localStorage，真正冲突的是 `MIN_DISTINCT=2` 门槛与「每模块只有 1 道客观题」的工件事实；改掌握度规则要同步 `docs/ARCHITECTURE.md` §5.2，属用户裁定的产品口径，不得由实现方自行放宽。
+**V1.0-PIPE-STAGE-3 · 演示没有交互 ≠ 演示报错（2026-12-16）** 动态演示的模块间动画只来自 `DemoStep.actions` 里带 `edgeId` 的 `flow` 动作，而 flow 成立的前提是 `dependencyEvidence()` 能在源文件里定位那条 import。任何一份 import 解析副本漏掉 NodeNext `.js → .ts` 回映射，症状都是「演示看起来没有交互」而不是失败或报错，排查应从 `engine.tsx` 的 `flowEdgeIds` 是否为空倒推到 `buildScene.ts`。同类坑已在浏览器解析器、离线管线、演示派生三处各踩一次，`packages/tools/src/internal.ts` 是第 4 处（本轮经用户批准一并补齐，但四份仍是各自独立的副本，合并成共享工具才是根治）。另：掌握度显示 0% 不代表档案没写入——「学习中 N」说明 attempts 已落 localStorage，真正冲突的是固定 `MIN_DISTINCT=2` 门槛与「每模块只有 1 道客观题」的工件事实。**2026-12-16 用户裁定**：门槛改为 `min(2, 该模块客观题数)` 的自适应口径，正确率 ≥2/3 与 sticky 不变，题量由调用方（`web/src/store.ts`）按当前 pack 传入，`docs/ARCHITECTURE.md` §5.2 已同步；今后要再放宽或收紧掌握度规则仍属用户裁定的产品口径，不得由实现方自行决定。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1 / PIPE-STAGE-2 · tinycode 离线管线试跑入口（2026-12-16）** `helsome/tinycode` 已作为离线管线新仓库输入登记，当前没有 tags/releases，只有 `main` 分支；本轮用 `main` 适配 `git clone --branch <tag>`，不代表可长期复现。登记不等于生成，必须区分三步：`--dry-run` 只检查解析/上下文，`--qca` 才消耗 QCA credits，`--augment` 只从既有工件派生学习路径。首次 tinycode dry-run 出现 `0 依赖边` 的根因是离线 `pipeline/src/parse.ts` 未同步浏览器侧 NodeNext `.js → .ts` 回映射；已修复为离线管线也按真实源码文件回退解析。用户批准并跑通真实 QCA 后，tinycode 实际消耗 14.80 credits，生成 12 模块卡、32 条模块关系边、12 挑战与学习路径，并同步本地下 `web/public/data`；线上部署和 Qoder Sites Functions 未因此变更，公开站仍是 REPO-5 静态版。
 

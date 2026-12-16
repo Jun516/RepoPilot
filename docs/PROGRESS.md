@@ -3068,3 +3068,13 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **诊断 2（掌握度）**：不是记录故障。`packages/mastery/src/index.ts:45-46` 要求同一模块 ≥2 个不同 challengeId 且正确率 ≥2/3 才 mastered；而五个 pack 每模块只有 1 道客观题（tinycode 12 模块/12 题，zustand 11 模块/12 题且仅 1 个模块有 2 题），门槛在现有工件上永远达不到，所以全对仍是 learning=12、mastered=0。`docs/ARCHITECTURE.md` §5.2 把该规则写成产品口径，改与不改属用户裁定，本轮未动代码。
 
 **边界**：执行方未运行编译/测试/浏览器/dev preview；未改 `packages/schema`、`@repopilot/mastery`、artifacts、`web/public/data`、manifest 或平台资源。tinycode 工件与前端数据仍未提交。顺手发现：`packages/tools/src/internal.ts:136` 是同一规则的第 4 份副本，仍未做 NodeNext 回映射，本轮按不扩大范围未改。
+
+## 226. V1.0-PIPE-STAGE-3R · 掌握度自适应门槛与第 4 份解析副本（2026-12-16）
+
+**目标**：接 §225，按用户当场裁定的两个「是」收口：掌握度改自适应门槛、`packages/tools` 的同规则副本一起修。
+
+**用户裁定**：给出三选一（自适应门槛 / 重跑 challenges 每模块 2 题 / 保留门槛只改文案）后，用户选择自适应门槛；并批准同轮修第 4 份解析副本。§225 写的「本轮未动代码」只描述那一次提交，不是最终口径。
+
+**做了什么**：`packages/mastery/src/index.ts` 新增 `ModuleChallengeCounts` 类型、`requiredDistinct()`（`min(2, 该模块客观题数)`，未传题量时仍按 2 的严格口径）与 `recalcProfile()`；`deriveModule()` 与 `recomputeModules()` 接收可选题量，`recordAttempt()` 增可选第三参。正确率 ≥2/3、sticky mastered、错题最近一次结果、`learning-profile.v1` 存储形状与 `SCHEMA_VERSION` 均未变。`web/src/store.ts` 增 `challengeCounts()`，在 `load` 与 `openImport` 载入既有档案时调用 `recalcProfile` 重算（旧档案不必清空 localStorage），在 `answer` 记录作答时传入当前 pack 的题量。`packages/tools/src/internal.ts` 的 `resolveJsImport()` 补 `typescriptEmittedCandidates()`，与浏览器解析器、离线管线、演示派生三处对齐。`docs/ARCHITECTURE.md` §5.2 的掌握度规则改为自适应口径。
+
+**边界**：执行方未运行编译/测试/浏览器/dev preview；未改 `packages/schema`、artifacts、`web/public/data`、manifest、依赖或平台资源。`scripts/verify` 中没有断言旧门槛的用例（唯一涉及「已掌握」的是 `open-challenge-check.mjs` 的开放题自评文案）。tinycode 工件与前端数据仍未提交，掌握度与演示的实际表现待用户预览验收。
