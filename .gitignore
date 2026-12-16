@@ -15,3 +15,6 @@ pipeline/.cache/
 scripts/verify/.shots/
 web/public/wasm/
 *.zip
+# 回退快照例外入库；解压出来的目录不入库（内容已在 zip 里）
+!可回退版本/rollback-*.zip
+可回退版本/web-dist/

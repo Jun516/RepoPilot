@@ -1,0 +1,2 @@
+# 回退快照的字节必须与线上一致：本机 core.autocrlf=true，显式标 binary 才不受换行转换启发式影响
+可回退版本/rollback-*.zip binary
