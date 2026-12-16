@@ -61,11 +61,20 @@ export interface QcaSessionDependencies {
   maxReconnects?: number
 }
 
+export type QcaTurnMode = 'new-turn' | 'resume'
+
 export interface QcaRunRequest {
   prompt: string
   context: ToolContext
   sessionId?: string
   title?: string
+  /**
+   * `resume`（缺省）：本次 prompt 是会话里已存在的那一轮，历史必须逐字认得出它，
+   * 否则宁可失败也不重发——这条护栏防的是重复消耗额度。
+   * `new-turn`：同一云会话的**新一轮**。历史里没有本次 prompt 是预期，读历史只为
+   * 去重与定位游标，不做一致性判定，也不沿用上一轮的文本与终态。
+   */
+  turnMode?: QcaTurnMode
 }
 
 export type QcaDropReason = 'duplicate_event_id' | 'late_after_resume'
@@ -286,6 +295,8 @@ export function createQcaSessionRunner(dependencies: QcaSessionDependencies) {
     let reconnects = 0
     let needsHistory = request.sessionId !== undefined
     let resumeMode = needsHistory
+    // 只有「恢复本轮已发出的 prompt」才做逐字一致性判定；新一轮跳过判定。
+    let resumeStrict = request.turnMode !== 'new-turn'
     let needsPrompt = true
 
     const result = (
@@ -438,16 +449,25 @@ export function createQcaSessionRunner(dependencies: QcaSessionDependencies) {
           for (const event of history) {
             if (!state.seenEventIds.has(event.id)) acceptEvent(event)
           }
-          const historyPrompts = history
-            .filter((event) => event.type === 'user.message')
-            .map((event) => textFromContent(event.content))
-          if (!state.promptSeen && historyPrompts.length > 0) {
-            throw new Error('恢复会话的 prompt 与历史 user.message 不一致')
-          }
           needsHistory = false
-          if (state.promptSeen) needsPrompt = false
-          if (state.terminal) return result('completed')
-          await dispatchPending()
+          if (resumeStrict) {
+            const historyPrompts = history
+              .filter((event) => event.type === 'user.message')
+              .map((event) => textFromContent(event.content))
+            if (!state.promptSeen && historyPrompts.length > 0) {
+              throw new Error('恢复会话的 prompt 与历史 user.message 不一致')
+            }
+            if (state.promptSeen) needsPrompt = false
+            if (state.terminal) return result('completed')
+            await dispatchPending()
+          } else {
+            // 历史里的终态、待办与回答属于上一轮：沿用会让本轮直接拿到上一轮文本或空回答。
+            state.terminal = false
+            state.pending = undefined
+            state.textParts.length = 0
+            state.evidenceIssues.length = 0
+            state.promptSeen = false
+          }
         }
         if (needsPrompt) await sendPrompt()
         ensureDuration()
@@ -494,6 +514,8 @@ export function createQcaSessionRunner(dependencies: QcaSessionDependencies) {
         reconnects += 1
         needsHistory = true
         resumeMode = true
+        // 断流后恢复的是本轮已发出的 prompt：改回严格判定，认不出就不重发。
+        resumeStrict = true
       } finally {
         controller.abort()
         if (iterator?.return) await iterator.return()

@@ -193,6 +193,9 @@ export function createAskDispatch(deps: AskDispatchDeps) {
         context: { repoVersion: conversation.repoVersion, budget: { maxToolRounds: MAX_TOOL_ROUNDS } },
         sessionId: cloudSessionId,
         title: conversation.title.slice(0, 120),
+        // start() 只在 beginRequest 返回 fresh（本轮消息刚落库）时进入：同一条 app 会话复用同一个
+        // 云会话，历史里必然躺着上一轮的 user.message，按恢复语义会被判成不一致而整轮失败。
+        turnMode: 'new-turn',
       })
       // interrupt 已把 run 置为 interrupted：不再覆盖状态或补写终稿。
       if (run.state !== 'running') return
@@ -408,14 +411,26 @@ export function createAskDispatch(deps: AskDispatchDeps) {
 }
 
 // AppError/未知异常 → 官方 handler 可识别的稳定码；provider 原文不出边界。
+// 官方 snapshot/handler 只认 codes 表里的 10 个码（表外一律塌成 service_unavailable），
+// 所以 ai_* 这类「重试也不会变好」的失败必须映射进官方词表才看得见。
+const CHAT_CODE_MAP: Record<string, string> = {
+  invalid_input: 'invalid_request',
+  lock_busy: 'conversation_busy',
+  ai_not_configured: 'chat_not_configured',
+  ai_configuration_invalid: 'chat_not_configured',
+  ai_access_denied: 'forbidden',
+  ai_request_invalid: 'invalid_request',
+}
+
 function asChatError(error: unknown): unknown {
   if (error instanceof ChatError) return error
   const code = (error as { code?: unknown })?.code
   if (typeof code === 'string' && [
     'invalid_input', 'not_found', 'payload_too_large', 'request_conflict',
     'conversation_busy', 'chat_not_configured', 'lock_busy',
+    'ai_not_configured', 'ai_configuration_invalid', 'ai_access_denied', 'ai_request_invalid',
   ].includes(code)) {
-    return new ChatError(code === 'invalid_input' ? 'invalid_request' : code === 'lock_busy' ? 'conversation_busy' : code)
+    return new ChatError(CHAT_CODE_MAP[code] ?? code)
   }
   return new ChatError('service_unavailable')
 }

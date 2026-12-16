@@ -74,6 +74,11 @@ const ERROR_TEXT: Record<string, string> = {
   request_conflict: '该请求与已有消息冲突，请新开会话重试。',
   connection: '无法连接站点问答服务，请确认 Function 已随站点发布。',
   not_found: '站点工件目录里没有这个仓库，平台问答只覆盖内置仓库。',
+  invalid_request: '云端 Agent 拒绝了这次请求的内容，请换个问法或新开会话再试。',
+  payload_too_large: '问题太长了（单条上限 4000 字），请精简后再发送。',
+  forbidden: '站点云端 Agent 拒绝了请求：平台 PAT 权限或站点账户问题，重试无效，需要检查站点后端配置。',
+  dispatch_unknown: '上一条回复的结果仍在对账中，请刷新会话确认，不要重复发送。',
+  interrupted: '上一条回复被中断（服务端进程可能已重启），请点击重试。',
   service_unavailable: '服务暂时不可用，请点击重试。',
 }
 
@@ -117,7 +122,10 @@ function applySnapshot(sessionId: string, conv: SnapshotConversation) {
       text: m.text,
       status: messageStatus(m.state),
       ...(prev.get(m.id) ? { citations: prev.get(m.id) } : {}),
-      ...(m.state === 'failed' || m.state === 'interrupted' ? { errorCode: 'service_unavailable' } : {}),
+      // 官方 snapshot 投影不含错误码，只有 state 可依据：中断与未知失败分开表述，别把「重试无效」写成「请重试」。
+      ...(m.state === 'interrupted' ? { errorCode: 'interrupted' }
+        : m.state === 'failed' ? { errorCode: 'service_unavailable' }
+          : {}),
     }))
     return { ...s, title: conv.title || s.title, messages }
   })
