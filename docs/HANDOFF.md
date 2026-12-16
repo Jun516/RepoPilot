@@ -548,7 +548,7 @@ cd web && ../node_modules/.bin/tsx .vite/l28-probe.ts
 
 ## 5. 等平台侧（Qoder 或被用户叫回时处理）
 
-**V1.0-FN-DEPLOY-1**　平台事项仍为 1 条（事项 1），但状态已变：Function 草稿准备完成、`canPublish: true`、零 blocker，**唯一等用户的是 `publish_site` 这个写操作**（以及发布后的真实 QCA / credits 与 `MODEL_ID='qfmodel'` 是否沿用）。本轮已执行的站点写操作只有 `prepare_site`（含 `get_database_schema(refresh:true)` 的 catalog 刷新）；未发布、未调用 QCA、未改动 Secret。另需用户同时决定：这次发布沿用 11-30 的 `web/dist`（不含 tinycode 数据、不含本会话的掌握度 UI），若要连带上新前端需另行批准 `npm run build --workspace=@repopilot/web` 并先定 tinycode 工件是否上线。
+**V1.0-FN-DEPLOY-1**　平台事项仍为 1 条（事项 1），但状态已变：Function 草稿准备完成、`canPublish: true`、零 blocker，**唯一等用户的是 `publish_site` 这个写操作**（以及发布后的真实 QCA / credits 与 `MODEL_ID='qfmodel'` 是否沿用）。⚠️ 同日续查发现即便发布也没有用户可见效果——11-30 的发布产物里根本没有调用 Function 的代码（`functions/v1/app/api` 命中 0 次），问答页 QCA 入口也已在 UI-3 按用户要求移除，详见 §9；「接通线上 QCA」实际需要四项前置（改判重开入口 / 重编前端 / 确认模型 / 批准 credits），建议按 §10 顺序决定而不是先发布。本轮已执行的站点写操作只有 `prepare_site`（含 `get_database_schema(refresh:true)` 的 catalog 刷新）；未发布、未调用 QCA、未改动 Secret。另需用户同时决定：这次发布沿用 11-30 的 `web/dist`（不含 tinycode 数据、不含本会话的掌握度 UI），若要连带上新前端需另行批准 `npm run build --workspace=@repopilot/web` 并先定 tinycode 工件是否上线。
 
 **V1.0-MASTERY-1**　全部为本地前端与台账改动，未执行平台操作、未部署，无新增平台事项；开放事项仍为 2 条（事项 1、4）。三处掌握度百分比与「重置进度」的实际效果、以及 tinycode 工件是否入库与是否上线，均由用户逐项决定。
 
@@ -2767,6 +2767,8 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 
 ## 9. 顺手发现
 
+**V1.0-FN-DEPLOY-1 · 线上前端根本没人调用 Function（发布只买到路由，买不到功能）**　只读核查发现两处事实：① 11-30 发布产物 `web/dist/assets/index-D4s0Ju2K.js` 里 `functions/v1/app/api` 出现 **0 次**（`ask-mock-badge` 出现 2 次），即那轮构建带的是 `VITE_ASK_MOCK=1` 分支，真实请求路径被整段 tree-shake 掉了。② 当前源码同样没有可用入口：`AskView.tsx:17` 的 `AskMode` 只有 `'example' | 'byok'`（UI-3 按用户要求去掉问答页 QCA 入口），而 `real*` 系列（`REAL_BASE` 在 `:53`）只被 `MockConversation` 里的 `send` / `newSession` / `selectSession` 调用，`MockConversation` 又只在 `ASK_MOCK` 为真时渲染（`AskView.tsx:484`），且这些函数在 `ASK_MOCK` 分支内直接走 mock 后 `return`。**结论：今天发布 Function，线上不会有任何用户可见变化**，最多拿到两条底层证据（`/functions/v1/app/api/health` 返回 JSON、已发布版 `functions` 非空）。要真正用上平台 QCA 需要三项前置决定，均超出本轮授权，故未动：重开问答页 QCA 入口（与 UI-3 决定冲突，须用户改判）、重编 `web/dist`（会连带 tinycode 数据与本轮掌握度改动上线）、批准真实 QCA credits 与 `MODEL_ID='qfmodel'`。本轮未改代码，仅记录。
+
 **V1.0-PIPE-STAGE-3**　NodeNext 产物扩展名回映射这条规则在仓库里有 4 份副本：`packages/repository/src/browser.ts`（V1.0-REPO-6 已修）、`pipeline/src/parse.ts`（PIPE-STAGE-1R1 已修）、`web/src/lib/demo/derive/buildScene.ts`（本轮修）、`packages/tools/src/internal.ts`（用户批准后本轮一并修）。四处逻辑同构但各自独立，第 5 次复发只是时间问题；建议后续抽出单一共享解析工具（含 `index.js` 目录导入与多行 `import {…} from` 语句处理），并配一条跨四处一致性的回归断言。另注：`packages/tools/src/internal.ts` 的 `jsSpecifiers()` 按单行扫描，多行具名导入仍可能漏配证据行，本轮未改。
 
 **V1.0-PIPE-STAGE-1 / PIPE-STAGE-1R1**　tinycode 没有 tags/releases，当前 `ensureRepo()` 只能用分支名固定输入；若后续把它变成长期预置仓库，需要补稳定 release/tag 或另行改造管线支持 commit 级 checkout，不能把 `main` 的偶然 HEAD 当成稳定版本。首次 dry-run 的 `0 依赖边` 不是 tinycode 无内部依赖，而是离线管线与浏览器侧解析规则不同步；后续应让离线/浏览器共用同一依赖解析逻辑，避免同类问题再次出现。
@@ -2914,8 +2916,9 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 1. 用户点头后执行 `publish_site`，参数只有 actionId `965dd33f-b6d6-480d-90d4-cbb814085f59`；随后按 `retryAfterMs` 轮询 `get_publish_status` 直到 `published: true` 或出现失败码。若这次仍报 `sites_function_deploy_failed`，把 `safe_message` 原文抄回台账再诊断，不改输入重跑同一个永久失败。
 2. 发布成功的判据是两层，缺一不可：`get_site` 的已发布版 `functions` 不再是空数组；浏览器侧 `/functions/v1/app/api/...` 有响应（不是静态 fallback 的 HTML）。
-3. 发布后若要真实平台 QCA：先在问答页确认模型 `MODEL_ID='qfmodel'` 是否沿用，再单独批准 credits 消耗；BYOK 主路径不受本次发布影响，也不得因 BYOK 失败自动回退 QCA。
+3. 发布后若要真实平台 QCA：**当前前端没有任何入口会调 Function**（见 §9 本轮发现），所以还需用户改判重开问答页 QCA 入口 + 重编 `web/dist` + 确认 `MODEL_ID='qfmodel'` + 单独批准 credits，四项齐了才算接通。
 4. 如需把本会话的前端改动（掌握度分母 + 重置入口 + tinycode 数据）一并上线：先决定 tinycode 工件是否入库/公开，再跑 `npm run build --workspace=@repopilot/web` 并用**新 actionId** 重新 `prepare_site`（Function 目录必须一起带上，省略即变静态草稿）。
+5. **回退方式（若已发布后想撤）**：平台不允许把历史 action 重新变当前，回退 = 用同一份 `web/dist` 新建 action 并**省略 `functionDirectory`** 再发布一次，即回到纯静态；数据库数据与表结构不受发布/回退影响。
 
 **V1.0-MASTERY-1 · 掌握度口径统一与重置入口用户验收**
 
@@ -3062,7 +3065,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 11. 给 Qoder 的记忆更新
 
-**V1.0-FN-DEPLOY-1 · Function 部署的可复用配方与事实边界（2026-12-16）** ① `CLOUD_AGENTS_ORIGIN` 的唯一合法来源是平台 `get_context.runtime.cloudAgents.apiOrigin` 的逐字值（本机实测 `https://api.qoder.com.cn`，`apiPathPrefix=/api/v1/cloud` 由官方 client 自拼，故 origin **不带**前缀）；禁止用文档示例、`openapi.*` 管理面地址顶替。② 带数据库的 Function 草稿必须先 `get_database_schema(refresh:true)` 并轮询该 operation 到 `succeeded`，再用同项目返回的新 `schemaRef` 调 `prepare_site`；`databaseAccess` 非 none 时必须带 `functionDirectory`，缺省即变静态草稿且发布不保留旧 Function。③ `QODER_PAT` 是站点 `qoder` 能力平台托管的 Secret，**不出现在 `secretNames`、不进仓库、不进日志**，函数运行时由官方 client 自行读取。④ 11-30 那次 `sites_function_deploy_failed: File parsing failed` 的本地根因是 `functions/dist/` 为空目录（该目录被 gitignore，构建从未在那轮执行），因此「发布前必须先跑 `npm run build:functions` 并确认 dist 非空」应成为固定前置检查。⑤ 描述符 `descriptorStatus: pending` 时不要新建 action：`get_publish_status` 确认 ready 后用**同一 actionId + 完全相同输入**重跑 `prepare_site` 即可从冻结 ZIP 补写 `.RepoPilot.qoder.site`。⑥ **发布是整套替换**：本次为把 delta 限制在「只加 Function」而沿用 11-30 的 `web/dist`，所以公开站前端仍是旧版、无 tinycode 数据、无本轮掌握度改动——不要把这版线上说成「最新本地代码」。⑦ 「修好 Function」的证据链分三层：草稿 `canPublish: true` 只证明打包+依赖校验过；`published: true` 只证明发布过；已发布版 `functions` 非空 + 浏览器 `/functions/v1/app/api/...` 有响应才算线上 Function 可用。本轮停在第二层之前。
+**V1.0-FN-DEPLOY-1 · Function 部署的可复用配方与事实边界（2026-12-16）** ① `CLOUD_AGENTS_ORIGIN` 的唯一合法来源是平台 `get_context.runtime.cloudAgents.apiOrigin` 的逐字值（本机实测 `https://api.qoder.com.cn`，`apiPathPrefix=/api/v1/cloud` 由官方 client 自拼，故 origin **不带**前缀）；禁止用文档示例、`openapi.*` 管理面地址顶替。② 带数据库的 Function 草稿必须先 `get_database_schema(refresh:true)` 并轮询该 operation 到 `succeeded`，再用同项目返回的新 `schemaRef` 调 `prepare_site`；`databaseAccess` 非 none 时必须带 `functionDirectory`，缺省即变静态草稿且发布不保留旧 Function。③ `QODER_PAT` 是站点 `qoder` 能力平台托管的 Secret，**不出现在 `secretNames`、不进仓库、不进日志**，函数运行时由官方 client 自行读取。④ 11-30 那次 `sites_function_deploy_failed: File parsing failed` 的本地根因是 `functions/dist/` 为空目录（该目录被 gitignore，构建从未在那轮执行），因此「发布前必须先跑 `npm run build:functions` 并确认 dist 非空」应成为固定前置检查。⑤ 描述符 `descriptorStatus: pending` 时不要新建 action：`get_publish_status` 确认 ready 后用**同一 actionId + 完全相同输入**重跑 `prepare_site` 即可从冻结 ZIP 补写 `.RepoPilot.qoder.site`。⑥ **发布是整套替换**：本次为把 delta 限制在「只加 Function」而沿用 11-30 的 `web/dist`，所以公开站前端仍是旧版、无 tinycode 数据、无本轮掌握度改动——不要把这版线上说成「最新本地代码」。⑦ 「修好 Function」的证据链分三层：草稿 `canPublish: true` 只证明打包+依赖校验过；`published: true` 只证明发布过；已发布版 `functions` 非空 + 浏览器 `/functions/v1/app/api/...` 有响应才算线上 Function 可用。本轮停在第二层之前。⑧ **发布 Function ≠ 线上接通 QCA**：还必须有前端调用入口。核查方法是零成本的——在发布用的产物 JS 里搜 `/functions/v1/app/api` 是否出现（本轮 11-30 的 `web/dist/assets/index-D4s0Ju2K.js` 命中 0 次，因为那轮带 `VITE_ASK_MOCK=1`，真实路径被 tree-shake；且 UI-3 去掉问答页 QCA 入口后，`real*` 只剩 `MockConversation` 这条不可达调用链）。因此今后凡是「把某后端能力搬上线」的任务，验收清单必须含**产物里目标 URL 存在**与**UI 有可达入口**两项，否则发布只买到路由。用户如要恢复平台问答，须先改判 UI-3 的去入口决定并重编前端。
 
 **V1.0-MASTERY-1 · 掌握度分母与重置口径（2026-12-16）** 掌握度百分比的分母统一为「当前工件的全部模块」（pack/repository 的 `modules.length`），首页、学习地图、挑战页三处同口径；`summarizeMastery().total` 只是档案内有答题记录的模块数，不得再当作 UI 掌握度分母，否则同一仓库会出现两个百分比。重置学习进度走同一个 `store.clearLearningProfile`：入口在首页「清空当前档案」、地图 HUD 与挑战页侧栏「重置进度」（后两处本轮新增，内联二次确认、不做系统弹窗），语义包含清 localStorage 档案 + 本次会话 `answers` / `openAnswers` / `reviewOnly`，仍只作用于当前 `repoId@commit`，不做 attempt 软删除或归档。今后若要把「仅清档案」与「整轮重置」拆开、或改分母为「有客观题的模块数」，属用户裁定的产品口径，实现方不得自行决定。UI 层校验仍归用户（`scripts/verify/` 无掌握度显示断言）。
 
