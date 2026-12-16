@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Citation } from '@schema'
-import { citationLabel, useApp } from '../../store'
+import { citationLabel, useApp, type AskViewMode } from '../../store'
 import { openCitation, validateCitation, type AskCitation } from '../../lib/askCitations'
 import type { RecommendedQuestion } from '../../lib/ask/recommended'
 import { CodeIcon, CompassIcon, InfoIcon, LocateIcon, MapIcon, PlayIcon, ShieldIcon } from '../Icons'
@@ -29,7 +29,7 @@ export function RecommendedPane({
   onAsk,
 }: {
   questions: RecommendedQuestion[]
-  mode: 'example' | 'byok'
+  mode: AskViewMode
   ready: boolean
   hint: string
   onAsk?: (q: RecommendedQuestion) => void
@@ -58,7 +58,7 @@ export function RecommendedPane({
   )
 }
 
-export function AskQuickChips({ questions, mode, ready, onAsk }: { questions: RecommendedQuestion[]; mode: 'example' | 'byok'; ready: boolean; onAsk?: (q: RecommendedQuestion) => void }) {
+export function AskQuickChips({ questions, mode, ready, onAsk }: { questions: RecommendedQuestion[]; mode: AskViewMode; ready: boolean; onAsk?: (q: RecommendedQuestion) => void }) {
   const askQuestion = useApp((s) => s.askQuestion)
   if (questions.length === 0) return null
   const fire = (q: RecommendedQuestion) => {

@@ -1,7 +1,8 @@
 // L10/L11 问答面板 + F4 真实模式 + V0.3A B3 模式切换。
 // 构建期开关 VITE_ASK_MOCK=1 → 本地 mock SSE（12 帧固定脚本，契约冻结，ask-check 用）；
 // 默认构建 = 两模式：示例（默认，curated）/ BYOK Agent（主真实路径）。
-// V1.0 UI-3（2026-11-29 用户指令）：问答页不再提供 QCA 入口；`functions/` 侧 QCA 路由与工件来源标注（「QCA 生成 · 已校验」）保持不变。
+// V1.0 UI-3（2026-11-29 用户指令）曾撤掉问答页的 QCA 入口；V1.0 QCA-LIVE-1（2026-12-16 用户批准「接通 qca」）恢复为第三个模式「平台问答」，
+// 真实传输与会话状态在 lib/ask/platformChat.ts，UI 在 components/ask/PlatformMode.tsx。工件来源标注（「QCA 生成 · 已校验」）保持不变。
 // 会话/消息状态局部于本文件模块作用域：不进全局 store；真实模式会话 id = 服务端 conversation uuid。
 // 真实模式快照为替换语义（DB 终稿 + 草稿 overlay），重连不重复文本；引用在终态后经详情路由取回。
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
@@ -10,16 +11,24 @@ import { citationLabel, useApp } from '../store'
 import { validateCitation } from '../lib/askCitations'
 import { ExampleMode } from './ask/ExampleMode'
 import { ByokMode } from './ask/ByokMode'
+import { PlatformMode } from './ask/PlatformMode'
 import { AskEvidenceRail, AskExplore, AskPaneTabs, RecommendedPane } from './ask/AskRail'
 import { recommendedQuestions } from '../lib/ask/recommended'
-import { BookIcon, LayersIcon } from './Icons'
+import { BookIcon, LayersIcon, ZapIcon } from './Icons'
 
-export type AskMode = 'example' | 'byok'
+export type AskMode = 'example' | 'byok' | 'qca'
 
 const MODES: { id: AskMode; label: string; hint: string }[] = [
   { id: 'example', label: '示例模式', hint: '预置对话 · 无需 Key' },
   { id: 'byok', label: '自带模型', hint: 'BYOK Agent · 直连服务商' },
+  { id: 'qca', label: '平台问答', hint: '站点云端 Agent · 需登录' },
 ]
+
+const MODE_ICON: Record<AskMode, typeof BookIcon> = {
+  example: BookIcon,
+  byok: LayersIcon,
+  qca: ZapIcon,
+}
 
 export type AskMessageStatus = 'streaming' | 'done' | 'interrupted' | 'error'
 
@@ -50,7 +59,6 @@ interface AskState {
 
 const ASK_MOCK = import.meta.env.VITE_ASK_MOCK === '1'
 const MOCK_ASK_BASE = 'http://127.0.0.1:8787/ask'
-const REAL_BASE = '/functions/v1/app/api'
 
 let seq = 1
 let state: AskState = ASK_MOCK
@@ -148,262 +156,40 @@ function startMockStream(sessionId: string, messageId: string, prompt: string) {
   }
 }
 
-// ---------- 真实传输（同源 Function；快照替换语义，重连不重发） ----------
-// UI-3 起问答页不再有 QCA 入口，本段只在 VITE_ASK_MOCK 未开启且未来重新批准恢复入口时才会执行；F4 资产按实保留，未删除。
-
-const REAL_ERROR_TEXT: Record<string, string> = {
-  login_required: '请先登录 Qoder 账户，再使用真实问答。',
-  chat_not_configured: '真实问答尚未配置（平台 Function 待部署或 origin 待填）。',
-  conversation_busy: '上一条回复仍在进行，请稍候再发送。',
-  request_conflict: '该请求与已有消息冲突，请新开会话重试。',
-  connection: '无法连接问答服务，请检查站点 Function 是否已部署。',
-}
-
-function realErrorText(code: string | undefined): string {
-  return (code && REAL_ERROR_TEXT[code]) || '服务暂时不可用，请点击重试。'
-}
-
-interface RealSnapshotMessage {
-  id: string
-  role: 'user' | 'assistant'
-  text: string
-  state: string
-}
-
-interface RealConversation {
-  id: string
-  title: string
-  state: string
-  messages: RealSnapshotMessage[]
-}
-
-function realStatus(serverState: string): AskMessageStatus {
-  if (serverState === 'running') return 'streaming'
-  if (serverState === 'failed' || serverState === 'interrupted') return 'error'
-  return 'done'
-}
-
-/** 快照整体替换消息列表；按 id 保留已取回的 citations，避免闪烁。 */
-function applyRealSnapshot(sessionId: string, conv: RealConversation) {
-  patchSession(sessionId, (s) => {
-    const prevCitations = new Map(s.messages.map((m) => [m.id, m.citations]))
-    const messages: AskMessage[] = conv.messages.map((m) => ({
-      id: m.id,
-      role: m.role,
-      text: m.text,
-      status: realStatus(m.state),
-      ...(prevCitations.get(m.id) ? { citations: prevCitations.get(m.id) } : {}),
-      ...(m.state === 'failed' || m.state === 'interrupted' ? { errorCode: 'service_unavailable' } : {}),
-    }))
-    return { ...s, title: conv.title || s.title, messages }
-  })
-}
-
-function toRealCitations(raw: unknown, messageId: string): AskCitation[] {
-  if (!Array.isArray(raw)) return []
-  return raw.flatMap((entry, i) => {
-    const c = entry as Partial<Citation>
-    if (typeof c.path !== 'string' || typeof c.startLine !== 'number' || typeof c.endLine !== 'number' || typeof c.repoVersion !== 'string') return []
-    const cite: Citation = {
-      path: c.path,
-      startLine: c.startLine,
-      endLine: c.endLine,
-      repoVersion: c.repoVersion,
-      ...(typeof c.anchor === 'string' ? { anchor: c.anchor } : {}),
-    }
-    return [{ cite, issues: validateCitation(cite, `ask:${messageId}#${i}`) }]
-  })
-}
-
-async function realFetchDetail(sessionId: string): Promise<void> {
-  const res = await fetch(`${REAL_BASE}/conversations/${sessionId}`, { credentials: 'same-origin' })
-  if (!res.ok) return
-  const data = await res.json() as { conversation: { title: string }; messages: Array<{ id: string; role: 'user' | 'assistant'; content: string; citations: unknown }> }
-  patchSession(sessionId, (s) => ({
-    ...s,
-    title: data.conversation.title || s.title,
-    messages: data.messages.map((m) => ({
-      id: m.id,
-      role: m.role,
-      text: m.content,
-      status: 'done' as AskMessageStatus,
-      citations: m.role === 'assistant' ? toRealCitations(m.citations, m.id) : [],
-    })),
-  }))
-}
-
-const loadedReal = new Set<string>()
-
-async function realCreateSession(repoId: string): Promise<AskSession | undefined> {
-  const res = await fetch(`${REAL_BASE}/chat/conversations?repo=${encodeURIComponent(repoId)}`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
-    body: '{}',
-  })
-  if (!res.ok) return undefined
-  const data = await res.json() as { conversation: RealConversation }
-  loadedReal.add(data.conversation.id)
-  return { id: data.conversation.id, title: data.conversation.title, messages: [] }
-}
-
-async function realLoadSessions(repoId: string): Promise<void> {
-  try {
-    const res = await fetch(`${REAL_BASE}/conversations?repo=${encodeURIComponent(repoId)}`, { credentials: 'same-origin' })
-    if (!res.ok) return
-    const data = await res.json() as { conversations: Array<{ id: string; title: string }> }
-    let sessions: AskSession[] = data.conversations.map((c) => ({ id: c.id, title: c.title, messages: [] }))
-    if (sessions.length === 0) {
-      const created = await realCreateSession(repoId)
-      if (created) sessions = [created]
-    }
-    loadedReal.clear()
-    const activeId = sessions[0]?.id ?? ''
-    emit({ sessions, activeId })
-    if (activeId) {
-      loadedReal.add(activeId)
-      await realFetchDetail(activeId)
-    }
-  } catch {
-    // 列表加载失败保持空态；发送时会给出错误态与重试。
-  }
-}
-
-function markLastAssistantError(sessionId: string, code: string) {
-  patchSession(sessionId, (s) => {
-    const messages = [...s.messages]
-    for (let i = messages.length - 1; i >= 0; i--) {
-      if (messages[i]!.role === 'assistant') {
-        messages[i] = { ...messages[i]!, status: 'error', errorCode: code }
-        return { ...s, messages }
-      }
-    }
-    return { ...s, messages: [...messages, { id: `err-${++seq}`, role: 'assistant', text: '', status: 'error', errorCode: code }] }
-  })
-}
-
-function realWatch(sessionId: string, requestId: string) {
-  const es = new EventSource(`${REAL_BASE}/chat/conversations/${sessionId}/events`)
-  const entry: LiveStream = { es, opened: false }
-  live.set(requestId, entry)
-
-  const onSnapshot = (ev: Event) => {
-    entry.opened = true
-    try {
-      const data = JSON.parse((ev as MessageEvent).data) as { conversation?: RealConversation }
-      if (!data.conversation) return
-      applyRealSnapshot(sessionId, data.conversation)
-      if (['completed', 'failed', 'interrupted'].includes(data.conversation.state)) {
-        es.close()
-        live.delete(requestId)
-        // 终态后取回已校验引用（官方 snapshot 形状不含 citations）。
-        void realFetchDetail(sessionId).catch(() => {})
-      }
-    } catch {
-      // 非法帧忽略，不臆造内容
-    }
-  }
-  es.addEventListener('ready', onSnapshot)
-  es.addEventListener('snapshot', onSnapshot)
-  es.addEventListener('stream-error', () => {
-    es.close()
-    live.delete(requestId)
-    markLastAssistantError(sessionId, 'service_unavailable')
-  })
-  es.onerror = () => {
-    // 与 mock 同门控：从未派发帧 → 错误态 + 重试；已派发 → 原生重连（快照替换不重复）。
-    if (!entry.opened) {
-      es.close()
-      live.delete(requestId)
-      markLastAssistantError(sessionId, 'connection')
-    }
-  }
-}
-
-async function realStartRequest(sessionId: string, prompt: string, reuseAssistantId?: string): Promise<void> {
-  const requestId = crypto.randomUUID()
-  if (reuseAssistantId) {
-    patchMessage(sessionId, reuseAssistantId, (m) => ({ ...m, text: '', status: 'streaming', citations: [], errorCode: undefined }))
-  } else {
-    patchSession(sessionId, (s) => ({
-      ...s,
-      title: s.messages.length === 0 ? prompt.slice(0, 12) : s.title,
-      messages: [...s.messages, { id: `tmp-${requestId}`, role: 'user', text: prompt, status: 'done' }],
-    }))
-  }
-  try {
-    const res = await fetch(`${REAL_BASE}/chat/conversations/${sessionId}/messages`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'content-type': 'application/json', 'idempotency-key': requestId },
-      body: JSON.stringify({ text: prompt }),
-    })
-    if (!res.ok) {
-      const data = await res.json().catch(() => undefined) as { error?: { code?: string } } | undefined
-      const code = data?.error?.code ?? 'service_unavailable'
-      if (reuseAssistantId) patchMessage(sessionId, reuseAssistantId, (m) => ({ ...m, status: 'error', errorCode: code }))
-      else markLastAssistantError(sessionId, code)
-      return
-    }
-    realWatch(sessionId, requestId)
-  } catch {
-    if (reuseAssistantId) patchMessage(sessionId, reuseAssistantId, (m) => ({ ...m, status: 'error', errorCode: 'connection' }))
-    else markLastAssistantError(sessionId, 'connection')
-  }
-}
-
-// ---------- 共享动作 ----------
+// ---------- mock 动作（仅 VITE_ASK_MOCK=1 的 ask-check 契约使用；线上真实路径见 PlatformMode） ----------
 
 function newSession() {
-  if (ASK_MOCK) {
-    const id = `ask-s${++seq}`
-    emit({
-      sessions: [...state.sessions, { id, title: `会话 ${state.sessions.length + 1}`, messages: [] }],
-      activeId: id,
-    })
-    return
-  }
-  const repoId = useApp.getState().repoId
-  void realCreateSession(repoId).then((created) => {
-    if (created) emit({ sessions: [...state.sessions, created], activeId: created.id })
+  const id = `ask-s${++seq}`
+  emit({
+    sessions: [...state.sessions, { id, title: `会话 ${state.sessions.length + 1}`, messages: [] }],
+    activeId: id,
   })
 }
 
 function selectSession(id: string) {
   if (state.activeId !== id) emit({ ...state, activeId: id })
-  if (!ASK_MOCK && !loadedReal.has(id)) {
-    loadedReal.add(id)
-    const session = state.sessions.find((s) => s.id === id)
-    if (!session?.messages.some((m) => m.status === 'streaming')) {
-      void realFetchDetail(id).catch(() => {})
-    }
-  }
 }
 
 function send(prompt: string) {
   const sessionId = state.activeId
-  if (ASK_MOCK) {
-    const userMsg: AskMessage = { id: `ask-m${++seq}`, role: 'user', text: prompt, status: 'done' }
-    const botMsg: AskMessage = { id: `ask-m${++seq}`, role: 'assistant', text: '', status: 'streaming' }
-    emit({
-      ...state,
-      sessions: state.sessions.map((s) =>
-        s.id !== sessionId
-          ? s
-          : {
-              ...s,
-              title: s.messages.length === 0 ? prompt.slice(0, 12) : s.title,
-              messages: [...s.messages, userMsg, botMsg],
-            },
-      ),
-    })
-    startMockStream(sessionId, botMsg.id, prompt)
-    return
-  }
-  void realStartRequest(sessionId, prompt)
+  const userMsg: AskMessage = { id: `ask-m${++seq}`, role: 'user', text: prompt, status: 'done' }
+  const botMsg: AskMessage = { id: `ask-m${++seq}`, role: 'assistant', text: '', status: 'streaming' }
+  emit({
+    ...state,
+    sessions: state.sessions.map((s) =>
+      s.id !== sessionId
+        ? s
+        : {
+            ...s,
+            title: s.messages.length === 0 ? prompt.slice(0, 12) : s.title,
+            messages: [...s.messages, userMsg, botMsg],
+          },
+    ),
+  })
+  startMockStream(sessionId, botMsg.id, prompt)
 }
 
-/** 用户显式重试：mock 以新 requestId 重新首连；真实以新 requestId 重新 POST（服务端幂等不重发）。 */
+/** 用户显式重试：以新 requestId 重新首连本地脚本。 */
 function retry(sessionId: string, messageId: string) {
   const session = state.sessions.find((s) => s.id === sessionId)
   if (!session) return
@@ -411,12 +197,8 @@ function retry(sessionId: string, messageId: string) {
   if (idx < 1) return
   const prompt = session.messages[idx - 1]?.text
   if (!prompt) return
-  if (ASK_MOCK) {
-    patchMessage(sessionId, messageId, (m) => ({ ...m, text: '', status: 'streaming', citations: [] }))
-    startMockStream(sessionId, messageId, prompt)
-    return
-  }
-  void realStartRequest(sessionId, prompt, messageId)
+  patchMessage(sessionId, messageId, (m) => ({ ...m, text: '', status: 'streaming', citations: [] }))
+  startMockStream(sessionId, messageId, prompt)
 }
 
 /** 点击 chip：用当前 pack 再校验一次，通过才 openSource；失败就地降级、不跳转。 */
@@ -504,22 +286,26 @@ function ModeWorkspace() {
 
   const controls = (
     <div className="ask-modebar" role="tablist" aria-label="问答模式">
-      {MODES.map(({ id, label, hint }) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          data-mode={id}
-          aria-selected={mode === id}
-          className={`ask-mode-btn${mode === id ? ' active' : ''}`}
-          onClick={() => setMode(id)}
-        >
-          <span className="ask-mode-icon" aria-hidden="true">{id === 'example' ? <BookIcon /> : <LayersIcon />}</span>
-          <span className="ask-mode-copy"><strong>{label}</strong><small>{hint}</small></span>
-        </button>
-      ))}
+      {MODES.map(({ id, label, hint }) => {
+        const Icon = MODE_ICON[id]
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            data-mode={id}
+            aria-selected={mode === id}
+            className={`ask-mode-btn${mode === id ? ' active' : ''}`}
+            onClick={() => setMode(id)}
+          >
+            <span className="ask-mode-icon" aria-hidden="true"><Icon /></span>
+            <span className="ask-mode-copy"><strong>{label}</strong><small>{hint}</small></span>
+          </button>
+        )
+      })}
     </div>
   )
+  if (mode === 'qca') return <PlatformMode modeControls={controls} />
   return mode === 'example'
     ? <ExampleMode key={`${repository?.repo.id}@${repository?.repo.version}`} modeControls={controls} />
     : <ByokMode modeControls={controls} />
@@ -642,11 +428,7 @@ function MockConversation() {
               )}
               {m.status === 'error' && (
                 <div className="ask-error">
-                  <p>
-                    {ASK_MOCK
-                      ? '无法连接本地 mock 服务（127.0.0.1:8787）。请先运行 npm run mock:sse，再点击重试。'
-                      : realErrorText(m.errorCode)}
-                  </p>
+                  <p>无法连接本地 mock 服务（127.0.0.1:8787）。请先运行 npm run mock:sse，再点击重试。</p>
                   <button className="ask-retry-btn" onClick={() => retry(active.id, m.id)}>
                     重试
                   </button>
