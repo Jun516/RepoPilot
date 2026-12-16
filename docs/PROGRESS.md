@@ -3174,3 +3174,26 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **顺手发现（未改，记 §9）**：`qca-session.ts:399-403` 回填 `user.custom_tool_result` 用的是 `content: JSON.stringify({summary, evidence})`（**字符串**），而同一份官方文档明确「不支持字符串形式的 `events[].content`，传入时必须是 content block 数组」并给出对应 400 示例（`Field 'content' must be a non-empty array of content blocks.`）。这是工具轮一旦真正发生就会踩的独立缺陷，也是「已校验引用 0」的另一半解释——第一轮「你好」根本没调工具。
 
 **②③ 的诚实边界**：① 已在线上生效（本轮失败点从本地历史护栏变成上游 400，说明 new-turn 分支确实走到了发送）。② 只对**同步**抛出的 handler 错误生效；**异步 run 失败**经官方快照只剩 `state:"failed"`，UI 仍是通用「服务暂时不可用」——要区分必须把失败码带出快照投影，涉及官方文件剥离与 DB 契约，未批准前不做。credits：本轮消耗一次真实请求尝试（上游 26ms 拒绝、零事件接受），实际扣费以用户账户视图为准，不编数。typecheck/`npm run verify` 归用户（基线 73 诊断）；线上 UI 的可点性仍无内置浏览器实测。详见 HANDOFF §8.81。
+
+
+## 235. V1.0-QCA-LIVE-3 · 每轮换云会话 + app 侧注入历史 + tool_result content block，线上第二轮实测通过（2026-12-16）
+
+用户指令「A+B+C+D 一次批完，直接干」——A=轮换云会话并注入历史、B=修 `user.custom_tool_result` 的 content 形态、C=build→prepare→publish、D=再一次真实 QCA 第二轮请求。
+
+**A 之一（`chat-service.ensureSession`）**：删掉「`intent_state==='ready'` 且已有 `cloud_session_id` 就复用」整条分支，改为锁内**每次**都调 `createCloudSession()` 并 CAS 写回 `cloud_session_id`，同时把 `last_event_id` 置 NULL（旧游标对新会话无意义）、`intent_state:'ready'`；返回类型去掉 `lastEventId`。零迁移——用的是 `session_intent` 现成列。
+
+**A 之二（`ask-dispatch`）**：新增 `composeTurnPrompt()`，把已落库的历史按「用户：/助手：」逐行拼在本轮问题前面（`HISTORY_MESSAGES=12`、`HISTORY_MAX_CHARS=6000`、排除本次 requestId、超出即停），抬头写「仅用于理解指代，不要复述」，尾标 `[本轮问题]` 与 `docs/prompts/ask.md:18`「每轮以用户最新问题为准」对齐。**只喂问答原文、不喂工具输出**——工具输出体积大且会诱导模型复述，破坏终稿 JSON 契约。调用点在 `ensureResources` 之后、`ensureSession` 之前。`turnMode:'new-turn'` 保留为轮换失效时的双保险（写冲突或重启后读到旧 id 仍能出答案），注释同步改掉「复用同一云会话」的错误表述。
+
+**B（`qca-session.ts`）**：`QcaCustomToolResultEvent.content` 从 `string` 改为 `Array<{type:'text';text:string}>`，`executeCall` 回填 `[{type:'text',text:JSON.stringify({summary,evidence})}]`。`qca-session.test.ts` 的多轮断言同步改为「必须是 text content block，否则直接抛错」并校验 `content.length===1`，把契约写进测试而不是注释。
+
+**中途发现的独立缺陷（`chat-service.listMessages`）**：核对详情页时看到消息严格按 uuid 排（`1528c3d3,4043b370,…`），而 `query_database_rows` 按 `created_at` 排序证明 DB 里是时间序——链式两次 `.order()` 到平台只剩后一个生效。若不修，注入的历史本身就是乱序。改为取回后在内存按 `(created_at, id)` 重排；同一修法也顺带修好 `GET /conversations/:id`（`functions/app.ts:124-125` 用的同一个 `listMessages`）。**先修这条再跑 D**，否则等于拿错乱上下文去烧 credits。
+
+**构建与发布（两次 action）**：`npm run build:functions` → `functions/dist/app.mjs 2090.6 KiB`；`npm run build --workspace=@repopilot/web` → `✓ built in 3.42s`、`scan-secrets: PASS (282 files, 0 hits)`，前端入口仍是 `index-B_LnBpRh.js`（本轮没有前端源码改动）。schema 刷新 op `01a27f87-2ae8-7353-83ee-71ca262c8ad0` 成功、`schemaRef sr_dMV3Hy…`。action `a7f4c2d1-5e38-4b6a-9c07-3d81f2e64b59`（A+B+注入，校验 op `01a27f87-81a2-7e1d-94f5-4000bd3221fe`、发布 op `01a27f87-b158-7482-afef-ed4673553b57`、`published:true`）；发现排序缺陷后再来一次 action `d3b92f60-8c41-4a7e-b15d-6fa2c90e3d47`（校验 op `01a27f89-c9b0-7d9b-8414-1330a3bcf626`、发布 op `01a27f8a-1244-7e4d-ac0d-dfee9b23ffa9`、`published:true`、`committed:true`、`readiness:publication_completed`、访问范围未变）。两次都带 `functionDirectory`（发布是全量替换，漏一次线上会退化成纯静态）。描述符 `.RepoPilot.qoder.site` 被平台重写为 `written`，按既有口径保持未跟踪。
+
+**D 的四层证据（一次真实请求）**：① 轮换生效——`session_intent.cloud_session_id` 由 `sess_00ynidnf4d62ozt4kkqx` 变为 `sess_00ynnpgs67v9dcfo4leg`、`last_event_id` 归 NULL、`updated_at 15:48:50`。② 第二轮被接受——幂等键 `cbccb5d3-dfa2-4841-bf6b-c56662f9dd98` 的 `POST …/events` 返回 **202**、`delivery_outcome:"accepted"`、`accepted_event_ids` **46 条**（上一轮同一位置是 `rejected` + 空数组）。③ 上下文注入真的在用——本轮提问原文只有「我刚才问的那个中间件…」，完全没提 persist，回答却整段围绕 `src/middleware/persist.ts`。④ 引用可溯源——**9 条**已校验引用，抽验 5 段行号与 `artifacts/zustand/9fed2eb/pack.json` 的 `source['src/middleware/persist.ts']` 逐字一致：210-216（`const setItem = () => {`）、56-57（`setItem: (name, newValue) => storage.setItem(name, JSON.stringify(…))`）、296-299（`set(stateFromStorage as S, true)` / `if (migrated) return setItem()`）、340-343（`clearStorage` → `storage?.removeItem(options.name)`）、18-24（`PersistStorage` 接口）。
+
+**零成本线上指纹**：跑 D 之前先用详情页消息顺序从 uuid 序变时间序确认新 Function 已在线上生效，再花这次 credits——顺序反过来就可能白烧。
+
+**日志**：`get_function_logs(type:"output")` 近一小时只有上一轮 15:13:38 的旧失败，15:48–15:49 无任何失败记录。
+
+**仍未证明**：人工点 tab 的实际可点性（实测走的是页面上下文 `fetch`，不是点击）；每轮新建云会话是否计费、云端会话只增不删（无删除封装）是否会累积；重试路径仍会重复插 user 消息（§9 ①）；`limit(200)` 叠加平台排序语义（§9 ②）；异步 run 失败的错误码仍被官方快照投影剥掉。以上连同「额度/tab/重试幂等/会话累积」四项决策记入 HANDOFF §5 平台事项 8。credits：本轮消耗一次真实 QCA 请求，实际扣费以用户账户视图为准，不编数。typecheck 基线 73 与 `npm run verify` 归用户。详见 HANDOFF §8.82。
