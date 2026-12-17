@@ -2863,6 +2863,8 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 - **推断结果的正确性（我核对过才敢这么说）**：「语言 js」看着像 bug，实际不是——`pipeline/.cache/vue-router` 里 `git branch --show-current` = `dev`、`package.json` = `vue-router@3.6.5`，`src/` 下是 `.js` + `flow/declarations.js`，即 Vue 2 那一代 JS/Flow 实现；TypeScript 版在 `vuejs/router`。所以 `detectLang` 判 js 是对的，**问题在 README 拿它当 TS 例子**（记 §7 决策 ⑨，待用户裁定）。
 - **typecheck 层（暴露本轮缺陷并已修）**：93 errors / 21 files。`src/index.ts` 20 条全部由我引入，同根因：`tag: flagValue('tag')` 把 `string | undefined` 写进 `tag?: string`，`exactOptionalPropertyTypes:true` 下非法 → 赋值失败 → `spec` 未被收窄 → 后续 19 条 `spec is possibly 'undefined'` / `RepoSpec | undefined` 全是级联。修法见 §7 决策 ⑧。另 73 条为既有基线，见 §9 PIPE-ARG-1R 段。
 - **修完之后**：执行方仍未自行运行任何编译；需用户重跑同一条命令，**判据是「93 → 73」而不是「0」**（§9）。
+- **2026-12-18 用户重跑结果：修正生效**。同一命令输出 `grep -c "error TS"` = **73**，`^src/index.ts` 命中 **0**（文件 `pipeline/.cache/typecheck.txt`，19,333 字节）。剩余分布：`../web/src/**` 60、`../packages/repository/src/**` 12、`src/importSemantic.ts` 3——与 §9 的基线判断一致，**今后 pipeline 的验收判据就是 73**。
+- **README 例子已补说明（同轮）**：在「五步流程」的例子后面加了一段，讲清 `vuejs/vue-router` 默认分支是 `dev` / 3.6.5 / JS+Flow、TS 版在 `vuejs/router`、要钉版本用 `--tag` 并可 `git ls-remote --tags` 先查。没有编造具体 tag 名。
 - **环境侧一条**：用户当轮在 cmd 里跑，`grep` 不存在；且用户的代理不在 `.gitconfig` 写死的 7890 上，管线内部的 `git clone` 会失败。我为本次验证用绕过参数把 vue-router 克隆进了 `pipeline/.cache/vue-router`（该目录 gitignore），使 dry-run 可离线复跑。**这是本机环境，不是产品缺陷**，但对外文档若要教别人自己加仓库，值得在 README 提一句「克隆失败先检查本机 git 代理配置」。
 
 **8.85 V1.0-DOC-COST-1 · README 额度说明与平台计费核查（2026-12-18，纯文档 + 只读查阅）**
@@ -3050,8 +3052,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 5. **读一遍 README 新增节**（`## 离线生成新仓库`）：重点是占位符 `<仓库>` 有没有可能被误抄成字面命令，以及 import-semantic 对照表是否说得够清楚。
 6. **§5 平台事项 9**：用第二个 Qoder 账户的 PAT 试一次 `--dry-run` 之后的真实生成，或直接查官方文档确认「任意账户 PAT 可用」；在此之前对外的措辞保持「需要你自己的 Qoder 账户与额度」，不承诺别人下下来就能跑通。
 7. **推送 GitHub：已完成（2026-12-18，`6db04cc..8624547`）**：用户批准后推送，13 个 commit（`4b66667`…`8624547`，含 PIPE-ARG-1 与 LIVE-1/2/3 各轮）全部上线，`git ls-remote origin main` 与本地 HEAD 逐字一致、`git status -sb` 无领先。**实际走的仍是绕过命令** `git -c "http.https://github.com/.proxy=" push origin main`：用户开的代理**没有监听在 `.gitconfig` 那条 URL 级配置指向的 `127.0.0.1:7890`**（普通 `git push` 报 `Failed to connect to 127.0.0.1 port 7890`；`netstat` 里只有 `127.0.0.1:47890`），关掉代理直连 github.com 的 git 端点反而是 200。另：`api.github.com/repos/Jun516/RepoPilot` 显示 **`private: false`**，仓库是公开的——README 那节「让别人自己下载」的前提成立。本轮同样未改动任何 git 配置。
-8. **重跑 typecheck 确认 93 → 73**（PIPE-ARG-1R 的 `src/index.ts:212` 修正生效），命令见本小节第 1 条。
-9. **两个待用户点头才做的收尾**：① README 的示例仓库要不要从 `vuejs/vue-router`（实测是 v3/JS）换成 `vuejs/router`，或在该行补一句「默认分支不等于你以为的版本，必要时 `--tag` 钉住」；② PIPE-ARG-1R 这一处修正 + 台账要不要一起推上 origin/main。
+8. ~~**重跑 typecheck 确认 93 → 73**~~ — **2026-12-18 用户已重跑并确认**：73 条、`src/index.ts` 命中 0（§8.84）。
+9. ~~**两个待用户点头才做的收尾**~~ — **2026-12-18 用户批准「一起做吧，按你说的来，顺便把这些文件也更新到我的 GitHub 上」**：README 已补默认分支说明（§8.84），本处修正与台账一并提交推送；同批还包含另一会话的 `866b78a` DOC-COST-1（README 额度归属/`--qca` 说明），推送前已核对该 commit 存在且工作树干净。
 
 **V1.0-QCA-LIVE-3 · 平台问答已可用，接下来是验收与取舍（不再是我能自己推进的活）**
 

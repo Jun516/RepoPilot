@@ -200,6 +200,8 @@ npm run index --workspace=@repopilot/pipeline -- --repo vuejs/vue-router
 
 第 3 步结束时控制台会打印 `完成：artifacts/...` 和 `前端数据已同步：web/public/data/`，看到这两行就不用再做别的转换。
 
+**关于这个例子打印的「语言 js」**：`vuejs/vue-router` 的默认分支是 `dev`，对应 Vue 2 那一代的 router（版本 3.6.5），源码本来就是 JavaScript + Flow；TypeScript 版在**另一个仓库** `vuejs/router`。所以推断结果是对的，不是识别出错。默认分支不一定是你以为的那个版本，要钉住就再加 `--tag <分支名或 tag 名>`，不确定有哪些时可以先查：`git ls-remote --tags https://github.com/vuejs/router`。
+
 ### 另一条转换入口：import-semantic
 
 `npm run import-semantic` 处理的**不是**上面产出的 `pack.json`，而是网页「我的仓库 → 导出」得到的 **RepoPilot 导出包**，用途是把浏览器 BYOK 生成的档案转成站点预置数据。两条路不要混用：

@@ -3228,7 +3228,10 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 
 **环境侧两条实况**（记入 §8.84）：用户在 cmd 里跑，`grep` 不存在（改用重定向到 `pipeline\.cache\typecheck.txt` 让我读）；管线内部的 `git clone` 会吃 `.gitconfig` 那条 7890 代理配置而失败，我为验证用绕过参数预先克隆了 `pipeline/.cache/vue-router`，使 dry-run 可离线复跑。
 
-**验证**：执行方未运行 typecheck/build/verify，未启动 dev，未发起 QCA；本轮结论全部来自用户实跑输出 + 我对克隆内容与配置文件的静态核对。修正后需用户重跑 typecheck，判据 **93 → 73**。详见 HANDOFF §8.84。
+**修正已验证（同轮用户重跑）**：`npm run typecheck --workspace=@repopilot/pipeline -- --pretty false` 从 **93 → 73**，`src/index.ts` 命中 **0**，剩余 73 条落在 `../web/src/**`（60）、`../packages/repository/src/**`（12）、`src/importSemantic.ts`（3），与 §9 的基线判断吻合。**今后 pipeline 的验收判据是 73，不是 0**。另按用户批准，README 的例子里补了一段说明：`vuejs/vue-router` 默认分支是 `dev`/3.6.5/JS+Flow，TS 版在 `vuejs/router`，要钉版本用 `--tag`（并给了 `git ls-remote --tags` 的查法，未编造具体 tag 名）。
+
+**验证**：执行方未自行运行 typecheck/build/verify，未启动 dev，未发起 QCA；本轮结论来自用户实跑输出 + 我对克隆内容与配置文件的静态核对。详见 HANDOFF §8.84。
+
 
 ## 238. V1.0-DOC-COST-1 · 核实平台无代客计费 + README 补额度量级与 `--qca` 说明（2026-12-18）
 
