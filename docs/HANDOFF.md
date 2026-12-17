@@ -3012,7 +3012,7 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 4. **真跑一次**（花用户 QCA credits，需用户自行决定）：挑个小仓走完「生成 → `npm run dev` → 切换器出现该仓」，验证 §8.83 里那条静态推断。
 5. **读一遍 README 新增节**（`## 离线生成新仓库`）：重点是占位符 `<仓库>` 有没有可能被误抄成字面命令，以及 import-semantic 对照表是否说得够清楚。
 6. **§5 平台事项 9**：用第二个 Qoder 账户的 PAT 试一次 `--dry-run` 之后的真实生成，或直接查官方文档确认「任意账户 PAT 可用」；在此之前对外的措辞保持「需要你自己的 Qoder 账户与额度」，不承诺别人下下来就能跑通。
-7. **推送 GitHub 未完成（2026-12-18 网络受阻）**：用户要求把 PIPE-ARG-1 推上去，但本机此刻到 `github.com:443` 连不通——`https://github.com/` 首页偶发 200、`…/Jun516/RepoPilot.git/info/refs` 与 `raw.githubusercontent.com` 持续超时，4 次探针全 `000`；`api.github.com` 正常 200。`.gitconfig` 里那条 URL 级代理指向 `127.0.0.1:7890` 且该端口没在监听，所以既走不了代理、直连又不通。**因此 `origin/main` 仍是旧的，本地 main 领先 12 个 commit（`4b66667`…`e9713cf`），本轮未推送成功、也没改动任何 git 配置。** 两条恢复路径（都用户的活）：**A 起代理** —— 若本机 `127.0.0.1:7890` 的代理在跑，用普通 `git push origin main` 即可，走的就是 `.gitconfig` 那条 URL 级代理；**B 不起代理** —— 必须带绕过参数 `git -c "http.https://github.com/.proxy=" push origin main`（见 [[reference-windows-git-and-zip]]），且要等 github.com 直连恢复。推送是 fast-forward，无 force。
+7. **推送 GitHub：已完成（2026-12-18，`6db04cc..8624547`）**：用户批准后推送，13 个 commit（`4b66667`…`8624547`，含 PIPE-ARG-1 与 LIVE-1/2/3 各轮）全部上线，`git ls-remote origin main` 与本地 HEAD 逐字一致、`git status -sb` 无领先。**实际走的仍是绕过命令** `git -c "http.https://github.com/.proxy=" push origin main`：用户开的代理**没有监听在 `.gitconfig` 那条 URL 级配置指向的 `127.0.0.1:7890`**（普通 `git push` 报 `Failed to connect to 127.0.0.1 port 7890`；`netstat` 里只有 `127.0.0.1:47890`），关掉代理直连 github.com 的 git 端点反而是 200。另：`api.github.com/repos/Jun516/RepoPilot` 显示 **`private: false`**，仓库是公开的——README 那节「让别人自己下载」的前提成立。本轮同样未改动任何 git 配置。
 
 **V1.0-QCA-LIVE-3 · 平台问答已可用，接下来是验收与取舍（不再是我能自己推进的活）**
 

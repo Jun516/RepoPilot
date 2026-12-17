@@ -3213,3 +3213,5 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **自我更正**：上一轮我口头给的流程把 `import-semantic --input artifacts/<id>/<commit>/pack.json` 当成第 5 步，写文档时核源码发现形状不兼容、且 `writeArtifacts` 早已自动同步 `web/public/data/`，故 README 是五步不是六步。另外我一度加了 `--license` 覆盖，会让 `checkRepo` 变成自我实现的门禁（核验对象就是自填值），已删并把理由记进 HANDOFF §7 决策 ③。
 
 **验证**：执行方未运行 typecheck/build/verify/validate，未启动 dev/preview，未运行任何 `index` 形式（含 `--dry-run`），零平台写操作、零发布、零 QCA 调用；证据仅为静态核对（`writeArtifacts` 的同步行为、`importSemantic` 的输入 schema、`repo.tag` 的 optional 声明）。全部门槛命令与真跑一次小仓归用户。未证明项：外部账户 PAT 能否驱动 QCA（HANDOFF §5 平台事项 9）、推断逻辑对真实仓库的准确率。详见 HANDOFF §8.83。
+
+**推送（2026-12-18 追加）**：用户批准后 `git -c "http.https://github.com/.proxy=" push origin main` 成功，`6db04cc..8624547`，本地领先的 13 个 commit 全部上线；`ls-remote` 与本地 HEAD 一致。普通 `git push` 仍失败——`.gitconfig` 的 URL 级代理指向 `127.0.0.1:7890`，而用户当时开的代理不在该端口（只有 `47890` 在监听）。顺带核实 `api.github.com/repos/Jun516/RepoPilot` 返回 `private: false`，仓库公开，README 那节的外部下载前提成立。
