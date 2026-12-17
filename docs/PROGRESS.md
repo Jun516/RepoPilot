@@ -3229,3 +3229,17 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **环境侧两条实况**（记入 §8.84）：用户在 cmd 里跑，`grep` 不存在（改用重定向到 `pipeline\.cache\typecheck.txt` 让我读）；管线内部的 `git clone` 会吃 `.gitconfig` 那条 7890 代理配置而失败，我为验证用绕过参数预先克隆了 `pipeline/.cache/vue-router`，使 dry-run 可离线复跑。
 
 **验证**：执行方未运行 typecheck/build/verify，未启动 dev，未发起 QCA；本轮结论全部来自用户实跑输出 + 我对克隆内容与配置文件的静态核对。修正后需用户重跑 typecheck，判据 **93 → 73**。详见 HANDOFF §8.84。
+
+## 238. V1.0-DOC-COST-1 · 核实平台无代客计费 + README 补额度量级与 `--qca` 说明（2026-12-18）
+
+**起因**：用户连着追问「外部账户的 PAT 是什么意思」「不就是让他登录自己的 Qoder 账号、用他自己的额度吗」「这几步文档里说清楚了吗」。前两问是概念澄清，第三问落到文档缺口，于是本轮先做只读核查、再补 README。
+
+**核查结论：付费主体不会随登录者变，平台层面做不到。** 三层证据——① Cloud Agents API 只接受两种 Bearer：**PAT**（个人）与 **SAT**（组织 Service Account，SA Key 置换短期 JWT），**没有** OAuth 代客授权形态，账单主体恒等于令牌属主（docs.qoder.cn「认证」页）。② 站点登录只发**身份**不发**令牌**：Gateway 剥离浏览器提交的 `x-qoder-*` 与 cookie，只注入 `x-qoder-user-context`，官方读取器 `sites-building/assets/user-context/auth.mjs` 里字段全集为 `user_id / name / picture / site_id / host_id / session_expires_at / org_id?`，无任何 token；`sites-build-agent-app/SKILL.md:24` 另写明运行时路径是 browser → 同源 Function → Cloud Agents，Function 读平台托管的 `QODER_PAT`（开通 `qoder` 能力时平台自动为**站点所有者**创建）。③ `references/initialization.md:76` 明令「PAT 被吊销或配额失败，不授权新建 PAT、**使用访客令牌**、换区域或换资源」，`SKILL.md:61` 明令不得索要粘贴的 PAT、不得传给浏览器。三条绕行路（服务端代持访客令牌 / 访客粘贴 PAT / 浏览器用登录态直连）全部堵死。**能让别人自己付钱的形态只有两种**：在他自己电脑上用他自己的 PAT 跑离线管线，或走 BYOK。此结论已写进 HANDOFF §5 事项 9（该事项的「代客计费」分支关闭）与 §11。
+
+**README 四处补充**（唯一被改的文件）：① 前置条件加「这把 PAT 属于谁，额度就扣谁的：在你自己电脑上跑，消耗的就是你自己账户的 credits，与本仓库和本站点无关」；② 新增 `### 大概消耗多少额度` 小节，给出唯一一条真凭据实测——`tinycode`：4,647 行 / 12 模块 / 3 次 QCA 调用 / **14.80 credits**（模块卡 4.26 + 关系图 0.64 + 挑战题 9.90，挑战题占大头），数字逐字取自 §234 之前的 PIPE-STAGE-2 记录与 `artifacts/tinycode/6f70d7e/generation-report.json`，**不做单样本换算**；同节标注「模块越多消耗越大」属结构推断而非实测，并提示 PAT 用量限额会导致生成中断、建议先 `--dry-run`；③ 参数表补 `--qca` 行，写明它**只对 `zustand` 有意义**；④ 能力边界补「达到限额后模型调用失败、生成中断；限额只有用户自己的控制台能看到」。
+
+**自我纠错（当场认领）**：我对用户口述过「只有带 `--qca` 的那一步才花钱」，核 `pipeline/src/index.ts:49` 与 `:319` 后确认 `useQca` 只作用于 zustand 的 fixture 分支——**其他仓库不带 `--dry-run` 就是真实生成、就扣额度**。README 第 3 步的命令没写 `--qca` 一直是对的，AGENTS.md 红线 4「不带 `--dry-run` 的任何形式」也是对的，错的是我的口述。已在 §1/§7/§8.85/§11 留痕，避免后续会话照抄。
+
+**刻意未动**：§237 记的「README 用 `vuejs/vue-router` 当例子有误导性（那是 Vue 2 的 JS/Flow 实现，TS 版在 `vuejs/router`）」仍待用户裁定，本轮不顺手改（红线 8）；新增的额度小节用的是 tinycode，与该例子无关。
+
+**验证**：执行方未运行 typecheck/build/verify，未启动 dev，未发起任何 QCA 调用，零平台写操作，未读取 `pipeline/.env`。本轮无可编译判据，待用户复核 README 渲染与措辞。详见 HANDOFF §8.85。
