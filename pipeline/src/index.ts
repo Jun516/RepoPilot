@@ -209,7 +209,8 @@ for (const raw of repoIds) {
       process.exit(2)
     }
   })()
-  spec = spec ?? { id, github: github!, tag: flagValue('tag'), lang: 'ts', srcDirs: [], license: 'MIT' }
+  const tagArg = flagValue('tag')
+  spec = spec ?? { id, github: github!, ...(tagArg ? { tag: tagArg } : {}), lang: 'ts', srcDirs: [], license: 'MIT' }
 
   if (augment) {
     // 确定性补全：向既有真实工件派生 learningPath，不发起任何 QCA 调用

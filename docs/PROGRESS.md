@@ -3215,3 +3215,17 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **验证**：执行方未运行 typecheck/build/verify/validate，未启动 dev/preview，未运行任何 `index` 形式（含 `--dry-run`），零平台写操作、零发布、零 QCA 调用；证据仅为静态核对（`writeArtifacts` 的同步行为、`importSemantic` 的输入 schema、`repo.tag` 的 optional 声明）。全部门槛命令与真跑一次小仓归用户。未证明项：外部账户 PAT 能否驱动 QCA（HANDOFF §5 平台事项 9）、推断逻辑对真实仓库的准确率。详见 HANDOFF §8.83。
 
 **推送（2026-12-18 追加）**：用户批准后 `git -c "http.https://github.com/.proxy=" push origin main` 成功，`6db04cc..8624547`，本地领先的 13 个 commit 全部上线；`ls-remote` 与本地 HEAD 一致。普通 `git push` 仍失败——`.gitconfig` 的 URL 级代理指向 `127.0.0.1:7890`，而用户当时开的代理不在该端口（只有 `47890` 在监听）。顺带核实 `api.github.com/repos/Jun516/RepoPilot` 返回 `private: false`，仓库公开，README 那节的外部下载前提成立。
+
+## 237. V1.0-PIPE-ARG-1R · 用户实跑 dry-run 通过 + typecheck 暴露并修掉 20 条级联报错（2026-12-18）
+
+**推送**：上一轮 PIPE-ARG-1 的台账链 `b29580b`→`e9713cf`→`8624547`→`43a9ee8` 已推上 `origin/main`（`git -c "http.https://github.com/.proxy=" push`，普通 `git push` 仍因 `.gitconfig` 指向没在监听的 `127.0.0.1:7890` 而失败）。顺带核实 `api.github.com/repos/Jun516/RepoPilot` 返回 `private: false`，仓库公开；`raw.githubusercontent.com` 上能读到新增的 README 小节与 `detectLicense`，说明「别人下载后照文档跑」的前提成立。
+
+**用户实跑之一：dry-run 通过**。`npm run index --workspace=@repopilot/pipeline -- --repo vuejs/vue-router --dry-run` 打印「推断：语言 js / 源码目录 src / 许可证 MIT」→ `32 文件 / 231 符号 / 94 依赖边 / 3049 行` → `完成：…\pipeline\.cache\vue-router\dry-run`；`meta.json` = `included:32 / skipped:[] / suspicious:[] / contextTokens:20854`，零 QCA 调用。新链路（GitHub 地址 → 克隆 → 推断 → 打包上下文）第一次真跑即通，且确认产物只落 gitignore 的 `.cache/`，不碰 `artifacts/` 与 `web/public/data/`。**「语言 js」看着像 bug、其实不是**：核克隆结果，`git branch --show-current` = `dev`、`package.json` = `vue-router@3.6.5`、`src/` 是 `.js` + `flow/declarations.js`，即 Vue 2 那代 JS/Flow 实现；TS 版在 `vuejs/router`。推断正确，**是 README 举的例子有误导性**，改法待用户裁定（§10 第 9 条）。
+
+**用户实跑之二：typecheck 93 errors / 21 files，其中 20 条是本轮我引入的**。`src/index.ts` 20 条同根因：第 212 行把 `tag: flagValue('tag')`（`string | undefined`）写进 `tag?: string`，在 `exactOptionalPropertyTypes:true` 下非法 → 赋值被拒 → `spec` 没收窄成非 undefined → 后续 19 条 `spec is possibly 'undefined'` / `RepoSpec | undefined 不能当 RepoSpec 传` 全是级联。**修法一行**：`const tagArg = flagValue('tag')` + `...(tagArg ? { tag: tagArg } : {})`。没有选择放宽接口成 `tag?: string | undefined`，因为本仓库刻意开着这个 flag（§B2 记过「重构在 exactOptionalPropertyTypes=true 下编译」），为一个字段抹掉纪律不值。行为零变化。
+
+**剩余 73 条是既有基线，不是本轮回归**：60 条在 `../web/src/**`、12 条在 `../packages/repository/src/**`、3 条在 `pipeline/src/importSemantic.ts:69`（我没碰过的文件）。根因是 `pipeline/tsconfig.json` 的 `include` 含 `../packages/*/src`，而 `packages/repository` 反向 import `web/src`，于是 web 源码被 pipeline 的配置编译（缺 `jsx`/react 类型设置）。数字与「web typecheck 基线 73」吻合。**未动**，记 §9；今后 pipeline 的判据应是「相对 73 的增量」而非「0」。
+
+**环境侧两条实况**（记入 §8.84）：用户在 cmd 里跑，`grep` 不存在（改用重定向到 `pipeline\.cache\typecheck.txt` 让我读）；管线内部的 `git clone` 会吃 `.gitconfig` 那条 7890 代理配置而失败，我为验证用绕过参数预先克隆了 `pipeline/.cache/vue-router`，使 dry-run 可离线复跑。
+
+**验证**：执行方未运行 typecheck/build/verify，未启动 dev，未发起 QCA；本轮结论全部来自用户实跑输出 + 我对克隆内容与配置文件的静态核对。修正后需用户重跑 typecheck，判据 **93 → 73**。详见 HANDOFF §8.84。
