@@ -3197,3 +3197,19 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **日志**：`get_function_logs(type:"output")` 近一小时只有上一轮 15:13:38 的旧失败，15:48–15:49 无任何失败记录。
 
 **仍未证明**：人工点 tab 的实际可点性（实测走的是页面上下文 `fetch`，不是点击）；每轮新建云会话是否计费、云端会话只增不删（无删除封装）是否会累积；重试路径仍会重复插 user 消息（§9 ①）；`limit(200)` 叠加平台排序语义（§9 ②）；异步 run 失败的错误码仍被官方快照投影剥掉。以上连同「额度/tab/重试幂等/会话累积」四项决策记入 HANDOFF §5 平台事项 8。credits：本轮消耗一次真实 QCA 请求，实际扣费以用户账户视图为准，不编数。typecheck 基线 73 与 `npm run verify` 归用户。详见 HANDOFF §8.82。
+
+## 236. V1.0-PIPE-ARG-1 · 离线管线 `--repo` 直接接受 GitHub 地址 + README 补「离线生成新仓库」一节（2026-12-17）
+
+用户问「第三方从 GitHub 下载本项目后，能不能自己加仓库跑出和演示仓同级的工件」。核查给出四道门：PAT 与额度、只认识写死 7 仓的登记表、没有文档、Node/git/许可证环境。用户裁定「做吧，两处一起改」——① 让 `--repo` 直接接受 GitHub 地址（不用改源码），② README 补一节，且要求「要在文档中说清楚，不然用户会把 repo axios 作为固定命令」。
+
+**`pipeline/src/repos.ts`**：`RepoSpec.tag` 改为可选（留空 = 克隆默认分支，仅服务临时登记；预置仓仍钉死 tag 保可复现）；新增 `findSpec`（命中登记表返回 spec，否则 undefined）、`parseGithubArg`（`owner/name` / 完整链接 / `.git` 归一成 `owner/name`，不像地址返回 undefined）、`repoSlug`（与 `import-semantic --repo-id` 的规则对齐：小写字母数字短横线，得不出合法 id 就报错）；`ensureRepo` 变成 tag 感知（有 tag 才加 `--branch`）。文件末尾追加三个只服务临时登记的推断函数并写明「必须让用户能覆盖」：`detectLang`（按 `LANG_EXT` 统计扩展名取多者）、`inferSrcDirs`（`SKIP_DIRS` 排除测试/文档/构建等目录，`SCAN_DEPTH` 限 4 层，取源码文件最多的主目录并带上体量 ≥ 其 15% 的附属目录，上限 4 个——上限来自 preact 人工登记的 4 个目录）、`detectLicense`（无 LICENSE/COPYING 或认不出 MIT/BSD 直接抛错拒绝出工件）。
+
+**`pipeline/src/index.ts`**：主循环改用 `raw` 迭代，先 `findSpec` 再 `parseGithubArg`，两者都落空才报「未知仓库」并把 GitHub 写法提示回去；预置仓命中任何 `--tag/--lang/--src-dirs` 立即 `exit 2`（人工钉死值被覆盖会让工件不可复现）；`id` 用 IIFE 计算（沿用同文件 `moduleSelection` 的写法，避免 `process.exit` 分支后的 TS 未赋值告警）。`ensureRepo` 之后插入 `inferred` 分支：按顺序处理 `--lang` 白名单校验 → `detectLang` → `--src-dirs` 覆盖或 `inferSrcDirs` → `detectLicense`，并把推断结果与覆盖办法打印出来供用户核对。`writeArtifacts` 的 manifest 排序加 `order()`：未登记的仓 `findIndex` 返回 -1 会抢到预置仓前面，改为落到末尾。`fixturePack` 的 `version` 用 `spec.tag ?? commit.slice(0,7)`。
+
+**`pipeline/src/generate.ts`**：两处 tag 兜底——`repoHeader` 显示 `（tag ${spec.tag ?? commit.slice(0,7)}）`，写进 pack 的 `version` 同样兜底。`repo.tag` 在冻结 schema 里本就是 `z.string().optional()`（`packages/schema/src/index.ts:130-135`），零契约改动、`SCHEMA_VERSION` 未动。
+
+**`README.md`**：新增 `## 离线生成新仓库`（插在「技术栈/快速开始/使用 BYOK」之后、「仓库结构」之前）：前置条件（Node ≥22、命令行 `git`、自己的 Qoder 账户与额度、PAT 写进 gitignore 的 `pipeline/.env` 并明确「不要提交、不要粘贴到聊天或日志」）、**五步**流程（`npm install` → `--dry-run` 试算 → 真实生成 → 可选 `--augment` → `npm run dev`）、`vuejs/vue-router` 具体例子、第 3 步会打印哪两行、`import-semantic` 对照表（说清它吃网页导出包而非 `pack.json`）、参数说明表逐 token 标注「固定照抄 / 替换」、能力边界（仅 TS/JS/Py、>50,000 行拒绝而非截断、仅 MIT/BSD、第 3 步花 PAT 所属账户额度、产物默认只在本机）。
+
+**自我更正**：上一轮我口头给的流程把 `import-semantic --input artifacts/<id>/<commit>/pack.json` 当成第 5 步，写文档时核源码发现形状不兼容、且 `writeArtifacts` 早已自动同步 `web/public/data/`，故 README 是五步不是六步。另外我一度加了 `--license` 覆盖，会让 `checkRepo` 变成自我实现的门禁（核验对象就是自填值），已删并把理由记进 HANDOFF §7 决策 ③。
+
+**验证**：执行方未运行 typecheck/build/verify/validate，未启动 dev/preview，未运行任何 `index` 形式（含 `--dry-run`），零平台写操作、零发布、零 QCA 调用；证据仅为静态核对（`writeArtifacts` 的同步行为、`importSemantic` 的输入 schema、`repo.tag` 的 optional 声明）。全部门槛命令与真跑一次小仓归用户。未证明项：外部账户 PAT 能否驱动 QCA（HANDOFF §5 平台事项 9）、推断逻辑对真实仓库的准确率。详见 HANDOFF §8.83。

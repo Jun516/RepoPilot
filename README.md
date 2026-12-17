@@ -143,6 +143,83 @@ npm run verify
 
 ---
 
+## 离线生成新仓库
+
+除了网页里的 BYOK 生成，本仓库还带一条命令行管线：把一个 GitHub 仓库变成与内置演示仓同级的完整工件（模块卡、学习路径、学习挑战、动态演示、源码证据），并同步到本地页面的数据目录。
+
+### 前置条件
+
+- Node.js 22 以上，命令行可用 `git`，能访问 github.com。
+- 一个 Qoder 账户及其额度：语义层走 Qoder Cloud Agents。
+- 在 Qoder 控制台「设置 → 个人访问令牌」创建 PAT，复制 `pipeline/.env.example` 为 `pipeline/.env` 并填入 `QODER_PAT=pt-…`。该文件已被 gitignore，**不要提交、不要粘贴到聊天或日志**。
+
+### 五步流程
+
+命令里的 `<尖括号>` 都要替换成你自己的值，其余部分照抄。
+
+```bash
+# 1. 装依赖（仓库根目录）
+npm install
+
+# 2. 先试算：只解析结构、估算规模与 token，不调用模型、不花额度
+npm run index --workspace=@repopilot/pipeline -- --repo <仓库> --dry-run
+
+# 3. 真正生成：克隆、解析、调用云端模型出语义层
+#    产物写 artifacts/<仓库 id>/<commit>/，同时自动同步到 web/public/data/<仓库 id>/
+npm run index --workspace=@repopilot/pipeline -- --repo <仓库>
+
+# 4.（可选）确定性补学习路径，不发起任何模型调用
+npm run index --workspace=@repopilot/pipeline -- --repo <仓库> --augment
+
+# 5. 启动前端，右上角仓库切换器里就会出现这个仓库
+npm run dev --workspace=@repopilot/web
+```
+
+例：处理 `vuejs/vue-router`
+
+```bash
+npm run index --workspace=@repopilot/pipeline -- --repo vuejs/vue-router --dry-run
+npm run index --workspace=@repopilot/pipeline -- --repo vuejs/vue-router
+```
+
+第 3 步结束时控制台会打印 `完成：artifacts/...` 和 `前端数据已同步：web/public/data/`，看到这两行就不用再做别的转换。
+
+### 另一条转换入口：import-semantic
+
+`npm run import-semantic` 处理的**不是**上面产出的 `pack.json`，而是网页「我的仓库 → 导出」得到的 **RepoPilot 导出包**，用途是把浏览器 BYOK 生成的档案转成站点预置数据。两条路不要混用：
+
+| 你的起点 | 用哪个命令 |
+| --- | --- |
+| 命令行管线刚生成的 `artifacts/<id>/<commit>/pack.json` | 不需要转换，第 3 步已自动同步 |
+| 浏览器里 BYOK 生成后导出的仓库包 | `npm run import-semantic --workspace=@repopilot/pipeline -- --input <导出包.json> --repo-id <小写短 id> --publish` |
+
+### 参数说明
+
+| 写法 | 固定还是替换 |
+| --- | --- |
+| `npm run index --workspace=@repopilot/pipeline --` | 固定照抄，`--` 之后的都传给管线 |
+| `--repo` | 固定，是开关名 |
+| `<仓库>` | **替换**：预置仓 id（`zustand`、`httpie`、`fastify`、`preact`、`axios`、`flask`、`tinycode`），或任意 GitHub 地址（`owner/name`、完整链接均可） |
+| `--dry-run` | 可选，只试算不花钱，建议先跑 |
+| `--augment` | 可选，只为既有工件派生学习路径，不调用模型 |
+| `--tag <ref>` | 可选，仅对 GitHub 地址形式生效，钉住分支或 tag；不填则用默认分支 |
+| `--lang ts\|js\|py` | 可选，覆盖自动判断的语言 |
+| `--src-dirs a,b` | 可选，覆盖自动判断的源码目录（逗号分隔） |
+
+填 GitHub 地址时，管线会先克隆再**推断**语言、源码目录和许可证，并把推断结果打印出来；预置仓不接受这些覆盖，因为它们的 tag 与目录是人工钉死的，覆盖会让工件无法复现。
+
+用 GitHub 地址时，工件目录名取仓库名并转成小写短横线（`vuejs/vue-router` → `vue-router`），后续 `--augment` 和页面切换都用这个名字，`--repo` 仍可以照原样填地址。
+
+### 能力边界
+
+- 解析器只支持 **TypeScript / JavaScript / Python**，其他语言无法生成。
+- 源码超过 **50,000 行**直接拒绝执行（不是截断），大仓库请先用 `--src-dirs` 缩小范围。
+- 许可证必须能识别为 MIT 或 BSD；没有 LICENSE 文件或属于其他许可证体系的仓库不出工件。
+- 第 3 步会真实调用云端模型并消耗该 PAT 所属账户的额度，耗时按仓库规模从几十秒到几分钟。
+- 产物默认只在你本机（`artifacts/` 与 `web/public/data/`）。要让别人也能在网页上看到，需要重新构建并发布站点，那是另一件事。
+
+---
+
 ## 仓库结构
 
 ```text
