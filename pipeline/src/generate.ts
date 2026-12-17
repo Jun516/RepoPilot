@@ -107,7 +107,7 @@ function depEdgeList(parsed: ParsedRepo, cap = 300): string {
 }
 
 function repoHeader(spec: RepoSpec, commit: string): string {
-  return `目标仓库：${spec.github} @ ${commit.slice(0, 7)}（tag ${spec.tag}，${spec.lang}，许可证 ${spec.license}）`
+  return `目标仓库：${spec.github} @ ${commit.slice(0, 7)}（tag ${spec.tag ?? commit.slice(0, 7)}，${spec.lang}，许可证 ${spec.license}）`
 }
 
 export function modulesPrompt(spec: RepoSpec, commit: string, parsed: ParsedRepo, ctx: PackedContext): string {
@@ -221,7 +221,7 @@ function assemble(
       name: spec.github.split('/')[1]!,
       url: `https://github.com/${spec.github}`,
       commit,
-      version: spec.tag,
+      version: spec.tag ?? commit.slice(0, 7),
       tag: spec.tag,
     },
     generator: {

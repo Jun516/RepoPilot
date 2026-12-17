@@ -7,8 +7,21 @@ import {
   toPublicPack,
   type RepoKnowledgePack,
 } from '@repopilot/schema'
-import { parseRepo } from './parse.ts'
-import { REPOS, checkRepo, ensureRepo, repoById, repoCommit, MAX_SOURCE_LINES, type RepoSpec } from './repos.ts'
+import { parseRepo, type RepoLang } from './parse.ts'
+import {
+  MAX_SOURCE_LINES,
+  REPOS,
+  checkRepo,
+  detectLang,
+  detectLicense,
+  ensureRepo,
+  findSpec,
+  inferSrcDirs,
+  parseGithubArg,
+  repoCommit,
+  repoSlug,
+  type RepoSpec,
+} from './repos.ts'
 import { zustandChallenges, zustandGraph, zustandModules } from './fixtures/zustand.ts'
 import { runSelfTest, validateMermaidSyntax, validatePack } from './validate.ts'
 import { buildLearningPath } from './learningPath.ts'
@@ -109,8 +122,13 @@ async function writeArtifacts(pack: RepoKnowledgePack, id: string, report?: Gene
     tag: pack.repo.tag ?? pack.repo.version,
     semantic: pack.generator.semantic,
   }
+  // 预置仓保持登记表顺序，临时登记的仓排在后面（findIndex 为 -1 会让它们抢到最前）。
+  const order = (repoId: string): number => {
+    const i = REPOS.findIndex((r) => r.id === repoId)
+    return i === -1 ? REPOS.length : i
+  }
   manifest.repos = [...manifest.repos.filter((r) => r.id !== id), entry].sort((a, b) =>
-    REPOS.findIndex((r) => r.id === a.id) - REPOS.findIndex((r) => r.id === b.id),
+    order(a.id) - order(b.id),
   )
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2))
   // V0.1 兼容：默认仓库同时写入根数据路径（前端切换后移除）
@@ -151,7 +169,7 @@ function fixturePack(spec: RepoSpec, commit: string, parsed: Awaited<ReturnType<
       name: spec.github.split('/')[1]!,
       url: `https://github.com/${spec.github}`,
       commit,
-      version: spec.tag.replace(/^v/, ''),
+      version: (spec.tag ?? commit.slice(0, 7)).replace(/^v/, ''),
       tag: spec.tag,
     },
     generator: {
@@ -169,8 +187,29 @@ function fixturePack(spec: RepoSpec, commit: string, parsed: Awaited<ReturnType<
   }
 }
 
-for (const id of repoIds) {
-  const spec = repoById(id)
+for (const raw of repoIds) {
+  // --repo 既接受预置仓 id，也接受 GitHub 地址；后者不在登记表里，语言/目录/许可证克隆后再推断。
+  const overrides = ['tag', 'lang', 'src-dirs'].filter((name) => hasFlag(name))
+  let spec = findSpec(raw)
+  const github = spec ? undefined : parseGithubArg(raw)
+  if (!spec && !github) {
+    console.error(`未知仓库: ${raw}（预置可选: ${REPOS.map((r) => r.id).join(', ')}；或直接填 GitHub 地址，如 --repo vuejs/vue-router）`)
+    process.exit(2)
+  }
+  if (spec && overrides.length) {
+    console.error(`用法错误：预置仓库 ${spec.id} 的 tag/lang/srcDirs/license 是人工钉死的，不接受 ${overrides.map((f) => `--${f}`).join('、')} 覆盖`)
+    process.exit(2)
+  }
+  const inferred = !spec
+  const id = (() => {
+    try {
+      return spec ? spec.id : repoSlug(github!.split('/')[1]!)
+    } catch (e) {
+      console.error(`用法错误：${e instanceof Error ? e.message : String(e)}`)
+      process.exit(2)
+    }
+  })()
+  spec = spec ?? { id, github: github!, tag: flagValue('tag'), lang: 'ts', srcDirs: [], license: 'MIT' }
 
   if (augment) {
     // 确定性补全：向既有真实工件派生 learningPath，不发起任何 QCA 调用
@@ -206,8 +245,34 @@ for (const id of repoIds) {
     continue
   }
 
-  console.log(`\n=== ${spec.github} @ ${spec.tag} ===`)
+  console.log(`\n=== ${spec.github} @ ${spec.tag ?? '默认分支'} ===`)
   const dir = ensureRepo(spec)
+  if (inferred) {
+    const langArg = flagValue('lang')
+    if (langArg && langArg !== 'ts' && langArg !== 'js' && langArg !== 'py') {
+      console.error(`用法错误：--lang 只能是 ts / js / py，收到 ${langArg}`)
+      process.exit(2)
+    }
+    const lang = (langArg ?? detectLang(dir)) as RepoLang
+    const srcDirsArg = flagValue('src-dirs')
+    try {
+      spec = {
+        ...spec,
+        lang,
+        srcDirs: srcDirsArg ? srcDirsArg.split(',').map((s) => s.trim()).filter(Boolean) : inferSrcDirs(dir, lang),
+        license: detectLicense(dir),
+      }
+    } catch (e) {
+      console.error(`推断失败：${e instanceof Error ? e.message : String(e)}`)
+      process.exit(2)
+    }
+    if (!spec.srcDirs.length) {
+      console.error('用法错误：--src-dirs 解析后为空')
+      process.exit(2)
+    }
+    console.log(`      推断：语言 ${spec.lang} / 源码目录 ${spec.srcDirs.join(', ')} / 许可证 ${spec.license}`)
+    console.log('      不准时用 --lang ts|js|py 与 --src-dirs a,b 覆盖；--tag <ref> 可钉版本')
+  }
   const commit = repoCommit(dir)
   console.log(`[1/4] 解析 ${spec.github} @ ${commit.slice(0, 7)} …`)
   const parsed = await parseRepo(dir, spec.srcDirs)
