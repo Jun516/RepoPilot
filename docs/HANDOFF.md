@@ -3059,6 +3059,13 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 - **默认预算与中型仓库规模不匹配，且 UI 不给换算提示**（2026-11-28 发现，不改）：maplemem 92 批 / 估算输出 349,000 tokens，对上默认 `maxRequests 24`、`maxOutputTokens 40_000`（`types.ts:103`–`105`）注定停在约 1/6 进度，但页面只显示 `14/92 批`，没有任何一处告诉用户「跑完至少需要多少请求与输出预算」。建议在生成前确认区按当前计划求和给出下限提示，属产品体验项，本轮未实现。
 - **卡片与路径共用一个功能粒度**（2026-11-28 发现，不改）：`planner.ts:151`–`152` 两个批次的 `feature` 都是 `knowledge-card`，所以「当前语义工件」三档状态无法区分是知识卡没过还是学习路径没过，`shadow_memory.__main__` 这类报错只能靠批次名推断。粒度拆分属 G2/工件契约讨论，不在 C-G1R7 范围。
 
+- **⚠️ 发布前发现：本地 `web/dist` 的 JS 落后于 `web/src`（2026-12-18 PLAT-SESS-1 发布轮，未修，发布已暂停）**。用户 22:31/22:33 分别跑了 `npm run build:functions` 与 `npm run build --workspace=@repopilot/web`，产物 mtime 与 `index.html` 都对得上，但按字符串核对后：
+  - `functions/dist/app.mjs` **是新的**——含 `renameConversation` / `deleteConversation`（各 2 次）。
+  - `web/dist/assets/index-CuVfB6fC.css` **是新的**——含本轮 `styles.css:1739` 起的 `.ask-session-rename`（4）、`.ask-session-open`（1）、`.ask-session-confirm`（3），以及 `.ask-modebar`（4）/`.ask-mode-btn`（7）。
+  - `web/dist/assets/index-j3tl902C.js`（`index.html` 实际引用的入口 chunk）**是旧的**——`ask-modebar` / `ask-mode-btn` / `问答模式` / `平台问答` / `自带模型` / `示例模式` / `ask-session-rename` / `chat/conversations` / `/functions/v1/app` / `__qoder_auth/start` 全部 0 命中，能查到的问答代码是 `MockConversation()` 那套（`固定示例引用` + `mock:` 前缀）。也就是说这份包既没有平台问答，也没有 UI-4-ask 的模式切换条。
+  - 复验命令（Python 比 grep 可靠，Git Bash 传中文参数有过抖动）：`python -X utf8 -c "s=open('web/dist/assets/index-j3tl902C.js',encoding='utf-8',errors='replace').read(); [print(p,s.count(p)) for p in ['ask-modebar','平台问答','ask-session-rename','functions/v1/app']]"`。
+  - 结论与口径：**CSS 与 JS 来自同一份源码却一个新一旧，机制未查明**（不是重复目录，`ask-modebar` 在 `web/dist` 里只存在于 CSS）。因此**不能拿现在的 `web/dist` 发布**——线上现行版本是 `index-B_LnBpRh.js`（描述符 `publication/indexHtml` 解出，actionId `d3b92f60-8c41-4a7e-b15d-6fa2c90e3d47`），发这份会把平台问答整个从线上撤掉，属回退而非更新。发布前需用户重跑 web 构建（建议先删 `web/dist` 与 `web/node_modules/.vite`，那份 deps 缓存目录 mtime 还停在 11-30 12:55），再用上面同一条命令确认 JS 里出现 `ask-modebar` 与 `平台问答` 才算可发布。
+
 ## 10. 下一步
 
 **V1.0-PLAT-SESS-1 · 代码已落地，剩下的全在用户侧**
