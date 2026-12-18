@@ -1,6 +1,9 @@
 import { motion } from 'framer-motion'
 import { useApp, type View } from '../store'
-import { CodeIcon, HomeIcon, InfoIcon, MapIcon, PlayIcon, TargetIcon, ZapIcon } from './Icons'
+import { CodeIcon, GithubIcon, HomeIcon, InfoIcon, MapIcon, PlayIcon, TargetIcon, ZapIcon } from './Icons'
+
+// 本项目自己的源码地址（与演示仓库的上游链接是两回事，措辞上必须分开）。
+const PROJECT_REPO_URL = 'https://github.com/Jun516/RepoPilot'
 
 const TABS: { id: View; label: string; icon: typeof MapIcon }[] = [
   { id: 'home', label: '首页', icon: HomeIcon },
@@ -167,6 +170,17 @@ export function TopBar({ spotlight, onSpotlight, rememberFocus }: { spotlight:bo
           </div>
         )}
         {repository && <ProgressRing />}
+        <a
+          className="source-repo-link"
+          href={PROJECT_REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="RepoPilot 自身源码仓库"
+          title="RepoPilot 自己的源码：可下载后本地部署与修改（离线生成需要你自己的 Qoder 账户额度或 BYOK Key）"
+        >
+          <GithubIcon />
+          <span>源码</span>
+        </a>
       </div>
     </header>
   )

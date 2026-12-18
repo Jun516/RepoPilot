@@ -3276,3 +3276,16 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **刻意未动**：不改任何产品代码（本轮 `web/` `functions/` `packages/` 源码零改动，只重建 gitignore 的产物目录）；不动表结构、不触发真实 QCA 生成、不读取 `pipeline/.env`、不改站点访问范围；上一轮遗留的 J5 GitHub 白名单、4 处 `import type '../store'` 路径、tinycode 的 manifest 清单、DemoView `useMemo` 形状仍待用户另行批准（红线 8）。
 
 **验证**：执行方除用户单独批准的 `rm -rf web/dist web/node_modules/.vite` + `npm run build --workspace=@repopilot/web` 外，未运行 typecheck / verify / deno check，未启动 dev 或 preview，未做点击式浏览器验收，未发起 QCA；构建输出重定向到 gitignored `web-build.log` 后全文读取（`scan-secrets: PASS (287 text files scanned, 0 hits)`）。线上交互验收待用户。详见 HANDOFF §8.87。
+
+
+## 241. V1.0-UI-GH-1 · 顶栏加 RepoPilot 自身源码的 GitHub 入口（2026-12-18，本地实现，未发布）
+
+**起因与一次澄清**：用户提出「再加个小图标，在首页加上这个项目在 GitHub 上的连接，方便用户下载到本地自行部署修改」。我第一轮把方案讲成「图标放顶栏 + 指向仓库主页」，措辞让用户误读成指向演示仓；用户回「不是，我的意思是加上**我们这个项目**在 GitHub 上的连接」。随后 grep 核实现状，确认用户的直觉成立：**顶栏那两条 GitHub 外链（`web/src/components/TopBar.tsx:143` 的 `pack.repo.url`、`:153` 的 `repository.repo.url`）全部指向演示仓上游**（zustand、httpie 等），`web/src` 里其余 `github.com` 字样只是导入框的提示文字与 URL 校验，**全站没有任何一条指向 `Jun516/RepoPilot` 的链接**。教训：同名元素已存在时，「加个 GitHub 链接」必须先分清是哪一个再动手。
+
+**落点决策（与用户对齐）**：放 `TopBar` 的 `.topbar-right` 末尾（最右），不放首页 hero——因为 `web/src/App.tsx:83` 只渲染一次 TopBar，覆盖所有视图，符合用户「方便别人找到并下载」的目标；hero 只在第一屏可见。用户裁定「做吧，改完我本地刷新看一下位置」。
+
+**改动（3 个文件、+31/−1、零依赖）**：① `web/src/components/Icons.tsx` 末尾新增 `GithubIcon`，内联 `viewBox="0 0 16 16"` + `fill="currentColor"` + `aria-hidden`。路径数据**不是凭记忆写的**：先试 `raw.githubusercontent.com` 失败，改用 `api.github.com/repos/primer/octicons/contents/icons/mark-github-16.svg` 取回 base64，本地解码后逐字抄录（primer/octicons 是 MIT），避免为单个链接引入图标包。② `web/src/components/TopBar.tsx` 加模块常量 `PROJECT_REPO_URL = 'https://github.com/Jun516/RepoPilot'` 与一条 `<a className="source-repo-link">`，沿用既有外链的 `target="_blank" rel="noreferrer"` 写法（不额外加 `noopener`，与同排两条一致；`a:focus-visible` 已有全局规则），`aria-label` 供读屏、`title` 写明「RepoPilot 自己的源码：可下载后本地部署与修改（离线生成需要你自己的 Qoder 账户额度或 BYOK Key）」——同排存在指向别处的 GitHub 链接，不区分措辞就会被误认为又一个演示仓。③ `web/src/styles.css` 在 `.repo-badge` 之后加 `.source-repo-link` 胶囊样式（`--line/--ink-2/--honey` 沿用既有变量，`flex:none` 防止在 `.workspace-topbar .topbar-right{min-width:0}` 的紧排里被挤扁），并在 `max-width:960px` 响应式块里隐藏文字标签、只留图标。
+
+**刻意的取舍**：标签文字用「源码」二字而非完整仓库名，避免与演示仓徽章争视觉重量；仓库地址属站点自身元数据，**不进**冻结的 `packages/schema` 契约（红线 3）、也不进 `web/public/data` 的 manifest，改名或换账户只改这一处常量，但线上要重新 build + 发布才生效。**本轮没动**首页四个仓卡、导入提示、数据层与契约。
+
+**验证**：执行方未运行 typecheck / build / verify，未启动 dev 或 preview，未做浏览器实测，未发起 QCA，零平台写操作。**线上未变**，仍是 §240 那版 `index-BA-JKYrx.js`；位置与观感待用户 `npm run dev --workspace=@repopilot/web` 刷新判定，满意后再单独批准 build → prepare → publish。另按 §240 的纪律，下次发布前须先删 `web/node_modules/.vite` 与 `web/dist` 重建，并在产物 JS 里 grep `github.com/Jun516` 命中 ≥1 再发。详见 HANDOFF §8.88/§9/§10/§11。
