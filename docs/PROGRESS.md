@@ -3304,3 +3304,17 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **刻意未做**：没有为这次发布再造一份 zip 快照——当次上线的源码全在 git 历史里（`f6f763d` 功能 + `aa8b24a` 图标与文档），回退点随时 `git archive` 现造；已有的 `rollback-2026-12-18.zip`（基准 `9dcdaff`）继续作为「PLAT-SESS-1 之前」那一档的回退输入，配方在 `可回退版本/回退说明.md`。
 
 **验证**：执行方除用户批准的清缓存与 `npm run build --workspace=@repopilot/web` 外，未运行 typecheck / verify / deno check，未启动 dev 或 preview，未发起 QCA；**未做点击式验收**——点击与跳转属浏览器行为，本轮只证明元素在线上渲染存在。PLAT-SESS-1 的 4 条登录判据与 `PATCH/DELETE` 是否穿过 Function 网关仍待用户；GitHub 推送仍未批。详见 HANDOFF §8.89/§11。
+
+## 243. V1.0-GH-PUSH-1 · PLAT-SESS-1 与顶栏源码入口两轮的 6 个 commit 推上 GitHub（2026-12-19）
+
+**用户指令**：「推吧，6 个 commit 都推上去」——上一轮交付回复里明确写了「推送批准不跨轮继承，等你点头」，本轮即该确认。
+
+**推之前先核范围**（不靠记忆）：`git log --oneline origin/main..HEAD` 恰为 6 个 commit（`f6f763d` PLAT-SESS-1 实现 → `129123a` 发布前备份 → `dd8757f` 发布暂停取证 → `d7d7b00` 发布台账 → `aa8b24a` 图标实现 → `21a9dbd` 发布台账）；`git diff --name-only origin/main..HEAD` 共 **12 个文件**——`docs/HANDOFF.md`、`docs/PROGRESS.md`、`functions/app.ts`、`functions/lib/chat-service.ts`、`functions/lib/db.ts`、`web/src/components/Icons.tsx`、`web/src/components/TopBar.tsx`、`web/src/components/ask/PlatformMode.tsx`、`web/src/lib/ask/platformChat.ts`、`web/src/styles.css`、`可回退版本/rollback-2026-12-18.zip`、`可回退版本/回退说明.md`。**`pipeline/.env`、`web/dist`、`functions/dist` 均不在其中**（gitignore 生效），工作树只剩未跟踪的 `.RepoPilot.qoder.site`，照旧不入库。
+
+**链路探测与重试**：同一时刻 `api.github.com/repos/Jun516/RepoPilot` 返回 200，而 git 端点 `…/info/refs?service=git-upload-pack` 的 `curl` 结果为 `000`；`ssh -p 443 git@ssh.github.com` 给出 `Permission denied (publickey)`（网络路径通、本机 key 仍未注册，故没走 SSH）。推送仍用一次性绕过参数 `git -c "http.https://github.com/.proxy=" push origin main`（**未改动用户任何 git 配置**）：第 1、2 次 `Failed to connect to github.com port 443 after ~21s`，第 3 次 `Recv failure: Connection was reset`，间隔 45 秒后**第 4 次成功** → `9dcdaff..21a9dbd  main -> main`。这与 §236/§239 记下的「本机 `github.com:443` 间歇不通、`api` 恒通」结论一致。
+
+**远端核对**（不用 `ls-remote`）：`api.github.com/repos/Jun516/RepoPilot/branches/main` 的 `commit.sha` = `21a9dbdfd67cb0f791c3b1be0ed9f33ed1c7ba0e`，与 `git rev-parse HEAD` 逐字一致；`git status -sb` 显示 `## main...origin/main` 无领先。
+
+**额外做的一件字节级验证**：`rollback-2026-12-18.zip` 是**第一次**上线，所以核了远端 blob——`contents/<path>?ref=main` 返回 blob `d9269daed8d623071aad37db9a58f82be0a7e497` / size **4,785,631**，与本地 `git rev-parse HEAD:<path>` 相同；再分别对磁盘文件与 `git cat-file blob` 求 SHA-256，同为 `427f6136edb0ca9090a02cdd57549e436cf9285426b056b9409cce721026acde`，证明 `core.autocrlf=true` 没有污染这份二进制（`.gitattributes` 的 binary 标注生效）。至此「线上回退原料」不再只存在本机一份。
+
+**验证**：本轮除用户明确批准的 `git push` 外未运行 typecheck / build / verify，未启动 dev 或 preview，未做浏览器实测，未执行平台写操作，未调用 QCA。站点仍是 §242 的 `index-CjT3mLEk.js`；PLAT-SESS-1 的 4 条登录判据与 `PATCH/DELETE` 能否穿过 Function 网关仍待用户。详见 HANDOFF §8.90/§11。
