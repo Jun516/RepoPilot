@@ -119,10 +119,24 @@ export function application(deps: AppDeps) {
     }
 
     const detail = path.match(/^\/api\/conversations\/([0-9a-f-]{36})$/)
-    if (detail && isUuid(detail[1]) && request.method === 'GET') {
-      const conversation = await service.getConversation(user.id, detail[1])
-      const messages = await service.listMessages(user.id, conversation.id)
-      return json({ conversation, messages })
+    const conversationId = detail ? detail[1] : undefined
+    if (conversationId !== undefined && isUuid(conversationId)) {
+      if (request.method === 'GET') {
+        const conversation = await service.getConversation(user.id, conversationId)
+        const messages = await service.listMessages(user.id, conversation.id)
+        return json({ conversation, messages })
+      }
+      // PLAT-SESS-1：改名与删除。owner 仍只取 requireUser，路径里的 uuid 不证明归属。
+      if (request.method === 'PATCH') {
+        const body = await readJson(request)
+        const title = body['title']
+        if (typeof title !== 'string' || !title.trim() || title.length > 200) fail('invalid_input', 400)
+        return json({ conversation: await service.renameConversation(user.id, conversationId, title) })
+      }
+      if (request.method === 'DELETE') {
+        await service.deleteConversation(user.id, conversationId)
+        return json({ ok: true })
+      }
     }
     fail('not_found', 404)
   }

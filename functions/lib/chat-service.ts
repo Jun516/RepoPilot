@@ -151,6 +151,37 @@ export function createChatService(deps: ChatServiceDeps) {
 
     getConversation: ownedConversation,
 
+    // PLAT-SESS-1：改名只动 title，不碰 updated_at（列表按 updated_at 倒序，改名不该让会话跳到最前）。
+    async renameConversation(ownerId: string, id: string, title: string): Promise<ConversationRecord> {
+      const conversation = await ownedConversation(ownerId, id)
+      const cleanTitle = title.trim().slice(0, 200)
+      if (!cleanTitle) fail('invalid_input', 400)
+      const updated = rows(await db.from('conversation').update({ title: cleanTitle })
+        .eq('id', conversation.id).eq('owner_id', ownerId)
+        .select('id,owner_id,repo_id,repo_version,title,created_at,updated_at'))
+      if (updated.length !== 1) fail('write_conflict', 409)
+      return toConversation(updated[0]!)
+    },
+
+    // PLAT-SESS-1：硬删除（契约 §4.1 已定顺序：message → session_intent → message_intent → 本行）。
+    // 与本轮问答共用同一把会话锁：回复进行中时删除拿不到锁（lock_busy），不会留下孤儿消息。
+    // 软删/归档需要 deleted_at 列 → 属未批准的迁移，本版本不做。
+    async deleteConversation(ownerId: string, id: string): Promise<void> {
+      const conversation = await ownedConversation(ownerId, id)
+      await coordinator.withLock(sessionLockKey(ownerId, conversation.id), async () => {
+        rows(await db.from('message').delete()
+          .eq('conversation_id', conversation.id).eq('owner_id', ownerId).select('id'))
+        rows(await db.from('session_intent').delete()
+          .eq('app_conversation_id', conversation.id).eq('owner_id', ownerId).select('owner_id'))
+        rows(await db.from('message_intent').delete()
+          .eq('conversation_id', conversation.id).eq('owner_id', ownerId).select('owner_id'))
+        // lock_lease 按契约只置过期、不删行，fencing token 保持单调。
+        const removed = rows(await db.from('conversation').delete()
+          .eq('id', conversation.id).eq('owner_id', ownerId).select('id'))
+        if (removed.length !== 1) fail('write_conflict', 409)
+      })
+    },
+
     async listMessages(ownerId: string, conversationId: string): Promise<MessageRecord[]> {
       await ownedConversation(ownerId, conversationId)
       const found = rows(await db.from('message')

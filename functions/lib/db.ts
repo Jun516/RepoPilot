@@ -23,6 +23,8 @@ export interface DbTable {
   insert(row: Record<string, unknown>): DbMutation
   insertIfAbsent(row: Record<string, unknown>, options: { onConflict: string }): DbMutation
   update(patch: Record<string, unknown>): DbFilter
+  // 契约无 ON DELETE 级联：删除方自己按顺序删子表，并靠 .select() 回读判断是否真删到。
+  delete(): DbFilter
 }
 
 export interface DbClient {

@@ -6,8 +6,10 @@ import { recommendedQuestions } from '../../lib/ask/recommended'
 import {
   getPlatformSnapshot,
   loadPlatform,
+  platformDeleteSession,
   platformErrorText,
   platformNewSession,
+  platformRenameSession,
   platformRepoUnsupported,
   platformRetry,
   platformSelectSession,
@@ -46,6 +48,10 @@ export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [pane, setPane] = useState<'session' | 'reco'>('session')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   const unsupported = platformRepoUnsupported(snap)
   const blocked = snap.needsLogin || unsupported
@@ -73,6 +79,8 @@ export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
   }, [lastAssistant])
 
   useEffect(() => {
+    setEditingId(null)
+    setPendingDelete(null)
     if (repoId) void loadPlatform(repoId)
   }, [repoId])
 
@@ -97,6 +105,20 @@ export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
     if (inputRef.current) inputRef.current.value = ''
   }
 
+  // PLAT-SESS-1：改名/删除只在服务端确认成功后才改本地列表；失败文案来自快照的 actionError。
+  const commitRename = async (id: string) => {
+    setBusyId(id)
+    if (await platformRenameSession(id, draft)) setEditingId(null)
+    setBusyId(null)
+  }
+
+  const remove = async (id: string) => {
+    setBusyId(id)
+    await platformDeleteSession(id)
+    setBusyId(null)
+    setPendingDelete(null)
+  }
+
   return (
     <div className="ask-view ask-view-3col">
       <aside className="ask-sessions">
@@ -108,19 +130,92 @@ export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
             </button>
             <h3 className="ask-side-heading">平台会话</h3>
             <div className="ask-session-list">
-              {snap.sessions.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  data-session-id={s.id}
-                  className={`ask-session-item${s.id === snap.activeId ? ' active' : ''}`}
-                  onClick={() => platformSelectSession(s.id)}
-                >
-                  <span className="ask-session-title">{s.title || '新会话'}</span>
-                  {s.messages.some((m) => m.status === 'streaming') && <span className="ask-session-dot" aria-label="流式进行中" />}
-                </button>
-              ))}
+              {snap.sessions.map((s) => {
+                const busy = busyId === s.id
+                const rowStreaming = s.messages.some((m) => m.status === 'streaming')
+                if (editingId === s.id) {
+                  return (
+                    <form
+                      key={s.id}
+                      className="ask-session-item ask-session-rename"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        void commitRename(s.id)
+                      }}
+                    >
+                      <input
+                        className="ask-session-rename-input"
+                        aria-label="会话标题"
+                        value={draft}
+                        maxLength={200}
+                        autoFocus
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setEditingId(null)
+                        }}
+                      />
+                      <button className="ask-session-act primary" type="submit" disabled={busy || !draft.trim()}>保存</button>
+                      <button className="ask-session-act" type="button" onClick={() => setEditingId(null)}>取消</button>
+                    </form>
+                  )
+                }
+                if (pendingDelete === s.id) {
+                  return (
+                    <div key={s.id} className="ask-session-item ask-session-confirm" role="alert">
+                      <span>删除后这条会话与它的消息、引用记录都不可恢复。</span>
+                      <span className="ask-session-confirm-actions">
+                        <button className="ask-session-act danger" type="button" disabled={busy} onClick={() => void remove(s.id)}>确认删除</button>
+                        <button className="ask-session-act" type="button" onClick={() => setPendingDelete(null)}>取消</button>
+                      </span>
+                    </div>
+                  )
+                }
+                return (
+                  <div
+                    key={s.id}
+                    data-session-id={s.id}
+                    className={`ask-session-item${s.id === snap.activeId ? ' active' : ''}`}
+                    onClick={() => platformSelectSession(s.id)}
+                  >
+                    <button type="button" className="ask-session-open" onClick={(e) => {
+                      e.stopPropagation()
+                      platformSelectSession(s.id)
+                    }}>
+                      <span className="ask-session-title">{s.title || '新会话'}</span>
+                      {rowStreaming && <span className="ask-session-dot" aria-label="流式进行中" />}
+                    </button>
+                    <button
+                      type="button"
+                      className="ask-session-act icon"
+                      title="重命名"
+                      disabled={busy}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setPendingDelete(null)
+                        setDraft(s.title || '')
+                        setEditingId(s.id)
+                      }}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      className="ask-session-act icon danger"
+                      title={rowStreaming ? '这条会话还有回复在进行，等结束再删除' : '删除这条会话'}
+                      disabled={busy || rowStreaming}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setEditingId(null)
+                        setPendingDelete(s.id)
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )
+              })}
             </div>
+            {snap.actionError && <p className="ask-side-error" role="alert">{snap.actionError}</p>}
             <p className="ask-sessions-hint">
               {snap.needsLogin ? (
                 <>
@@ -128,7 +223,7 @@ export function PlatformMode({ modeControls }: { modeControls: ReactNode }) {
                   <PlatformLoginLink compact />
                 </>
               ) : (
-                '会话由站点数据库保存，登录同一 Qoder 账户可继续。'
+                '会话由站点数据库保存，登录同一 Qoder 账户可继续。✎ 改名，✕ 删除（删除后不可恢复）。'
               )}
             </p>
             <h3 className="ask-side-heading">推荐提问</h3>

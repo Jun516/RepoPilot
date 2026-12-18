@@ -1719,6 +1719,35 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   border: 1px solid transparent; background: #fbfafc;
 }
 .ask-session-item.active { border-color: #f5d6c2; background: #fff1e8; color: #8a3b15; }
+/* PLAT-SESS-1：平台会话行的改名 / 删除操作 */
+.ask-session-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px;
+  border: none; background: transparent; padding: 0; font: inherit; color: inherit;
+  text-align: left; cursor: pointer;
+}
+.ask-session-act {
+  flex: none; border: 1px solid var(--ask-line); border-radius: 7px;
+  background: #fff; color: var(--ask-muted);
+  padding: 3px 7px; font-size: 11.5px; line-height: 1.3; cursor: pointer;
+  transition: border-color 0.18s, color 0.18s;
+}
+.ask-session-act:hover:not(:disabled) { border-color: #dc661a; color: var(--ask-orange); }
+.ask-session-act:disabled { opacity: 0.45; cursor: not-allowed; }
+.ask-session-act.icon { width: 22px; padding: 3px 0; text-align: center; }
+.ask-session-act.primary { border-color: #dc661a; color: var(--ask-orange); font-weight: 700; }
+.ask-session-act.danger:hover:not(:disabled) { border-color: #c94b3b; color: #b23a2b; }
+.ask-session-rename { gap: 5px; }
+.ask-session-rename-input {
+  flex: 1; min-width: 0; border: 1px solid var(--ask-line); border-radius: 7px;
+  padding: 4px 7px; font-size: 12px; color: var(--ask-text); background: #fff;
+}
+.ask-session-rename-input:focus { outline: none; border-color: #dc661a; }
+.ask-session-confirm {
+  flex-wrap: wrap; gap: 6px; border-color: #f0c9bd; background: #fff5f2;
+  font-size: 11.5px; color: #8a3b15;
+}
+.ask-session-confirm-actions { display: flex; gap: 5px; }
+.ask-side-error { margin: 0; font-size: 11.5px; line-height: 1.5; color: #b23a2b; }
 .ask-sessions .ask-new-btn {
   border: 1px solid #dc661a; background: linear-gradient(110deg, #f18b36, #e66511);
   color: #fff; border-radius: 9px; font-weight: 700;
@@ -1830,6 +1859,7 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   .ask-sessions { padding: 10px; }
   .ask-session-list { flex-flow: row wrap; gap: 5px; }
   .ask-session-item { flex: 0 1 auto; padding: 5px 8px; }
+  .ask-session-confirm, .ask-session-rename { flex: 1 1 100%; }
   .ask-main { min-height: min(33rem, 70svh); }
 }
 @media (max-width: 640px) {

@@ -36,13 +36,16 @@ export interface PlatformState {
   activeId: string
   loading: boolean
   needsLogin: boolean
+  /** 改名/删除这类会话管理操作的失败文案；null = 无。下一次操作或重载时清除。 */
+  actionError: string | null
   /** /api/repos 返回的站点内置工件目录；null = 未取到（按未知处理，不做乐观放行以外的推断）。 */
   catalog: string[] | null
 }
 
-let state: PlatformState = { repoId: '', sessions: [], activeId: '', loading: false, needsLogin: false, catalog: null }
+let state: PlatformState = { repoId: '', sessions: [], activeId: '', loading: false, needsLogin: false, actionError: null, catalog: null }
 let seq = 0
 const listeners = new Set<() => void>()
+/** key = `<sessionId>:<requestId>`：删除会话时要按会话关掉它自己的 SSE。 */
 const live = new Map<string, EventSource>()
 const loaded = new Set<string>()
 
@@ -190,7 +193,7 @@ export async function loadPlatform(repoId: string): Promise<void> {
     for (const es of live.values()) es.close()
     live.clear()
   }
-  emit({ repoId, loading: true, needsLogin: false })
+  emit({ repoId, loading: true, needsLogin: false, actionError: null })
   let catalog = state.catalog
   try {
     const res = await fetch(`${BASE}/repos`, { credentials: 'same-origin' })
@@ -249,9 +252,85 @@ export function platformSelectSession(id: string) {
   }
 }
 
+// ── PLAT-SESS-1：会话管理（改名 / 硬删除）。
+// 失败只给文案并保留原列表，绝不本地假删当成功；服务端 404 例外（记录已不在，列表同步掉）。
+const ACTION_TEXT: Record<string, string> = {
+  login_required: '登录状态已失效，请重新用 Qoder 账户登录后再操作。',
+  not_found: '这条会话已不在站点数据库里（可能刚在别处删过），列表已同步。',
+  invalid_input: '标题不能为空，且不超过 200 字。',
+  payload_too_large: '标题太长了（上限 200 字）。',
+  write_conflict: '这条会话刚被其他操作改动，请刷新页面后重试。',
+  lock_busy: '这条会话还有一条回复在进行，等回复结束后再删除。',
+  connection: '无法连接站点服务，请稍后重试。',
+  service_unavailable: '服务暂时不可用，请稍后重试。',
+}
+
+async function mutateSession(id: string, init: RequestInit): Promise<string | undefined> {
+  try {
+    const res = await fetch(`${BASE}/conversations/${id}`, { ...init, credentials: 'same-origin' })
+    if (res.status === 401) {
+      emit({ needsLogin: true })
+      return 'login_required'
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => undefined) as { error?: { code?: string } } | undefined
+      return data?.error?.code ?? 'service_unavailable'
+    }
+    return undefined
+  } catch {
+    return 'connection'
+  }
+}
+
+export async function platformRenameSession(id: string, title: string): Promise<boolean> {
+  const clean = title.trim().slice(0, 200)
+  if (!clean) return false
+  emit({ actionError: null })
+  const code = await mutateSession(id, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ title: clean }),
+  })
+  if (code) {
+    emit({ actionError: ACTION_TEXT[code] ?? '重命名失败，请稍后重试。' })
+    return false
+  }
+  patchSession(id, (s) => ({ ...s, title: clean }))
+  return true
+}
+
+export async function platformDeleteSession(id: string): Promise<boolean> {
+  emit({ actionError: null })
+  const wasActive = state.activeId === id
+  const rest = state.sessions.filter((s) => s.id !== id)
+  const code = await mutateSession(id, { method: 'DELETE' })
+  // code=not_found 也按“已不存在”处理：本地列表同样同步掉，不给假失败。
+  if (code && code !== 'not_found') {
+    emit({ actionError: ACTION_TEXT[code] ?? '删除失败，请稍后重试。' })
+    return false
+  }
+  for (const [key, es] of [...live]) {
+    if (key.startsWith(`${id}:`)) {
+      es.close()
+      live.delete(key)
+    }
+  }
+  loaded.delete(id)
+  emit({ sessions: rest, activeId: wasActive ? '' : state.activeId })
+  if (rest.length === 0) {
+    void createSession(state.repoId).then((created) => {
+      if (created) emit({ sessions: [created], activeId: created.id })
+    })
+  } else if (wasActive) {
+    platformSelectSession(rest[0]!.id)
+  }
+  return true
+}
+
 function watch(sessionId: string, requestId: string) {
   const es = new EventSource(`${BASE}/chat/conversations/${sessionId}/events`)
-  live.set(requestId, es)
+  const key = `${sessionId}:${requestId}`
+  live.set(key, es)
   let opened = false
 
   const onSnapshot = (ev: Event) => {
@@ -262,7 +341,7 @@ function watch(sessionId: string, requestId: string) {
       applySnapshot(sessionId, data.conversation)
       if (['completed', 'failed', 'interrupted'].includes(data.conversation.state)) {
         es.close()
-        live.delete(requestId)
+        live.delete(key)
         // 终态后取回引用（官方 snapshot 投影不含 citations）。
         void fetchDetail(sessionId).catch(() => {})
       }
@@ -274,14 +353,14 @@ function watch(sessionId: string, requestId: string) {
   es.addEventListener('snapshot', onSnapshot)
   es.addEventListener('stream-error', () => {
     es.close()
-    live.delete(requestId)
+    live.delete(key)
     markLastAssistantError(sessionId, 'service_unavailable')
   })
   es.onerror = () => {
     // 未派发过任何帧 → 错误态 + 重试；已派发 → 交给浏览器原生重连（快照替换不重复）。
     if (!opened) {
       es.close()
-      live.delete(requestId)
+      live.delete(key)
       markLastAssistantError(sessionId, 'connection')
     }
   }

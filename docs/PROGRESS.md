@@ -3246,3 +3246,16 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **刻意未动**：§237 记的「README 用 `vuejs/vue-router` 当例子有误导性（那是 Vue 2 的 JS/Flow 实现，TS 版在 `vuejs/router`）」仍待用户裁定，本轮不顺手改（红线 8）；新增的额度小节用的是 tinycode，与该例子无关。
 
 **验证**：执行方未运行 typecheck/build/verify，未启动 dev，未发起任何 QCA 调用，零平台写操作，未读取 `pipeline/.env`。本轮无可编译判据，待用户复核 README 渲染与措辞。详见 HANDOFF §8.85。
+
+
+## 239. V1.0-PLAT-SESS-1 · 平台问答的会话支持改名与硬删除（零迁移，2026-12-18）
+
+**起因**：用户问「为什么用平台对话（QCA）时，左边的平台对话记录不能删除或者多种操作，反而是生成后就一直存在」，并对比了 Qoder Desktop 会话右键菜单（重命名/批量操作/归档/永久删除）。我按四层给出根因：UI 层 `PlatformMode` 只渲染标题与选中点击 → 客户端 `platformChat.ts` 只有 load/new/select/send → 我们自己的 `functions/app.ts` 对 `/api/conversations/:id` 只实现 GET → 零修改复制的官方 handler 也没有删/改路由 → 最底层 DB 契约 `app.conversation` 没有 `deleted_at`/`archived` 列。给了四项能力表（重命名零迁移、硬删除零迁移但需定级联顺序、归档软删需批准 `ALTER TABLE`、批量清空零迁移）并建议「删除 + 重命名 + 批量清空」，用户裁定 **「就做删除 + 重命名吧」**——批量清空未获批，本轮没做。
+
+**实现（6 个文件，全在本地）**：① `functions/lib/db.ts` 的 `DbTable` 补 `delete(): DbFilter` 声明（契约无 `ON DELETE` 级联，删除方自己按顺序删子表并用 `.select()` 回读判定）。② `functions/lib/chat-service.ts` 新增 `renameConversation`（只动 `title`，**刻意不 bump `updated_at`**，否则改名会让旧会话跳到倒序列表最前）与 `deleteConversation`（按契约 §4.1 第 65 行的批准顺序 `message` → `session_intent` → `message_intent` → `conversation` 逐表删，每张子表都带 `owner_id` 条件，共用同一把 `session:<owner>:<conversation>` 锁；回读≠1 报 `write_conflict`）。③ `functions/app.ts` 给 `/api/conversations/:uuid` 加 PATCH 与 DELETE，标题长度沿用契约的 200 字上限，owner 仍只来自 `requireUser`。④ `web/src/lib/ask/platformChat.ts` 新增 `platformRenameSession` / `platformDeleteSession` 与快照字段 `actionError`；`live` 的 SSE 键从 `requestId` 改为 `<sessionId>:<requestId>`，删除会话时能关掉它自己的流。失败只给文案不改本地列表，`not_found` 例外（按「已不存在」同步掉）。⑤ `web/src/components/ask/PlatformMode.tsx` 会话行改成三种态：普通行（内层 `.ask-session-open` 真按钮 + ✎ + ✕，流式中 ✕ 置灰并说明原因）、行内改名表单（Esc 取消）、行内删除二次确认（沿用 `MyRepositories.tsx` 的手感而非 `window.confirm`）。⑥ `web/src/styles.css` 加 PLAT-SESS-1 样式块与窄屏换行一条。
+
+**两个刻意保留的约束**：外层 `div` 仍带 `data-session-id` 且可点，因为 `scripts/verify/ask-check.mjs:170-175` 是直接对该元素 `.click()`；同时 HTML 不允许嵌套 `<button>`，所以动作按钮放内层并 `stopPropagation`。契约文件 `packages/schema/src/index.ts`、`docs/DB-CONTRACT-*.md`、`functions/official/**` 零改动，无迁移、无新列。
+
+**方法选择依据（非猜测）**：官方 `sites-building/references/database.md:68` 写明 `.delete().eq(...)` 生成 DELETE、`:80` 写明「Use POST/PATCH/DELETE as appropriate, validate JSON type and a bounded body size, whitelist editable fields, and validate IDs and title length」；`function-backend/Notes.tsx:108` 有 PATCH 用例，但官方资产里**没有 DELETE 用例**，所以线上网关是否放行 PATCH/DELETE 属未证明项，退化方案（POST 子路由）已写进 HANDOFF §7 ⑩/§10。
+
+**验证**：执行方未运行 typecheck/build/deno check/verify，未启动 dev 或 preview，未做浏览器实测，未发起 QCA，零平台写操作，未读取 `pipeline/.env`。线上生效需用户 `npm run build:functions` + 重建 web + 重新发布；只发前端不发 Function 时点 ✕/✎ 会稳定报「无法连接站点服务」。详见 HANDOFF §8.86。
