@@ -3289,3 +3289,18 @@ UI-4 是按用户 2026-11-29 重贴的参考图逐页收敛画风与排版的批
 **刻意的取舍**：标签文字用「源码」二字而非完整仓库名，避免与演示仓徽章争视觉重量；仓库地址属站点自身元数据，**不进**冻结的 `packages/schema` 契约（红线 3）、也不进 `web/public/data` 的 manifest，改名或换账户只改这一处常量，但线上要重新 build + 发布才生效。**本轮没动**首页四个仓卡、导入提示、数据层与契约。
 
 **验证**：执行方未运行 typecheck / build / verify，未启动 dev 或 preview，未做浏览器实测，未发起 QCA，零平台写操作。**线上未变**，仍是 §240 那版 `index-BA-JKYrx.js`；位置与观感待用户 `npm run dev --workspace=@repopilot/web` 刷新判定，满意后再单独批准 build → prepare → publish。另按 §240 的纪律，下次发布前须先删 `web/node_modules/.vite` 与 `web/dist` 重建，并在产物 JS 里 grep `github.com/Jun516` 命中 ≥1 再发。详见 HANDOFF §8.88/§9/§10/§11。
+
+
+## 242. V1.0-UI-GH-1D · 顶栏源码入口发布上线（2026-12-18）
+
+**起因**：用户本地看完 §241 的顶栏胶囊位置，回「位置可以，走发布」。按上一轮已确立的口径，这句话覆盖「清缓存重建 → prepare → publish」整条链路，不再逐步追问。
+
+**发布前门禁（第二次执行 §240 立下的规矩）**：`rm -rf web/dist web/node_modules/.vite` → `npm run build --workspace=@repopilot/web`（输出重定向到 gitignored `web-build.log` 再全文读）→ `✓ built in 3.61s`、`scan-secrets: PASS (287 text files scanned, 0 hits)`，新入口 `assets/index-CjT3mLEk.js`（1,064.54 kB）+ `assets/index-V0c3bmAZ.css`。用 `python -X utf8` 计数确认**新东西进去了、旧东西没掉**：`github.com/Jun516` 1、`source-repo-link` 1（JS）/ `.source-repo-link` 4（CSS），同时 `functions/v1/app` 1、`ask-modebar` 1、`ask-session-rename` 2、`ask-session-open` 1、`chat/conversations` 3、`__qoder_auth/start` 1 全部仍在。Function 侧本轮零改动，只核现有 `functions/dist/app.mjs`（`renameConversation`/`deleteConversation` 各 2、`api.qoder.com.cn` 1），**未重跑** `build:functions`。
+
+**平台链路（只走 Sites MCP）**：`get_database_schema(refresh:true)` op `01a289d2-9c81-7dd6-b67c-d6b267a3a722` `succeeded` → plain read `stale:false`、6 张表未变、新 `schemaRef sr_VCjS_QZx…`（第三次证明 PLAT-SESS-1 零迁移）→ `prepare_site` action `9a0f2457-2959-439c-a5f3-67933fc82e5a`（`webDirectory: web/dist`、`functionDirectory: functions/dist`、`databaseAccess: read_write`、`spa: true`、不带 `secretNames`）→ `get_publish_status` 从 `sites_deployment_not_ready` 等到 `canPublish:true` / `blockers:[]` → 同 action 同输入重跑把 `descriptorStatus` 由 `pending` 补成 `written` → `publish_site` op `01a289d3-dc38-784b-baca-8380df7e7c4c` → **`published:true`**、`succeeded` / `committed:true`、`readiness:publication_completed`、deploymentId `01a289d3-1b14-7476-8d44-d0f9fd1075bd`、artifactSha256 `a1ab2981…3d4ddaaa`；站点仍 `active` / `access_mode:public`（沿用未改，没借发布偷改访问范围）。**两次 `prepare_site` 都撞上 MCP 60/120 秒网关超时，但 actionId 已落平台**：按「超时不等于失败」处置，只读状态 + 同 action 重跑，未新建 action。发布前还解码描述符 `publication/indexHtml`，确认冻结 ZIP 引用的就是 `index-CjT3mLEk.js`。
+
+**线上核验（比上一轮多拿一层）**：内置浏览器带 `ignoreCache` 重载后读 DOM——`script[src]` = `/assets/index-CjT3mLEk.js`、`link[rel=stylesheet]` = `/assets/index-V0c3bmAZ.css`，**并且 `document.querySelector('.source-repo-link').href` 直接取到 `https://github.com/Jun516/RepoPilot`**，也就是链接真的渲染出来了，不只是包里有字符串；`fetch` 该 JS 复算 8 项标记全命中（jsBytes 1,018,518）。**这轮差点踩的假失败值得记**：重载后立刻执行脚本会拿到空 document（`script[src]` 为 `[]`、fetch 长度 0），看起来像「线上还是旧包」，实际是页面没加载完——分成两次调用、先确认 `document.readyState === 'complete'` 才可靠。
+
+**刻意未做**：没有为这次发布再造一份 zip 快照——当次上线的源码全在 git 历史里（`f6f763d` 功能 + `aa8b24a` 图标与文档），回退点随时 `git archive` 现造；已有的 `rollback-2026-12-18.zip`（基准 `9dcdaff`）继续作为「PLAT-SESS-1 之前」那一档的回退输入，配方在 `可回退版本/回退说明.md`。
+
+**验证**：执行方除用户批准的清缓存与 `npm run build --workspace=@repopilot/web` 外，未运行 typecheck / verify / deno check，未启动 dev 或 preview，未发起 QCA；**未做点击式验收**——点击与跳转属浏览器行为，本轮只证明元素在线上渲染存在。PLAT-SESS-1 的 4 条登录判据与 `PATCH/DELETE` 是否穿过 Function 网关仍待用户；GitHub 推送仍未批。详见 HANDOFF §8.89/§11。

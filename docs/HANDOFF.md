@@ -1,7 +1,7 @@
 # HANDOFF — RepoPilot 当前快照
 
 > 本文件是**跨 agent 交接的唯一状态载体**。每次交接覆盖对应小节，不要新建副本，不要把历史堆在这里（历史进 `docs/PROGRESS.md`）。
-> 最后更新：**2026-12-18 · V1.0-PLAT-SESS-1D** — 会话改名/删除（PLAT-SESS-1）**已发布到线上**：backup zip `可回退版本/rollback-2026-12-18.zip`（基准 `9dcdaff`）→ 删陈旧 `.vite`/`dist` 后重建 web → prepare action `91b5503a-37fe-4f75-9d8a-5d9bdd885373` → publish op `01a289b2-9113-71c5-bbd3-b38737a4179b` → `published:true`；线上入口 HTML 已确认引用 `assets/index-BA-JKYrx.js` + `assets/index-CuVfB6fC.css`，产物内含 `functions/v1/app` 与 PLAT-SESS-1 三态会话行。剩余全在用户浏览器：§10 的 4 条交互判据 + PATCH/DELETE 是否穿过 Function 网关。发布细节与取证见 §8.87。**同日追加 V1.0-UI-GH-1（未发布）**：顶栏最右新增指向 `Jun516/RepoPilot` 的「源码」胶囊，这是全站第一条指向本项目自身仓库的外链（原有两条都指演示仓上游）；3 个文件、零依赖，位置待用户本地 dev 刷新确认后再单独批准上线，见 §8.88/§10。上一轮 V1.0-FN-DEPLOY-1，修好 Function 部署产物并把它做成可发布的草稿：`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 逐字填入平台 `runtime.cloudAgents.apiOrigin = https://api.qoder.com.cn`，经用户临时批准跑 `npm run build:functions` 重新生成 `functions/dist/`（此前该目录为空，是 2026-11-30 发布只带静态版的最强本地嫌疑），刷新 DB catalog 取新 `schemaRef` 后 `prepare_site`（action `965dd33f-b6d6-480d-90d4-cbb814085f59`）返回 `artifactReady/dependenciesReady/canPublish = true`、`blockers: []`、校验 operation `succeeded`，**没有再出现 `sites_function_deploy_failed`**。按用户授权在 publish 前停手：真实发布、发布后 Function 路由与平台 QCA 联调仍待用户点头。上一轮 V1.0-MASTERY-1 的掌握度分母统一与「重置进度」入口、tinycode 演示交互与自适应门槛均待用户本地预览验收；tinycode 工件仍在 `artifacts/tinycode/6f70d7e/` 与 `web/public/data/tinycode/`，**本次草稿刻意沿用 11-30 的 `web/dist`，不含 tinycode 数据与本会话的 UI 改动**。
+> 最后更新：**2026-12-18 · V1.0-PLAT-SESS-1D** — 会话改名/删除（PLAT-SESS-1）**已发布到线上**：backup zip `可回退版本/rollback-2026-12-18.zip`（基准 `9dcdaff`）→ 删陈旧 `.vite`/`dist` 后重建 web → prepare action `91b5503a-37fe-4f75-9d8a-5d9bdd885373` → publish op `01a289b2-9113-71c5-bbd3-b38737a4179b` → `published:true`；线上入口 HTML 已确认引用 `assets/index-BA-JKYrx.js` + `assets/index-CuVfB6fC.css`，产物内含 `functions/v1/app` 与 PLAT-SESS-1 三态会话行。剩余全在用户浏览器：§10 的 4 条交互判据 + PATCH/DELETE 是否穿过 Function 网关。发布细节与取证见 §8.87。**同日追加 V1.0-UI-GH-1D（已上线）**：顶栏最右的「源码」胶囊指向 `Jun516/RepoPilot`，是全站第一条指向本项目自身仓库的外链（原有两条都指演示仓上游）；3 个文件、零依赖，用户本地看过位置后批准发布，新 bundle `assets/index-CjT3mLEk.js` + `index-V0c3bmAZ.css`，线上 DOM 已查到该链接渲染。细节见 §8.88/§8.89/§10。上一轮 V1.0-FN-DEPLOY-1，修好 Function 部署产物并把它做成可发布的草稿：`functions/lib/server-config.ts` 的 `CLOUD_AGENTS_ORIGIN` 逐字填入平台 `runtime.cloudAgents.apiOrigin = https://api.qoder.com.cn`，经用户临时批准跑 `npm run build:functions` 重新生成 `functions/dist/`（此前该目录为空，是 2026-11-30 发布只带静态版的最强本地嫌疑），刷新 DB catalog 取新 `schemaRef` 后 `prepare_site`（action `965dd33f-b6d6-480d-90d4-cbb814085f59`）返回 `artifactReady/dependenciesReady/canPublish = true`、`blockers: []`、校验 operation `succeeded`，**没有再出现 `sites_function_deploy_failed`**。按用户授权在 publish 前停手：真实发布、发布后 Function 路由与平台 QCA 联调仍待用户点头。上一轮 V1.0-MASTERY-1 的掌握度分母统一与「重置进度」入口、tinycode 演示交互与自适应门槛均待用户本地预览验收；tinycode 工件仍在 `artifacts/tinycode/6f70d7e/` 与 `web/public/data/tinycode/`，**本次草稿刻意沿用 11-30 的 `web/dist`，不含 tinycode 数据与本会话的 UI 改动**。
 >
 > **2026-12-16 V1.0-PIPE-STAGE-1 tinycode 离线管线登记**：GitHub API 核验 `helsome/tinycode` 当前只有 `main` 分支、无 tags/releases，最新默认分支 commit 为 `6f70d7e8738642df7d8ff1414c37e985d1f4b6cd`，语言为 TypeScript，许可证为 MIT，核心源码在 `src`。已在 `pipeline/src/repos.ts` 增加 `tinycode`，`tag` 暂用 `main` 以适配现有 `ensureRepo()` 的浅克隆参数。本轮只登记管线输入，不生成 `artifacts` 或 `web/public/data`，不发布线上站点，不读取或提交 `pipeline/.env`；真实 `--qca` 需要用户另行批准消耗 QCA credits。
 >
@@ -2915,6 +2915,17 @@ C-M2R3：执行方未运行编译/测试/浏览器；验收待用户
 - **明确未做**：没动首页四个预置仓卡片、没动导入提示、没改任何数据层与契约、没加 `rel="noopener"`（现代 `target=_blank` 隐含 noopener，且要与既有写法统一）。
 - **验证**：执行方未运行 typecheck / build / verify，未启动 dev 或 preview，未做浏览器实测，未发起 QCA，零平台写操作。**位置与观感由用户本地 `npm run dev --workspace=@repopilot/web` 刷新判定**；满意后再单独批准 build + prepare + publish 那一套（本轮线上未变，仍是 §8.87 的 `index-BA-JKYrx.js`）。
 
+**8.89 V1.0-UI-GH-1D · 顶栏源码入口上线（2026-12-18，本会话按用户批准执行 build + 发布）**
+
+- **用户批准链**：用户先看本地 dev 的位置，回「位置可以，走发布」——按上一轮已确立的口径，这句话覆盖「清缓存重建 → prepare → publish」整条链路，不再逐步追问。
+- **实际跑过的命令**：`rm -rf web/dist web/node_modules/.vite` → `npm run build --workspace=@repopilot/web`（重定向到 gitignored `web-build.log`）→ `✓ built in 3.61s`、`scan-secrets: PASS (287 text files scanned, 0 hits)`，新入口 `assets/index-CjT3mLEk.js`（1,064.54 kB）+ `assets/index-V0c3bmAZ.css`。**未跑** typecheck / verify / deno check，未发起 QCA。
+- **发布前产物门禁（§8.87 那条纪律的第二次执行）**：用 `python -X utf8` 对 `web/dist/index.html` 与新 JS/CSS 计数——`github.com/Jun516` 1、`source-repo-link` 1（JS）/ `.source-repo-link` 4（CSS），同时复验上一轮标记未丢：`functions/v1/app` 1、`ask-modebar` 1、`ask-session-rename` 2、`ask-session-open` 1、`chat/conversations` 3、`__qoder_auth/start` 1。Function 侧本轮零改动，直接核现有 `functions/dist/app.mjs`：`renameConversation` / `deleteConversation` 各 2、`api.qoder.com.cn` 1，未重跑 `build:functions`。
+- **平台链路（Sites MCP，零 curl）**：`get_database_schema(refresh:true, requestId c72e4f18-…)` → op `01a289d2-9c81-7dd6-b67c-d6b267a3a722` `succeeded` → plain read `stale:false`、6 张表未变、新 `schemaRef sr_VCjS_QZx…`（再次证明零迁移）→ `prepare_site` action `9a0f2457-2959-439c-a5f3-67933fc82e5a`（`webDirectory: web/dist`、`functionDirectory: functions/dist`、`databaseAccess: read_write`、`spa: true`，**未传 `secretNames`**）→ `get_publish_status` 从 `artifactReady:false / sites_deployment_not_ready` 等到 `canPublish:true` / `blockers:[]` → **同 actionId + 完全相同输入**重跑 `prepare_site` 把 `descriptorStatus` 从 `pending` 补成 `written` → `publish_site` op `01a289d3-dc38-784b-baca-8380df7e7c4c` → **`published:true`**、`succeeded` / `committed:true`、`readiness:publication_completed`、deploymentId `01a289d3-1b14-7476-8d44-d0f9fd1075bd`、artifactSha256 `a1ab2981…3d4ddaaa`；站点仍 `active` / `access_mode:public`（沿用未改）。
+- **一次工具超时与它的正确处置**：`prepare_site` 两次都报 `MCP tool execute timed out after 60000ms`，但 actionId 已在平台记录——按「timeout 不是失败」的口径，只读 `get_publish_status` 确认状态、必要时同 action 重跑，**没有新建 action**。
+- **线上核验（比上一轮更硬一层）**：内置浏览器 `navigate_page(reload, ignoreCache)` 后读 DOM——`script[src]` = `/assets/index-CjT3mLEk.js`、`link[rel=stylesheet]` = `/assets/index-V0c3bmAZ.css`，**且 `document.querySelector('.source-repo-link').href` 直接取到 `https://github.com/Jun516/RepoPilot`**（渲染出来了，不只是包里有）；再 `fetch` 该 JS 计数：8 项标记全部命中（含 `github.com/Jun516` 1），CSS `.source-repo-link` 4。**取证坑一条**：reload 后立刻 `evaluateScript` 会拿到空 document（`script[src]` 返回 `[]`），要等 `document.readyState === 'complete'` 再单独发一次；把「空结果」误读成「线上还是旧包」是这轮差点踩的假失败。
+- **本轮未新增备份 zip**：当前线上版本的源码就是 commit 链（功能代码 `f6f763d`、图标代码 `aa8b24a`），回退点随时可用 `git archive --format=zip -o 可回退版本/rollback-<date>.zip <commit>` 现造；已有的 `rollback-2026-12-18.zip`（基准 `9dcdaff`）仍是「PLAT-SESS-1 之前」那一档的回退输入，配方在 `可回退版本/回退说明.md`。
+- **仍未证明**：PLAT-SESS-1 的 4 条交互判据与 `PATCH/DELETE` 是否穿过 Function 网关（要登录 + 真实点击）；图标在真实窄屏设备上的间距观感（用户只在桌面 dev 看过）。
+
 ## 9. 顺手发现
 
 **V1.0-UI-GH-1 · 两条未动的观察**　① **顶栏原有的两条 GitHub 链接全是「演示仓上游」**（`web/src/components/TopBar.tsx:143` 用 `pack.repo.url`、`:153` 用 `repository.repo.url`），本轮新增的是**第一条指向 RepoPilot 自己**的外链；`web/src` 里其余 `github.com` 字样只是导入框的提示文字与校验，不是链接。若将来要把上游链接做得更显眼（例如首页仓卡上加图标），需与本轮的「本项目源码」区分措辞。② **仓库地址硬编码在组件常量里**（`PROJECT_REPO_URL`）：既没进 `packages/schema` 契约（红线 3 冻结），也没走 `web/public/data` 的 manifest，因为它属站点自身元数据；若将来改名或换账户，改这一处即可，但**线上产物要重新 build + 发布**才会变。
@@ -3090,11 +3101,11 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 
 ## 10. 下一步
 
-**V1.0-UI-GH-1 · 顶栏源码入口，等你本地看位置**
+**V1.0-UI-GH-1 · 顶栏源码入口：已上线（2026-12-18）**
 
-1. **本地刷新看位置**：`npm run dev --workspace=@repopilot/web` → 看顶栏最右侧那个 GitHub 胶囊（宽屏「图标 + 源码」，≤960px 只留图标）。要挪位置的话两个候选：放在「聚光灯」按钮之前（更靠中），或放进首页 hero 的 brandline（但只首页可见）。
-2. **满意后再单独批准上线**：本轮**只改代码未发布**，线上仍是 §8.87 的 `index-BA-JKYrx.js`。发布前照例先删 `web/node_modules/.vite` 与 `web/dist` 重建，并在产物 JS 里 grep `github.com/Jun516` 命中 ≥1 再走 prepare/publish（同上一轮那条纪律）。
-3. **可选合并**：如果同时还想推 GitHub（当前本地领先 4 个 commit），可以把推送与这次改动的发布排在一起做，减少一次线上版本切换。
+1. ~~**本地刷新看位置**~~ — **用户已看过并回「位置可以」**。若将来想挪：备选是放到「聚光灯」按钮之前（更靠中）或首页 hero 的 brandline（只首页可见）。
+2. ~~**满意后再单独批准上线**~~ — **已按用户「走发布」执行完毕（§8.89）**：清缓存重建 → 产物 grep 8 项标记全命中 → prepare action `9a0f2457-2959-439c-a5f3-67933fc82e5a` → publish op `01a289d3-dc38-784b-baca-8380df7e7c4c` → `published:true`；线上引用 `index-CjT3mLEk.js` 且 `.source-repo-link` 已在 DOM 里。
+3. **仍待用户的一件事**：PLAT-SESS-1 的 4 条登录浏览器判据（改名/删除/流式置灰/改名不跳序）——本轮发布顺带把那些代码也带上线了，但点击行为仍未验证。GitHub 推送也仍未批（现本地领先 origin/main 若干 commit）。
 
 **V1.0-PLAT-SESS-1 · 代码已落地，剩下的全在用户侧**
 
@@ -3298,6 +3309,8 @@ switch-matrix 的挑战筛选、判分和视图容器均能对应当前组件。
 **产品裁定已全部关闭**：`.d.ts` 已纳入浏览器符号索引并标记声明文件；不再有阻塞 C-B1/B2 的开口。解析正确性、内存、WASM 生产路径与真实规模仍待用户验收，不把未验收说成通过。
 
 ## 11. 给 Qoder 的记忆更新
+
+**V1.0-UI-GH-1D · 发布后的线上取证与两个假失败（2026-12-18）** ① **线上现版本 = action `9a0f2457-2959-439c-a5f3-67933fc82e5a`，前端产物 `assets/index-CjT3mLEk.js` / `assets/index-V0c3bmAZ.css`**，含顶栏「源码」胶囊（全站第一条指向 `Jun516/RepoPilot` 的外链）+ PLAT-SESS-1 会话改名/删除；此前 `index-BA-JKYrx.js`（action `91b5503a-…`）已不是当前版本，但**仍是历史可回退输入**。② **`navigate_page(reload, ignoreCache)` 之后立刻 `evaluateScript` 会拿到空 document**：`querySelectorAll('script[src]')` 返回 `[]`、`fetch(js)` 长度 0——这不是「线上没更新」，是页面还没加载完。可靠写法是分成两次调用，第二次先读 `document.readyState`，为 `complete` 再取 `script[src]` 与目标元素；本轮就是这样差点把成功发布误判成失败。③ **`prepare_site` 在本机经常报 `MCP tool execute timed out after 60000ms`（甚至 120s），但 actionId 已经写进平台**：处置是读 `get_publish_status` 看 `preparation.state`，等 `canPublish:true` 后用**同一 actionId + 完全相同输入**重跑补 `descriptorStatus`，**绝不新建 action**，也不要把超时讲成发布失败。④ **发 UI 类改动时，产物层之外还能再拿一层证据**：在页面里 `document.querySelector('<新元素类名>').href` 能直接证明「渲染出来了」，比只 grep bundle 字符串强；但两者都不证明交互，登录后的点击行为仍属用户验收。⑤ **不必每次发布都新造备份 zip**：只要当次上线的源码都在 git 历史里（功能 commit + 文档 commit），回退点可用 `git archive --format=zip -o 可回退版本/rollback-<date>.zip <commit>` 现造，一份 5MB 的入库快照只在「发布链路本身出问题」时才需要预先留。
 
 **V1.0-UI-GH-1 · 「项目自己的 GitHub 入口」这件事的边界（2026-12-18）** ① **用户说「加 GitHub 链接」时先分清指哪一个**：本项目的顶栏早就有两条 GitHub 外链，但都指向**演示仓的上游**（`pack.repo.url` / `repository.repo.url`），用户想要的是**指向 RepoPilot 自己仓库**的入口——此前全站没有。这类「已经有一个同名元素」的需求，回答前必须先 grep 现状再说「现在页面里没有任何指向我们仓库的链接」。② **入口放在 `TopBar` 而不是首页 hero** 的理由是 `App.tsx:83` 只渲染一次 TopBar、覆盖所有视图，而首页 hero 只在第一屏；这与用户「方便下载自部署」的目标一致。③ **图标不引外部图标包**：`mark-github-16` 的路径数据必须逐字取自 primer/octicons（MIT），本机做法是 `api.github.com/repos/primer/octicons/contents/icons/mark-github-16.svg` 拿 base64 再解码——**不要凭记忆写 SVG path**，也不要从记忆里凑一个「像猫」的形状。④ **外链写法跟仓库既有约定对齐**：`target="_blank" rel="noreferrer"`（与既有两条一致，不额外加 `noopener`），`aria-label` 给读屏、`title` 里写清「离线生成需要你自己的 Qoder 额度或 BYOK Key」，因为同一排还有指向别的仓库的链接，措辞不区分就会被当成演示仓链接。⑤ **站点自身元数据不进冻结契约**：仓库地址写成组件常量即可，不要塞进 `packages/schema`（红线 3）或 `web/public/data` 的 manifest。
 
